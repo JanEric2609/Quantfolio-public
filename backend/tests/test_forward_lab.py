@@ -134,7 +134,7 @@ def test_nightly_scores_then_resolves_without_looking_ahead(lab):
     i = days.index("2026-11-10")
     state["cutoff"] = days[i]
     out = service.run_nightly(db, today=date.fromisoformat(days[i + 1]))
-    assert out["as_of"] == "2026-11-10" and out["snapshots"] == 8  # every price signal; no news yet
+    assert out["as_of"] == "2026-11-10" and out["snapshots"] == 9  # every price signal plus the pooled ridge; no news yet
     assert out["resolved"] == 0
     snap = db.query(ForwardLabSnapshot).filter_by(signal="momentum_12_1").one()
     frozen = dict(snap.scores_json)
@@ -144,7 +144,7 @@ def test_nightly_scores_then_resolves_without_looking_ahead(lab):
     # The next night: yesterday's snapshot earns today's return; the frozen scores never change.
     state["cutoff"] = days[i + 1]
     out = service.run_nightly(db, today=date.fromisoformat(days[i + 2]))
-    assert out["resolved"] == 8
+    assert out["resolved"] == 9
     db.refresh(snap)
     assert snap.scores_json == frozen
     row = db.query(ForwardLabDaily).filter_by(signal="momentum_12_1").one()
@@ -156,7 +156,7 @@ def test_nightly_scores_then_resolves_without_looking_ahead(lab):
     # Running the same night again writes nothing twice.
     again = service.run_nightly(db, today=date.fromisoformat(days[i + 2]))
     assert again["resolved"] == 0
-    assert db.query(ForwardLabSnapshot).count() == 16
+    assert db.query(ForwardLabSnapshot).count() == 18
 
 
 def test_a_missed_night_is_not_scored_late(lab):
@@ -359,3 +359,39 @@ def test_news_night_reads_8k_items_and_gdelt_headlines(monkeypatch):
     texts = [h for hs in calls.values() for h in hs]
     assert any("can no longer be relied on" in h for h in texts)
     assert all("SAP" not in h for h in texts)  # masked
+
+
+# --- pooled ridge shadow signal -------------------------------------------------------
+
+
+def _ml_panel(n_days=420, n_names=40, seed=5):
+    rng = np.random.default_rng(seed)
+    days = pd.bdate_range("2025-01-01", periods=n_days)
+    rets = rng.normal(0.0004, 0.015, (n_days, n_names))
+    close = pd.DataFrame(100 * np.cumprod(1 + rets, axis=0), index=days.strftime("%Y-%m-%d"),
+                         columns=[f"S{i}" for i in range(n_names)])
+    return close, close.notna()
+
+
+def test_pooled_ridge_scores_use_only_data_up_to_as_of():
+    from app.lab.forward_lab import ml_pooled
+
+    close, real = _ml_panel()
+    as_of = close.index[-30]
+    base = ml_pooled.scores(close, real, as_of)
+    assert len(base) >= 30
+    future = close.copy()
+    future.iloc[-29:] *= 3.0  # prices after as_of must change nothing
+    assert ml_pooled.scores(future, real, as_of) == base
+
+
+def test_pooled_ridge_skips_thin_history_and_unpriced_names():
+    from app.lab.forward_lab import ml_pooled
+
+    close, real = _ml_panel(n_days=100)
+    assert ml_pooled.scores(close, real, close.index[-1]) == {}
+    close, real = _ml_panel()
+    as_of = close.index[-1]
+    real = real.copy()
+    real.loc[as_of, "S0"] = False
+    assert "S0" not in ml_pooled.scores(close, real, as_of)

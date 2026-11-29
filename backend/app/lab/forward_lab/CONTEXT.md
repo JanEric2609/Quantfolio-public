@@ -19,6 +19,7 @@ Discover, a pick or a trade, and no backtest is ever written.
   the block-bootstrap false-alarm rate, the evidence without the best days
   and by halves. `decision/verification` uses it (as `robustness_checks`)
   for `selection_w`.
+- `ml_pooled.py`: the pre-registered pooled ridge of `quant_lab.pooled_ml`, refitted nightly on the panel (labels known by `as_of` only); a shadow signal, so a model the backward gate rejects still builds a live record.
 - `news_tone.py`: the overnight LLM reading of US members' headlines
   (Finnhub), masked names, one `news_tone_scores` row per stock and night.
 - `jobs.py`: `register_forward_lab_job` (04:30 UTC),
@@ -31,4 +32,4 @@ Discover, a pick or a trade, and no backtest is ever written.
 - A news row dated D is used from scoring day D + 1 on.
 - Adding a signal is a code change with a published source, never a tuning
   step; e-BH over all signals keeps the family's error at 1 %.
-- Imports only `foundation` and `lab.calibration`.
+- Imports only `foundation`, `lab.calibration` and `lab.quant_lab.pooled_ml`.

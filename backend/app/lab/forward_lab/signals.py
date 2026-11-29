@@ -89,8 +89,14 @@ OPTION_SIGNAL = Signal(
     "option_smirk", "Flat option smirk (OTM put IV minus ATM call IV)", "Xing, Zhang & Zhao 2010",
 )
 
-SIGNALS: tuple[Signal, ...] = (*PRICE_SIGNALS, NEWS_SIGNAL, OPTION_SIGNAL)
+#: The pre-registered pooled ridge (``lab.quant_lab.pooled_ml``), refitted nightly on the panel; shadow only.
+ML_SIGNAL = Signal(
+    "ml_pooled_ridge", "Pooled ridge on ranked price features (20-day vol-scaled return)",
+    "Gu, Kelly & Xiu 2020 (pooled, cross-sectional)",
+)
+
+SIGNALS: tuple[Signal, ...] = (*PRICE_SIGNALS, NEWS_SIGNAL, OPTION_SIGNAL, ML_SIGNAL)
 SIGNAL_NAMES: tuple[str, ...] = tuple(s.name for s in SIGNALS)
 BY_NAME: dict[str, Signal] = {s.name: s for s in SIGNALS}
 
-__all__ = ["BY_NAME", "HISTORY_DAYS", "NEWS_SIGNAL", "OPTION_SIGNAL", "PRICE_SIGNALS", "SIGNALS", "SIGNAL_NAMES", "Signal"]
+__all__ = ["BY_NAME", "HISTORY_DAYS", "ML_SIGNAL", "NEWS_SIGNAL", "OPTION_SIGNAL", "PRICE_SIGNALS", "SIGNALS", "SIGNAL_NAMES", "Signal"]
