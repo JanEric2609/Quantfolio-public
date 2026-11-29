@@ -75,16 +75,14 @@ describe("ThisMonthPage", () => {
     loadPlan = async () => plan;
   });
 
-  it("shows a status strip of chips that link to their pages, and keeps the plan-vs-target behind details", async () => {
+  it("leads with the amount, shows plan-vs-target in view, and no chip strip", async () => {
     renderPage();
-    const strip = await screen.findByTestId("status-strip");
-    expect(strip.textContent).toContain("Crash guard");
-    expect(strip.textContent).toContain("Capital ladder");
-    expect(screen.getByRole("link", { name: /Capital ladder/ })).toHaveAttribute("href", "/graduation");
-    // exactly one h1, and the plan-vs-target sits inside a closed <details>
+    expect(await screen.findByTestId("month-amount")).toBeInTheDocument();
+    expect(screen.queryByTestId("status-strip")).toBeNull();
     expect(document.querySelectorAll("h1").length).toBe(1);
     const sleeves = screen.getByTestId("month-plan-vs-target");
-    expect(sleeves.closest("details")?.hasAttribute("open")).toBe(false);
+    expect(sleeves.closest("details")).toBeNull();
+    expect(screen.getByTestId("month-picks-row")).toHaveTextContent("Stock picks");
   });
 
   it("shows the no-change headline, the savings-plan action and all three sleeves", async () => {
@@ -238,6 +236,15 @@ describe("ThisMonthPage", () => {
 
     expect(await screen.findByText(/to see how much is investable/)).toBeInTheDocument();
     expect(screen.queryByText("Investable")).not.toBeInTheDocument();
+  });
+
+  it("shows the Trading 212 savings pot apart from the investable cash", async () => {
+    loadPlan = async () => ({
+      ...plan,
+      cash: { savings_eur: 0, broker_cash_eur: 0, emergency_reserve_eur: 0, reserve_set: true, investable_eur: 500, savings_pot_eur: 673.32 },
+    });
+    renderPage();
+    expect(await screen.findByTestId("month-savings-pot")).toHaveTextContent("673,32");
   });
 
   it("shows an error with a retry button when the plan cannot load", async () => {

@@ -13,8 +13,7 @@ import { ActionRow, buysByBroker } from "./plan/ActionList";
 import { CashBreakdown, RunningPlans } from "./plan/RunningPlans";
 import { EtfLines, EvidenceBlock } from "./plan/EvidenceBlock";
 import { SleeveRow } from "./plan/SleeveRows";
-import { StatusStrip } from "./plan/StatusStrip";
-import { Details, pct } from "./plan/shared";
+import { Details } from "./plan/shared";
 
 /**
  * "This month" answers one question: what do I do with this month's money?
@@ -87,7 +86,10 @@ export function ThisMonthPage() {
             {data.no_change && <Badge variant="success">No change</Badge>}
             {!data.never_sells && <Badge variant="warning">Rebalance</Badge>}
           </div>
-          <CardTitle className="text-2xl leading-snug">{data.headline}</CardTitle>
+          <div className="text-4xl font-semibold tabular-nums text-text-primary" data-testid="month-amount">
+            {formatCurrency(data.contribution_eur, "EUR")}
+          </div>
+          <CardTitle className="text-lg font-medium leading-snug text-text-secondary">{data.headline}</CardTitle>
           {where.length > 0 && (
             <p className="text-sm text-text-secondary" data-testid="month-where">
               {where.map(([broker, eur], i) => (
@@ -127,49 +129,62 @@ export function ThisMonthPage() {
         )}
       </Card>
 
-      <StatusStrip plan={data} />
+      {data.holdings_synced_at && Date.now() - new Date(data.holdings_synced_at).getTime() > 3 * 86_400_000 && (
+        <p className="flex items-center gap-2 text-sm text-warning" data-testid="month-stale">
+          <AlertTriangle className="h-4 w-4" /> Holdings last synced {formatDateTime(data.holdings_synced_at)}. Sync before you act.
+        </p>
+      )}
+
+      {/* Plan vs target: the page's best picture, so it is not hidden. */}
+      {sleeves.length > 0 && (
+        <Card data-testid="month-plan-vs-target">
+          <CardHeader>
+            <CardTitle className="text-base">Your plan vs target</CardTitle>
+            <CardDescription>Bar: today&apos;s share. Tick: target. Faint band: cap.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {sleeves.map((s) => (
+                <SleeveRow
+                  key={s.key}
+                  sleeve={s}
+                  lookThrough={s.key === "core" ? data.core_look_through : null}
+                  fund={data.suggested_funds?.find((f) => f.sleeve === s.key) ?? null}
+                />
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <p className="text-sm text-text-secondary" data-testid="month-picks-row">
+        <span className="font-medium text-text-primary">Stock picks:</span>{" "}
+        {data.evidence?.satellite.ladder
+          ? `${data.evidence.satellite.ladder.weight_pct} % (stage ${data.evidence.satellite.ladder.stage}, ${data.evidence.satellite.ladder.stage_name})`
+          : "0 % (needs: a candidate past the paper stage)"}
+        {" · "}
+        <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">Evidence</Link>
+      </p>
 
       {/* Everything else, collapsed. */}
       <section className="space-y-3" aria-labelledby="month-more">
         <h2 id="month-more" className="text-sm font-semibold text-text-primary">More detail</h2>
-        {sleeves.length > 0 && (
-          <Details title="Your plan vs target" summary={`book ${formatCurrency(data.book_eur, "EUR")}`}>
-            <div data-testid="month-plan-vs-target">
-              <p className="pb-2 text-sm text-text-secondary">
-                The bar is today&apos;s share, the tick the target, the faint band the cap. Locked parts get money only
-                once their evidence check passes.
-              </p>
-              <ul className="divide-y divide-border">
-                  {sleeves.map((s) => (
-                    <SleeveRow
-                      key={s.key}
-                      sleeve={s}
-                      lookThrough={s.key === "core" ? data.core_look_through : null}
-                      fund={data.suggested_funds?.find((f) => f.sleeve === s.key) ?? null}
-                    />
-                  ))}
-                </ul>
-            </div>
-          </Details>
-        )}
-        {data.cash && (
-          <Details title="Cash" summary={`${formatCurrency(data.cash.investable_eur, "EUR")} investable`}>
-            <CashBreakdown cash={data.cash} />
-          </Details>
-        )}
-        {running && (
-          <Details title="Savings plans that already run" summary={`${formatCurrency(running.monthly_eur, "EUR")} a month`}>
-            <RunningPlans running={running} contribution={data.contribution_eur} />
-          </Details>
-        )}
-        {etf && etf.lines.length > 0 && (
-          <Details title="Bonds, cash and gold" summary={`${etf.lines.filter((l) => l.status === "under").length} below target`}>
-            <EtfLines suggestions={etf} />
-          </Details>
+        {(data.cash || running || (etf && etf.lines.length > 0)) && (
+        <Details title="Money details" summary={data.cash ? `${formatCurrency(data.cash.investable_eur, "EUR")} investable` : undefined}>
+          {data.cash?.savings_pot_eur ? (
+            <p className="text-sm text-text-secondary" data-testid="month-savings-pot">
+              Trading 212 savings pot: <span className="font-medium tabular-nums text-text-primary">{formatCurrency(data.cash.savings_pot_eur, "EUR")}</span>{" "}
+              (kept apart, not part of the investable cash)
+            </p>
+          ) : null}
+          {data.cash && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Cash</h3><CashBreakdown cash={data.cash} /></section>)}
+          {running && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Savings plans that already run</h3><RunningPlans running={running} contribution={data.contribution_eur} /></section>)}
+          {etf && etf.lines.length > 0 && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Bonds, cash and gold</h3><EtfLines suggestions={etf} /></section>)}
+        </Details>
         )}
         {data.evidence && (
           <Details
-            title="Evidence"
+            title="Evidence details"
             summary={
               data.evidence.satellite.gate?.as_of
                 ? `stock picks checked ${formatDate(data.evidence.satellite.gate.as_of)}`
@@ -181,56 +196,29 @@ export function ThisMonthPage() {
         )}
         <Details title="How this plan is decided" summary={`${budget.label} tracking-error budget`}>
           <div className="space-y-2 text-sm text-text-secondary">
-            <p>
-              New money goes to whichever part of the book is below its target. In Germany every sale is a taxable event,
-              and topping up with new money usually gets you back on target without one. So a sale is proposed only when a
-              part that passed its evidence check sits more than {data.drift_band_pp ?? 5} points above its target and a
-              year of contributions would not bring it back. Positions in a part that has not passed are never sold.
-            </p>
-            <p>
-              A factor tilt (up to {pct(budget.tilt_max_pct)}) and stock picks (up to {pct(budget.satellite_max_pct)})
-              only receive money once they pass their evidence check; until then their target is 0 % and all new money goes
-              to the core. Nothing else, the LLM paper loop included, sets a target for your real book. Stock buys under{" "}
-              {formatCurrency(data.min_order_eur, "EUR")} go to the core instead, so the order fee stays at or below 1 %.
-              Each action names its broker and that broker&apos;s fee: new money goes to{" "}
-              {data.broker_choice === "auto" ? "the cheapest synced depot" : data.broker_label ?? "DKB"}, and a sale is
-              made where the position sits, starting with the smallest gain per euro, because FIFO runs per depot. Cash
-              above your emergency reserve is offered as an optional one-off.
-            </p>
-            {data.mix_note && (
-              <p>
-                <span className="font-medium text-text-primary">Why 100 % equity? </span>
-                {data.mix_note}
-              </p>
-            )}
-            {data.acc_dist_note && (
-              <p>
-                <span className="font-medium text-text-primary">Accumulating or distributing? </span>
-                {data.acc_dist_note}
-              </p>
-            )}
+            <ul className="list-disc space-y-1 pl-5">
+              <li>New money goes to whatever is below its target.</li>
+              <li>
+                Sales only past a {data.drift_band_pp ?? 5}-point band, and never of parts that have not passed their
+                evidence check.
+              </li>
+              <li>
+                Orders under {formatCurrency(data.min_order_eur, "EUR")} go to the core, so fees stay at or below 1 %.
+              </li>
+            </ul>
+            {data.mix_note && <p>{data.mix_note}</p>}
+            {data.acc_dist_note && <p>{data.acc_dist_note}</p>}
             {etf && etf.info.length > 0 && (
-              <div className="space-y-1">
-                <p>
-                  <span className="font-medium text-text-primary">Other indices. </span>
-                  These indices are not part of your plan, so they are never suggested. Shown for information only.
-                </p>
-                <ul className="list-disc pl-5">
-                  {etf.info.map((i) => (
-                    <li key={`${i.index}-${i.isin}`}>{i.index}{i.name ? ` — ${i.name}` : ""}</li>
-                  ))}
-                </ul>
-                {etf.covered.length > 0 && (
-                  <p className="text-xs text-text-muted">
-                    Already covered: {etf.covered.map((c) => `${c.index} by ${c.held_by}`).join("; ")}.
-                  </p>
-                )}
-              </div>
+              <p className="text-xs text-text-muted">
+                Other indices (information only): {etf.info.map((i) => i.index).join(", ")}.
+                {etf.covered.length > 0 && ` Already covered: ${etf.covered.map((c) => `${c.index} by ${c.held_by}`).join("; ")}.`}
+              </p>
             )}
             <p>
-              Status of the checks: <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">Evidence</Link>.
-              {data.holdings_synced_at ? ` Synced holdings as of ${formatDateTime(data.holdings_synced_at)}.` : ""} Not
-              investment advice.
+              <Link to="/learn" className="text-accent underline-offset-2 hover:underline">How this works</Link>
+              {" · "}
+              <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">Evidence</Link>
+              {data.holdings_synced_at ? ` · Holdings as of ${formatDateTime(data.holdings_synced_at)}` : ""}. Not investment advice.
             </p>
           </div>
         </Details>
