@@ -238,6 +238,15 @@ describe("ThisMonthPage", () => {
     expect(screen.queryByText("Investable")).not.toBeInTheDocument();
   });
 
+  it("shows the Trading 212 savings pot apart from the investable cash", async () => {
+    loadPlan = async () => ({
+      ...plan,
+      cash: { savings_eur: 0, broker_cash_eur: 0, emergency_reserve_eur: 0, reserve_set: true, investable_eur: 500, savings_pot_eur: 673.32 },
+    });
+    renderPage();
+    expect(await screen.findByTestId("month-savings-pot")).toHaveTextContent("673,32");
+  });
+
   it("shows an error with a retry button when the plan cannot load", async () => {
     loadPlan = async () => {
       throw new Error("boom");

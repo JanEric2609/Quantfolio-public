@@ -169,11 +169,19 @@ export function ThisMonthPage() {
       {/* Everything else, collapsed. */}
       <section className="space-y-3" aria-labelledby="month-more">
         <h2 id="month-more" className="text-sm font-semibold text-text-primary">More detail</h2>
+        {(data.cash || running || (etf && etf.lines.length > 0)) && (
         <Details title="Money details" summary={data.cash ? `${formatCurrency(data.cash.investable_eur, "EUR")} investable` : undefined}>
+          {data.cash?.savings_pot_eur ? (
+            <p className="text-sm text-text-secondary" data-testid="month-savings-pot">
+              Trading 212 savings pot: <span className="font-medium tabular-nums text-text-primary">{formatCurrency(data.cash.savings_pot_eur, "EUR")}</span>{" "}
+              (kept apart, not part of the investable cash)
+            </p>
+          ) : null}
           {data.cash && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Cash</h3><CashBreakdown cash={data.cash} /></section>)}
           {running && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Savings plans that already run</h3><RunningPlans running={running} contribution={data.contribution_eur} /></section>)}
           {etf && etf.lines.length > 0 && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Bonds, cash and gold</h3><EtfLines suggestions={etf} /></section>)}
         </Details>
+        )}
         {data.evidence && (
           <Details
             title="Evidence details"
