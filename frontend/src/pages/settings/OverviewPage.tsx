@@ -61,7 +61,7 @@ function AreaTiles() {
 
   if (!model) return <Skeleton className="h-64 w-full" />;
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 lg:hidden" data-testid="area-tiles">
       {AREAS.map((area) => (
         <section key={area.id} aria-labelledby={`area-${area.id}`} className="rounded-lg border border-border bg-surface p-4">
           <h3 id={`area-${area.id}`} className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">

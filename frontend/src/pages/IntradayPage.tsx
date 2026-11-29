@@ -61,7 +61,9 @@ function IndexCard({ idx, now }: { idx: IntradayIndex; now: number }) {
           ? <p>Opens {hhmm(s.open)} Berlin; the numbers fill in once it trades.</p>
           : <p role="alert" className="text-amber-600">Reading failed: {idx.error.replace(/_/g, " ")}</p>)}
         {idx.index_level_est && (
-          <table className="w-full"><tbody>
+          <details>
+          <summary className="cursor-pointer text-accent">Numbers</summary>
+          <table className="mt-1 w-full"><tbody>
             <tr><td>Index level (estimate)</td><td className="text-right">{fmt(idx.index_level_est, 0)}</td></tr>
             <tr><td>Move since yesterday</td><td className="text-right">{fmt(idx.move_pct)} %</td></tr>
             <tr><td>1-day sigma</td><td className="text-right">{fmt(idx.sigma_points, 0)} pts</td></tr>
@@ -71,6 +73,7 @@ function IndexCard({ idx, now }: { idx: IntradayIndex; now: number }) {
               <tr><td>Spread as a share of the typical move</td><td className="text-right">{fmt(spreadShare, 1)} %</td></tr>
             )}
           </tbody></table>
+          </details>
         )}
         <p>
           Today's CFD: {cfdToday
@@ -254,7 +257,9 @@ export function IntradayPage() {
           </div>
         </>
       ) : <p className="text-sm">The board is empty until the desk monitor has run (every five minutes in the trading hours).</p>}
-      {data && <Calculator board={board} facts={data.t212} />}
+      {data && (board?.indices?.length
+        ? <Calculator board={board} facts={data.t212} />
+        : <details><summary className="cursor-pointer text-sm text-accent">Position calculator (no board data yet)</summary><Calculator board={board} facts={data.t212} /></details>)}
       <Card>
         <CardHeader>
           <CardTitle>Your journal</CardTitle>
