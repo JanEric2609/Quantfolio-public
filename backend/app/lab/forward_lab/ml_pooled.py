@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 
+import numpy as np
 import pandas as pd
 
 from app.lab.quant_lab import pooled_ml as pooled
@@ -40,6 +41,6 @@ def scores(panel: pd.DataFrame, real: pd.DataFrame, as_of: str) -> dict[str, flo
         ranked = raw[list(pooled.FEATURES)].astype(float).rank(pct=True) - 0.5
         pred = pd.Series(model.predict(ranked), index=raw.index)
         return {str(k): float(v) for k, v in pred.items() if pd.notna(v)}
-    except Exception:  # noqa: BLE001 - a shadow signal must never stop the night
+    except (ValueError, KeyError, TypeError, np.linalg.LinAlgError):  # a shadow signal must not stop the night
         logger.warning("forward_lab: pooled ridge signal failed", exc_info=True)
         return {}
