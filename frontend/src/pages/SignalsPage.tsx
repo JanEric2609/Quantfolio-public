@@ -66,7 +66,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
         <tbody className={stacked.tbody}>
           {rows.map((c) => (
             <tr key={c.cell} className={stacked.tr}>
-              <td className={stacked.td} data-label="Cell">
+              <td className={stacked.td} data-label="Rule">
                 <span><span>{c.name && c.name !== c.cell ? c.name : c.cell}</span>{c.name && c.name !== c.cell && <span className="block text-xs text-muted-foreground">{c.cell}</span>}</span>
               </td>
               <td className={stacked.td} data-label="Verdict"><VerdictChip verdict={c.verdict} /></td>
@@ -122,11 +122,11 @@ function SignalsView({ data }: { data: SignalsDto }) {
           {data.journal.length === 0 ? <p className="text-sm">No logged trades yet.</p> : (
             <div className="overflow-x-auto">
               <table className={stacked.table}>
-                <thead className={stacked.thead}><tr className="text-left"><th>Market</th><th>Cell</th><th>Status</th><th>Real / paper (EUR)</th></tr></thead>
+                <thead className={stacked.thead}><tr className="text-left"><th>Market</th><th>Rule</th><th>Status</th><th>Real / paper (EUR)</th></tr></thead>
                 <tbody className={stacked.tbody}>
                   {data.journal.map((j) => (
                     <tr key={j.position_id} className={stacked.tr}>
-                      <td className={stacked.td} data-label="Market">{j.market_key}</td><td className={stacked.td} data-label="Cell">{j.cell ?? "-"}</td><td className={stacked.td} data-label="Status">{j.status}</td>
+                      <td className={stacked.td} data-label="Market">{j.market_key}</td><td className={stacked.td} data-label="Rule">{j.cell ?? "-"}</td><td className={stacked.td} data-label="Status">{j.status}</td>
                       <td className={stacked.td} data-label="Real / paper (EUR)">{eur(j.real_pnl_eur)} / {eur(j.paper_net_eur)}{j.rule === "other" ? " (your own rule, not counted in the cell)" : ""}</td></tr>
                   ))}
                 </tbody>
