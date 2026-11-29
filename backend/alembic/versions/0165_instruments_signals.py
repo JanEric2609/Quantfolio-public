@@ -31,7 +31,7 @@ def upgrade() -> None:
             sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         )
         op.create_index("ix_instruments_key", "instruments", ["key"], unique=True)
-        op.create_index("ix_instruments_isin", "instruments", ["isin"])
+        op.create_index("ix_instruments_isin", "instruments", ["isin"], unique=True)
     if not inspector.has_table("signals"):
         op.create_table(
             "signals",

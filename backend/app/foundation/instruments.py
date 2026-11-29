@@ -1,9 +1,14 @@
-"""Instrument master (book-core P1): one id per tradable thing, with its symbol on each venue."""
+"""Instrument namespace for the book core (P1): the id signals and books point at, with its symbol on each venue.
+
+It is not a second security master: ``securities`` / ``security_listings`` stay canonical for identity. An instrument
+with an ISIN is the same thing as that security (the ISIN is unique here too); one without (an index such as
+``sym:SPX``) has no security row. ``proxy_for`` links an ETF stand-in to the index it replaces."""
 from __future__ import annotations
 
 import json
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import Instrument
@@ -25,7 +30,13 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
     row = db.scalar(select(Instrument).where(Instrument.key == key))
     if row is None:
         row = Instrument(key=key, symbols_json="{}", asset_class=asset_class or "etf")
-        db.add(row)
+        try:
+            with db.begin_nested():
+                db.add(row)
+        except IntegrityError:
+            row = db.scalar(select(Instrument).where(Instrument.key == key))
+            if row is None:
+                raise
     for attr, value in (("isin", isin), ("name", name), ("asset_class", asset_class),
                         ("currency", currency), ("proxy_for", proxy_for)):
         if value:

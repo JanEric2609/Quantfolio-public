@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import Signal
@@ -30,8 +31,15 @@ def emit(db: Session, *, strategy_id: str, instrument_key: str, direction: str, 
                  evidence_ref=evidence_ref)
     if ts is not None:
         row.ts = ts
-    db.add(row)
-    db.flush()
+    try:
+        with db.begin_nested():
+            db.add(row)
+    except IntegrityError:
+        # another producer won the race on evidence_ref: converge on its row
+        winner = db.scalar(select(Signal).where(Signal.evidence_ref == evidence_ref)) if evidence_ref else None
+        if winner is None:
+            raise
+        return winner
     return row
 
 
