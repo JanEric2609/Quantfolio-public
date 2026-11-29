@@ -130,12 +130,15 @@ export function DeskPage() {
               <CardDescription>Fixed in code. Nothing here can be raised from the app.</CardDescription>
             </CardHeader>
             <CardContent>
-              <table className="w-full text-sm"><tbody>
+              <details className="group">
+                <summary className="cursor-pointer text-sm text-accent">Show all limits</summary>
+              <table className="mt-2 w-full text-sm"><tbody>
                 {LIMIT_LABELS.map(([k, label]) => (
                   <tr key={k} className="border-b border-border/50"><td className="py-1">{label}</td>
                     <td className="py-1 text-right tabular-nums">{String(status.limits[k])}</td></tr>
                 ))}
               </tbody></table>
+              </details>
             </CardContent>
           </Card>
           <Card>
