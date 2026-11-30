@@ -20,6 +20,7 @@ from app.foundation.models.entities import (
     TaxLedgerEvent,
     TaxLot,
 )
+from app.foundation.providers.utils import currency_unit
 from app.foundation.settings import get_public_settings
 from app.foundation.tax_calc import (
     Holding as HarvestHolding,
@@ -800,6 +801,21 @@ def record_sale_via_fifo(
         if row.quantity_remaining <= 0:
             row.closed_at = sell_date
 
+    if fund_class is None and bucket is None and is_fund is None:
+        # Nothing said what the security is. A lot's "other" class is a floor, not evidence of a fund: only an
+        # etf_universe match makes it one. Otherwise it is a share (or bond/ETC) with no Teilfreistellung and no
+        # Vorabpauschale credit, and its loss is classed by the lot, as the broker sync does.
+        evidence_class, evidence_source = _classify_holding(
+            user_fund_class=None, isin=isin, etf_index=_safe_etf_index(),
+        )
+        lot_class = lots_rows[0].fund_class if lots_rows else None
+        if lot_class and lot_class != "other":  # a class a person or the universe gave the lot
+            fund_class, is_fund = lot_class, True
+        elif evidence_source == "etf_universe":
+            fund_class, is_fund = evidence_class, True
+        else:
+            fund_class, is_fund = "other", False
+            bucket = classify_loss_bucket("stock", None)
     resolved_fund_class = fund_class or (lots_rows[0].fund_class if lots_rows else None)
     tf_pct = teilfreistellung_pct_for_fund_class(resolved_fund_class)
     # Sec. 19(1) InvStG: Vorabpauschalen taxed while the units were held come
@@ -995,6 +1011,18 @@ def seed_lots_from_activity(db: Session, user_id: str) -> int:
             continue
         price = Decimal(str(entry.price or 0))
         fees = Decimal(str(entry.fees or 0))
+        # Price and fees are in the entry's own currency (pence for a GBX line): restate them in EUR on the
+        # trade date, or a USD buy would be a EUR cost basis of the same number. No rate: no lot rather than a wrong one.
+        ccy, divisor = currency_unit((entry.currency or "EUR").upper())
+        if ccy != "EUR":
+            from app.foundation.ecb_fx import eur_per_unit
+
+            rate, _source = eur_per_unit(db, ccy, entry.date.date() if hasattr(entry.date, "date") else entry.date)
+            if not rate:
+                logger.warning("seed_lots_from_activity: no %s->EUR rate for %s; lot not created", ccy, entry.id)
+                continue
+            factor = Decimal(str(rate)) / Decimal(str(divisor))
+            price, fees = price * factor, fees * Decimal(str(rate))
         cost = (qty * price) + fees
         if etf_index is None:
             etf_index = _safe_etf_index()
