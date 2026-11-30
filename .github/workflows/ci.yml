@@ -110,6 +110,10 @@ jobs:
         working-directory: backend
         run: .venv/bin/python scripts/check_broad_excepts.py
 
+      - name: No new copies of a shared calculation
+        working-directory: backend
+        run: .venv/bin/python scripts/check_duplicate_kernels.py
+
       - name: Every test asserts something
         working-directory: backend
         run: .venv/bin/python scripts/check_tests_assert.py
