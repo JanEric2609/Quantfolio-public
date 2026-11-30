@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.foundation.auth import current_user
+from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import BacktestResult, User
 from app.lab.quant_lab import run_strategy_backtest, strategy_catalog
@@ -22,8 +23,8 @@ class BacktestRunRequest(BaseModel):
     strategy: str = "trend"
     params: dict[str, float] = Field(default_factory=dict)
     years: int = Field(default=10, ge=2, le=20)
-    commission_bps: float = Field(default=10.0, ge=0, le=200)
-    spread_bps: float = Field(default=5.0, ge=0, le=200)
+    commission_bps: float = Field(default=BACKTEST_COMMISSION_BPS, ge=0, le=200)
+    spread_bps: float = Field(default=BACKTEST_SLIPPAGE_BPS, ge=0, le=200)
     fund_class: Literal["aktien", "misch", "immobilien", "other"] = "other"
     apply_tax: bool = True
 
