@@ -16,6 +16,8 @@ closes: no database, no broker, no order. Gates nothing.
 """
 from __future__ import annotations
 
+from app.foundation import technical
+
 CELL_ID = "trend100_state"
 BREAKOUT_N = 100
 EMA_N = 50
@@ -39,10 +41,7 @@ def ema_exit(closes: list[float], side: str, n: int = EMA_N) -> bool:
     """True when the last close sits on the wrong side of its ``n``-day EMA for ``side`` (the state exit). Needs ``n`` closes."""
     if side not in ("long", "short") or len(closes) < n:
         return False
-    k = 2 / (n + 1)
-    ema = sum(closes[:n]) / n
-    for v in closes[n:]:
-        ema = v * k + ema * (1 - k)
+    ema = technical.ema_series(closes, n)[-1]
     return closes[-1] < ema if side == "long" else closes[-1] > ema
 
 

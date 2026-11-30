@@ -38,6 +38,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.foundation import quant_metrics as qm
+from app.foundation import technical
 from app.foundation.tax_calc.jurisdictions.de.teilfreistellung import teilfreistellung_pct_for_fund_class
 from app.lab.quant_lab.costs import CostModel
 from app.lab.quant_lab.engine import LabBacktestSpec, run_lab_backtest
@@ -88,18 +89,13 @@ def _momentum(close: pd.Series, p: dict[str, Any]) -> pd.Series:
 
 def _rsi_mean_reversion(close: pd.Series, p: dict[str, Any]) -> pd.Series:
     period = int(p["period"])
-    delta = close.diff()
-    # Wilder's smoothing, alpha = 1/period.
-    gain = delta.clip(lower=0).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
-    rsi = cast(pd.Series, 100.0 - 100.0 / (1.0 + gain / loss.replace(0.0, np.nan)))
+    rsi = cast(pd.Series, technical.rsi_series(close, period))  # the desk's RSI (foundation/technical.py)
     return _hold_state(cast(pd.Series, rsi < float(p["oversold"])), cast(pd.Series, rsi > float(p["overbought"])))
 
 
 def _bollinger_breakout(close: pd.Series, p: dict[str, Any]) -> pd.Series:
     window = int(p["window"])
-    mid = close.rolling(window).mean()
-    upper = mid + float(p["width"]) * close.rolling(window).std()
+    _lower, mid, upper = technical.bollinger_series(close, window, float(p["width"]))
     return _hold_state(close > upper, close < mid)
 
 

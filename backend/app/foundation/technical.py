@@ -111,6 +111,41 @@ def rsi(values: list[float], n: int = 2) -> float | None:
     return 100 - 100 / (1 + gain / loss)
 
 
+def rsi_series(values: Any, n: int = 2) -> Any:
+    """Vectorised :func:`rsi`: element ``i`` equals ``rsi(values[:i + 1], n)`` (NaN until ``n + 1`` closes).
+
+    For pandas callers (backtests) so a replay tests the same RSI the desk trades, not a second convention.
+    """
+    import numpy as np
+    import pandas as pd
+
+    s = pd.Series(values, dtype=float)
+    out = np.full(len(s), np.nan)
+    if len(s) <= n:
+        return pd.Series(out, index=s.index)
+    d = s.diff().to_numpy()
+    gain = np.maximum(d, 0.0)
+    loss = np.maximum(-d, 0.0)
+    g = gain[1:n + 1].mean()
+    lo = loss[1:n + 1].mean()
+    for i in range(n, len(s)):
+        if i > n:
+            g = (g * (n - 1) + gain[i]) / n
+            lo = (lo * (n - 1) + loss[i]) / n
+        out[i] = (100.0 if g > 0 else 50.0) if lo == 0 else 100 - 100 / (1 + g / lo)
+    return pd.Series(out, index=s.index)
+
+
+def bollinger_series(values: Any, n: int = 20, k: float = 2.0) -> tuple[Any, Any, Any]:
+    """Vectorised :func:`bollinger`: (lower, middle, upper) with the same population stdev."""
+    import pandas as pd
+
+    s = pd.Series(values, dtype=float)
+    mid = s.rolling(n).mean()
+    sd = s.rolling(n).std(ddof=0)
+    return mid - k * sd, mid, mid + k * sd
+
+
 def atr(bars: list[Bar], n: int = 14) -> float | None:
     """Mean true range of the last n bars."""
     if len(bars) < n + 1:
