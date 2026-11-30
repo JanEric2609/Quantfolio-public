@@ -43,6 +43,8 @@ from app.foundation.tax_calc.jurisdictions.de.teilfreistellung import teilfreist
 from app.lab.quant_lab.costs import CostModel
 from app.lab.quant_lab.engine import LabBacktestSpec, run_lab_backtest
 
+INDICATOR_VERSION = "technical-v1"  # foundation/technical.py Wilder RSI, population-std Bollinger
+INDICATOR_STRATEGIES = frozenset({"rsi_mean_reversion", "bollinger_breakout"})
 TRIAL_CONTEXT = "backtest"
 DSR_THRESHOLD = 0.95
 PBO_THRESHOLD = 0.5
@@ -296,10 +298,15 @@ def run_strategy_backtest(
         vs_bench = qm.benchmark_regression(joined.iloc[:, 0].tolist(), joined.iloc[:, 1].tolist(), risk_free=risk_free)
 
     if record:
-        key = json.dumps({
+        key_parts: dict[str, Any] = {
             "t": symbol, "s": strategy_key, "p": chosen, "from": str(start.date()), "to": str(cast(pd.Timestamp, window.index[-1]).date()),
             "c": [commission_bps, spread_bps], "tax": apply_tax, "fc": fund_class,
-        }, sort_keys=True)
+        }
+        if strategy_key in INDICATOR_STRATEGIES:
+            # The indicator convention is part of the hypothesis: a signal defined with another RSI/Bollinger
+            # is a new trial, not a retry of the old one (shared-core plan, indicator slice).
+            key_parts["ind"] = INDICATOR_VERSION
+        key = json.dumps(key_parts, sort_keys=True)
         qm.record_trial(db, TRIAL_CONTEXT, key, {"family": f"{symbol}:{strategy_key}", "source": "quant_lab_backtest"})
         db.commit()
     # ADR 0025: this backtest is selected among the quant-lab backtests only.

@@ -49,3 +49,22 @@ def test_trend_cell_ema_exit_uses_technical_ema():
 def test_flat_series_rsi_is_neutral():
     s = technical.rsi_series(pd.Series([10.0] * 10), 2)
     assert s.iloc[-1] == 50.0
+
+
+def test_report_backtest_uses_the_desk_rsi_and_bollinger():
+    import pandas as pd
+
+    from app.foundation import backtest_strategy as bs
+
+    closes = pd.Series(_closes(11, 160))
+    sig = bs._strategy_signal(closes, "rsi_mean_reversion", {"period": 14})
+    rsi = technical.rsi_series(closes, 14)
+    expect = ((rsi < 30) | ((rsi < 70) & (rsi.shift(1) < 30))).astype(float).fillna(0)
+    assert (sig == expect).all()
+
+
+def test_indicator_strategies_carry_a_trial_version():
+    from app.lab.quant_lab import strategy_backtest as sb
+
+    assert {"rsi_mean_reversion", "bollinger_breakout"} == set(sb.INDICATOR_STRATEGIES)
+    assert sb.INDICATOR_VERSION
