@@ -56,6 +56,18 @@ function verdictColor(v: string) {
 
 /* ---------- candlestick chart ---------- */
 
+function buildLineOption(data: { date: string; close: number }[]): EChartsOption {
+  const up = data.length < 2 || data[data.length - 1]!.close >= data[0]!.close;
+  const color = token(up ? "success" : "danger");
+  return {
+    tooltip: { trigger: "axis" },
+    grid: { left: 8, right: 8, top: 8, bottom: 24, containLabel: true },
+    xAxis: { type: "category", data: data.map((d) => d.date), boundaryGap: false, axisLabel: { color: token("text-muted") } },
+    yAxis: { type: "value", scale: true, splitLine: { lineStyle: { color: token("border") } }, axisLabel: { color: token("text-muted") } },
+    series: [{ type: "line", data: data.map((d) => d.close), showSymbol: false, lineStyle: { color, width: 2 }, areaStyle: { color, opacity: 0.08 } }],
+  };
+}
+
 function buildCandlestickOption(
   data: { date: string; open: number; high: number; low: number; close: number; volume: number }[],
 ): EChartsOption {
@@ -241,6 +253,9 @@ export function StockDetailPage() {
   const newsItems = data?.news ?? [];
   const fundamentals = data?.fundamentals as Record<string, unknown> | undefined;
   const report = data?.report;
+  const hist = data?.price_history ?? [];
+  const dayChange = hist.length >= 2 && hist[hist.length - 2]!.close > 0
+    ? (hist[hist.length - 1]!.close / hist[hist.length - 2]!.close - 1) * 100 : null;
   const chartData = sliceChartRange(data?.price_history ?? [], chartRange);
   const verdicts = verdictsQ.data?.verdicts ?? [];
 
@@ -283,7 +298,7 @@ export function StockDetailPage() {
         title={tk}
         subtitle={fundamentals?.name ? String(fundamentals.name) : quote?.name ? String(quote.name) : undefined}
         breadcrumb={[
-          { label: "Watchlist", href: "/research/watchlist" },
+          { label: "Watchlist", href: "/discover?tab=watchlist" },
           { label: tk },
         ]}
         actions={
@@ -311,6 +326,11 @@ export function StockDetailPage() {
         ) : (
           <div>
             <span className="text-4xl font-display font-bold">{formatPrice(price)}</span>
+            {dayChange != null && (
+              <span className={`ml-3 text-base font-semibold ${dayChange >= 0 ? "text-success" : "text-danger"}`} data-testid="day-change">
+                {dayChange >= 0 ? "+" : ""}{dayChange.toFixed(2)} %
+              </span>
+            )}
           </div>
         )}
         {typeof quote?.currency === "string" && <span className="text-sm text-text-muted mb-1">{quote.currency}</span>}
@@ -326,6 +346,55 @@ export function StockDetailPage() {
             {data.report.cached && <Badge variant="outline" className="text-[10px] ml-1">cached</Badge>}
           </span>
         )}
+      </div>
+
+      {/* Price chart, always visible */}
+      <div data-testid="price-chart">
+          <Card>
+  <CardContent className="pt-6">
+    <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Chart range">
+      {CHART_RANGES.map((r) => (
+        <Button
+          key={r.key}
+          size="sm"
+          variant={chartRange === r.key ? "default" : "outline"}
+          aria-pressed={chartRange === r.key}
+          onClick={() => setChartRange(r.key)}
+        >
+          {r.label}
+        </Button>
+      ))}
+    </div>
+    {chartData.length > 0 ? (
+      <EChart
+        option={buildLineOption(chartData)}
+        height={320}
+        ariaLabel={`Price chart for ${tk}`}
+      />
+    ) : (
+      <div className="h-[320px] flex items-center justify-center text-text-muted text-sm">
+        {ctx.isLoading ? "Loading price history…" : "No price data available"}
+      </div>
+    )}
+  </CardContent>
+</Card>
+      </div>
+
+      <Tabs defaultValue="verdicts">
+        {/* Scrolls sideways on a phone; the fade at the right edge says there is more. */}
+        <div className="relative max-w-full">
+        <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:[mask-image:none]">
+        <TabsList className="w-max">
+          <TabsTrigger value="verdicts"><Target size={14} className="mr-1" /> Outlook</TabsTrigger>
+          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> Report<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
+          <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> News</TabsTrigger>
+          <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> Fundamentals</TabsTrigger>
+          {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> ETF</TabsTrigger>}
+        </TabsList>
+        </div>
+        </div>
+
+        <TabsContent value="verdicts" className="space-y-4">
         {riskProfile.data && (
           <div className="flex items-center gap-1.5 mb-1">
             <span className="text-[11px] text-text-muted inline-flex items-center gap-1">Risk: <InfoTooltip text="Sets the risk tolerance used for AI analysis. Conservative = capital preservation, Aggressive = growth focus." side="right" /></span>
@@ -345,10 +414,8 @@ export function StockDetailPage() {
             ))}
           </div>
         )}
-      </div>
-
       {/* Multi-Horizon Verdicts */}
-      {(verdictsQ.isLoading || verdicts.length > 0) && (
+      {(
         <Card>
           <CardHeader>
             <CardTitle className="text-sm flex items-center gap-2">
@@ -387,51 +454,6 @@ export function StockDetailPage() {
         </Card>
       )}
 
-      {/* Main content tabs */}
-      <Tabs defaultValue="chart">
-        {/* Scrolls sideways on a phone; the fade at the right edge says there is more. */}
-        <div className="relative max-w-full">
-        <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:[mask-image:none]">
-        <TabsList className="w-max">
-          <TabsTrigger value="chart"><BarChart3 size={14} className="mr-1" /> Chart</TabsTrigger>
-          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> Report<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
-          <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> News</TabsTrigger>
-          <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> Fundamentals</TabsTrigger>
-          {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> ETF</TabsTrigger>}
-        </TabsList>
-        </div>
-        </div>
-
-        {/* Chart tab */}
-        <TabsContent value="chart">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Chart range">
-                {CHART_RANGES.map((r) => (
-                  <Button
-                    key={r.key}
-                    size="sm"
-                    variant={chartRange === r.key ? "default" : "outline"}
-                    aria-pressed={chartRange === r.key}
-                    onClick={() => setChartRange(r.key)}
-                  >
-                    {r.label}
-                  </Button>
-                ))}
-              </div>
-              {chartData.length > 0 ? (
-                <EChart
-                  option={buildCandlestickOption(chartData)}
-                  height={420}
-                  ariaLabel={`Price chart for ${tk}`}
-                />
-              ) : (
-                <div className="h-[420px] flex items-center justify-center text-text-muted text-sm">
-                  {ctx.isLoading ? "Loading price history…" : "No price data available"}
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </TabsContent>
 
         {/* Report tab */}

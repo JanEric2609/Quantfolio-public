@@ -69,7 +69,7 @@ describe("router redirects", () => {
     expect(await go("/advisor")).toBe("/advisor/loop");
   }, 60000);
   it("/reports → /research/library",  async () => { expect(await go("/reports")).toBe("/research/library"); }, 60000);
-  it("/watchlist → /research/watchlist", async () => { expect(await go("/watchlist")).toBe("/research/watchlist"); }, 60000);
+  it("/watchlist → /discover", async () => { expect(await go("/watchlist")).toBe("/discover"); }, 60000);
   it("/transactions → /portfolio/activity", async () => { expect(await go("/transactions")).toBe("/portfolio/activity"); }, 60000);
   it("/verification → /trust (Can I trust it?)", async () => {
     expect(await go("/verification")).toMatch(/^\/trust(\/verdict)?$/);

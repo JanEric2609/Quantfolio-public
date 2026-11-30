@@ -242,7 +242,7 @@ export function PortfolioReportPage() {
       )}
 
       {/* Back link */}
-      <Button variant="ghost" size="sm" onClick={() => navigate("/research/watchlist")}>
+      <Button variant="ghost" size="sm" onClick={() => navigate("/discover?tab=watchlist")}>
         <ArrowLeft size={14} className="mr-1" />
         Back to Research
       </Button>

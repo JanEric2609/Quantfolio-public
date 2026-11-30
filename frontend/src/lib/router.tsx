@@ -73,7 +73,7 @@ export const appChildren: RouteObject[] = [
     { path: "drift", ...lazyNamed(() => import("../pages/portfolio/DriftTab"), "DriftTab"), handle: { title: "Portfolio — Targets & drift" } },
     { path: "analysis", ...lazyNamed(() => import("../pages/research/PortfolioReportPage"), "PortfolioReportPage"), handle: { title: "Portfolio Analysis" } },
   ] },
-  { path: "watchlist", element: <Navigate to="/research/watchlist" replace /> },
+  { path: "watchlist", element: <Navigate to="/discover?tab=watchlist" replace /> },
   { path: "transactions", element: <Navigate to="/portfolio/activity" replace /> },
   { path: "algo", ...lazyNamed(() => import("../pages/AlgoPage"), "AlgoPage"), handle: { title: "Algo trading (research)" } },
   { path: "desk", ...lazyNamed(() => import("../pages/DeskLayout"), "DeskLayout"), handle: { title: "Derivatives desk" }, children: [
@@ -93,7 +93,7 @@ export const appChildren: RouteObject[] = [
     // research/DiscoverTab — consolidated per unified-portfolio-engine Phase 8.
     { index: true, element: <Navigate to="/discover" replace /> },
     { path: "discover", element: <Navigate to="/discover" replace /> },
-    { path: "watchlist", ...lazyNamed(() => import("../pages/research/WatchlistTab"), "WatchlistTab"), handle: { title: "Watchlist" } },
+    { path: "watchlist", element: <Navigate to="/discover?tab=watchlist" replace /> },
     { path: "library", ...lazyNamed(() => import("../pages/research/LibraryTab"), "LibraryTab"), handle: { title: "Watchlist — Library" } },
     { path: "generate", ...lazyNamed(() => import("../pages/research/GenerateTab"), "GenerateTab"), handle: { title: "Watchlist — Generate" } },
     { path: "paste", ...lazyNamed(() => import("../pages/research/PasteTab"), "PasteTab"), handle: { title: "Watchlist — Paste" } },
