@@ -48,7 +48,7 @@ PBO_THRESHOLD = 0.5
 MIN_EVALUATION_YEARS = 3.0
 PBO_PARTITIONS = 16
 INITIAL_EUR = 10_000.0
-TRADING_DAYS = 252
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR as TRADING_DAYS  # noqa: E402
 
 
 Signal = Callable[[pd.Series, dict[str, Any]], pd.Series]

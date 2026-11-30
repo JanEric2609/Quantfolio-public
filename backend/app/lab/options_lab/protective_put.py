@@ -31,8 +31,9 @@ from app.foundation.derivatives import black_scholes
 
 
 def _drawdown(curve: np.ndarray) -> float:
-    peak = np.maximum.accumulate(curve)
-    return float((curve / peak - 1.0).min())
+    from app.foundation.quant_metrics import drawdown_from_values
+
+    return drawdown_from_values(curve.tolist()) or 0.0
 
 
 def _stats(returns: np.ndarray, periods_per_year: float, cash: np.ndarray) -> dict[str, float]:

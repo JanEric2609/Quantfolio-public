@@ -55,7 +55,7 @@ GUARD_BOOTSTRAP_LEVEL = 0.90
 GUARD_BLOCK = 21
 GUARD_BOOTSTRAP_DRAWS = 2000
 GUARD_MDD_SLACK = 0.05
-TRADING_DAYS_PER_YEAR = 252
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR  # noqa: E402
 
 
 def trading_days_between(start: date, end: date) -> int:
@@ -118,11 +118,11 @@ def moving_block_bootstrap_lower(
 
 
 def max_drawdown(values: Sequence[float]) -> float | None:
-    v = np.asarray([x for x in values if x is not None and x > 0], dtype=float)
-    if len(v) < 2:
-        return None
-    peak = np.maximum.accumulate(v)
-    return float(np.max(1.0 - v / peak))
+    # Positive depth for the guard maths below; the number itself comes from the canonical kernel.
+    from app.foundation.quant_metrics import drawdown_from_values
+
+    dd = drawdown_from_values(values)
+    return None if dd is None else -dd
 
 
 def _nav_by_date(db: Session, portfolio_id: str, since: date) -> dict[date, float]:

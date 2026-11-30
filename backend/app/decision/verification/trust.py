@@ -118,7 +118,7 @@ CALIBRATION_BLOCK_WEEKS = 5
 MIN_N_EFF_FOR_PROBABILITY = 100
 #: Holding period (trading days) assumed when a call carries none.
 DEFAULT_HORIZON_DAYS = 21
-TRADING_DAYS_PER_YEAR = 252
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR  # noqa: E402
 
 TYPE_KEYS = ("ideas", "advisor", "mandates", "regime")
 TYPE_LABELS = {

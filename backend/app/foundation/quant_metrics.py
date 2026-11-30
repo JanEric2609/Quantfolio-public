@@ -218,6 +218,28 @@ def max_drawdown(returns: Sequence[float]) -> dict[str, float]:
     return {"max_drawdown": float(max_dd), "max_drawdown_duration": float(max_dur)}
 
 
+def drawdown_from_values(values: Sequence[float]) -> float | None:
+    """Worst peak-to-trough fall of a value (NAV / wealth) series as a NEGATIVE fraction; ``None`` if < 2 usable points.
+
+    The one drawdown convention (shared-core plan 2026-11-30): negative fraction, 0.0 for a curve that never falls.
+    Non-positive or missing values are skipped. Callers that need a positive "depth" negate the result locally.
+    """
+    v = np.asarray([x for x in values if x is not None and x > 0], dtype=float)
+    if len(v) < 2:
+        return None
+    peak = np.maximum.accumulate(v)
+    return float((v / peak - 1.0).min())
+
+
+def current_drawdown(returns: Sequence[float]) -> float:
+    """Drawdown as of the last observation (negative fraction, 0.0 at a new peak)."""
+    equity = peak = 1.0
+    for r in _to_list(returns):
+        equity *= 1 + r
+        peak = max(peak, equity)
+    return equity / peak - 1.0
+
+
 def calmar_ratio(returns: Sequence[float], periods_per_year: int = 252) -> float:
     """CAGR / |max drawdown|.
 
