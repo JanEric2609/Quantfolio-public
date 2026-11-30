@@ -121,7 +121,7 @@ def max_drawdown(values: Sequence[float]) -> float | None:
     # Positive depth for the guard maths below; the number itself comes from the canonical kernel.
     from app.foundation.quant_metrics import drawdown_from_values
 
-    dd = drawdown_from_values(values)
+    dd = drawdown_from_values([x for x in values if x is not None and x > 0])
     return None if dd is None else -dd
 
 

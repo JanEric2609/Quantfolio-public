@@ -63,3 +63,12 @@ def test_drawdown_helpers_share_one_sign_and_agree():
 def test_current_drawdown():
     assert abs(canonical.current_drawdown([0.1, -0.1]) + 0.1) < 1e-12
     assert canonical.current_drawdown([0.1, 0.1]) == 0.0
+
+
+def test_a_wipeout_is_a_full_drawdown():
+    from app.lab.ranking_replay.panels import max_drawdown as panel_dd
+    import numpy as np
+
+    assert canonical.drawdown_from_values([10000, 10500, 0, 9800]) == -1.0
+    assert canonical.drawdown_from_values([100.0, 0.0]) == -1.0
+    assert panel_dd(np.array([0.05, -1.0, 0.1])) == 1.0
