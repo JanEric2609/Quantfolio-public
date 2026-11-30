@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getSettingsAttention: vi.fn(),
   listNotifications: vi.fn(),
 }));
+vi.mock("../components/charts/LineChart", () => ({ LineChart: () => null }));
 vi.mock("../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/api")>()), ...mocks }));
 
 const WEALTH = {
