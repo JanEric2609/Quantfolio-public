@@ -18,6 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
+from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.foundation.tax_calc import (
     KEST_RATE,
     apply_sparer_pauschbetrag,
@@ -31,8 +32,8 @@ from app.foundation.tax_calc import (
 class CostModel:
     """Per-trade cost assumptions for the lab backtest engine."""
 
-    commission_bps: float = 10.0  # 0.10%, matches backtest_vbt's default commission=0.001
-    spread_bps: float = 5.0  # half-spread cost per trade; unmodeled anywhere else in the codebase
+    commission_bps: float = BACKTEST_COMMISSION_BPS
+    spread_bps: float = BACKTEST_SLIPPAGE_BPS  # half-spread / slippage per trade
     apply_tax_drag: bool = True
 
 

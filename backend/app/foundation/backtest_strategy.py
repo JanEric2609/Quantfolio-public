@@ -10,6 +10,8 @@ import math
 from datetime import date
 from typing import Any
 
+from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
+
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -68,8 +70,8 @@ def strategy_backtest_from_prices(
     signal = _strategy_signal(close, strategy, params)
     execution_signal = signal.shift(1).fillna(0)
     turnover_series = execution_signal.diff().abs().fillna(execution_signal.abs())
-    transaction_cost_bps = float(params.get("transaction_cost_bps", 10))
-    slippage_bps = float(params.get("slippage_bps", 5))
+    transaction_cost_bps = float(params.get("transaction_cost_bps", BACKTEST_COMMISSION_BPS))
+    slippage_bps = float(params.get("slippage_bps", BACKTEST_SLIPPAGE_BPS))
     total_cost = turnover_series * ((transaction_cost_bps + slippage_bps) / 10000)
     strategy_returns = execution_signal * returns - total_cost
     equity = (1 + strategy_returns).cumprod() * 10000

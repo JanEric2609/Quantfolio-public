@@ -38,6 +38,11 @@ DKB_ORDER_ABOVE_EUR = 30.0
 #: (paper-trade check, lab backtests, satellite study, tax-cockpit harvest). Re-check against Trading 212 spreads.
 HALF_SPREAD_BPS: dict[str, float] = {"etf": 5.0, "stock": 10.0}
 
+#: The default per-trade cost every lab backtest assumes when the caller gives none: a commission and a
+#: slippage/half-spread allowance, in basis points of the traded value (not a broker's real price list).
+BACKTEST_COMMISSION_BPS = 10.0
+BACKTEST_SLIPPAGE_BPS = 5.0
+
 _PRIME_ISSUER = re.compile(r"\b(ishares|ishsiii?|vanguard|xtrackers|amundi)\b", re.IGNORECASE)
 
 
