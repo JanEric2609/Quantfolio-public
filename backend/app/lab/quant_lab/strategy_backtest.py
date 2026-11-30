@@ -38,6 +38,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.foundation import quant_metrics as qm
+from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.foundation.technical import bollinger_series, rsi_series
 from app.foundation.tax_calc.jurisdictions.de.teilfreistellung import teilfreistellung_pct_for_fund_class
 from app.lab.quant_lab.costs import CostModel
@@ -232,8 +233,8 @@ def run_strategy_backtest(
     params: dict[str, Any] | None = None,
     *,
     years: int = 10,
-    commission_bps: float = 10.0,
-    spread_bps: float = 5.0,
+    commission_bps: float = BACKTEST_COMMISSION_BPS,
+    spread_bps: float = BACKTEST_SLIPPAGE_BPS,
     fund_class: str = "other",
     apply_tax: bool = True,
     record: bool = True,

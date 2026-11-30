@@ -58,3 +58,15 @@ def test_near_break_even_stock_keeps_the_stock_spread_in_the_harvest():
     default = plan_gain_harvest([holding(None)], room, lambda n: Decimal("10"), Decimal("5"))
     assert at_stock == []  # net -0.98 at 10 bp: skipped
     assert len(at_etf) == 1 and len(default) == 1
+
+
+def test_lab_backtests_share_one_default_cost():
+    from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
+    from app.lab.backtest_vbt.engine import BacktestSpec
+    from app.lab.quant_lab.costs import CostModel
+
+    model = CostModel()
+    assert (model.commission_bps, model.spread_bps) == (BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS)
+    # Same numbers the vectorbt harness used as literals before: 0.1 % and 0.05 %.
+    assert (BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS) == (10.0, 5.0)
+    assert BACKTEST_COMMISSION_BPS / 10_000.0 == 0.001 and BACKTEST_SLIPPAGE_BPS / 10_000.0 == 0.0005

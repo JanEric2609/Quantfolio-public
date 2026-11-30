@@ -17,6 +17,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 
+from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.lab.backtest_vbt.metrics import compute_metrics
 
 # NOTE: ``vectorbt`` is imported lazily inside ``run_backtest`` rather than at
@@ -38,8 +39,8 @@ class BacktestSpec:
     initial_cash: float = 100000.0
     weights: dict[str, float] | None = None
     rebalance_freq: str = "D"
-    commission: float = 0.001
-    slippage: float = 0.0005
+    commission: float = BACKTEST_COMMISSION_BPS / 10_000.0
+    slippage: float = BACKTEST_SLIPPAGE_BPS / 10_000.0
     seed: int | None = None
     regime_context: Any | None = None
     regime_override: dict[str, Any] | None = None
