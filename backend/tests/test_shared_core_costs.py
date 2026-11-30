@@ -65,7 +65,16 @@ def test_lab_backtests_share_one_default_cost():
     from app.lab.backtest_vbt.engine import BacktestSpec
     from app.lab.quant_lab.costs import CostModel
 
+    from dataclasses import fields
+
+    from app.interface.api.quant.backtest import BacktestRunRequest
+
     model = CostModel()
+    spec = {f.name: f.default for f in fields(BacktestSpec)}
+    assert spec["commission"] == BACKTEST_COMMISSION_BPS / 10_000.0
+    assert spec["slippage"] == BACKTEST_SLIPPAGE_BPS / 10_000.0
+    request = BacktestRunRequest(ticker="X")
+    assert (request.commission_bps, request.spread_bps) == (BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS)
     assert (model.commission_bps, model.spread_bps) == (BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS)
     # Same numbers the vectorbt harness used as literals before: 0.1 % and 0.05 %.
     assert (BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS) == (10.0, 5.0)
