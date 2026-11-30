@@ -1,5 +1,5 @@
 import { Outlet, useMatch } from "react-router-dom";
-import { Star, Library, Sparkles, ClipboardPaste } from "lucide-react";
+import { Star, Library } from "lucide-react";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { TabNav } from "../../components/composed/TabNav";
 
@@ -7,8 +7,6 @@ import { TabNav } from "../../components/composed/TabNav";
 const WATCHLIST_TABS = [
   { to: "/research/watchlist", label: "Watchlist", icon: Star },
   { to: "/research/library", label: "Library", icon: Library },
-  { to: "/research/generate", label: "Generate", icon: Sparkles },
-  { to: "/research/paste", label: "Paste", icon: ClipboardPaste },
 ];
 
 export function ResearchLayout() {
@@ -17,7 +15,7 @@ export function ResearchLayout() {
   if (onStock) return <Outlet />;
   return (
     <div className="space-y-6">
-      <PageHeader title="Research" />
+      <PageHeader title="Watchlist" subtitle="Stocks you follow, with price alerts." />
       <TabNav tabs={WATCHLIST_TABS} ariaLabel="Research sections" />
       <Outlet />
     </div>
