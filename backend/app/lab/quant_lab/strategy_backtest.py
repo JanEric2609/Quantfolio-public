@@ -38,10 +38,13 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.foundation import quant_metrics as qm
+from app.foundation.technical import bollinger_series, rsi_series
 from app.foundation.tax_calc.jurisdictions.de.teilfreistellung import teilfreistellung_pct_for_fund_class
 from app.lab.quant_lab.costs import CostModel
 from app.lab.quant_lab.engine import LabBacktestSpec, run_lab_backtest
 
+INDICATOR_VERSION = "technical-v1"  # foundation/technical.py Wilder RSI, population-std Bollinger
+INDICATOR_STRATEGIES = frozenset({"rsi_mean_reversion", "bollinger_breakout"})
 TRIAL_CONTEXT = "backtest"
 DSR_THRESHOLD = 0.95
 PBO_THRESHOLD = 0.5
@@ -88,18 +91,13 @@ def _momentum(close: pd.Series, p: dict[str, Any]) -> pd.Series:
 
 def _rsi_mean_reversion(close: pd.Series, p: dict[str, Any]) -> pd.Series:
     period = int(p["period"])
-    delta = close.diff()
-    # Wilder's smoothing, alpha = 1/period.
-    gain = delta.clip(lower=0).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1.0 / period, adjust=False, min_periods=period).mean()
-    rsi = cast(pd.Series, 100.0 - 100.0 / (1.0 + gain / loss.replace(0.0, np.nan)))
+    rsi = cast(pd.Series, rsi_series(close, period))  # the desk's RSI (foundation/technical.py)
     return _hold_state(cast(pd.Series, rsi < float(p["oversold"])), cast(pd.Series, rsi > float(p["overbought"])))
 
 
 def _bollinger_breakout(close: pd.Series, p: dict[str, Any]) -> pd.Series:
     window = int(p["window"])
-    mid = close.rolling(window).mean()
-    upper = mid + float(p["width"]) * close.rolling(window).std()
+    _lower, mid, upper = bollinger_series(close, window, float(p["width"]))
     return _hold_state(close > upper, close < mid)
 
 
@@ -300,10 +298,15 @@ def run_strategy_backtest(
         vs_bench = qm.benchmark_regression(joined.iloc[:, 0].tolist(), joined.iloc[:, 1].tolist(), risk_free=risk_free)
 
     if record:
-        key = json.dumps({
+        key_parts: dict[str, Any] = {
             "t": symbol, "s": strategy_key, "p": chosen, "from": str(start.date()), "to": str(cast(pd.Timestamp, window.index[-1]).date()),
             "c": [commission_bps, spread_bps], "tax": apply_tax, "fc": fund_class,
-        }, sort_keys=True)
+        }
+        if strategy_key in INDICATOR_STRATEGIES:
+            # The indicator convention is part of the hypothesis: a signal defined with another RSI/Bollinger
+            # is a new trial, not a retry of the old one (shared-core plan, indicator slice).
+            key_parts["ind"] = INDICATOR_VERSION
+        key = json.dumps(key_parts, sort_keys=True)
         qm.record_trial(db, TRIAL_CONTEXT, key, {"family": f"{symbol}:{strategy_key}", "source": "quant_lab_backtest"})
         db.commit()
     # ADR 0025: this backtest is selected among the quant-lab backtests only.

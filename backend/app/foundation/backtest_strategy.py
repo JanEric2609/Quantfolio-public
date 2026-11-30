@@ -217,10 +217,9 @@ def _strategy_signal(close: Any, strategy: str, params: dict[str, Any]) -> Any:
         period = int(params.get("period", 14))
         low = float(params.get("oversold", 30))
         high = float(params.get("overbought", 70))
-        delta = close.diff()
-        gain = delta.clip(lower=0).rolling(period).mean()
-        loss = -delta.clip(upper=0).rolling(period).mean()
-        rsi = 100 - (100 / (1 + gain / loss.replace(0, float("nan"))))
+        from app.foundation.technical import rsi_series
+
+        rsi = rsi_series(close, period)  # the desk's Wilder RSI (shared-core plan), not a second convention
         return ((rsi < low) | ((rsi < high) & (rsi.shift(1) < low))).astype(float).fillna(0)
     if strategy == "momentum":
         lookback = int(params.get("lookback", 63))
@@ -228,8 +227,9 @@ def _strategy_signal(close: Any, strategy: str, params: dict[str, Any]) -> Any:
     if strategy == "bollinger_breakout":
         window = int(params.get("window", 20))
         width = float(params.get("width", 2))
-        mid = close.rolling(window).mean()
-        upper = mid + width * close.rolling(window).std()
+        from app.foundation.technical import bollinger_series
+
+        _lower, _mid, upper = bollinger_series(close, window, width)
         breakout = (close > upper).astype(float)
         return breakout.where(breakout > 0).ffill().fillna(0)
     return signal

@@ -39,6 +39,8 @@ def ema_exit(closes: list[float], side: str, n: int = EMA_N) -> bool:
     """True when the last close sits on the wrong side of its ``n``-day EMA for ``side`` (the state exit). Needs ``n`` closes."""
     if side not in ("long", "short") or len(closes) < n:
         return False
+    # Deliberately self-contained: importing foundation here closes a package import cycle (algo_lab <-> foundation).
+    # tests/test_shared_core_indicators.py pins it equal to foundation.technical.ema_series.
     k = 2 / (n + 1)
     ema = sum(closes[:n]) / n
     for v in closes[n:]:
