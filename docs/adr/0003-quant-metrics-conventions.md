@@ -92,3 +92,14 @@ Why two variants: DSR's input random variable is a return series, from which a S
 ## Amendment 2026-11-12: the VaR index is rounded before it is floored
 
 `(1 - confidence) * n` is computed in floating point: `(1 - 0.9) * 100` is 9.999999999999998 and floored to index 9, not 10 (same at 80 %). The index is now `floor(round((1 - c) * n, 9))`. The convention is unchanged; at 90 % and 80 % the VaR now reads the observation the definition names, and the 95 % and 99 % goldens do not move.
+
+## Amendment 2026-11-30: one kernel per calculation, and what moved
+
+The convention in decisions 1 to 9 is unchanged. This amendment records the consolidation that followed the 2026-11-30 duplication audit; the working page is [shared-core.md](../shared-core.md).
+
+- **Engine metrics.** `decision/engine/metrics.py` re-exports 14 functions from `quant_metrics`; it no longer holds its own copies.
+- **Drawdown sign.** `quant_metrics.drawdown_from_values` returns a negative fraction (the peak-to-trough fall, -0.25 for 25 %). A wipeout is -1.0 and a zero value is kept, not dropped. Callers that want a positive depth (the promotion gate) negate locally. This is the one place a convention was chosen where copies had disagreed.
+- **Trading days.** `TRADING_DAYS_PER_YEAR` (252) is the one daily annualisation constant; six local copies alias it (pinned by `tests/test_shared_core_metrics.py`); `discover/pipeline.py` and `quant_mc/projection.py` still define their own 252 and inline `sqrt(252)` remains where the ledger lists it.
+- **Indicators.** RSI(2), Bollinger and EMA live in `foundation/technical.py` (`rsi_series`, `bollinger_series` for series). The lab backtest, the report backtest and the desk use the same code. The indicator version (`technical-v1`) is part of the trial key, so a convention change counts as a new trial for the deflated Sharpe instead of reusing an old identity.
+- **Costs.** Fees and the half-spread table (`HALF_SPREAD_BPS`: ETF 5 bp, stock 10 bp) and the default backtest cost (10 bp commission, 5 bp slippage) are constants in `foundation/broker_fees.py`. Stricter numbers are shown at once with the previous number beside them.
+- **Guard rail.** `scripts/check_duplicate_kernels.py` is a CI ledger like the broad-except and import-cycle ones: a new copy of a named kernel or an inline `sqrt(252)` fails; the known copies are the golden file and may only shrink.

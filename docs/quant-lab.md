@@ -51,7 +51,7 @@ The median is the planning number; the mean is shown only for contrast. The prob
 
 - Rules: buy and hold, trend (price above its moving average), moving-average cross, momentum, RSI mean reversion (Wilder smoothing), Bollinger breakout.
 - A signal at the close of day t trades at the close of day t+1.
-- Costs (commission and half-spread in basis points) and German tax (Teilfreistellung by fund class, loss offset, the annual allowance) are applied on the lab engine.
+- Costs (commission and half-spread in basis points; the defaults are `BACKTEST_COMMISSION_BPS` and `BACKTEST_SLIPPAGE_BPS` in `foundation/broker_fees.py`, see [shared-core.md](shared-core.md)) and German tax (Teilfreistellung by fund class, loss offset, the annual allowance) are applied on the lab engine.
 - The result is compared with holding the same instrument and with the benchmark.
 - Every run is written to the trial ledger (`context="backtest"`). The verdict uses the deflated Sharpe ratio of the excess over holding, at the real number of trials and at the effective number, and the probability of backtest overfitting from CSCV over the rule's parameter grid (16 partitions).
 
