@@ -50,6 +50,13 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
         )}
       </summary>
       <div className="mt-2 space-y-2">
+        {d.nav_net_of_spread_eur != null && (d.spread_not_paid_eur ?? 0) > 0 && (
+          <p className="text-text-muted">
+            Paper fills pay the fee but not the spread. Net of the half-spread ({eur(d.spread_not_paid_eur ?? 0, 2)}),
+            the value is <strong className="tabular-nums">{eur(d.nav_net_of_spread_eur)}</strong> against the booked{" "}
+            {d.nav_eur != null ? eur(d.nav_eur) : "value"}.
+          </p>
+        )}
         <p className="text-text-muted">
           A trade passes when the edge its source has shown so far (calibrated calls, or the run's own resolved trades
           against MSCI World, shrunk toward a coin flip) is larger than its cost: fee, half the spread and tax on a

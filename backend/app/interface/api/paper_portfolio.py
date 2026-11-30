@@ -262,6 +262,8 @@ class TradeCheckSummary(BaseModel):
     open: int
     nav_eur: float | None = None
     checked_nav_eur: float | None = None
+    spread_not_paid_eur: float = 0.0
+    nav_net_of_spread_eur: float | None = None
     recent: list[TradeCheckRow]
     estimate: bool = True
     not_tax_advice: bool = True
