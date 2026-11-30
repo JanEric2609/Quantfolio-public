@@ -1499,7 +1499,8 @@ def holm_bonferroni(p_values: Sequence[float]) -> list[float]:
     per-ingredient ("more voices") analysis and the live ingredient table
     both correct across ingredients this way (ADR 0019 §§4-5).
     """
-    raw = [min(1.0, max(0.0, float(p))) for p in p_values]
+    # A missing or NaN p-value is no evidence: it counts as 1.0, never as 0.0 (max(0.0, nan) is 0.0).
+    raw = [1.0 if p is None or p != p else min(1.0, max(0.0, float(p))) for p in p_values]
     order = sorted(range(len(raw)), key=lambda i: raw[i])
     adjusted = [0.0] * len(raw)
     running = 0.0
