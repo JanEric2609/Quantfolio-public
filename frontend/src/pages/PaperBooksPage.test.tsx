@@ -5,8 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { PaperBooksPage } from "./PaperBooksPage";
 
 vi.mock("../lib/api", () => ({
-  api: async () => ({ id: "p1", name: "Paper", currency: "EUR", total_value: 10500, total_return_pct: 5, holding_count: 4,
-    benchmark: { available: true, excess_return_pct: 1.2 } }),
+  api: async () => ({ id: "p1", name: "Paper", currency: "EUR", total_value: 10500, total_return_pct: 0.05, holding_count: 4,
+    benchmark: { available: true, excess_return_pct: 0.012 } }),
   getDeskStatus: async () => ({ halt: { halted: false }, usage_today: { open_live: 1, max_open_live: 3 } }),
   getDeskScorecard: async () => ({ cells: { a: {}, b: {} } }),
   getAlgoOverview: async () => ({ funded_candidates: 0, paper_cells: [{ id: "x" }] }),
@@ -26,5 +26,6 @@ describe("PaperBooksPage", () => {
     }
     expect(await screen.findAllByTestId("paper-book")).toHaveLength(5);
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(screen.getByText(/1,2 pts|1\.2 pts/)).toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ import {
   api, getAlgoOverview, getDeskStatus, getDeskScorecard, getLadderState,
   type PaperPortfolioSummary,
 } from "../lib/api";
-import { formatCurrency, formatSignedDelta } from "../lib/format";
+import { formatCurrency, formatNumber, formatSignedDelta } from "../lib/format";
 
 type Tone = "good" | "watch" | "off";
 
@@ -69,9 +69,9 @@ export function PaperBooksPage() {
     loading: paper.isLoading,
     book: paper.isError || !p ? unavailable("Paper portfolio", "/portfolio/paper") : {
       key: "paper", title: "Paper portfolio", to: "/portfolio/paper", tone: "good", status: "Running",
-      stat: { label: "Since start", value: <DeltaText delta={formatSignedDelta(p.total_return_pct / 100, "percent", { digits: 1 })} arrow={false} /> },
+      stat: { label: "Since start", value: <DeltaText delta={formatSignedDelta(p.total_return_pct, "percent", { digits: 1 })} arrow={false} /> },
       line: p.benchmark?.available && p.benchmark.excess_return_pct != null
-        ? `${formatCurrency(p.total_value, { currency: p.currency })}, ${p.benchmark.excess_return_pct >= 0 ? "ahead of" : "behind"} MSCI World by ${Math.abs(p.benchmark.excess_return_pct).toFixed(1)} pts`
+        ? `${formatCurrency(p.total_value, { currency: p.currency })}, ${p.benchmark.excess_return_pct >= 0 ? "ahead of" : "behind"} MSCI World by ${formatNumber(Math.abs(p.benchmark.excess_return_pct) * 100, { digits: 1 })} pts`
         : `${formatCurrency(p.total_value, { currency: p.currency })}, ${p.holding_count} holdings`,
     },
   });
@@ -83,7 +83,7 @@ export function PaperBooksPage() {
     book: ladder.isError || !l ? unavailable("LLM advisor", "/advisor") : {
       key: "llm", title: "LLM advisor", to: "/advisor", tone: llm && llm.stage > 0 ? "good" : "watch",
       status: llm?.stage_name ?? "Collecting evidence",
-      stat: { label: "Real weight earned", value: `${l.satellite_weight_pct} %` },
+      stat: { label: "Real weight earned", value: l.funding?.slot === "llm" ? `${l.satellite_weight_pct} %` : "0 %" },
       line: "Daily paper decisions, scored against MSCI World.",
     },
   });
@@ -100,7 +100,7 @@ export function PaperBooksPage() {
     book: desk.isError || !d ? unavailable("Derivatives desk", "/desk") : {
       key: "desk", title: "Derivatives desk", to: "/desk",
       tone: d.halt.halted ? "off" : "good", status: d.halt.halted ? "Halted" : "Running",
-      stat: { label: "Open today", value: `${d.usage_today.open_live} / ${d.usage_today.max_open_live}` },
+      stat: { label: "Open now", value: `${d.usage_today.open_live} / ${d.usage_today.max_open_live}` },
       line: cells != null ? `${cells} paper cells collecting evidence.` : undefined,
     },
   });
