@@ -8,7 +8,7 @@ A number that appears on two pages must come from one function. Before this work
 
 | Calculation | Owner | Convention |
 |---|---|---|
-| Returns metrics: annualised volatility, Sharpe, Sortino, CVaR, beta, tracking error, drawdown | `foundation/quant_metrics.py` | Annualised with `std(ddof=1) * sqrt(periods)`. `TRADING_DAYS_PER_YEAR` (252) is the one daily constant. |
+| Returns metrics: annualised volatility, Sharpe, Sortino, CVaR, beta, tracking error, drawdown | `foundation/quant_metrics.py` | Annualised with `std(ddof=1) * sqrt(periods)`. `TRADING_DAYS_PER_YEAR` (252) is the one daily constant; `discover/pipeline.py` and `quant_mc/projection.py` still hold their own literal 252. |
 | Drawdown | `quant_metrics.drawdown_from_values`, `current_drawdown`, `max_drawdown` | A **negative fraction** (-0.25 = 25 % below the peak). A wipeout is -1.0, a zero value is kept, not dropped. A caller that wants a positive "depth" negates locally. |
 | Engine metrics | `decision/engine/metrics.py` | Only re-exports 14 functions from `quant_metrics`; it adds nothing. |
 | RSI, Bollinger bands, EMA, ATR | `foundation/technical.py` | Wilder RSI, population-std Bollinger. The event desk, the lab replays and the report backtest all import it. Series forms: `rsi_series`, `bollinger_series`. |
@@ -25,7 +25,7 @@ A number that appears on two pages must come from one function. Before this work
 
 ## Known copies left (the ledger's golden)
 
-18 copies remain and are listed in `backend/scripts/duplicate_kernels_golden.json`: three thin `max_drawdown` wrappers (`advisor/promotion.py`, `ranking_replay/panels.py`, `lab/tier_b.py`), a `cagr` in `lab/tier_b.py`, and inline `sqrt(252)` annualisations in `ladder.py`, `backtest_strategy.py`, `etf_lookup.py`, `quant.py`, `forward_lab/service.py`, `strategy_backtest.py`, `ranking_replay/panels.py` and `shock_ride_replay.py`. They compute the same formula and differ only in what they return for a too-short series (None, NaN or 0), so they were left alone; they move to the kernel when the page touching them is next changed.
+18 copies remain and are listed in `backend/scripts/duplicate_kernels_golden.json`: three thin `max_drawdown` wrappers (`advisor/promotion.py`, `ranking_replay/panels.py`, `lab/tier_b.py`), a `cagr` in `lab/tier_b.py`, and inline `sqrt(252)` annualisations in `ladder.py`, `backtest_strategy.py`, `etf_lookup.py`, `quant.py`, `forward_lab/service.py`, `strategy_backtest.py`, `ranking_replay/panels.py` and `shock_ride_replay.py`. The four function copies (the `max_drawdown` wrappers and `cagr`) compute the same formula and differ only in what they return for a too-short series (None, NaN or 0). The `sqrt(252)` entries are inline annualisations of unrelated quantities (tracking error, rolling volatility, a VIX-to-daily threshold, a risk-score penalty), not competing conventions. All were left alone; they move to the kernel when the page touching them is next changed.
 
 ## Not consolidated, on purpose
 
