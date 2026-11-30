@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { useSettingsModel, useSettingsValues } from "../settings/lib/schema";
 import { formatValue } from "../settings/lib/values";
+import { ResidencyCard } from "./components/ResidencyCard";
 import { TaxStatusCard } from "./components/TaxStatusCard";
 import { Table } from "../../components/ui/table";
 
@@ -29,6 +30,7 @@ export function SettingsTab() {
       </div>
       <TaxStatusCard />
       <TaxInputsSummary />
+      <ResidencyCard />
       <Card className="border-border bg-surface">
         <CardHeader>
           <CardTitle>Basiszins by year</CardTitle>
