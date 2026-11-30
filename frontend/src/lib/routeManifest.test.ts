@@ -12,12 +12,12 @@ import {
 } from "./routeManifest";
 
 describe("route manifest", () => {
-  it("lists fourteen primary sidebar items plus Control Center in the footer", () => {
+  it("lists thirteen primary sidebar items plus Control Center in the footer", () => {
     const groups = sidebarGroups();
     const main = groups.filter((g) => g.id !== "admin").flatMap((g) => g.items);
 
     expect(main.map((e) => e.label)).toEqual([
-      "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "Watchlist", "News",
+      "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "News",
       "Can I trust it?", "Learn", "Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)",
     ]);
     expect(groups.find((g) => g.id === "admin")?.items.map((e) => e.label)).toEqual(["Control Center"]);
@@ -60,7 +60,7 @@ describe("route manifest", () => {
     for (const [path, id] of [
       ["/", "home"], ["/dashboard", "home"], ["/plan", "plan"], ["/portfolio/risk", "portfolio"],
       ["/portfolio/analysis", "portfolio"], ["/portfolio/paper", "strategy-lab"], ["/tax/lots", "tax"],
-      ["/money/subscriptions", "budget"], ["/research/stocks/AAPL", "watchlist"], ["/news", "news"],
+      ["/money/subscriptions", "budget"], ["/research/stocks/AAPL", "discover"], ["/news", "news"],
       ["/discover", "discover"], ["/trust", "trust"], ["/evidence", "strategy-lab"],
       ["/settings/status", "settings"], ["/decide", "decide"],
     ] as const) {

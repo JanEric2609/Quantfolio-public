@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Brain, FlaskConical, ListChecks, TrendingUp, SlidersHorizontal, Search, Play, XCircle } from "lucide-react";
+import { Brain, Star, FlaskConical, ListChecks, TrendingUp, SlidersHorizontal, Search, Play, XCircle } from "lucide-react";
 import { PageHeader } from "../components/composed/PageHeader";
 import { Card } from "../components/ui/card";
 import { Tabs, TabsContent } from "../components/ui/tabs";
@@ -16,6 +16,7 @@ import { useTrustRanking } from "./trust/useTrust";
 import { RejectedTable } from "../components/discover/RejectedTable";
 import { DossierDrawer } from "../components/discover/DossierDrawer";
 import { SkillTrendPanel } from "../components/discover/SkillTrendPanel";
+import { WatchlistTab } from "./research/WatchlistTab";
 import { ConfigsTab } from "../components/discover/ConfigsTab";
 import {
   api,
@@ -30,6 +31,7 @@ const DISCOVER_TABS = [
   { param: "funnel", label: "Funnel", icon: Brain },
   { param: "shortlist", label: "Shortlist & Dossiers", icon: ListChecks },
   { param: "track-record", label: "Track Record", icon: TrendingUp },
+  { param: "watchlist", label: "Watchlist", icon: Star },
   { param: "configs", label: "Configs", icon: SlidersHorizontal },
 ];
 
@@ -295,6 +297,10 @@ export function DiscoverHubPage() {
 
         <TabsContent value="track-record">
           <SkillTrendPanel />
+        </TabsContent>
+
+        <TabsContent value="watchlist">
+          <WatchlistTab />
         </TabsContent>
 
         <TabsContent value="configs">

@@ -1,7 +1,7 @@
 import {
   BrainCircuit, CalendarCheck, Calculator, CreditCard, FlaskConical, Home, Inbox, LandPlot,
   LineChart, Newspaper, PieChart, Settings, ShieldCheck, Table2, ListChecks, FileText, Target,
-  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Star, Cpu, type LucideIcon,
+  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Cpu, type LucideIcon,
 } from "lucide-react";
 import { isStrategyLabPath } from "../pages/lab/strategyLabTabs";
 
@@ -72,11 +72,10 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
     match: (p) => p.startsWith("/money"),
     keywords: ["money", "expenses", "subscriptions", "invoices", "envelopes", "income"],
   },
-  { id: "discover", to: "/discover", label: "Discover", icon: BrainCircuit, group: "ideas", keywords: ["ideas", "shortlist", "dossiers"] },
   {
-    id: "watchlist", to: "/research/watchlist", label: "Watchlist", icon: Star, group: "ideas",
-    match: (p) => p.startsWith("/research"),
-    keywords: ["watchlist", "library", "reports", "dossier", "price alert"],
+    id: "discover", to: "/discover", label: "Discover", icon: BrainCircuit, group: "ideas",
+    match: (p) => p.startsWith("/discover") || p.startsWith("/research"),
+    keywords: ["ideas", "shortlist", "dossiers", "watchlist", "price alert", "stocks"],
   },
   {
     id: "news", to: "/news", label: "News", icon: Newspaper, group: "ideas",
