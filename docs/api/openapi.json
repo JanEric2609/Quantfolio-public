@@ -16746,6 +16746,17 @@
             ],
             "title": "Nav Eur"
           },
+          "nav_net_of_spread_eur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nav Net Of Spread Eur"
+          },
           "not_tax_advice": {
             "default": true,
             "title": "Not Tax Advice",
@@ -16765,6 +16776,11 @@
             },
             "title": "Recent",
             "type": "array"
+          },
+          "spread_not_paid_eur": {
+            "default": 0.0,
+            "title": "Spread Not Paid Eur",
+            "type": "number"
           },
           "trades_checked": {
             "title": "Trades Checked",

@@ -553,6 +553,10 @@ def summary(db: Session, portfolio_id: str, nav_eur: float | None = None) -> dic
         "open": sum(1 for r in rows if not r.resolved),
         "nav_eur": nav_eur,
         "checked_nav_eur": round(nav_eur - blocked_contribution, 2) if nav_eur is not None else None,
+        # Paper fills pay the fee but not the spread (owner decision 2026-11-30: fills stay,
+        # the result is shown net of the half-spread beside the booked one).
+        "spread_not_paid_eur": total(rows, "spread_eur"),
+        "nav_net_of_spread_eur": round(nav_eur - total(rows, "spread_eur"), 2) if nav_eur is not None else None,
         "recent": [
             {
                 "trade_id": r.trade_id, "traded_on": r.traded_on.isoformat(), "ticker": r.ticker,

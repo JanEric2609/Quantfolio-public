@@ -2422,6 +2422,8 @@ export interface TradeCheckSummary {
   open: number;
   nav_eur: number | null;
   checked_nav_eur: number | null;
+  spread_not_paid_eur?: number;
+  nav_net_of_spread_eur?: number | null;
   recent: TradeCheckRow[];
   estimate: boolean;
   not_tax_advice: boolean;

@@ -219,6 +219,10 @@ def test_summary_adds_back_the_blocked_trades(db, monkeypatch):
     assert out["checked_nav_eur"] == pytest.approx(10_500.0 - out["blocked_contribution_eur"])
     assert out["estimate"] is True and out["not_tax_advice"] is True
     assert out["recent"][0]["verdict"] == "block"
+    # Fills pay no spread, so the result is also shown net of the half-spread.
+    spread = sum(r.spread_eur for r in db.query(PaperTradeCheck).all())
+    assert spread > 0 and out["spread_not_paid_eur"] == pytest.approx(spread, abs=0.01)
+    assert out["nav_net_of_spread_eur"] == pytest.approx(10_500.0 - out["spread_not_paid_eur"])
 
 
 def _sell_basis(db, sale):
