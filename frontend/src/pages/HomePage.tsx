@@ -101,7 +101,7 @@ function StatusStrip() {
   const history = usePortfolioHistory(range);
   const points = Array.isArray(history.data) ? history.data : [];
   const hasHistory = useRef(false);
-  if (points.length > 1) hasHistory.current = true;
+  if (points.length > 1 || history.isError) hasHistory.current = true;
   const change = points.length > 1 ? points[points.length - 1].total_value - points[0].total_value : null;
 
   const syncHours = Number(settings.data?.settings?.scalable_sync_hours) || DEFAULT_SCALABLE_SYNC_HOURS;
