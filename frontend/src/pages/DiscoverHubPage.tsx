@@ -199,7 +199,7 @@ export function DiscoverHubPage() {
     <div className="space-y-6">
       <PageHeader title="Discover" subtitle="Idea funnel, shortlist, and track record" />
 
-      <div role="note" className="flex items-start gap-2 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-text-secondary">
+      <div role="note" className="flex items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-secondary">
         <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           <strong className="text-text-primary">Research only.</strong> These ideas have not passed the evidence gate
@@ -213,17 +213,15 @@ export function DiscoverHubPage() {
 
         <TabsContent value="funnel">
           <div className="space-y-4">
-            <Card className="p-6">
-              <RunTrigger
-                profile={profile}
-                onStart={handleStart}
-                isStarting={isStarting}
-                activeRunId={activeRunId}
-                runStatus={runStatus}
-                onCancel={handleCancel}
-                isCancelling={isCancelling}
-              />
-            </Card>
+            <RunTrigger
+              profile={profile}
+              onStart={handleStart}
+              isStarting={isStarting}
+              activeRunId={activeRunId}
+              runStatus={runStatus}
+              onCancel={handleCancel}
+              isCancelling={isCancelling}
+            />
             {!activeRunId && (runsQuery.data?.length ?? 0) > 0 && (
               <Card className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
                 <span className="text-sm text-text-muted whitespace-nowrap">Run history</span>
