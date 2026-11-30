@@ -80,7 +80,7 @@ export function WatchlistTab() {
     <div className="space-y-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Watchlist</CardTitle>
+          <CardTitle>Following</CardTitle>
           <AddWatchlistDialog />
         </CardHeader>
         <CardContent>
@@ -99,7 +99,7 @@ export function WatchlistTab() {
                       {item.ticker ?? item.name}
                       {item.ticker && <ExternalLink size={12} className="text-text-muted" />}
                     </button>
-                    <div className="text-xs text-text-muted">{item.name} · {item.horizon_tag}</div>
+                    <div className="text-xs text-text-muted">{item.name}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <span className="inline-flex gap-1 font-mono">
                         {formatCurrency(item.price)}
@@ -164,7 +164,7 @@ export function WatchlistTab() {
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-auto">
                     <Button size="sm" variant="accent" onClick={() => item.ticker && analyse.mutate(item.ticker)} disabled={analyse.isPending || !item.ticker}>
-                      Generate dossier
+                      Analyse
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

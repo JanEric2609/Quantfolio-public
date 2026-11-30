@@ -7,7 +7,6 @@ import { PageHeader } from "../components/composed/PageHeader";
 import { DkbSyncButton } from "../components/portfolio/DkbSyncButton";
 import { ScalableSyncButton } from "../components/portfolio/ScalableSync";
 import { Trading212SyncButton } from "../components/portfolio/Trading212Sync";
-import { RegimeChip } from "../components/regime/RegimeChip";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -256,7 +255,6 @@ export function HomePage() {
         subtitle="Your money at a glance."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <RegimeChip />
             <Button asChild variant="outline" size="sm" className="h-10 sm:h-8">
               <Link to="/dashboard"><PieChart className="mr-2 h-4 w-4" aria-hidden="true" /> Detailed overview</Link>
             </Button>

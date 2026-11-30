@@ -2,7 +2,6 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { isEntryActive, isResearchToolPath, sidebarGroups, type RouteEntry } from "../../lib/routeManifest";
 import { useUiStore } from "../../lib/store";
-import { RegimeChip } from "../regime/RegimeChip";
 import { Switch } from "../ui/switch";
 
 const GROUPS = sidebarGroups();
@@ -89,9 +88,7 @@ export function SidebarBody() {
         <ul>
           {ADMIN_ENTRIES.map((entry) => <NavItem key={entry.id} entry={entry} pathname={pathname} />)}
         </ul>
-        <div className="px-2 pb-[env(safe-area-inset-bottom)]">
-          <RegimeChip />
-        </div>
+        <div className="pb-[env(safe-area-inset-bottom)]" />
       </div>
     </div>
   );
