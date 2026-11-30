@@ -57,7 +57,7 @@ MWU_ACTIONS = [
 EXPLORATION = 0.1  # gamma: floor on the probability used to importance-weight a loss
 LEARNING_RATE = EXPLORATION / len(MWU_ACTIONS)  # eta = gamma / K
 MIN_WEIGHT = 1e-6
-REGIME_LABELS = ["bull", "bear", "high_vol", "low_vol", "transition"]
+REGIME_LABELS = ["bull", "sideways", "bear"]  # what the live classifier emits (lab/regime LABELS)
 
 
 # --- MWU Weight Management ---
