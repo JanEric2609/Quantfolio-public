@@ -6,7 +6,7 @@ import {
   AlertTriangle, CheckCircle2, XCircle, PieChart,
 } from "lucide-react";
 import { api, type StockContext, type MultiHorizonVerdict, type ResearchReportResponse, type VerdictsResponse, type PiotroskiResponse, type SentimentResponse, type EtfProfile, type TrackingStats } from "../../lib/api";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { mergeHeadlines } from "./mergeHeadlines";
 import { CHART_RANGES, sliceChartRange, type ChartRangeKey } from "./chartRange";
 import { PageHeader } from "../../components/composed/PageHeader";
@@ -126,14 +126,18 @@ export function StockDetailPage() {
   const [chartRange, setChartRange] = useState<ChartRangeKey>("1Y");
   // Headlines beyond the ten the page opens with, fetched on request (GET /api/news/ticker/{ticker}).
   type NewsRow = NonNullable<StockContext["news"]>[number];
-  const [olderNews, setOlderNews] = useState<NewsRow[]>([]);
-  const [noMoreNews, setNoMoreNews] = useState(false);
+  // Kept with the ticker they belong to, so opening another stock starts clean.
+  const [older, setOlder] = useState<{ tk: string; rows: NewsRow[]; done: boolean }>({ tk, rows: [], done: false });
+  const olderNews = older.tk === tk ? older.rows : [];
+  const noMoreNews = older.tk === tk && older.done;
+  const currentTk = useRef(tk);
+  currentTk.current = tk;
   const loadOlderNews = useMutation({
-    mutationFn: () =>
-      api<NewsRow[]>(`/api/news/ticker/${encodeURIComponent(tk)}?limit=20&offset=${firstNews.length + olderNews.length}`),
-    onSuccess: (rows) => {
-      setOlderNews((prev) => [...prev, ...rows]);
-      if (rows.length < 20) setNoMoreNews(true);
+    mutationFn: (forTk: string) =>
+      api<NewsRow[]>(`/api/news/ticker/${encodeURIComponent(forTk)}?limit=20&offset=${firstNews.length + olderNews.length}`),
+    onSuccess: (rows, forTk) => {
+      if (forTk !== currentTk.current) return; // a late answer for the stock you left
+      setOlder((prev) => ({ tk: forTk, rows: [...(prev.tk === forTk ? prev.rows : []), ...rows], done: rows.length < 20 }));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -527,7 +531,7 @@ export function StockDetailPage() {
                       </div>
                     ))}
                     {!noMoreNews && (
-                      <Button variant="outline" size="sm" onClick={() => loadOlderNews.mutate()} disabled={loadOlderNews.isPending}>
+                      <Button variant="outline" size="sm" onClick={() => loadOlderNews.mutate(tk)} disabled={loadOlderNews.isPending}>
                         {loadOlderNews.isPending ? "Loading…" : "Show older headlines"}
                       </Button>
                     )}
