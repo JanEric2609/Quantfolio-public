@@ -1017,7 +1017,7 @@ def seed_lots_from_activity(db: Session, user_id: str) -> int:
         if ccy != "EUR":
             from app.foundation.ecb_fx import eur_per_unit
 
-            rate, _source = eur_per_unit(db, ccy, entry.date.date() if hasattr(entry.date, "date") else entry.date)
+            rate, _source = eur_per_unit(db, ccy, entry.date)
             if not rate:
                 logger.warning("seed_lots_from_activity: no %s->EUR rate for %s; lot not created", ccy, entry.id)
                 continue
