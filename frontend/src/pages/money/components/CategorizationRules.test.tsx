@@ -35,6 +35,14 @@ describe("CategorizationRules", () => {
     expect(screen.getByText(/Groceries/)).toBeInTheDocument();
   });
 
+  it("offers no delete on seeded rules, which come back on reload", async () => {
+    api.mockImplementation(async () => [{ id: "r2", pattern: "GEHALT", match_type: "contains", category_id: "c1", priority: 5, source: "system" }]);
+    renderIt();
+    await userEvent.click(screen.getByRole("button", { name: /rules/i }));
+    expect(await screen.findByText("GEHALT")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Delete rule/ })).toBeNull();
+  });
+
   it("deletes a rule", async () => {
     renderIt();
     await userEvent.click(screen.getByRole("button", { name: /rules/i }));

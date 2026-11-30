@@ -13,8 +13,8 @@ interface AuditEvent {
   created_at: string;
 }
 
-const SEVERITIES = ["all", "error", "warning", "info"];
-const tone = (s: string) => (s === "error" ? "danger" : s === "warning" ? "warning" : "secondary");
+const SEVERITIES = ["all", "critical", "error", "warning", "info"];
+const tone = (s: string) => (s === "error" || s === "critical" ? "danger" : s === "warning" ? "warning" : "secondary");
 
 /** The most recent audit events, filterable by severity. */
 export function AuditPanel() {

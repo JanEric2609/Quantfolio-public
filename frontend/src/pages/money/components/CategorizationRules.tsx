@@ -62,7 +62,13 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
   const run = useMutation({
     mutationFn: () => api<{ rule_categorized: number; llm_categorized: number }>("/api/budget/categorize/run", { method: "POST" }),
     onSuccess: (r) => {
-      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      // Everything that derives from an expense's category: the table, the summaries, cashflow and review views.
+      queryClient.invalidateQueries({
+        predicate: (q) => {
+          const head = String(q.queryKey[0] ?? "");
+          return head === "expenses" || head === "categories" || head.startsWith("budget");
+        },
+      });
       toast.success(`Sorted ${r.rule_categorized} by rule, ${r.llm_categorized} by the local model`);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -111,9 +117,11 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
                   </span>
                   <span className="flex items-center gap-2">
                     {r.source === "user" ? <Badge variant="info">yours</Badge> : null}
-                    <Button variant="ghost" size="sm" aria-label={`Delete rule ${r.pattern}`} onClick={() => remove.mutate(r.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {r.source === "user" ? (
+                      <Button variant="ghost" size="sm" aria-label={`Delete rule ${r.pattern}`} onClick={() => remove.mutate(r.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                   </span>
                 </li>
               ))}
