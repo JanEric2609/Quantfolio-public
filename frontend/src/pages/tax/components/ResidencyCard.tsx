@@ -45,6 +45,8 @@ export function ResidencyCard() {
     onError: (e: Error) => toast.error(e.message),
   });
   const rows = periods.data?.periods ?? [];
+  const today = new Date().toLocaleDateString("sv");
+  const badRange = !!to && to < (from || today);
   return (
     <Card className="border-border bg-surface">
       <CardHeader>
@@ -53,6 +55,8 @@ export function ResidencyCard() {
       <CardContent className="space-y-3">
         {periods.isError ? (
           <p role="alert" className="text-sm text-danger">Couldn't load residency periods.</p>
+        ) : periods.isPending ? (
+          <p className="text-sm text-text-muted">Loading…</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-text-muted">No periods recorded: Germany is assumed.</p>
         ) : (
@@ -80,7 +84,7 @@ export function ResidencyCard() {
           </Select>
           <Input aria-label="Valid from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
           <Input aria-label="Valid to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
-          <Button type="submit" size="sm" disabled={add.isPending || (!!to && !!from && to < from)}>Add period</Button>
+          <Button type="submit" size="sm" disabled={add.isPending || badRange}>Add period</Button>
         </form>
         <p className="text-xs text-text-muted">Estimate. Not tax advice. Leave "valid from" empty for today.</p>
       </CardContent>
