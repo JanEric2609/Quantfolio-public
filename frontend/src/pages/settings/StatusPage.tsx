@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { MaintenancePanel } from "./components/MaintenancePanel";
+import { AuditPanel } from "./components/AuditPanel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
@@ -61,6 +63,8 @@ export function StatusPage() {
             ["extracts", "Research extracts"],
             ["dkb", "Bank & broker sync"],
             ["coverage", "Price coverage"],
+            ["maintenance", "Data jobs"],
+            ["audit", "Audit log"],
           ].map(([id, label]) => (
             <a key={id} href={`#${id}`} className="text-accent hover:underline">
               {label}
@@ -89,6 +93,12 @@ export function StatusPage() {
       </Section>
       <Section id="coverage" title="Price coverage" description="How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.">
         <DataCoveragePanel />
+      </Section>
+      <Section id="maintenance" title="Data jobs" description="Run a data refresh by hand when a price or macro series looks stale.">
+        <MaintenancePanel />
+      </Section>
+      <Section id="audit" title="Audit log" description="The latest recorded events: syncs, setting changes, trades.">
+        <AuditPanel />
       </Section>
     </div>
   );

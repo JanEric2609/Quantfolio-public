@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Progress } from "../components/ui/progress";
+import { LegacyHistory } from "../components/graduation/LegacyHistory";
 import { LadderCards } from "../components/graduation/LadderCards";
 import { LearningSleeveCard } from "../components/graduation/LearningSleeveCard";
 import { toast } from "sonner";
@@ -251,6 +252,7 @@ export function GraduationPage() {
               <p className="text-xs text-text-secondary">{c.detail}</p>
             </div>
           ))}
+          <LegacyHistory />
         </CardContent>
       </Card>
 

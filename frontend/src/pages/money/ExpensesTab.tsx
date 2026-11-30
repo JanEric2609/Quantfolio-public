@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 import { ExpenseTable, type ExpenseRow } from "./components/ExpenseTable";
 import { AddExpenseDialog, type ExpenseFormData } from "./components/AddExpenseDialog";
 import { CategoryManager } from "./components/CategoryManager";
+import { CategorizationRules } from "./components/CategorizationRules";
 import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -82,6 +83,7 @@ export function ExpensesTab() {
         rightSlot={
           <div className="flex gap-2">
             <CategoryManager categories={categories.data ?? []} />
+            <CategorizationRules categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />
             <AddExpenseDialog
               categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
               onSave={(data) => createExpense.mutate(data)}

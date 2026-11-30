@@ -109,6 +109,7 @@ To add a page:
 - **Learn** (`/learn`) opens with the six-step `HowItWorks` flow (each step links to the live page), then the own-data stations, then the maths lessons behind a "Go deeper" disclosure. When a pipeline stage changes, update `pages/learn/HowItWorks.tsx`.
 - **Paper books** (`/paper`, `pages/PaperBooksPage.tsx`) is the one list of every paper book (paper portfolio, LLM advisor, mandates, derivatives desk, Algo). Every book is the same `BookCard` shape (status word, one number, one line, one link) built from existing endpoints; a new paper book gets a card there, not a new sidebar entry. The detail pages (`/portfolio/paper`, `/advisor`, `/mandates`, `/desk`, `/algo`) keep their routes.
 - **Algo (research)** (`/algo`): paper cells first, ideas waiting second, verdict-time table collapsed.
+- **Where the manual controls live** (2026-11-30): categorisation rules are the "Rules" sheet on Money → Expenses; the audit log and the manual data jobs (macro refresh, price backfill) sit at the bottom of Settings → Status.
 - **Wire every backend feature to a screen.** A new endpoint that no page calls is unfinished (2026-11-30 audit: 144 of 387 operations had no frontend caller). Name the screen in the PR.
 - **Text budget:** a page header has one sentence; anything longer goes behind a "How this works" link or the Learn flow.
 
