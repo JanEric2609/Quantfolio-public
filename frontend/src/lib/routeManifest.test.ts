@@ -12,23 +12,21 @@ import {
 } from "./routeManifest";
 
 describe("route manifest", () => {
-  it("lists fourteen primary sidebar items plus Control Center in the footer", () => {
+  it("lists twelve primary sidebar items plus Control Center in the footer", () => {
     const groups = sidebarGroups();
     const main = groups.filter((g) => g.id !== "admin").flatMap((g) => g.items);
 
     expect(main.map((e) => e.label)).toEqual([
       "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "News",
-      "Can I trust it?", "Paper books", "Learn", "Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)",
+      "Can I trust it?", "Paper books", "Learn", "Quant Lab", "Strategy lab",
     ]);
     expect(groups.find((g) => g.id === "admin")?.items.map((e) => e.label)).toEqual(["Control Center"]);
     expect(groups.map((g) => g.label)).toEqual(["Today", "My money", "Ideas", "Trust", "Research tools", "Admin"]);
   });
 
-  it("flags exactly Quant Lab, Strategy lab and the derivatives desk and algo as research tools", () => {
-    expect(ROUTE_ENTRIES.filter((e) => e.researchTool).map((e) => e.label)).toEqual(["Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)"]);
-    expect(isResearchToolPath("/desk")).toBe(true);
-    expect(isResearchToolPath("/desk/signals")).toBe(true);
-    expect(isResearchToolPath("/desk/intraday")).toBe(true);
+  it("flags only Quant Lab and Strategy lab as research tools", () => {
+    expect(ROUTE_ENTRIES.filter((e) => e.researchTool).map((e) => e.label)).toEqual(["Quant Lab", "Strategy lab"]);
+    expect(isResearchToolPath("/desk")).toBe(false);
     expect(isResearchToolPath("/quantlab/risk")).toBe(true);
     expect(isResearchToolPath("/advisor/loop")).toBe(true);
     expect(isResearchToolPath("/portfolio/paper")).toBe(true);

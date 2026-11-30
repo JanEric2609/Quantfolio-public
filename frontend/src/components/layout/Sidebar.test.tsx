@@ -7,7 +7,7 @@ import { TooltipProvider } from "../ui/tooltip";
 import { Sidebar } from "./Sidebar";
 import { useUiStore } from "../../lib/store";
 
-const TOOLS = ["Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)"];
+const TOOLS = ["Quant Lab", "Strategy lab"];
 const ALWAYS = [
   "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "News", "Can I trust it?", "Paper books", "Learn",
 ];
@@ -41,13 +41,13 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Control Center" })).toHaveAttribute("href", "/settings");
   });
 
-  it("lists all fourteen primary destinations once the switch is on, and remembers the choice", async () => {
+  it("lists all twelve primary destinations once the switch is on, and remembers the choice", async () => {
     const nav = renderSidebar();
 
     await userEvent.click(screen.getByRole("switch", { name: "Show research tools" }));
 
     expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual([...ALWAYS, ...TOOLS]);
-    expect(within(nav).getAllByRole("link")).toHaveLength(14);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
     expect(localStorage.getItem("quantfolio:showResearchTools")).toBe("true");
   });
 
@@ -55,7 +55,7 @@ describe("Sidebar", () => {
     useUiStore.setState({ showResearchTools: true });
     const nav = renderSidebar();
 
-    expect(within(nav).getAllByRole("link")).toHaveLength(14);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
   });
 
   it("opens the research tools by itself while you are in one, and locks the switch", () => {
@@ -66,6 +66,11 @@ describe("Sidebar", () => {
     expect(screen.getByRole("switch", { name: "Show research tools" })).toBeDisabled();
     // The stored preference is untouched by merely visiting a tool.
     expect(useUiStore.getState().showResearchTools).toBe(false);
+  });
+
+  it("keeps the desk and Algo under Paper books", () => {
+    const nav = renderSidebar("/desk");
+    expect(within(nav).getByRole("link", { name: "Paper books" })).toHaveAttribute("aria-current", "page");
   });
 
   it("highlights Portfolio for its tabs but not for the paper portfolio, which belongs to the Strategy lab", () => {
