@@ -75,6 +75,7 @@ export const appChildren: RouteObject[] = [
   ] },
   { path: "watchlist", element: <Navigate to="/discover?tab=watchlist" replace /> },
   { path: "transactions", element: <Navigate to="/portfolio/activity" replace /> },
+  { path: "paper", ...lazyNamed(() => import("../pages/PaperBooksPage"), "PaperBooksPage"), handle: { title: "Paper books" } },
   { path: "algo", ...lazyNamed(() => import("../pages/AlgoPage"), "AlgoPage"), handle: { title: "Algo trading (research)" } },
   { path: "desk", ...lazyNamed(() => import("../pages/DeskLayout"), "DeskLayout"), handle: { title: "Derivatives desk" }, children: [
     { index: true, ...lazyNamed(() => import("../pages/DeskPage"), "DeskPage"), handle: { title: "Derivatives desk" } },

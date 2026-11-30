@@ -12,13 +12,13 @@ import {
 } from "./routeManifest";
 
 describe("route manifest", () => {
-  it("lists thirteen primary sidebar items plus Control Center in the footer", () => {
+  it("lists fourteen primary sidebar items plus Control Center in the footer", () => {
     const groups = sidebarGroups();
     const main = groups.filter((g) => g.id !== "admin").flatMap((g) => g.items);
 
     expect(main.map((e) => e.label)).toEqual([
       "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "News",
-      "Can I trust it?", "Learn", "Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)",
+      "Can I trust it?", "Paper books", "Learn", "Quant Lab", "Strategy lab", "Derivatives desk", "Algo (research)",
     ]);
     expect(groups.find((g) => g.id === "admin")?.items.map((e) => e.label)).toEqual(["Control Center"]);
     expect(groups.map((g) => g.label)).toEqual(["Today", "My money", "Ideas", "Trust", "Research tools", "Admin"]);

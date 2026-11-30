@@ -29,6 +29,7 @@ export const SMOKE_PAGES: string[] = [
   "/tax/box3",
   "/tax/settings",
   "/discover?tab=watchlist",
+  "/paper",
   "/research/library",
   "/research/generate",
   "/research/paste",

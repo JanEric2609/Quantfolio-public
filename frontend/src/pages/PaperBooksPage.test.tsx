@@ -1,0 +1,30 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { PaperBooksPage } from "./PaperBooksPage";
+
+vi.mock("../lib/api", () => ({
+  api: async () => ({ id: "p1", name: "Paper", currency: "EUR", total_value: 10500, total_return_pct: 5, holding_count: 4,
+    benchmark: { available: true, excess_return_pct: 1.2 } }),
+  getDeskStatus: async () => ({ halt: { halted: false }, usage_today: { open_live: 1, max_open_live: 3 } }),
+  getDeskScorecard: async () => ({ cells: { a: {}, b: {} } }),
+  getAlgoOverview: async () => ({ funded_candidates: 0, paper_cells: [{ id: "x" }] }),
+  getLadderState: async () => ({ satellite_weight_pct: 0, candidates: [{ slot: "llm", stage: 0, stage_name: "Tuition" }] }),
+}));
+
+describe("PaperBooksPage", () => {
+  it("lists every paper book with the same card", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter><PaperBooksPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("link", { name: "Derivatives desk" })).toHaveAttribute("href", "/desk");
+    for (const t of ["Paper portfolio", "LLM advisor", "Mandates", "Algo (research)"]) {
+      expect(screen.getByRole("link", { name: t })).toBeInTheDocument();
+    }
+    expect(await screen.findAllByTestId("paper-book")).toHaveLength(5);
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
+});
