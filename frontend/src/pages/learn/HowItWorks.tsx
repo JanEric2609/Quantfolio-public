@@ -16,9 +16,9 @@ interface Guardrail { icon: LucideIcon; title: string; text: string }
 
 const GUARDRAILS: Guardrail[] = [
   { icon: Lock, title: "Read-only brokers", text: "No order path to DKB, Scalable or Trading 212." },
-  { icon: Sparkles, title: "Paper only", text: "The derivatives desk and algo books never touch real money." },
+  { icon: Sparkles, title: "Paper only", text: "The desk and algo books place no orders; the index rule's CFD line is yours to place by hand." },
   { icon: Landmark, title: "Tax is an estimate", text: "Every tax figure says so. The broker statement is the truth." },
-  { icon: Brain, title: "Local model", text: "The language model runs on your own server, not in the cloud." },
+  { icon: Brain, title: "Local model", text: "Runs on your own server; a cloud model only if you switch the fallback on." },
 ];
 
 /** The whole system in six cards, each linking to the live page it describes, plus the standing guardrails. */
@@ -43,7 +43,8 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="What Quantfolio never does" data-testid="guardrails">
+      <h3 id="guardrails-caption" className="pt-2 text-sm font-semibold text-text-muted">Standing guardrails</h3>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-labelledby="guardrails-caption" data-testid="guardrails">
         {GUARDRAILS.map((g) => (
           <li key={g.title} className="flex items-start gap-3 rounded-2xl bg-surface-2 p-4">
             <g.icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
