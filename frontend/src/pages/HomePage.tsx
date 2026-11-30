@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarCheck, Inbox, PieChart } from "lucide-react";
 import { AttentionList } from "../components/composed/AttentionList";
@@ -100,6 +100,8 @@ function StatusStrip() {
   const [range, setRange] = useState<PortfolioRange>("1M");
   const history = usePortfolioHistory(range);
   const points = Array.isArray(history.data) ? history.data : [];
+  const hasHistory = useRef(false);
+  if (points.length > 1) hasHistory.current = true;
   const change = points.length > 1 ? points[points.length - 1].total_value - points[0].total_value : null;
 
   const syncHours = Number(settings.data?.settings?.scalable_sync_hours) || DEFAULT_SCALABLE_SYNC_HOURS;
@@ -136,29 +138,32 @@ function StatusStrip() {
                 className="text-base font-medium"
               />
             )}
-            {change !== null && <span className="text-sm text-text-muted">over {range}</span>}
+            {change !== null && <span className="text-sm text-text-muted">over {CHART_RANGES.find((item) => item.key === range)?.label ?? range}</span>}
           </div>
         </div>
       )}
-      {history.isError ? (
-        <InlineError message="Could not load your value history." onRetry={() => history.refetch()} />
-      ) : history.isLoading ? (
-        <Skeleton className="h-[260px] w-full" />
-      ) : points.length > 1 && (
+      {(hasHistory.current || history.isError || points.length > 1) && (
         <div className="space-y-2">
           <ToggleGroup type="single" value={range} className="max-w-full flex-wrap justify-start" onValueChange={(value) => value && setRange(value as PortfolioRange)}>
             {CHART_RANGES.map((item) => <ToggleGroupItem key={item.key} value={item.key} size="sm">{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
-          <LineChart
-            height={220}
-            ariaLabel="Portfolio value over time"
-            series={[{ name: "Portfolio value", data: points.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
-            yFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR", { compact: true })}
-            tooltipFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR")}
-            area
-          />
+          {history.isError ? (
+            <InlineError message="Could not load your value history." onRetry={() => history.refetch()} />
+          ) : history.isLoading ? (
+            <Skeleton className="h-[220px] w-full" />
+          ) : (
+            <LineChart
+              height={220}
+              ariaLabel="Portfolio value over time"
+              series={[{ name: "Portfolio value", data: points.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
+              yFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR", { compact: true })}
+              tooltipFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR")}
+              area
+            />
+          )}
         </div>
       )}
+      {!hasHistory.current && !history.isError && history.isLoading && <Skeleton className="h-[260px] w-full" />}
       {wealth.data && <BrokerSplit wealth={wealth.data} syncNeeded={syncNeeded} />}
     </section>
   );

@@ -107,7 +107,7 @@ describe("HomePage", () => {
     expect(within(split).getByText("never synced")).toBeInTheDocument();
     expect(within(split).getByText("82 %")).toBeInTheDocument();
     // The period change sits beside the total and names its range.
-    expect(within(strip).getAllByText(/345[.,]67 €/).length).toBeGreaterThan(0);
+    expect(within(strip).getByText(/^\+345[.,]67/)).toBeInTheDocument();
     expect(within(strip).getByText("over 1M")).toBeInTheDocument();
     // The regime chip lives in the top bar on every page, not on Home; alerts are not on Home.
     expect(screen.queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
