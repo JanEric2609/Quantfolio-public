@@ -34,6 +34,10 @@ SAVINGS_PLAN_FEE_EUR = {"dkb": 1.5, "scalable": 0.0, "trading212": 0.0}
 DKB_ORDER_TIERS_EUR: tuple[tuple[float, float], ...] = ((5_000.0, 10.0), (20_000.0, 15.0))
 DKB_ORDER_ABOVE_EUR = 30.0
 
+#: Half the bid-ask spread paid on each order, by instrument kind: the one table every cost estimate reads
+#: (paper-trade check, lab backtests, satellite study, tax-cockpit harvest). Re-check against Trading 212 spreads.
+HALF_SPREAD_BPS: dict[str, float] = {"etf": 5.0, "stock": 10.0}
+
 _PRIME_ISSUER = re.compile(r"\b(ishares|ishsiii?|vanguard|xtrackers|amundi)\b", re.IGNORECASE)
 
 

@@ -21,3 +21,14 @@ def test_flat_fee_table_uses_the_shared_constant():
     from app.foundation.broker_fees import SCALABLE_ORDER_FEE_EUR
 
     assert tax_cockpit._FLAT_ORDER_FEE_EUR["scalable"] == Decimal(str(SCALABLE_ORDER_FEE_EUR))
+
+
+def test_one_half_spread_table():
+    from app.decision import trade_check
+    from app.foundation.broker_fees import HALF_SPREAD_BPS
+    from app.lab.satellite import spec
+
+    assert HALF_SPREAD_BPS == {"etf": 5.0, "stock": 10.0}
+    assert trade_check.HALF_SPREAD_BPS is HALF_SPREAD_BPS
+    assert spec.SPREAD_BPS == HALF_SPREAD_BPS["stock"]
+    assert tax_cockpit.HARVEST_SPREAD_BPS == Decimal("5.0")

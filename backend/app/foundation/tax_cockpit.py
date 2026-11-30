@@ -15,7 +15,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.foundation.broker_fees import SCALABLE_ORDER_FEE_EUR, dkb_order_fee
+from app.foundation.broker_fees import HALF_SPREAD_BPS, SCALABLE_ORDER_FEE_EUR, dkb_order_fee
 from app.foundation.models.entities import (
     ActivityLedgerEntry,
     TaxLedgerEvent,
@@ -1261,7 +1261,7 @@ def compute_year_overview_by_jurisdiction(
 
 # The order fee comes from foundation/broker_fees.py (one price list); nothing is restated here.
 # Half-spread per trade on an ETF on Xetra/Tradegate.
-HARVEST_SPREAD_BPS = Decimal("10")
+HARVEST_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["etf"]))
 # Lots and the depot must agree this closely before a partial FIFO sale is priced.
 _LOTS_MATCH_TOLERANCE = Decimal("0.005")
 NV_EXPIRY_WARNING_DAYS = 60
