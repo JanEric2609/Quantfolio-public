@@ -15,6 +15,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.broker_fees import HALF_SPREAD_BPS, SCALABLE_ORDER_FEE_EUR, dkb_order_fee
 from app.foundation.models.entities import (
     ActivityLedgerEntry,
     TaxLedgerEvent,
@@ -1258,15 +1259,11 @@ def compute_year_overview_by_jurisdiction(
 # Tax-free gain harvesting (Nichtveranlagungsbescheinigung)
 # ---------------------------------------------------------------------------
 
-# DKB's order fee per notional: decision/advisor/costs.py DEFAULT_FEE_SCHEDULE,
-# restated because foundation may not import the decision layer.
-HARVEST_FEE_TIERS: tuple[tuple[Decimal, Decimal], ...] = (
-    (Decimal("5000"), Decimal("10")),
-    (Decimal("20000"), Decimal("15")),
-)
-HARVEST_FEE_ABOVE = Decimal("30")
-# Half-spread per trade on an ETF on Xetra/Tradegate.
-HARVEST_SPREAD_BPS = Decimal("10")
+# The order fee comes from foundation/broker_fees.py (one price list); nothing is restated here.
+# Fallback half-spread per trade: the stock rate, so a line of unknown kind is never
+# made to look cheaper than it is. Known ETFs carry the tighter ETF rate per holding.
+HARVEST_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["stock"]))
+HARVEST_ETF_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["etf"]))
 # Lots and the depot must agree this closely before a partial FIFO sale is priced.
 _LOTS_MATCH_TOLERANCE = Decimal("0.005")
 NV_EXPIRY_WARNING_DAYS = 60
@@ -1275,14 +1272,12 @@ NV_EXPIRY_WARNING_DAYS = 60
 # Brokers with one flat fee per order (foundation/broker_fees.py keeps the same
 # price list): Scalable Capital FREE broker, 0.99 EUR on its European venue;
 # Trading 212 none, only its FX fee on a line in another currency (below).
-_FLAT_ORDER_FEE_EUR = {"scalable": Decimal("0.99"), "trading212": Decimal("0")}
+_FLAT_ORDER_FEE_EUR = {"scalable": Decimal(str(SCALABLE_ORDER_FEE_EUR)), "trading212": Decimal("0")}
 
 
 def _harvest_order_fee(notional: Decimal) -> Decimal:
-    for bound, fee in HARVEST_FEE_TIERS:
-        if notional <= bound:
-            return fee
-    return HARVEST_FEE_ABOVE
+    """DKB's order fee for *notional* (the depot the harvest sells from), from the shared price list."""
+    return Decimal(str(dkb_order_fee(float(notional))))
 
 
 def _depot_positions(db: Session, user_id: str) -> list[Any]:
@@ -1294,6 +1289,11 @@ def _depot_positions(db: Session, user_id: str) -> list[Any]:
     from app.foundation.live_positions import live_positions
 
     return live_positions(db, user_id)
+
+
+def _harvest_spread_bps(isin: str, etf_index: dict[str, dict[str, Any]] | None) -> Decimal:
+    """ETF half-spread for an ISIN in the ETF universe, the (wider) stock rate otherwise."""
+    return HARVEST_ETF_SPREAD_BPS if etf_index and isin in etf_index else HARVEST_SPREAD_BPS
 
 
 def _harvest_holdings(
@@ -1359,6 +1359,7 @@ def _harvest_holdings(
                 order_fee_eur=order_fee,
                 order_fee_rate=fee_rate,
                 bank=source,
+                spread_bps=_harvest_spread_bps(isin, etf_index),
             ))
             continue
         if pos.avg_buy_price is None:
@@ -1379,6 +1380,7 @@ def _harvest_holdings(
             order_fee_eur=order_fee,
             order_fee_rate=fee_rate,
             bank=source,
+            spread_bps=_harvest_spread_bps(isin, etf_index),
         ))
     return holdings, skipped, warnings
 

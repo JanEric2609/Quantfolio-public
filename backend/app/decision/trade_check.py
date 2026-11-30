@@ -52,6 +52,7 @@ from typing import Any
 import numpy as np
 from sqlalchemy.orm import Session
 
+from app.foundation.broker_fees import HALF_SPREAD_BPS as _SHARED_HALF_SPREAD_BPS
 from app.foundation.models.entities import (
     DiscoveryPrediction,
     PaperHolding,
@@ -68,7 +69,7 @@ PRIOR_DATES = 20
 #: Typical size of a 21-day excess return when a sleeve has no history yet.
 DEFAULT_MEAN_ABS_EXCESS = 0.04
 #: Half the bid-ask spread paid on each order, by instrument kind.
-HALF_SPREAD_BPS = {"etf": 5.0, "stock": 10.0}
+HALF_SPREAD_BPS = _SHARED_HALF_SPREAD_BPS
 #: Flat tax a realised gain pays without an NV certificate: KESt 25 % + Soli 5.5 %.
 FLAT_TAX_RATE = 0.25 * 1.055
 EQUITY_ETF_EXEMPT_SHARE = 0.30

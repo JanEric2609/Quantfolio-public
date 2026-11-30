@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.foundation.broker_fees import HALF_SPREAD_BPS
 from app.lab.pooled_model.spec import BASELINE, MODELS
 
 __all__ = ["BASELINE", "MODELS"]
@@ -48,7 +49,7 @@ BROKERS = (
 )
 # Half-spread paid per trade on a German venue (Xetra/Tradegate/gettex) for a
 # mega cap, foreign ones included.
-SPREAD_BPS = 10.0
+SPREAD_BPS = HALF_SPREAD_BPS["stock"]
 
 # Stocks a German retail investor can buy with a tight spread.
 ELIGIBLE_SIZE_GROUPS = ("mega",)
