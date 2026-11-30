@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft, TrendingUp, Minus,
-  RefreshCw, Clock, Newspaper, BarChart3, Target,
+  RefreshCw, Clock, Newspaper, Target,
   AlertTriangle, CheckCircle2, XCircle, PieChart,
 } from "lucide-react";
 import { api, type StockContext, type MultiHorizonVerdict, type ResearchReportResponse, type VerdictsResponse, type PiotroskiResponse, type SentimentResponse, type EtfProfile, type TrackingStats } from "../../lib/api";
@@ -18,7 +18,8 @@ import type { EChartsOption } from "echarts";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { InfoTooltip } from "../../components/ui/InfoTooltip";
-import { formatCompact, formatNumber, formatPercent, formatPercentPoints } from "../../lib/format";
+import { formatCompact, formatNumber, formatPercent, formatPercentPoints, formatSignedDelta } from "../../lib/format";
+import { DeltaText } from "../../components/composed/DeltaText";
 import { formatSignalValue } from "../../lib/strengthScore";
 import { FundamentalsGrid } from "./components/FundamentalsGrid";
 import { token } from "../../lib/theme/tokens";
@@ -67,68 +68,6 @@ function buildLineOption(data: { date: string; close: number }[]): EChartsOption
     series: [{ type: "line", data: data.map((d) => d.close), showSymbol: false, lineStyle: { color, width: 2 }, areaStyle: { color, opacity: 0.08 } }],
   };
 }
-
-function buildCandlestickOption(
-  data: { date: string; open: number; high: number; low: number; close: number; volume: number }[],
-): EChartsOption {
-  const dates = data.map((d) => d.date);
-  const ohlc = data.map((d) => [d.open, d.close, d.low, d.high]);
-  const volumes = data.map((d) => d.volume);
-  const colors = data.map((d) => (d.close >= d.open ? token("success") : token("danger")));
-
-  return {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "cross" },
-    },
-    grid: [
-      { left: 60, right: 24, top: 16, height: "52%" },
-      { left: 60, right: 24, top: "70%", height: "14%" },
-    ],
-    // Wheel/drag zoom inside the plot plus a slider under the volume bars.
-    dataZoom: [
-      { type: "inside", xAxisIndex: [0, 1] },
-      { type: "slider", xAxisIndex: [0, 1], bottom: 4, height: 18 },
-    ],
-    // Axis colours come from the registered light/dark theme (EChart picks it).
-    xAxis: [
-      { type: "category", data: dates, gridIndex: 0, axisLabel: { show: false }, splitLine: { show: false } },
-      { type: "category", data: dates, gridIndex: 1, splitLine: { show: false } },
-    ],
-    yAxis: [
-      // scale: a price axis starting at 0 squeezed 67-92 into the top sliver.
-      { type: "value", gridIndex: 0, scale: true, splitLine: { lineStyle: { color: token("border") } } },
-      { type: "value", gridIndex: 1, splitLine: { show: false }, splitNumber: 2, axisLabel: { show: false } },
-    ],
-    series: [
-      {
-        name: "OHLC",
-        type: "candlestick",
-        xAxisIndex: 0,
-        yAxisIndex: 0,
-        data: ohlc,
-        itemStyle: {
-          color: token("success"),
-          color0: token("danger"),
-          borderColor: token("success"),
-          borderColor0: token("danger"),
-        },
-      },
-      {
-        name: "Volume",
-        type: "bar",
-        xAxisIndex: 1,
-        yAxisIndex: 1,
-        data: volumes.map((v, i) => ({
-          value: v,
-          itemStyle: { color: colors[i], opacity: 0.5 },
-        })),
-      },
-    ],
-  };
-}
-
-/* ---------- sentiment badge ---------- */
 
 function SentimentBadge({ label, score }: { label?: string; score?: number | null }) {
   if (!label) return null;
@@ -253,9 +192,10 @@ export function StockDetailPage() {
   const newsItems = data?.news ?? [];
   const fundamentals = data?.fundamentals as Record<string, unknown> | undefined;
   const report = data?.report;
+  // Change against the last completed session's close, so it describes the quote shown beside it.
   const hist = data?.price_history ?? [];
-  const dayChange = hist.length >= 2 && hist[hist.length - 2]!.close > 0
-    ? (hist[hist.length - 1]!.close / hist[hist.length - 2]!.close - 1) * 100 : null;
+  const prevBar = hist.length >= 2 && data?.price_basis?.last_session_in_progress ? hist[hist.length - 2] : hist[hist.length - 1];
+  const dayChange = price != null && prevBar && prevBar.close > 0 ? price / prevBar.close - 1 : null;
   const chartData = sliceChartRange(data?.price_history ?? [], chartRange);
   const verdicts = verdictsQ.data?.verdicts ?? [];
 
@@ -327,8 +267,8 @@ export function StockDetailPage() {
           <div>
             <span className="text-4xl font-display font-bold">{formatPrice(price)}</span>
             {dayChange != null && (
-              <span className={`ml-3 text-base font-semibold ${dayChange >= 0 ? "text-success" : "text-danger"}`} data-testid="day-change">
-                {dayChange >= 0 ? "+" : ""}{dayChange.toFixed(2)} %
+              <span className="ml-3 text-base font-semibold" data-testid="day-change">
+                <DeltaText delta={formatSignedDelta(dayChange, "percent", { digits: 2 })} />
               </span>
             )}
           </div>

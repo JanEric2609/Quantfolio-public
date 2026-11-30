@@ -1,7 +1,7 @@
 import {
   BrainCircuit, CalendarCheck, Calculator, CreditCard, FlaskConical, Home, Inbox, LandPlot,
   LineChart, Newspaper, PieChart, Settings, ShieldCheck, Table2, ListChecks, FileText, Target,
-  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Star, Cpu, type LucideIcon,
+  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Cpu, type LucideIcon,
 } from "lucide-react";
 import { isStrategyLabPath } from "../pages/lab/strategyLabTabs";
 
