@@ -15,7 +15,7 @@ export function PageHeader({ title, subtitle, icon, breadcrumb, actions, level =
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border pb-4">
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-2">
       <div className="flex min-w-0 items-center gap-3">
         {icon && <div className="shrink-0 text-text-secondary">{icon}</div>}
         <div className="min-w-0">

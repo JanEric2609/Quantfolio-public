@@ -17,7 +17,7 @@ export function TopBar() {
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-bg/85 backdrop-blur pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
       <p
         className={cn(
           "min-w-0 truncate font-display text-sm font-semibold text-text-primary lg:text-[1rem]",
@@ -32,7 +32,7 @@ export function TopBar() {
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
-        className="hidden lg:flex items-center gap-2 h-8 px-3 rounded-md border border-border bg-surface-2 text-sm text-text-secondary hover:text-text-primary"
+        className="hidden lg:flex items-center gap-2 h-8 px-3 rounded-full border-0 bg-surface-2 text-sm text-text-secondary hover:text-text-primary"
         aria-label="Search (Cmd+K)"
       >
         <Search size={14} />

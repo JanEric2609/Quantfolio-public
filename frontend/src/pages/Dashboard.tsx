@@ -110,7 +110,7 @@ export function Dashboard() {
             <LineChart
               height={360}
               ariaLabel="Portfolio value over time"
-              series={[{ name: "Portfolio value", data: snapshots.map((item) => [item.date, item.total_value]), color: "#FA8001" }]}
+              series={[{ name: "Portfolio value", data: snapshots.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
               yFormat={(value) => formatCurrency(value, reportCurrency, { compact: true })}
               tooltipFormat={(value) => formatCurrency(value, reportCurrency)}
               area

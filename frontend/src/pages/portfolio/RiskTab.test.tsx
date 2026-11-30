@@ -136,7 +136,7 @@ describe("Portfolio -> Risk tab", () => {
     mockApi(risk());
     renderRisk();
 
-    const concentration = (await screen.findByText("Concentration")).closest("div[class*='rounded-lg']") as HTMLElement;
+    const concentration = (await screen.findByText("Concentration")).closest("div[class*='rounded-xl']") as HTMLElement;
     expect(within(concentration).getByText("By holding (HHI)")).toBeInTheDocument();
     expect(within(concentration).getByText("Look-through (ETFs opened up)")).toBeInTheDocument();
     expect(concentration).toHaveTextContent("About 1480 underlying positions");
@@ -159,7 +159,7 @@ describe("Portfolio -> Risk tab", () => {
     renderRisk();
 
     const heading = await screen.findByText("Risk alerts");
-    const card = heading.closest("div[class*='rounded-lg']") as HTMLElement;
+    const card = heading.closest("div[class*='rounded-xl']") as HTMLElement;
     expect(card).toHaveTextContent("Single-position concentration risk");
     expect(card).toHaveTextContent("Single name");
     expect(card).toHaveTextContent("NVDA represents 55% of your portfolio.");

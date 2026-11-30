@@ -155,7 +155,7 @@ export function SkillTrendPanel() {
           <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">Rank IC per prediction date</p>
           <LineChart
             series={[
-              { name: "Rank IC", data: icData, color: "#FA8001" },
+              { name: "Rank IC", data: icData, color: "#38a8ff" },
               ...(icRefLine ? [icRefLine] : []),
             ]}
             xType="time"

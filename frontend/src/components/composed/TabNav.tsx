@@ -27,9 +27,9 @@ interface TabNavProps {
 
 const tabClass = (active: boolean) =>
   cn(
-    "flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors",
-    "min-h-11 sm:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 rounded-t-sm",
-    active ? "border-accent text-accent" : "border-transparent text-text-secondary hover:text-text-primary",
+    "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors",
+    "min-h-11 sm:min-h-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1",
+    active ? "bg-accent/15 text-accent" : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
   );
 
 /**
@@ -43,7 +43,7 @@ export function TabNav({ tabs, ariaLabel, paramName = "tab", defaultParam, class
   const current = params.get(paramName) ?? defaultParam ?? tabs.find((t) => t.param)?.param;
 
   return (
-    <nav aria-label={ariaLabel} className={cn("-mx-4 border-b border-border px-4 lg:mx-0 lg:px-0", className)}>
+    <nav aria-label={ariaLabel} className={cn("-mx-4 px-4 lg:mx-0 lg:px-0", className)}>
       <div className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const Icon = tab.icon;
