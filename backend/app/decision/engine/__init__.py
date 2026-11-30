@@ -1,6 +1,9 @@
 """Headless Portfolio Engine — Phase 1 of Dual Competition System.
 
-Zero FastAPI / DB / SQLAlchemy dependencies.
+No FastAPI and no database access of its own. Metrics come from the canonical
+``foundation.quant_metrics`` (shared-core plan 2026-11-30), so importing the engine
+loads SQLAlchemy and the entity models transitively; accepted, because one
+implementation per metric outweighs a dependency-free copy.
 Pure Python with Pydantic v2 models.
 Deterministic, testable without infrastructure.
 
