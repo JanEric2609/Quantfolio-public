@@ -138,11 +138,10 @@ export function QuantLabHeader({
     <div className="lg:sticky lg:top-14 z-10 border-b border-line bg-bg/95 backdrop-blur" style={{ borderBottomWidth: 0 }}>
       {/* Row 1 — Regime + Controls */}
       <div
-        className="flex items-center gap-3 px-4"
+        className="flex items-center gap-3 rounded-xl px-4"
         style={{
           height: 48,
           minHeight: 48,
-          borderLeft: `3px solid rgb(var(--c-accent))`,
           background: regimeBg,
         }}
       >
@@ -188,7 +187,7 @@ export function QuantLabHeader({
       </div>
 
       {/* Row 2 — one tab row: the five main views, the rest under "More views". */}
-      <div className="flex items-stretch border-b border-border px-2">
+      <div className="flex items-stretch px-1 pt-2">
         <TabNav
           tabs={PRIMARY_TABS}
           ariaLabel="Quant Lab views"

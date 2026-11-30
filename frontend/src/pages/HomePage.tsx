@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarCheck, Inbox, PieChart } from "lucide-react";
 import { AttentionList } from "../components/composed/AttentionList";
@@ -10,11 +11,16 @@ import { Trading212SyncButton } from "../components/portfolio/Trading212Sync";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { LineChart } from "../components/charts/LineChart";
+import { DeltaText } from "../components/composed/DeltaText";
 import { Progress } from "../components/ui/progress";
+import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
+import { type PortfolioRange, usePortfolioHistory } from "../hooks/usePortfolioHistory";
+import { CHART_RANGES } from "../lib/chartRange";
 import { Skeleton } from "../components/ui/skeleton";
 import { useNotifications, usePendingRecommendations } from "../hooks/useDecideItems";
 import { api, getMonthlyPlan, getSettings, type WealthSummary } from "../lib/api";
-import { formatCurrency, formatMonth } from "../lib/format";
+import { formatCurrency, formatMonth, formatSignedDelta } from "../lib/format";
 import { timeAgo } from "../lib/relativeTime";
 import { useAttention } from "./settings/lib/schema";
 
@@ -45,34 +51,44 @@ function BrokerSplit({ wealth, syncNeeded }: { wealth: WealthSummary; syncNeeded
   if (rows.length === 0) return null;
   const total = wealth.total_value || 1;
   return (
-    <ul aria-label="Where the book is held" className="divide-y divide-border rounded-md border border-border">
-      {rows.map((row) => (
-        <li key={row.source} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
-          <span className="min-w-0 font-medium text-text-primary sm:w-36">{row.label}</span>
-          <span className="tabular-nums text-text-primary">{formatCurrency(row.total, { currency: wealth.currency })}</span>
-          <span className="text-xs tabular-nums text-text-muted">{Math.round((100 * row.total) / total)} %</span>
-          <span className="text-xs text-text-muted">
-            {formatCurrency(row.securities, { currency: wealth.currency })} securities ·{" "}
-            {formatCurrency(row.cash, { currency: wealth.currency })} cash
-          </span>
-          {row.source !== "manual" && (
-            <span className="text-xs text-text-secondary sm:ml-auto">
-              {row.last_synced ? `synced ${timeAgo(row.last_synced)}` : "never synced"}
-            </span>
-          )}
-          {syncNeeded[row.source] && (
-            <div className="flex w-full min-w-0 pt-1.5">
-              {row.source === "dkb" ? (
-                <DkbSyncButton showState showTestPid={false} />
-              ) : row.source === "trading212" ? (
-                <Trading212SyncButton />
-              ) : (
-                <ScalableSyncButton />
-              )}
+    <ul aria-label="Where the book is held" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {rows.map((row) => {
+        const share = Math.round((100 * row.total) / total);
+        return (
+          <li key={row.source} className="rounded-xl bg-surface-2 p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 truncate text-sm font-medium text-text-primary">{row.label}</span>
+              <span className="text-xs tabular-nums text-text-muted">{share} %</span>
             </div>
-          )}
-        </li>
-      ))}
+            <div className="mt-1 text-xl font-semibold tabular-nums text-text-primary">
+              {formatCurrency(row.total, { currency: wealth.currency })}
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+              <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, share)}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-text-muted">
+              {formatCurrency(row.securities, { currency: wealth.currency })} securities ·{" "}
+              {formatCurrency(row.cash, { currency: wealth.currency })} cash
+            </p>
+            {row.source !== "manual" && (
+              <p className="mt-0.5 text-xs text-text-secondary">
+                {row.last_synced ? `synced ${timeAgo(row.last_synced)}` : "never synced"}
+              </p>
+            )}
+            {syncNeeded[row.source] && (
+              <div className="flex w-full min-w-0 pt-2">
+                {row.source === "dkb" ? (
+                  <DkbSyncButton showState showTestPid={false} />
+                ) : row.source === "trading212" ? (
+                  <Trading212SyncButton />
+                ) : (
+                  <ScalableSyncButton />
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -81,6 +97,10 @@ function StatusStrip() {
   const wealth = useQuery({ queryKey: ["wealth"], queryFn: () => api<WealthSummary>("/api/portfolio/wealth") });
   const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings });
   const attention = useAttention();
+  const [range, setRange] = useState<PortfolioRange>("1M");
+  const history = usePortfolioHistory(range);
+  const points = Array.isArray(history.data) ? history.data : [];
+  const change = points.length > 1 ? points[points.length - 1].total_value - points[0].total_value : null;
 
   const syncHours = Number(settings.data?.settings?.scalable_sync_hours) || DEFAULT_SCALABLE_SYNC_HOURS;
   // A sync button appears only when that broker is stale or its sync failed.
@@ -100,15 +120,38 @@ function StatusStrip() {
   }
 
   return (
-    <section aria-label="Status" className="space-y-4 rounded-lg border border-border bg-surface p-4">
+    <section aria-label="Status" className="space-y-6 rounded-2xl bg-surface p-6">
       {wealth.isError ? (
         <InlineError message="Could not load your portfolio value." onRetry={() => wealth.refetch()} />
       ) : (
         <div className="min-w-0 space-y-1">
-          <div className="text-xs text-text-secondary">Total value</div>
-          <div className="min-h-8 text-2xl font-semibold tabular-nums text-text-primary">
-            {wealth.isLoading ? <Skeleton className="h-8 w-32" /> : formatCurrency(wealth.data?.total_value, { currency: wealth.data?.currency ?? "EUR" })}
+          <div className="text-sm text-text-secondary">Total value</div>
+          <div className="flex min-h-12 flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="font-display text-4xl font-semibold tabular-nums tracking-tight text-text-primary sm:text-5xl">
+              {wealth.isLoading ? <Skeleton className="h-12 w-48" /> : formatCurrency(wealth.data?.total_value, { currency: wealth.data?.currency ?? "EUR" })}
+            </span>
+            {change !== null && (
+              <DeltaText
+                delta={formatSignedDelta(change, "currency", { currency: wealth.data?.currency ?? "EUR" })}
+                className="text-base font-medium"
+              />
+            )}
           </div>
+        </div>
+      )}
+      {points.length > 1 && (
+        <div className="space-y-2">
+          <ToggleGroup type="single" value={range} className="justify-start" onValueChange={(value) => value && setRange(value as PortfolioRange)}>
+            {CHART_RANGES.map((item) => <ToggleGroupItem key={item.key} value={item.key} size="sm">{item.label}</ToggleGroupItem>)}
+          </ToggleGroup>
+          <LineChart
+            height={220}
+            ariaLabel="Portfolio value over time"
+            series={[{ name: "Portfolio value", data: points.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
+            yFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR", { compact: true })}
+            tooltipFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR")}
+            area
+          />
         </div>
       )}
       {wealth.data && <BrokerSplit wealth={wealth.data} syncNeeded={syncNeeded} />}
