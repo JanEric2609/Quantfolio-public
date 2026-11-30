@@ -31,10 +31,13 @@ export function regimeRuns(entries: RegimeHistoryEntry[]): RegimeRun[] {
 export const useRegimeHistory = (years = 2) =>
   useQuery({
     queryKey: ["quant", "regime", "history", years],
-    queryFn: () => {
+    // Only the jump model's own days: the table also holds HMM rows (the older era and any fallback day),
+    // which the page's "Market state" above does not describe.
+    queryFn: async () => {
       const start = new Date();
       start.setFullYear(start.getFullYear() - years);
-      return api<RegimeHistoryEntry[]>(`/api/data/regime/history?start=${encodeURIComponent(start.toISOString())}`);
+      const rows = await api<RegimeHistoryEntry[]>(`/api/data/regime/history?start=${encodeURIComponent(start.toISOString())}`);
+      return rows.filter((r) => r.source === "jump");
     },
     staleTime: 3600_000,
   });

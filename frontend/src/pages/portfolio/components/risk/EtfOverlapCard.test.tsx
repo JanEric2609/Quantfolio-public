@@ -31,4 +31,10 @@ describe("EtfOverlapCard", () => {
     renderCard();
     expect(await screen.findByText(/at least two ETF holdings/)).toBeInTheDocument();
   });
+
+  it("says the load failed instead of claiming there are too few ETFs", async () => {
+    apiMock.mockRejectedValue(new Error("404"));
+    renderCard();
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
+  });
 });

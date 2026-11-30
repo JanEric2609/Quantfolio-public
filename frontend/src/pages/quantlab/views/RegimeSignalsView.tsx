@@ -11,7 +11,7 @@ function PastStates() {
   if (runs.length === 0) return null;
   return (
     <section data-testid="regime-history" aria-labelledby="regime-past" className="space-y-2">
-      <h2 id="regime-past" className="text-sm font-semibold text-text-primary">Past states (2 years)</h2>
+      <h2 id="regime-past" className="text-sm font-semibold text-text-primary">Past states (jump model)</h2>
       <ul className="divide-y divide-border text-sm">
         {runs.map((r) => (
           <li key={r.from} className="flex items-baseline justify-between gap-3 py-1.5">

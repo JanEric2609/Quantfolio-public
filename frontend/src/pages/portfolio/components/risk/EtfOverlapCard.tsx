@@ -23,7 +23,7 @@ export interface PortfolioEtfOverlap {
 export function EtfOverlapCard() {
   const q = useQuery({
     queryKey: ["etf", "portfolio-overlap"],
-    queryFn: () => api<PortfolioEtfOverlap | null>("/api/etf/portfolio/overlap"),
+    queryFn: () => api<PortfolioEtfOverlap>("/api/etf/portfolio/overlap"),
     staleTime: 3600_000,
   });
   const pairs = [...(q.data?.details ?? [])].sort((a, b) => b.overlap - a.overlap).slice(0, 5);
@@ -35,6 +35,8 @@ export function EtfOverlapCard() {
       <CardContent className="space-y-2">
         {q.isLoading ? (
           <Skeleton className="h-24 w-full rounded-md" />
+        ) : q.isError ? (
+          <p role="alert" className="text-xs text-text-muted">The overlap could not be loaded. Reload to try again.</p>
         ) : pairs.length === 0 ? (
           <p className="text-xs text-text-muted">{q.data?.message ?? "Needs two ETFs with known holdings."}</p>
         ) : (
