@@ -1,0 +1,14 @@
+{
+  "def cagr @ lab/tier_b.py": 1,
+  "def max_drawdown @ decision/advisor/promotion.py": 1,
+  "def max_drawdown @ lab/ranking_replay/panels.py": 1,
+  "def max_drawdown @ lab/tier_b.py": 1,
+  "sqrt-annualisation @ decision/graduation/ladder.py": 3,
+  "sqrt-annualisation @ foundation/backtest_strategy.py": 3,
+  "sqrt-annualisation @ foundation/etf_lookup.py": 1,
+  "sqrt-annualisation @ foundation/quant.py": 2,
+  "sqrt-annualisation @ lab/forward_lab/service.py": 1,
+  "sqrt-annualisation @ lab/quant_lab/strategy_backtest.py": 2,
+  "sqrt-annualisation @ lab/ranking_replay/panels.py": 1,
+  "sqrt-annualisation @ lab/shock_ride_replay.py": 1
+}

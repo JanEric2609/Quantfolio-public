@@ -31,6 +31,7 @@ cd backend
 .venv/bin/lint-imports                               # architecture contracts
 .venv/bin/python scripts/check_no_new_cycles.py
 .venv/bin/python scripts/check_broad_excepts.py
+.venv/bin/python scripts/check_duplicate_kernels.py   # no new copy of a shared kernel
 .venv/bin/pytest -n 6
 
 cd ../frontend
