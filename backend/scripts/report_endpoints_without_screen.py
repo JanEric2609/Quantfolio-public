@@ -11,8 +11,8 @@ Matching rules (a text heuristic, so read the list as "probably unwired"):
   `/api/tax/lots/{lot_id}`);
 - the reference must start and end at a string boundary, so `/health` is not found
   inside `/api/market/providers/health`;
-- the method is read from `method: "X"` within 300 characters after the path,
-  GET when absent;
+- the method is read from `method: "X"` inside the same call's arguments (up to its
+  closing bracket), GET when absent;
 - health probes and inbound webhooks are listed apart: no page should call them.
 
     python scripts/report_endpoints_without_screen.py            # list
@@ -48,13 +48,29 @@ def _pattern(api_path: str) -> re.Pattern[str]:
     return re.compile(r"(?<![\w/.${}-])" + body + r"(?=[\"'`?#]|\$\{|$)", re.M)
 
 
+def _own_arguments(text: str, start: int, limit: int = 600) -> str:
+    """The rest of the call that holds the path: up to its closing bracket.
+
+    A verb in the next call (`api(a); api(b, {method: "POST"})`) must not count.
+    """
+    depth = 0
+    for i in range(start, min(len(text), start + limit)):
+        ch = text[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth < 0:
+                return text[start:i]
+    return text[start: start + limit]
+
+
 def called_methods(api_path: str, text: str, literal_paths: set[str]) -> set[str]:
     found: set[str] = set()
     for match in _pattern(api_path).finditer(text):
         if "{" in api_path and match.group(0) in literal_paths:
             continue
-        after = text[match.end(): match.end() + 300]
-        m = _METHOD.search(after)
+        m = _METHOD.search(_own_arguments(text, match.end()))
         found.add(m.group(1).lower() if m else "get")
     return found
 
