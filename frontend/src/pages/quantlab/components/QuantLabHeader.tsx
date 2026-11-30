@@ -91,9 +91,9 @@ function MoreViewsMenu({ currentId }: { currentId: string }) {
           type="button"
           aria-current={current ? "page" : undefined}
           className={cn(
-            "flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors sm:min-h-0",
+            "flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors sm:min-h-0",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1",
-            current ? "border-accent text-accent" : "border-transparent text-text-secondary hover:text-text-primary",
+            current ? "bg-accent/15 text-accent" : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
           )}
         >
           {/* The size sits on the span: the global `button { font: inherit }` rule beats a size on the button. */}

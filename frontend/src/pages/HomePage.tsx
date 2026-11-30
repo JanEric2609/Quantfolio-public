@@ -136,12 +136,17 @@ function StatusStrip() {
                 className="text-base font-medium"
               />
             )}
+            {change !== null && <span className="text-sm text-text-muted">over {range}</span>}
           </div>
         </div>
       )}
-      {points.length > 1 && (
+      {history.isError ? (
+        <InlineError message="Could not load your value history." onRetry={() => history.refetch()} />
+      ) : history.isLoading ? (
+        <Skeleton className="h-[260px] w-full" />
+      ) : points.length > 1 && (
         <div className="space-y-2">
-          <ToggleGroup type="single" value={range} className="justify-start" onValueChange={(value) => value && setRange(value as PortfolioRange)}>
+          <ToggleGroup type="single" value={range} className="max-w-full flex-wrap justify-start" onValueChange={(value) => value && setRange(value as PortfolioRange)}>
             {CHART_RANGES.map((item) => <ToggleGroupItem key={item.key} value={item.key} size="sm">{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
           <LineChart
