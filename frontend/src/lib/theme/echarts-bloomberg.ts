@@ -1,6 +1,6 @@
 import { echarts } from "../echarts";
 
-const PALETTE = ["#38a8ff", "#26c97d", "#a78bfa", "#ff5c62", "#a78bfa", "#facc15", "#f472b6", "#60a5fa"];
+const PALETTE = ["#38a8ff", "#26c97d", "#a78bfa", "#ff5c62", "#22d3ee", "#facc15", "#f472b6", "#fb923c"];
 
 echarts.registerTheme("bloomberg", {
   color: PALETTE,

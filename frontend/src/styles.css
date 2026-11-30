@@ -29,7 +29,7 @@
   --c-regime-default:    rgba(255, 255,255, 0.03);
   --c-text-primary:    250 250 250;    /* #fafafa */
   --c-text-secondary:  179 179 179;    /* #b3b3b3 */
-  --c-text-muted:      138 138 138;    /* #8a8a8a: 4.9:1 on the lightest dark surface (was #6b6b6b, 3.7:1) */
+  --c-text-muted:      150 155 168;    /* #969ba8: 4.6:1 on surface-3, the lightest dark surface */
   --c-accent:          56 168 255;     /* #38a8ff — Trading 212 blue */
   --c-accent-hover:    96 187 255;     /* #60bbff */
   --c-accent-fg:       6 18 31;        /* #06121f */
