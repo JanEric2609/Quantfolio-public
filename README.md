@@ -12,7 +12,7 @@ It is a personal project, built for one owner's setup and published as-is. Nothi
 - **Warrants and options you hold.** A warrant synced from Scalable is tracked as a derivative, not a fund: enter its expiry, ratio and strike currency once and it shows the implied volatility, delta, time decay per day, break-even and value at expiry, with a warning a week before expiry. The app measures options in the Quant Lab (what a protective put costs, what an issuer charges) and does not recommend them ([ADR 0026](docs/adr/0026-warrants-tracked-not-recommended.md)).
 - **Wealth projection.** Ten thousand paths in today's euros from a published long-run return estimate, with fat tails and uncertainty about the return itself.
 - **Ideas, measured.** Discover screens a universe and writes dossiers with a local LLM; an advisor loop and two LLM mandates trade them on paper next to a passive MSCI World book. "Can I trust it?" scores every call after its horizon, with the rebalance date as the unit, exact and Newey-West intervals and anytime-valid evidence corrected for multiple looks (e-BH). Backtests report the deflated Sharpe ratio and the probability of backtest overfitting, and say "insufficient evidence" when that is the answer.
-- **Everything else.** A budget with envelopes and subscriptions, a watchlist, news from RSS and providers, a Quant Lab, local LLM chat, Telegram alerts and a Control Center for settings, connections and diagnostics.
+- **Everything else.** A budget with envelopes and subscriptions, a watchlist (a tab of Discover), news from RSS and providers, a Quant Lab, local LLM chat, Telegram alerts and a Control Center for settings, connections and diagnostics.
 
 ## Safety
 

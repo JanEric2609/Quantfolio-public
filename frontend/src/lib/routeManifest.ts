@@ -1,7 +1,7 @@
 import {
   BrainCircuit, CalendarCheck, Calculator, CreditCard, FlaskConical, Home, Inbox, LandPlot,
   LineChart, Newspaper, PieChart, Settings, ShieldCheck, Table2, ListChecks, FileText, Target,
-  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Cpu, type LucideIcon,
+  Wallet, Receipt, Repeat, Briefcase, GraduationCap, ArrowLeftRight, Activity, Radio, Gauge, Library, Cpu, Layers, type LucideIcon,
 } from "lucide-react";
 import { isStrategyLabPath } from "../pages/lab/strategyLabTabs";
 
@@ -89,6 +89,10 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
   {
     id: "quantlab", to: "/quantlab/overview", label: "Quant Lab", icon: Calculator, group: "tools", researchTool: true,
     match: (p) => p.startsWith("/quantlab"),
+  },
+  {
+    id: "paper", to: "/paper", label: "Paper books", icon: Layers, group: "trust", end: true,
+    keywords: ["paper", "simulated", "books", "advisor", "desk", "algo", "mandates", "fake money"],
   },
   {
     id: "strategy-lab", to: "/evidence", label: "Strategy lab", icon: FlaskConical, group: "tools", researchTool: true,

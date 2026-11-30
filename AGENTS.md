@@ -103,6 +103,15 @@ To add a page:
    Optional: `end` (exact match), `match(pathname)` (an entry that owns several path trees), `researchTool: true` (collapsed behind the sidebar's "Show research tools" switch), `sidebar: false` (palette/bottom nav only), `keywords` (palette). A page that is only a tab or detail of an entry goes in `EXTRA_PAGES` (palette only). Tab rows use `components/composed/TabNav.tsx` (router children or `?tab=`).
 4. Titles and the h1: give every route a `handle.title` (children included; it becomes `document.title`). `PageHeader` owns the page's one h1 (`level={2}` when nested under a layout that already renders one). A page with no `PageHeader` sets `handle: { noPageHeader: true }` and the shell supplies a visually hidden h1.
 
+#### Page map and UI rules (updated 2026-11-30)
+- **Regime badge** (`components/regime/RegimeChip.tsx`) lives in the top bar (`components/layout/TopBar.tsx`) so it shows on every page; do not add it to a page body or the sidebar. The dashboard keeps its own fuller `RegimeBadge`.
+- **Discover** (`/discover`, tabs Funnel, Shortlist, Track record, Watchlist, Configs) owns the watchlist: `/discover?tab=watchlist`. `/watchlist` and `/research/watchlist` redirect there. `/research/library` remains the saved-report library (palette entry); the Generate and Paste tabs no longer appear in navigation. An asset page is `/research/stocks/:ticker` and is chart-first: price with the day's change against the last completed close, an always-visible line chart, then tabs (Outlook, Report, News, Fundamentals, ETF).
+- **Learn** (`/learn`) opens with the six-step `HowItWorks` flow (each step links to the live page), then the own-data stations, then the maths lessons behind a "Go deeper" disclosure. When a pipeline stage changes, update `pages/learn/HowItWorks.tsx`.
+- **Paper books** (`/paper`, `pages/PaperBooksPage.tsx`) is the one list of every paper book (paper portfolio, LLM advisor, mandates, derivatives desk, Algo). Every book is the same `BookCard` shape (status word, one number, one line, one link) built from existing endpoints; a new paper book gets a card there, not a new sidebar entry. The detail pages (`/portfolio/paper`, `/advisor`, `/mandates`, `/desk`, `/algo`) keep their routes.
+- **Algo (research)** (`/algo`): paper cells first, ideas waiting second, verdict-time table collapsed.
+- **Wire every backend feature to a screen.** A new endpoint that no page calls is unfinished (2026-11-30 audit: 144 of 387 operations had no frontend caller). Name the screen in the PR.
+- **Text budget:** a page header has one sentence; anything longer goes behind a "How this works" link or the Learn flow.
+
 ### API client (frontend)
 ```typescript
 import { api } from "../lib/api";
