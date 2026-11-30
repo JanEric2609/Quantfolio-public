@@ -1,7 +1,30 @@
-import { formatNumber } from "../../../lib/format";
+import { formatDate, formatNumber } from "../../../lib/format";
+import { regimeRuns, useRegimeHistory } from "../hooks/useRegimeHistory";
 import { useRegimeWeights } from "../hooks/useRegimeWeights";
 import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
+
+/** The last states the model was in: when each began and how long it lasted. */
+function PastStates() {
+  const { data } = useRegimeHistory();
+  const runs = regimeRuns(data ?? []).slice(-8).reverse();
+  if (runs.length === 0) return null;
+  return (
+    <section data-testid="regime-history" aria-labelledby="regime-past" className="space-y-2">
+      <h2 id="regime-past" className="text-sm font-semibold text-text-primary">Past states (2 years)</h2>
+      <ul className="divide-y divide-border text-sm">
+        {runs.map((r) => (
+          <li key={r.from} className="flex items-baseline justify-between gap-3 py-1.5">
+            <span className="font-medium capitalize">{r.label}</span>
+            <span className="font-mono text-xs tabular-nums text-text-secondary">
+              {formatDate(r.from, { style: "short" })} to {formatDate(r.to, { style: "short" })} · {r.days} d
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function RegimeSignalsView() {
   const { data, isLoading } = useRegimeWeights();
@@ -57,6 +80,7 @@ export function RegimeSignalsView() {
         >
           {(descriptions[label] ?? descriptions.unknown) + crisisNote}
         </div>
+        <PastStates />
       </div>
     </div>
   );
