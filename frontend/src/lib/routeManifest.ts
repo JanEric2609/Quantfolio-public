@@ -92,7 +92,7 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
   },
   {
     id: "paper", to: "/paper", label: "Paper books", icon: Layers, group: "trust", end: true,
-    keywords: ["paper", "simulated", "books", "advisor", "desk", "ibkr", "algo", "mandates", "fake money"],
+    keywords: ["paper", "simulated", "books", "advisor", "desk", "algo", "mandates", "fake money"],
   },
   {
     id: "strategy-lab", to: "/evidence", label: "Strategy lab", icon: FlaskConical, group: "tools", researchTool: true,
