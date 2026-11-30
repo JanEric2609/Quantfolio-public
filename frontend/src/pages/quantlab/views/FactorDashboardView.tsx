@@ -5,6 +5,7 @@ import { useFactorRotation } from "../hooks/useFactorRotation";
 import { useSmartBetaComparison } from "../hooks/useSmartBetaComparison";
 import { MetricTooltip } from "../../../components/composed/MetricTooltip";
 import { Table } from "../../../components/ui/table";
+import { AdmittedFactors } from "../components/AdmittedFactors";
 
 interface FactorExposureItem {
   name: string;
@@ -253,6 +254,7 @@ export function FactorDashboardView() {
           </div>
         )}
       </section>
+      <AdmittedFactors />
     </div>
   );
 }
