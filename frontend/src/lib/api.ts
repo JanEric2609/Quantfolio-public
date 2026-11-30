@@ -4387,6 +4387,24 @@ export interface SelfCheckResult {
 export const getAppErrors = (days = 7) => api<AppErrorRow[]>(`/api/errors?days=${days}`);
 export const getSelfCheck = () => api<SelfCheckResult>("/api/errors/self-check");
 
+/** A plan step stored at the start of its month (GET /api/plan/actions). */
+export interface StoredPlanAction {
+  id: string;
+  month: string;
+  sleeve: string;
+  kind: string;
+  amount_eur: number;
+  instrument: string;
+  ticker?: string | null;
+  broker?: string | null;
+  /** open until a synced order matches it, then fulfilled; expired when the month passed. */
+  status: "open" | "fulfilled" | "expired" | string;
+  fulfilled_at?: string | null;
+  note?: string;
+}
+
+export const listPlanActions = () => api<StoredPlanAction[]>("/api/plan/actions");
+
 // Crash guard (GET /api/plan/crash-guard): MSCI World's fall from its high,
 // earlier falls in the stored history, and anything that breaks the plan.
 export interface CrashGuardEpisode {

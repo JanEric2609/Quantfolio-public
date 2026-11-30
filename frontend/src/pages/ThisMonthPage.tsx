@@ -12,6 +12,7 @@ import { getMonthlyPlan } from "../lib/api";
 import { ActionRow, buysByBroker } from "./plan/ActionList";
 import { CashBreakdown, RunningPlans } from "./plan/RunningPlans";
 import { EtfLines, EvidenceBlock } from "./plan/EvidenceBlock";
+import { EarlierMonths } from "./plan/EarlierMonths";
 import { SleeveRow } from "./plan/SleeveRows";
 import { Details } from "./plan/shared";
 
@@ -194,6 +195,7 @@ export function ThisMonthPage() {
             <EvidenceBlock evidence={data.evidence} />
           </Details>
         )}
+        <EarlierMonths currentMonth={data.month} />
         <Details title="How this plan is decided" summary={`${budget.label} tracking-error budget`}>
           <div className="space-y-2 text-sm text-text-secondary">
             <ul className="list-disc space-y-1 pl-5">

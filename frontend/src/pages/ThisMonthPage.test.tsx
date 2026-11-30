@@ -10,6 +10,7 @@ import type { MonthlyPlan, PlanSleeve } from "../lib/api";
 let loadPlan: () => Promise<MonthlyPlan> = async () => plan;
 vi.mock("../lib/api", () => ({
   getMonthlyPlan: () => loadPlan(),
+  listPlanActions: () => Promise.resolve([]),
   getCrashGuard: () => Promise.resolve({ active: false, market: { ticker: "EUNL.DE", drawdown: 0, level: "calm", level_label: "Calm" }, episodes: [], message: "", plan_note: null, behaviour: [] }),
 }));
 
