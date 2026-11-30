@@ -66,7 +66,7 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
       queryClient.invalidateQueries({
         predicate: (q) => {
           const head = String(q.queryKey[0] ?? "");
-          return head === "expenses" || head === "categories" || head.startsWith("budget");
+          return head === "expenses" || head === "categories" || head.startsWith("budget") || head.startsWith("envelope");
         },
       });
       toast.success(`Sorted ${r.rule_categorized} by rule, ${r.llm_categorized} by the local model`);
