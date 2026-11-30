@@ -43,7 +43,7 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <h3 id="guardrails-caption" className="pt-2 text-sm font-semibold text-text-muted">Standing guardrails</h3>
+      <h2 id="guardrails-caption" className="pt-2 text-sm font-semibold text-text-muted">Standing guardrails</h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-labelledby="guardrails-caption" data-testid="guardrails">
         {GUARDRAILS.map((g) => (
           <li key={g.title} className="flex items-start gap-3 rounded-2xl bg-surface-2 p-4">
