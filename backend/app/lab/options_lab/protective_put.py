@@ -62,11 +62,12 @@ def protective_put_backtest(
     rate: float = 0.0,
     skew: float = 0.0,
     cost_bps: float = 0.0,
+    dividend_yield: float = 0.0,
 ) -> dict[str, Any]:
     """Hedged index vs. index, vs. less index plus cash at the same mean return.
 
     ``prices`` and ``implied_vol`` (annual fraction, e.g. VIX / 100) are daily
-    series; only common dates are used. ``rate`` is the annual cash rate.
+    series; only common dates are used. ``rate`` is the annual cash rate, ``dividend_yield`` the index's continuous yield (0 = priced as before).
     """
     frame = pd.concat([prices.rename("s"), implied_vol.rename("v")], axis=1).dropna()
     frame = frame[(frame["s"] > 0) & (frame["v"] > 0)]
@@ -80,7 +81,7 @@ def protective_put_backtest(
     for i in starts:
         s0, s1 = s[i], s[i + tenor_days]
         strike = s0 * (1.0 - otm)
-        premium = black_scholes("put", s0, strike, years, rate, v[i] + skew) * (1.0 + cost_bps / 1e4)
+        premium = black_scholes("put", s0, strike, years, rate, v[i] + skew, dividend_yield) * (1.0 + cost_bps / 1e4)
         payoff = max(strike - s1, 0.0)
         index_r.append(s1 / s0 - 1.0)
         hedged_r.append((s1 + payoff) / (s0 + premium) - 1.0)

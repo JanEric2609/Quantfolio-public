@@ -91,7 +91,7 @@ def _closes(db: Session, symbol: str, days: int = 420) -> list[float]:
     """EUR closes, oldest first (stubbed in tests)."""
     from app.foundation.eur_prices import eur_closes
 
-    series = eur_closes(db, symbol, days=days)
+    series = eur_closes(db, symbol, days=days, allow_live=False)
     return [series[d] for d in sorted(series)]
 
 

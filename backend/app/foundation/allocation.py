@@ -257,7 +257,11 @@ def _cap_weights(w: np.ndarray, cap: float) -> np.ndarray:
         free = ~over & (w < cap)
         if not free.any():
             break
-        w[free] += excess * w[free] / w[free].sum()
+        total_free = w[free].sum()
+        if total_free <= 0:
+            w[free] += excess / free.sum()  # all-zero free lines: split the excess evenly
+        else:
+            w[free] += excess * w[free] / total_free
     return w
 
 
