@@ -50,10 +50,11 @@ export default {
         mono:    ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       borderRadius: {
-        sm: "4px",
-        md: "6px",
-        lg: "8px",
-        xl: "12px",
+        sm: "6px",
+        md: "10px",
+        lg: "14px",
+        xl: "18px",
+        "2xl": "24px",
       },
       // Prose colors follow the data-theme CSS variables, so `prose` renders
       // correctly in both themes. The invert vars are mapped to the same

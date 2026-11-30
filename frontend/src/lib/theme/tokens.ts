@@ -6,14 +6,14 @@
 export type ColorToken = "success" | "danger" | "warn" | "info" | "accent" | "text-muted" | "text-secondary" | "border";
 
 const FALLBACK: Record<ColorToken, [number, number, number]> = {
-  success: [34, 197, 94],
-  danger: [239, 68, 68],
+  success: [38, 201, 125],
+  danger: [255, 92, 98],
   warn: [234, 179, 8],
   info: [59, 130, 246],
-  accent: [250, 128, 1],
-  "text-muted": [138, 138, 138],
+  accent: [56, 168, 255],
+  "text-muted": [150, 155, 168],
   "text-secondary": [179, 179, 179],
-  border: [38, 38, 38],
+  border: [41, 46, 58],
 };
 
 export function token(name: ColorToken, alpha = 1): string {

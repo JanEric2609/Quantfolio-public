@@ -16,20 +16,20 @@ function NavItem({ entry, pathname }: { entry: RouteEntry; pathname: string }) {
         to={entry.to}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-11 items-center gap-2 rounded-md border-l-2 border-transparent px-3 py-2 text-sm lg:min-h-0 lg:py-1.5",
+          "flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium lg:min-h-0 lg:py-2",
           active
-            ? "border-accent bg-surface-2 text-accent"
+            ? "bg-accent/15 text-accent"
             : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
         )}
       >
-        <entry.icon size={16} aria-hidden="true" />
+        <entry.icon size={18} aria-hidden="true" />
         <span className="min-w-0 truncate">{entry.label}</span>
       </Link>
     </li>
   );
 }
 
-const GROUP_LABEL = "px-2 pb-1 text-[11px] uppercase tracking-wider text-text-secondary";
+const GROUP_LABEL = "px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted";
 
 function PrimaryNav({ pathname }: { pathname: string }) {
   const showResearchTools = useUiStore((s) => s.showResearchTools);
@@ -79,12 +79,12 @@ function PrimaryNav({ pathname }: { pathname: string }) {
 export function SidebarBody() {
   const { pathname } = useLocation();
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-surface">
-      <div className="flex h-14 shrink-0 items-center border-b border-border px-5">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <div className="flex h-14 shrink-0 items-center px-6">
         <span className="font-display text-lg font-semibold text-text-primary">Quantfolio</span>
       </div>
       <PrimaryNav pathname={pathname} />
-      <div className="shrink-0 space-y-2 border-t border-border px-3 py-3">
+      <div className="shrink-0 space-y-2 px-3 py-3">
         <ul>
           {ADMIN_ENTRIES.map((entry) => <NavItem key={entry.id} entry={entry} pathname={pathname} />)}
         </ul>
@@ -96,7 +96,7 @@ export function SidebarBody() {
 
 export function Sidebar() {
   return (
-    <aside className="hidden lg:flex flex-col w-[260px] border-r border-border bg-surface">
+    <aside className="hidden lg:flex flex-col w-[260px] bg-bg">
       <SidebarBody />
     </aside>
   );
