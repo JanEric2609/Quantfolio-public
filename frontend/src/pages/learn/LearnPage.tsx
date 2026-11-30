@@ -24,12 +24,12 @@ export function LearnPage() {
       <PageHeader title="Learn" subtitle="How Quantfolio works, then try it on your own data."
         icon={<GraduationCap className="h-6 w-6" />} />
       <HowItWorks />
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-text-primary">Try it on your own data</h2>
+      <h2 className="pt-2 text-lg font-semibold tracking-tight text-text-primary">Try it on your own data</h2>
       <p className="text-xs text-text-muted" data-testid="learn-progress">{answered} answered. Saved in this browser only.</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {STATIONS.map((S, i) => <S key={i} state={state} onAnswer={onAnswer} />)}
       </div>
-      <details className="rounded-lg border border-border bg-surface p-4">
+      <details className="rounded-2xl bg-surface p-5">
         <summary className="cursor-pointer text-sm font-semibold text-text-primary">Go deeper: the maths behind the numbers (11 lessons)</summary>
         <div className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
