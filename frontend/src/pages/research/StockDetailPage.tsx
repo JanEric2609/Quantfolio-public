@@ -6,7 +6,8 @@ import {
   AlertTriangle, CheckCircle2, XCircle, PieChart,
 } from "lucide-react";
 import { api, type StockContext, type MultiHorizonVerdict, type ResearchReportResponse, type VerdictsResponse, type PiotroskiResponse, type SentimentResponse, type EtfProfile, type TrackingStats } from "../../lib/api";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { mergeHeadlines } from "./mergeHeadlines";
 import { CHART_RANGES, sliceChartRange, type ChartRangeKey } from "./chartRange";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
@@ -123,6 +124,23 @@ export function StockDetailPage() {
   // years of history from three providers per keystroke (audit 2026-11-15, 2.9).
   const [comparedIndex, setComparedIndex] = useState("");
   const [chartRange, setChartRange] = useState<ChartRangeKey>("1Y");
+  // Headlines beyond the ten the page opens with, fetched on request (GET /api/news/ticker/{ticker}).
+  type NewsRow = NonNullable<StockContext["news"]>[number];
+  // Kept with the ticker they belong to, so opening another stock starts clean.
+  const [older, setOlder] = useState<{ tk: string; rows: NewsRow[]; done: boolean }>({ tk, rows: [], done: false });
+  const olderNews = older.tk === tk ? older.rows : [];
+  const noMoreNews = older.tk === tk && older.done;
+  const currentTk = useRef(tk);
+  currentTk.current = tk;
+  const loadOlderNews = useMutation({
+    mutationFn: (forTk: string) =>
+      api<NewsRow[]>(`/api/news/ticker/${encodeURIComponent(forTk)}?limit=20&offset=${firstNews.length + olderNews.length}`),
+    onSuccess: (rows, forTk) => {
+      if (forTk !== currentTk.current) return; // a late answer for the stock you left
+      setOlder((prev) => ({ tk: forTk, rows: [...(prev.tk === forTk ? prev.rows : []), ...rows], done: rows.length < 20 }));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   // Fetch stock context
   const ctx = useQuery<StockContext>({
@@ -189,7 +207,9 @@ export function StockDetailPage() {
   const data = ctx.data;
   const quote = data?.quote;
   const price = quote?.price as number | undefined;
-  const newsItems = data?.news ?? [];
+  const firstNews = data?.news ?? [];
+  // The stored list and the page's first ten can overlap: show each headline once.
+  const newsItems = mergeHeadlines(firstNews, olderNews);
   const fundamentals = data?.fundamentals as Record<string, unknown> | undefined;
   const report = data?.report;
   // Change against the last completed session's close, so it describes the quote shown beside it.
@@ -510,6 +530,11 @@ export function StockDetailPage() {
                         </div>
                       </div>
                     ))}
+                    {!noMoreNews && (
+                      <Button variant="outline" size="sm" onClick={() => loadOlderNews.mutate(tk)} disabled={loadOlderNews.isPending}>
+                        {loadOlderNews.isPending ? "Loading…" : "Show older headlines"}
+                      </Button>
+                    )}
                   </div>
                 )}
               </CardContent>
