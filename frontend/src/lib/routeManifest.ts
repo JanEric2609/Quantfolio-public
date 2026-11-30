@@ -91,7 +91,8 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
     match: (p) => p.startsWith("/quantlab"),
   },
   {
-    id: "paper", to: "/paper", label: "Paper books", icon: Layers, group: "trust", end: true,
+    id: "paper", to: "/paper", label: "Paper books", icon: Layers, group: "trust",
+    match: (p) => p === "/paper" || p === "/desk" || p.startsWith("/desk/") || p === "/algo",
     keywords: ["paper", "simulated", "books", "advisor", "desk", "algo", "mandates", "fake money"],
   },
   {
@@ -100,13 +101,13 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
     keywords: ["evidence", "advisor", "mandates", "graduation", "capital ladder", "paper"],
   },
   {
-    id: "desk", to: "/desk", label: "Derivatives desk", icon: Gauge, group: "tools", researchTool: true,
+    id: "desk", to: "/desk", label: "Derivatives desk", icon: Gauge, group: "tools", sidebar: false,
     match: (p) => p === "/desk" || p.startsWith("/desk/"),
     keywords: ["knock-out", "warrant", "turbo", "cfd", "paper", "idea", "derivatives", "news wire", "intraday",
       "trading 212", "signals", "event desk", "hype", "news drift", "rsi", "bankroll"],
   },
   {
-    id: "algo", to: "/algo", label: "Algo (research)", icon: Cpu, group: "tools", researchTool: true,
+    id: "algo", to: "/algo", label: "Algo (research)", icon: Cpu, group: "tools", sidebar: false,
     keywords: ["algorithmic", "trend following", "quantpedia", "faber", "moving average", "risk overlay", "paper"],
   },
   { id: "learn", to: "/learn", label: "Learn", icon: GraduationCap, group: "trust", keywords: ["tutorial", "teach", "how it works", "quiz"] },
