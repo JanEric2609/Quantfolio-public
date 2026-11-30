@@ -28,9 +28,12 @@ export function MaintenancePanel() {
     },
     onError,
   });
-  const all = useBackfillJob(() => {
+  const all = useBackfillJob((job) => {
     refreshCoverage();
-    toast.success("Price history filled for all holdings");
+    const failed = job.failed ?? 0;
+    const text = `${job.succeeded ?? 0} of ${job.total ?? "?"} holdings filled${failed ? `, ${failed} failed` : ""}`;
+    if (failed) toast.warning(text);
+    else toast.success(text);
   });
   const sym = symbol.trim().toUpperCase();
   return (

@@ -9,7 +9,7 @@ const MAX_POLLS = 240; // ~10 minutes at 2.5s
  * terminal state, mirroring the LLM-review polling UX. Returns the current job,
  * a start() trigger, whether it is running, and any error.
  */
-export function useBackfillJob(onDone?: () => void) {
+export function useBackfillJob(onDone?: (job: BackfillJob) => void) {
   const [job, setJob] = useState<BackfillJob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,7 +33,7 @@ export function useBackfillJob(onDone?: () => void) {
             if (next.status === "failed") {
               setError(next.error_message ?? "Backfill failed");
             } else {
-              onDone?.();
+              onDone?.(next);
             }
             return;
           }
