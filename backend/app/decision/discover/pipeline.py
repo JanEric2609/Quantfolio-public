@@ -24,6 +24,7 @@ from typing import Any, cast
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR
 from app.foundation.fundamentals_context import FINANCIALS, book_ratios_unreliable
 from app.foundation.core.db import SessionLocal
 from app.foundation.data_backbone.ingest import DataIngester
@@ -1919,7 +1920,7 @@ def stage_backtest_vs_benchmark(
     # window sizes the expected-return credibility weight (dossier_writer).
     active = [c - b for c, b in zip(cand_rets, bench_rets)]
     tracking_error = annualised_volatility(active) if len(active) >= 2 else 0.0
-    years = len(cand_rets) / 252.0
+    years = len(cand_rets) / TRADING_DAYS_PER_YEAR
     information_ratio = excess / tracking_error if tracking_error > 0 else 0.0
     active_t_stat = information_ratio * math.sqrt(years)
     cand_vol = annualised_volatility(cand_rets) if len(cand_rets) >= 2 else 0.0

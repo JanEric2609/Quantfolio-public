@@ -1,3 +1,4 @@
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR, sharpe_ratio
 import math
 from statistics import mean, stdev
 from typing import Any, cast
@@ -111,14 +112,12 @@ def portfolio_risk_from_price_matrix(price_matrix: Any, weights: dict[str, float
     # The starting value is a peak too: 100, 90, 95 is a 10 % fall, not 0 %.
     peak = equity.cummax().clip(lower=10000.0)
     drawdown = equity / peak - 1
-    volatility = portfolio_returns.rolling(21).std() * math.sqrt(252)
-    annual_vol = portfolio_returns.std() * math.sqrt(252)
-    annual_return = portfolio_returns.mean() * 252
+    volatility = portfolio_returns.rolling(21).std() * math.sqrt(TRADING_DAYS_PER_YEAR)
     return {
         "status": "completed",
         "source": "current_weights",
         "weights": {key: float(value) for key, value in weight_series.items()},
-        "sharpe": float(0 if annual_vol == 0 else annual_return / annual_vol),
+        "sharpe": sharpe_ratio(portfolio_returns.tolist()),
         "max_drawdown": float(abs(drawdown.min())),
         "historical_var_95": historical_var(portfolio_returns.tolist(), 0.95),
         "rolling_volatility": [
@@ -274,9 +273,9 @@ def portfolio_optimizations_from_price_matrix(price_matrix: Any) -> dict:
     if returns.empty:
         return {"status": "unavailable", "methods": {}, "message": "No return matrix available."}
     assets = list(returns.columns)
-    mu = cast(pd.Series, returns.mean(axis=0) * 252)
-    cov = cast(pd.DataFrame, returns.cov() * 252)
-    vol = cast(pd.Series, returns.std(axis=0) * math.sqrt(252))
+    mu = cast(pd.Series, returns.mean(axis=0) * TRADING_DAYS_PER_YEAR)
+    cov = cast(pd.DataFrame, returns.cov() * TRADING_DAYS_PER_YEAR)
+    vol = cast(pd.Series, returns.std(axis=0) * math.sqrt(TRADING_DAYS_PER_YEAR))
     equal = cast(pd.Series, pd.Series(1 / len(assets), index=assets))
     inv_vol_raw = 1 / vol.replace(0, np.nan)
     inverse_vol = inv_vol_raw.fillna(0)

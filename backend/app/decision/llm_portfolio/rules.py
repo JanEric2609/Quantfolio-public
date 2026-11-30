@@ -48,6 +48,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR
 from app.foundation.models.entities import LlmPortfolioDecision, PaperHolding, PaperPortfolio
 
 logger = logging.getLogger(__name__)
@@ -99,7 +100,7 @@ def _ann_vol(closes: list[float]) -> float | None:
     if len(rets) < 2:
         return None
     mean = sum(rets) / len(rets)
-    return math.sqrt(sum((r - mean) ** 2 for r in rets) / (len(rets) - 1) * 252)
+    return math.sqrt(sum((r - mean) ** 2 for r in rets) / (len(rets) - 1) * TRADING_DAYS_PER_YEAR)
 
 
 def crash_state(market: list[float]) -> dict[str, Any]:
@@ -135,7 +136,7 @@ def momentum_and_vol(closes: list[float]) -> tuple[float | None, float | None]:
         return None, None
     mean = sum(rets) / len(rets)
     var = sum((r - mean) ** 2 for r in rets) / (len(rets) - 1)
-    vol = math.sqrt(var * 252)
+    vol = math.sqrt(var * TRADING_DAYS_PER_YEAR)
     return end / start - 1.0, vol if vol > 0 else None
 
 

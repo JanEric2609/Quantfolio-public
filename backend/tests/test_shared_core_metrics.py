@@ -61,5 +61,5 @@ def test_drawdown_helpers_share_one_sign_and_agree():
 
 
 def test_current_drawdown():
-    assert canonical.current_drawdown([0.1, -0.1]) == -0.1
+    assert abs(canonical.current_drawdown([0.1, -0.1]) + 0.1) < 1e-12
     assert canonical.current_drawdown([0.1, 0.1]) == 0.0
