@@ -123,9 +123,10 @@ def momentum_scores(mom: pd.Series) -> pd.Series:
 
 def max_drawdown(returns: np.ndarray) -> float:
     """Largest peak-to-trough fall of the compounded path (starting at 1)."""
+    from app.foundation.quant_metrics import drawdown_from_values
+
     wealth = np.concatenate(([1.0], np.cumprod(1.0 + returns)))
-    peaks = np.maximum.accumulate(wealth)
-    return float(np.max(1.0 - wealth / peaks))
+    return -(drawdown_from_values(wealth.tolist()) or 0.0)
 
 
 def risk_score(rvol_daily: np.ndarray, returns: np.ndarray) -> float | None:

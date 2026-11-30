@@ -1134,12 +1134,9 @@ def _nav_max_drawdown(db: Session, portfolio_id: str, through: date) -> float | 
     ]
     if not values:
         return None
-    peak, worst = values[0], 0.0
-    for v in values:
-        peak = max(peak, v)
-        if peak > 0:
-            worst = min(worst, v / peak - 1.0)
-    return round(worst, 6)
+    from app.foundation.quant_metrics import drawdown_from_values
+
+    return round(drawdown_from_values(values) or 0.0, 6)
 
 
 def compute_metrics(

@@ -20,7 +20,7 @@ import numpy as np
 
 from app.foundation.forecast_verification import variance_ratio
 
-TRADING_DAYS_PER_YEAR = 252
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR  # noqa: E402
 HORIZON_DAYS = 21
 
 

@@ -12,6 +12,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR
 from app.foundation.models.entities import NewsItem, Recommendation, RecommendationDossier
 from app.decision.discover.candidate_gate import (
     UNPROVEN_VERDICT,
@@ -1665,7 +1666,7 @@ def _try_bl_er(
         # as Series|DataFrame → Series.cov(other) looks required-arg. Columns
         # guaranteed by merge suffixes.
         rets = merged.filter(items=["close_c", "close_b"]).pct_change().dropna()
-        sigma = rets.cov().values * 252.0
+        sigma = rets.cov().values * TRADING_DAYS_PER_YEAR
 
         w_mkt = np.array([0.5, 0.5])
         pi = blm.compute_equilibrium_returns(sigma, w_mkt)
@@ -1872,7 +1873,7 @@ def expected_return_over_trading_days(annual: dict[str, Any] | None, trading_day
     tilt = annual.get("tilt_annual")
     if prior is None or tilt is None:
         return None
-    years = max(trading_days, 1) / 252.0
+    years = max(trading_days, 1) / TRADING_DAYS_PER_YEAR
     tilt_years = min(years, 1.0 / 12.0) if annual.get("anchor_kind") == "momentum_12_1m" else years
     return float(prior) * years + float(tilt) * tilt_years
 

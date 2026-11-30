@@ -160,17 +160,9 @@ def _drawdown_series(returns: Sequence[float]) -> tuple[float, float]:
     rs = [float(r) for r in returns if r is not None]
     if not rs:
         return 0.0, 0.0
-    from app.foundation.quant_metrics import max_drawdown as _qm_max_drawdown
+    from app.foundation.quant_metrics import current_drawdown, max_drawdown as _qm_max_drawdown
 
-    max_dd = _qm_max_drawdown(rs)["max_drawdown"]
-    equity = 1.0
-    peak = 1.0
-    for r in rs:
-        equity *= 1 + r
-        if equity > peak:
-            peak = equity
-    current_dd = (equity / peak) - 1
-    return max_dd, current_dd
+    return _qm_max_drawdown(rs)["max_drawdown"], current_drawdown(rs)
 
 
 def _hhi(weights: Sequence[float]) -> float:

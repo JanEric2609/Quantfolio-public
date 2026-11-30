@@ -77,7 +77,7 @@ AR1_FLAG = 0.15
 TAU_21D = 0.005
 TAU_GRID_21D = (0.0025, 0.005, 0.01, 0.02)
 HORIZON_DAYS = 21
-TRADING_DAYS_PER_YEAR = 252
+from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR  # noqa: E402
 WITHIN_YEARS = (5, 10, 20)
 #: Most points returned for the e-value chart.
 _MAX_PATH_POINTS = 260
