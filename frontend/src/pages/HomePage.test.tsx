@@ -100,8 +100,8 @@ describe("HomePage", () => {
     expect(within(split).getByText("synced 3 hours ago")).toBeInTheDocument();
     expect(within(split).getByText("never synced")).toBeInTheDocument();
     expect(within(split).getByText("82 %")).toBeInTheDocument();
-    // The regime is a small chip beside the page title, not a stat block; alerts are not on Home.
-    expect(await screen.findByRole("button", { name: "Bull" })).toBeInTheDocument();
+    // The regime chip lives in the top bar on every page, not on Home; alerts are not on Home.
+    expect(screen.queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
     expect(within(strip).queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
     expect(screen.queryByText("Regime")).not.toBeInTheDocument();
     expect(screen.queryByText("Alerts")).not.toBeInTheDocument();

@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils";
 import { DensityToggle } from "../composed/DensityToggle";
 import { NotificationCenter } from "../composed/NotificationCenter";
 import { UserMenu } from "../composed/UserMenu";
+import { RegimeChip } from "../regime/RegimeChip";
 import { useRouteMeta } from "./useRouteMeta";
 
 /**
@@ -27,6 +28,7 @@ export function TopBar() {
         {title}
       </p>
       <div className="flex-1" />
+      <div className="shrink-0" data-testid="topbar-regime"><RegimeChip /></div>
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
