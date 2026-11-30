@@ -1260,8 +1260,10 @@ def compute_year_overview_by_jurisdiction(
 # ---------------------------------------------------------------------------
 
 # The order fee comes from foundation/broker_fees.py (one price list); nothing is restated here.
-# Half-spread per trade on an ETF on Xetra/Tradegate.
-HARVEST_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["etf"]))
+# Fallback half-spread per trade: the stock rate, so a line of unknown kind is never
+# made to look cheaper than it is. Known ETFs carry the tighter ETF rate per holding.
+HARVEST_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["stock"]))
+HARVEST_ETF_SPREAD_BPS = Decimal(str(HALF_SPREAD_BPS["etf"]))
 # Lots and the depot must agree this closely before a partial FIFO sale is priced.
 _LOTS_MATCH_TOLERANCE = Decimal("0.005")
 NV_EXPIRY_WARNING_DAYS = 60
@@ -1287,6 +1289,11 @@ def _depot_positions(db: Session, user_id: str) -> list[Any]:
     from app.foundation.live_positions import live_positions
 
     return live_positions(db, user_id)
+
+
+def _harvest_spread_bps(isin: str, etf_index: dict[str, dict[str, Any]] | None) -> Decimal:
+    """ETF half-spread for an ISIN in the ETF universe, the (wider) stock rate otherwise."""
+    return HARVEST_ETF_SPREAD_BPS if etf_index and isin in etf_index else HARVEST_SPREAD_BPS
 
 
 def _harvest_holdings(
@@ -1352,6 +1359,7 @@ def _harvest_holdings(
                 order_fee_eur=order_fee,
                 order_fee_rate=fee_rate,
                 bank=source,
+                spread_bps=_harvest_spread_bps(isin, etf_index),
             ))
             continue
         if pos.avg_buy_price is None:
@@ -1372,6 +1380,7 @@ def _harvest_holdings(
             order_fee_eur=order_fee,
             order_fee_rate=fee_rate,
             bank=source,
+            spread_bps=_harvest_spread_bps(isin, etf_index),
         ))
     return holdings, skipped, warnings
 

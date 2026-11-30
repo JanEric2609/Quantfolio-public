@@ -115,6 +115,9 @@ class Holding:
     # The bank holding it ("dkb", "scalable", "trading212"): each applies its own
     # Freistellungsauftrag or NV certificate, so the room can differ per bank.
     bank: str | None = None
+    # Half-spread in basis points for this line (an ETF trades tighter than a
+    # single stock); None uses the planner's ``spread_bps``.
+    spread_bps: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -195,7 +198,8 @@ def plan_gain_harvest(
         fee = holding.order_fee_eur if holding.order_fee_eur is not None else order_fee(notional)
         if holding.order_fee_rate:
             fee += notional * holding.order_fee_rate
-        cost = 2 * fee + 2 * notional * spread_bps / Decimal("10000")
+        line_spread = holding.spread_bps if holding.spread_bps is not None else spread_bps
+        cost = 2 * fee + 2 * notional * line_spread / Decimal("10000")
         step = HarvestStep(
             isin=holding.isin, name=holding.name,
             sell_quantity=qty.quantize(Decimal("0.0001")),
