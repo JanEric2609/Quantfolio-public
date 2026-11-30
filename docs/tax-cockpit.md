@@ -58,7 +58,7 @@ Pure-function modules in `backend/app/foundation/tax_calc/`:
   by the German Familienversicherung limit when that insurance is set) and
   `plan_gain_harvest` (sell-and-rebuy steps, FIFO as §20(4) sentence 7 EStG
   requires, best gain per euro traded first, kept only when the tax avoided
-  later exceeds the order fees and spread).
+  later exceeds the order fees and spread; the fee comes from the shared broker price list and the half-spread is carried per holding, ETF 5 bp and single stock 10 bp, from `foundation/broker_fees.HALF_SPREAD_BPS`).
 
 ## API endpoints
 

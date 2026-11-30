@@ -11,6 +11,7 @@ New here? Start with the [README](../README.md) for what Quantfolio is and how t
 | [quant-lab.md](quant-lab.md) | Quant Lab: holdings, risk, optimisation, wealth projection, backtests |
 | [research-system.md](research-system.md) | The LLM research pipeline and its sources |
 | [alphacrafter-shadow-gates.md](alphacrafter-shadow-gates.md) | Gates an LLM-proposed factor must pass before it counts |
+| [shared-core.md](shared-core.md) | Which module owns each calculation (returns, drawdown, indicators, fees, spreads, backtest costs) and the CI ledger that stops new copies |
 
 ## Operations
 
