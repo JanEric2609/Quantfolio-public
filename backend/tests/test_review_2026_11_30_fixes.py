@@ -28,7 +28,7 @@ def _db():
     return sessionmaker(bind=engine, autoflush=False, autocommit=False)()
 
 
-def test_manual_sale_of_an_unclassified_lot_is_a_share_not_a_fund():
+def test_manual_sale_of_an_unclassified_lot_gets_no_fund_credit():
     from datetime import date
     from decimal import Decimal
 
@@ -49,7 +49,7 @@ def test_manual_sale_of_an_unclassified_lot_is_a_share_not_a_fund():
         db, user.id, isin="US0000000001", sell_date=date(2025, 6, 2),
         sell_quantity=Decimal("10"), sell_price_per_unit_eur=Decimal("80"),
     )
-    assert event.bucket == "aktien"
+    assert event.bucket == "sonstige"  # no share evidence: the general pot
     assert Decimal(str(event.realised_gain_eur)) == Decimal("-200")
 
 
