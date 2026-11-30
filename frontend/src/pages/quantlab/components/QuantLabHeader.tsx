@@ -91,9 +91,9 @@ function MoreViewsMenu({ currentId }: { currentId: string }) {
           type="button"
           aria-current={current ? "page" : undefined}
           className={cn(
-            "flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors sm:min-h-0",
+            "flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors sm:min-h-0",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1",
-            current ? "border-accent text-accent" : "border-transparent text-text-secondary hover:text-text-primary",
+            current ? "bg-accent/15 text-accent" : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
           )}
         >
           {/* The size sits on the span: the global `button { font: inherit }` rule beats a size on the button. */}
@@ -138,11 +138,10 @@ export function QuantLabHeader({
     <div className="lg:sticky lg:top-14 z-10 border-b border-line bg-bg/95 backdrop-blur" style={{ borderBottomWidth: 0 }}>
       {/* Row 1 — Regime + Controls */}
       <div
-        className="flex items-center gap-3 px-4"
+        className="flex items-center gap-3 rounded-xl px-4"
         style={{
           height: 48,
           minHeight: 48,
-          borderLeft: `3px solid rgb(var(--c-accent))`,
           background: regimeBg,
         }}
       >
@@ -188,7 +187,7 @@ export function QuantLabHeader({
       </div>
 
       {/* Row 2 — one tab row: the five main views, the rest under "More views". */}
-      <div className="flex items-stretch border-b border-border px-2">
+      <div className="flex items-stretch px-1 pt-2">
         <TabNav
           tabs={PRIMARY_TABS}
           ariaLabel="Quant Lab views"

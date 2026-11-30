@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getSettingsAttention: vi.fn(),
   listNotifications: vi.fn(),
 }));
+vi.mock("../components/charts/LineChart", () => ({ LineChart: () => null }));
 vi.mock("../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/api")>()), ...mocks }));
 
 const WEALTH = {
@@ -64,6 +65,12 @@ describe("HomePage", () => {
     vi.clearAllMocks();
     mocks.api.mockImplementation(async (path: string) => {
       if (path === "/api/portfolio/wealth") return WEALTH;
+      if (path.startsWith("/api/portfolio/snapshots")) {
+        return [
+          { date: "2026-11-01", total_value: 12000, cash_value: 0, security_value: 0, currency: "EUR" },
+          { date: "2026-11-30", total_value: 12345.67, cash_value: 0, security_value: 0, currency: "EUR" },
+        ];
+      }
       if (path === "/api/portfolio/advisor/pending") return { items: PENDING, total: 1, research_count: 0 };
       throw new Error(`unexpected ${path}`);
     });
@@ -100,6 +107,9 @@ describe("HomePage", () => {
     expect(within(split).getByText("synced 3 hours ago")).toBeInTheDocument();
     expect(within(split).getByText("never synced")).toBeInTheDocument();
     expect(within(split).getByText("82 %")).toBeInTheDocument();
+    // The period change sits beside the total and names its range.
+    expect(within(strip).getByText(/^\+345[.,]67/)).toBeInTheDocument();
+    expect(within(strip).getByText("over 1M")).toBeInTheDocument();
     // The regime chip lives in the top bar on every page, not on Home; alerts are not on Home.
     expect(screen.queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
     expect(within(strip).queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
