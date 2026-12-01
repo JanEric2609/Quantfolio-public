@@ -73,7 +73,7 @@ def refresh_fx_rates(
 
     fetch = rate_fn or ecb_eur_per_unit
     end = today or datetime.now(UTC).date()
-    currencies = set(DEFAULT_CURRENCIES)
+    currencies: set[str] = set(DEFAULT_CURRENCIES)
     for (ccy,) in db.query(ListingCurrency.currency).distinct().all():
         if ccy:
             currencies.add(currency_unit(ccy)[0])
