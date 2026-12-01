@@ -80,3 +80,79 @@ def test_validate_config_payload():
     ]:
         with pytest.raises(ValueError):
             validate_config_payload(kind, bad)
+
+
+def test_validate_config_payload_accepts_good_and_names_the_bad_field():
+    from app.decision.discover.config import DEFAULT_PROMPT_TEMPLATE, DEFAULT_SIGNAL_WEIGHTS
+
+    validate_config_payload("signal_weights", DEFAULT_SIGNAL_WEIGHTS)
+    validate_config_payload("prompt_template", DEFAULT_PROMPT_TEMPLATE)
+    bad = [
+        ("signal_weights", {"weights": {"momentum": 2.0}}, "between 0 and 1"),
+        ("signal_weights", {"weights": {**DEFAULT_SIGNAL_WEIGHTS["weights"]}, "threshold_ic_obs": "x"}, "threshold_ic_obs"),
+        ("signal_weights", [], "JSON object"),
+        ("prompt_template", {"system_prompt": "x" * 30, "temperature": 5, "max_tokens": 4096}, "temperature"),
+        ("prompt_template", {"system_prompt": "x" * 30, "temperature": 0.2, "max_tokens": True}, "max_tokens"),
+        ("universe", {"universe_max_size": 1800, "min_market_cap_eur": -1, "min_avg_volume": 1}, "min_market_cap_eur"),
+    ]
+    for kind, payload, needle in bad:
+        with pytest.raises(ValueError, match=needle):
+            validate_config_payload(kind, payload)
+
+
+def test_create_config_endpoint_validates_and_creates_a_challenger():
+    from fastapi import HTTPException
+
+    from app.interface.api.discover import CreateConfigRequest, create_config_endpoint
+
+    db = _memory_db()
+    good = CreateConfigRequest(
+        config_type="universe", config_json={"universe_max_size": 1800, "min_market_cap_eur": 1e8, "min_avg_volume": 1e5}
+    )
+    out = create_config_endpoint(good, db=db, _admin=None)  # type: ignore[arg-type]
+    assert out.status == "challenger" and out.source == "manual"
+    with pytest.raises(HTTPException) as err:
+        create_config_endpoint(CreateConfigRequest(config_type="universe", config_json={}), db=db, _admin=None)  # type: ignore[arg-type]
+    assert err.value.status_code == 400
+
+
+def test_review_runs_per_date_and_the_gate_reads_the_test_p_value():
+    from datetime import UTC, datetime
+
+    from app.decision.discover.config import DEFAULT_SIGNAL_WEIGHTS, activate_config
+    from app.decision.discover.config_review import apply_multi_testing_correction, evaluate_challengers
+    from app.foundation.models.entities import DiscoveryConfig, DiscoveryPrediction
+
+    db = _memory_db()
+    u = _user(db)
+    champ = DiscoveryConfig(id="c1", config_type="signal_weights", version_label="a", config_json=DEFAULT_SIGNAL_WEIGHTS,
+                            status="active", source="system")
+    chall = DiscoveryConfig(id="c2", config_type="signal_weights", version_label="b",
+                            config_json={"weights": {"momentum": 1.0}}, status="challenger", source="manual")
+    db.add_all([champ, chall])
+    for d in range(8):
+        for k in range(6):
+            when = datetime(2026, 1, 5, tzinfo=UTC) + timedelta(days=30 * d)
+            db.add(DiscoveryPrediction(
+                user_id=u.id, run_id=f"r{d}", symbol=f"S{k}", predicted_at=when, horizon_days=21,
+                resolve_at=when + timedelta(days=29), conviction=0.5, outcome_status="resolved",
+                realised_return=0.01 * k - 0.02, excess_return=0.01 * k - 0.02, config_id="c1",
+                features_json={"scores": {"momentum": {"score": k / 6}}},
+            ))
+    sparse = datetime(2026, 12, 1, tzinfo=UTC)  # a date with too few names is left out of the test
+    for k in range(2):
+        db.add(DiscoveryPrediction(
+            user_id=u.id, run_id="rs", symbol=f"T{k}", predicted_at=sparse, horizon_days=21, resolve_at=sparse,
+            conviction=0.5, outcome_status="resolved", realised_return=0.01, excess_return=0.01, config_id="c1",
+            features_json={"scores": {"momentum": {"score": 0.5}}},
+        ))
+    db.commit()
+    results = evaluate_challengers(db, champ, [chall])
+    assert len(results) == 1 and results[0]["dm_dates"] is not None
+    # the gate takes its p-value from the per-date test, and promotes nobody on an undefined statistic
+    decision = apply_multi_testing_correction(results)
+    assert decision["promoted_id"] is None
+    strong = [{**results[0], "sharpe_ratio": 9.0, "dm_p_value": 1e-6, "brier_avg": 0.1, "champion_brier": 0.2,
+               "n_predictions": 48, "per_prediction_ic_deltas": [0.1] * 8}]
+    assert apply_multi_testing_correction(strong)["promoted_id"] == "c2"
+    assert activate_config(db, "c2").status == "active"
