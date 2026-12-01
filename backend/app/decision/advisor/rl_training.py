@@ -10,7 +10,7 @@ into the decision loop's existing dense import-cycle SCC — confirmed via
 ``check_no_new_cycles.py``. This module is where that data-fetching and
 gating actually happens: it already sits inside the SCC (``advisor``
 already touches ``market``/``quant_metrics`` elsewhere), so importing them
-here adds no new cycle. Mirrors ``quant_ml/training.py``'s shared-core
+here adds no new cycle. Shared-core
 shape (train, gate, always persist — status encodes trust), extended one
 layer further out because RL's gate needs a services-tier metric, not just
 services-tier data.
@@ -29,7 +29,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-#: Same discipline as quant_ml/training.py's 30-row floor for an aligned
+#: Same discipline as a 30-row floor for an aligned
 #: (X, y): a rollout shorter than this can't support a meaningful Sharpe
 #: estimate.
 MIN_PERIOD_RETURNS = 30

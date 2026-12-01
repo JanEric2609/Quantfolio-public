@@ -7,6 +7,7 @@ import { MetricTooltip } from "../../../components/composed/MetricTooltip";
 import { Table } from "../../../components/ui/table";
 import { RecentDossiers } from "../components/RecentDossiers";
 import { AdmittedFactors } from "../components/AdmittedFactors";
+import { PooledModelCard } from "../components/PooledModelCard";
 
 interface FactorExposureItem {
   name: string;
@@ -256,6 +257,7 @@ export function FactorDashboardView() {
         )}
       </section>
       <AdmittedFactors />
+      <PooledModelCard />
       <RecentDossiers />
     </div>
   );

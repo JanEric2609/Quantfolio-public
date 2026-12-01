@@ -550,17 +550,14 @@ _INSIDER_VALUE_COLUMNS: tuple[str, ...] = ("cluster_buy_score", "net_insider_flo
 def pit_ml_features_for_symbol(db: Session, symbol: str, dates: pd.Index) -> pd.DataFrame:
     """Compose all three "simple" PIT-join sources above (WRDS factor
     characteristics, IBES estimates, insider trading) into one per-row ML
-    feature frame indexed exactly like *dates* -- the shape
-    ``app.lab.quant_ml.features.build_features``'s ``extra_features``
-    parameter expects.
+    feature frame indexed exactly like *dates*.
 
     This is a genuine per-row, point-in-time join (each function above
     already resolves its value as of each requested date via
     ``merge_asof(..., direction="backward")`` or an explicit trailing-window
-    loop) -- never a single current snapshot broadcast across every row. See
-    the ``regime_snapshot`` incident documented on
-    ``app.lab.quant_ml.features.augment_with_regime_features`` for what this
-    function deliberately avoids repeating.
+    loop) -- never a single current snapshot broadcast across every row (a
+    scalar broadcast is a constant column at fit time and a different
+    constant at predict time: train/serve skew).
 
     Unlike the three functions it composes, this one never returns ``None``
     and never raises: a missing/unmatched source becomes NaN value columns
@@ -568,7 +565,7 @@ def pit_ml_features_for_symbol(db: Session, symbol: str, dates: pd.Index) -> pd.
     / ``ibes_estimate_available`` / ``insider_signal_available``, 1.0 where
     that row has a real value from that source), not a dropped row or a
     propagated exception. Downstream NaN handling (imputation) is the
-    caller's responsibility -- see ``app.lab.quant_ml.pipelines.build_pipeline``.
+    caller's responsibility.
     """
     index = pd.DatetimeIndex(dates)
     out = pd.DataFrame(index=index)
