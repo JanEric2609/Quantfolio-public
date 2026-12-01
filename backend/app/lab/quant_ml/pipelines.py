@@ -81,19 +81,21 @@ def train_pipeline(
     X: Any,
     y: Any,
     holdout_ratio: float = 0.2,
+    purge: int = 20,
 ) -> dict[str, Any]:
     """Fit a pipeline and return training + holdout metrics.
 
     Uses a temporal split: first ``(1 - holdout_ratio)`` rows for training,
     last ``holdout_ratio`` rows for holdout evaluation.  This avoids
-    inflated in-sample metrics.
+    inflated in-sample metrics. ``purge`` rows are dropped before the holdout:
+    it must be at least the label horizon (20 for the triple-barrier default),
+    else the last training labels are decided by prices inside the holdout.
     """
     from sklearn.metrics import accuracy_score, f1_score
 
     n = len(y)
     split = max(1, int(n * (1 - holdout_ratio)))
-    # Simple embargo margin before the holdout set to prevent leakage
-    train_end = max(1, split - 5)
+    train_end = max(1, split - purge)
 
     X_train, X_holdout = X.iloc[:train_end], X.iloc[split:]
     y_train, y_holdout = y.iloc[:train_end], y.iloc[split:]
