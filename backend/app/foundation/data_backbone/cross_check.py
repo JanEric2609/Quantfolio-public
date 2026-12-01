@@ -58,6 +58,9 @@ MAX_DIVIDEND_STEP = 0.08
 SPLIT_RATIOS = (1.5, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50)
 SPLIT_TOL = 0.04
 EODHD_PER_NIGHT = 18
+#: This many identical closes in a row is a series that stopped moving
+#: (LWLD.PA sat at 5.526 from 2026-08-19 to 2026-11-30 and still looked fresh).
+FLAT_SESSIONS = 5
 MAX_TIE_BREAKS = 30
 ERROR_PATTERNS = frozenset({"split_unadjusted", "scale_x100"})
 
@@ -172,6 +175,36 @@ def stored_symbols(db: Session) -> list[str]:
     return sorted(str(r[0]) for r in rows if r[0] and not str(r[0]).startswith("^"))
 
 
+def flat_series(db: Session, today: date, sessions: int = FLAT_SESSIONS) -> list[tuple[str, float, str]]:
+    """``(symbol, close, last day)`` for live series whose last *sessions* closes are all equal.
+
+    Needs no second source: a traded instrument never closes at exactly the
+    same price five sessions running, so the provider is repeating a stale
+    quote. FX pairs and indices are left out (their own feeds), as are
+    quarantined series.
+    """
+    rows = db.execute(
+        text(
+            """
+            WITH r AS (
+                SELECT b.symbol, b.ts, b.close,
+                       row_number() OVER (PARTITION BY b.symbol ORDER BY b.ts DESC) AS rn
+                FROM bar_prices b
+                JOIN bar_series_meta m ON m.symbol = b.symbol AND m.quarantine_reason IS NULL
+                WHERE b.ts >= :since
+            )
+            SELECT symbol, max(close), max(ts) FROM r
+            WHERE rn <= :n AND symbol NOT LIKE '%=%' AND symbol NOT LIKE '^%'
+            GROUP BY symbol
+            HAVING count(*) = :n AND min(close) = max(close)
+            ORDER BY symbol
+            """
+        ),
+        {"n": sessions, "since": datetime.combine(today - timedelta(days=FETCH_DAYS), datetime.min.time(), tzinfo=UTC)},
+    ).fetchall()
+    return [(str(sym), float(close), str(ts)[:10]) for sym, close, ts in rows]
+
+
 def _history_closes(registry: Any, symbol: str, provider: str, start: date) -> dict[str, float]:
     res = registry.get_price_history(symbol, start=start.isoformat(), provider=provider)
     if not res.get("ok"):
@@ -234,7 +267,9 @@ def run_cross_check(db: Session, *, today: date | None = None, registry: Any = N
     start = today - timedelta(days=FETCH_DAYS)
     symbols = stored_symbols(db)
     repulled = repull_days(db)
-    us = [s for s in symbols if is_us_listing(s)]
+    # FX pairs (EURUSD=X) carry no exchange suffix but are not US equities:
+    # no equity feed can check them, and sent to Alpaca they void the batch.
+    us = [s for s in symbols if is_us_listing(s) and "=" not in s]
     other = [s for s in symbols if not is_us_listing(s)]
     stats: dict[str, Any] = {"us": len(us), "other_due": 0, "ok": 0, "warn": 0, "error": 0,
                              "no_reference": 0, "repulled": [], "feed": None}
@@ -287,6 +322,12 @@ def run_cross_check(db: Session, *, today: date | None = None, registry: Any = N
             action = _act(ingester, sym, _split_on_record(ingester, sym, cmp.detail.get("day")), stats)
         _record(db, sym, today, "eod", cmp, action)
         stats[cmp.verdict] += 1
+    stats["flat"] = []
+    for sym, close, last_day in flat_series(db, today):
+        cmp = Comparison("warn", n_days=FLAT_SESSIONS, pattern="stale_flat",
+                         detail={"close": close, "last_day": last_day})
+        _record(db, sym, today, "self", cmp)
+        stats["flat"].append(sym)
     db.commit()
     try:
         stats["twelvedata_probe"] = probe_twelvedata(db, registry)

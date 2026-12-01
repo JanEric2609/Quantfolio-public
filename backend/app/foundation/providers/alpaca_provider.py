@@ -184,31 +184,57 @@ class AlpacaProvider(MarketDataProvider):
         """
         if not self.enabled:
             raise ValueError("Alpaca API key/secret is not configured.")
-        by_plain = {strip_exchange_suffix(s): s for s in symbols if is_us_listing(s)}
+        # Alpaca rejects the whole request ("invalid symbol") when one symbol
+        # in it is not an equity it knows, so FX pairs (EURUSD=X) and index
+        # tickers (^GSPC) never go in, and yfinance class shares (BRK-B) are
+        # sent in Alpaca's spelling (BRK.B).
+        by_plain = {
+            _alpaca_symbol(strip_exchange_suffix(s)): s
+            for s in symbols if is_us_listing(s) and _is_equity_symbol(s)
+        }
         out: dict[str, dict[str, float]] = {}
         plain = sorted(by_plain)
         for i in range(0, len(plain), self._MULTI_BATCH):
             batch = plain[i : i + self._MULTI_BATCH]
-            params: dict[str, Any] = {
-                "symbols": ",".join(batch), "timeframe": "1Day", "adjustment": "all",
-                "feed": feed, "start": start, "limit": 10000,
-            }
-            if end:
-                params["end"] = end
-            for _page in range(50):
-                data = self._get("/stocks/bars", params=params)
-                for sym, bars in (data.get("bars") or {}).items():
-                    target = out.setdefault(str(by_plain.get(str(sym)) or sym), {})
-                    for bar in bars or []:
-                        as_of = _parse_iso(bar.get("t"))
-                        close = _float(bar.get("c"))
-                        if as_of is not None and close is not None and close > 0:
-                            target[as_of.date().isoformat()] = close
-                token = data.get("next_page_token")
-                if not token:
-                    break
-                params["page_token"] = token
+            try:
+                self._fetch_closes(batch, start, end, feed, by_plain, out)
+            except ValueError as exc:
+                if "HTTP 400" not in str(exc) or len(batch) == 1:
+                    raise
+                # One unknown symbol must not blank the other 99: ask one by
+                # one and drop only the ones Alpaca refuses.
+                for sym in batch:
+                    try:
+                        self._fetch_closes([sym], start, end, feed, by_plain, out)
+                    except ValueError as single:
+                        if "HTTP 400" not in str(single):
+                            raise
+                        logger.info("alpaca: %s refused (%s); skipped", sym, single)
         return out
+
+    def _fetch_closes(
+        self, batch: list[str], start: str, end: str | None, feed: str,
+        by_plain: dict[str, str], out: dict[str, dict[str, float]],
+    ) -> None:
+        params: dict[str, Any] = {
+            "symbols": ",".join(batch), "timeframe": "1Day", "adjustment": "all",
+            "feed": feed, "start": start, "limit": 10000,
+        }
+        if end:
+            params["end"] = end
+        for _page in range(50):
+            data = self._get("/stocks/bars", params=params)
+            for sym, bars in (data.get("bars") or {}).items():
+                target = out.setdefault(str(by_plain.get(str(sym)) or sym), {})
+                for bar in bars or []:
+                    as_of = _parse_iso(bar.get("t"))
+                    close = _float(bar.get("c"))
+                    if as_of is not None and close is not None and close > 0:
+                        target[as_of.date().isoformat()] = close
+            token = data.get("next_page_token")
+            if not token:
+                break
+            params["page_token"] = token
 
     _MULTI_BATCH = 100
     news_url = "https://data.alpaca.markets/v1beta1/news"
@@ -351,6 +377,16 @@ class AlpacaProvider(MarketDataProvider):
                 # safe if the auth mechanism ever changes.
                 raise ValueError(f"Alpaca HTTP {response.status_code} for {path}")
             return response.json()
+
+
+def _is_equity_symbol(symbol: str) -> bool:
+    """False for yfinance FX pairs (EURUSD=X), indices (^GSPC) and futures (CL=F)."""
+    return "=" not in symbol and not symbol.startswith("^")
+
+
+def _alpaca_symbol(symbol: str) -> str:
+    """yfinance writes class shares with a dash (BRK-B); Alpaca with a dot (BRK.B)."""
+    return symbol.replace("-", ".")
 
 
 _OCC = re.compile(r"^([A-Z.]{1,6})(\d{6})([CP])(\d{8})$")
