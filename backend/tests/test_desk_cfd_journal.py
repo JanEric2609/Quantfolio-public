@@ -383,3 +383,40 @@ def test_closed_by_button_first_then_both_prices_by_reply(monkeypatch):
         "closed", Decimal("25000"), Decimal("25100"), Decimal("2.0000"))
     assert telegram.handle_cfd_reply(db, acct, "1", "25200", {"message_id": 300, "from": bot})
     assert "both prices already" in log[-1]
+
+
+@pytest.mark.parametrize("text", ["/cfd out 475", "/cfd out 475.38"])
+def test_cfd_out_after_button_close_and_late_entry(monkeypatch, text):
+    """MSFT, 2026-12-01: "Closed" tapped first, entry sent afterwards, then the exit price."""
+    db = _memory_db()
+    user = make_user(db)
+    p, j = _signal(db, user)
+    log = _say_log(monkeypatch)
+    monkeypatch.setattr(telegram, "_is_admin", lambda db, a: True)
+    j.market_key, j.currency, j.index_level_est, j.eur_per_unit = "US:MSFT", "USD", Decimal("476.2"), Decimal("0.86")
+    j.status, j.entry_level, j.exit_level = "closed", None, None
+    j.quantity = None
+    db.flush()
+    telegram.handle_cfd(db, _Account(user.id), "1", "/cfd in 476.74 1.9525")
+    telegram.handle_cfd(db, _Account(user.id), "1", text)
+    assert "not a number" not in log[-1], log[-1]
+    assert j.exit_level is not None and "Noted" in log[-1]
+
+
+@pytest.mark.parametrize("raw,expected", [("475", "475"), ("475.38", "475.38"), ("4​75", "475"),
+                                          ("475⁠", "475"), ("⁦475,38⁩", "475.38"), ("４７５", "475")])
+def test_parse_number_ignores_invisible_characters_and_full_width_digits(raw, expected):
+    assert cfd_journal.parse_number(raw) == Decimal(expected)
+
+
+def test_invisible_characters_in_a_quantity_and_in_a_plain_reply(monkeypatch):
+    db = _memory_db()
+    user = make_user(db)
+    p, j = _signal(db, user)
+    log = _say_log(monkeypatch)
+    monkeypatch.setattr(telegram, "_is_admin", lambda db, a: True)
+    monkeypatch.setattr(cfd_journal, "find_for_owner", lambda db_, uid, ref, now=None, **kw: j)
+    telegram.handle_cfd(db, _Account(user.id), "1", "/cfd in 25400.5 0.01\u200b13")
+    assert j.entry_level == Decimal("25400.5") and j.quantity == Decimal("0.0113"), log[-1]
+    fill = cfd_journal.parse_reply(j, "25\u200b450")
+    assert fill.exit == Decimal("25450") or fill.entry == Decimal("25450")

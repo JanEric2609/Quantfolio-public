@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleSlash, XCircle } from "lucide-react";
 import { Card } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
+import { Badge } from "../../components/ui/badge";
 import { api } from "../../lib/api";
 import type {
   AdvisorDiagnosticCheck,
@@ -105,11 +106,13 @@ export function DiagnosticsTab() {
             <div>
               <h3 className="text-sm font-semibold text-text-primary">Loop health</h3>
               <p className="text-sm text-text-secondary mt-0.5">{report.summary}</p>
-              <p className="text-xs text-text-muted mt-1">
-                {report.counts.ok} ok · {report.counts.warn} warning · {report.counts.fail} blocked ·{" "}
-                {report.counts.skipped} not checked · generated{" "}
-                {formatDateTime(report.generated_at)}
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="success">{report.counts.ok} ok</Badge>
+                <Badge variant="warning">{report.counts.warn} warning</Badge>
+                <Badge variant="danger">{report.counts.fail} blocked</Badge>
+                <Badge variant="secondary">{report.counts.skipped} not checked</Badge>
+                <span className="text-text-muted">checked {formatDateTime(report.generated_at)}</span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -163,10 +166,18 @@ export function DiagnosticsTab() {
 
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-text-primary mb-1">Pipeline stages</h3>
-        <p className="text-xs text-text-muted mb-2">
-          Listed in execution order: scheduler → candidates → prices → LLM → cycle → trades →
-          predictions → scorecard → learning. Expand a stage for the raw numbers.
-        </p>
+        <div className="mb-3 flex gap-1" role="img" aria-label="One segment per pipeline stage, in execution order">
+          {report.checks.map((c) => (
+            <span
+              key={c.key}
+              title={`${c.label}: ${STATUS_LABEL[c.status]}`}
+              className={`h-2 flex-1 rounded-full ${
+                c.status === "ok" ? "bg-success" : c.status === "warn" ? "bg-warn" : c.status === "fail" ? "bg-danger" : "bg-border"
+              }`}
+            />
+          ))}
+        </div>
+        <p className="text-xs text-text-muted mb-2">Execution order, left to right. Open a stage for its raw numbers.</p>
         <ul>
           {report.checks.map((check, i) => (
             <CheckRow key={check.key} check={check} index={i} />

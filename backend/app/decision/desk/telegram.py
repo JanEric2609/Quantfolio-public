@@ -325,7 +325,7 @@ def handle_cfd(db: Session, account: Any, chat_id: str, text: str) -> None:
     if not _is_admin(db, account):
         return _say(db, chat_id, "The desk is for the admin account.")
     now = datetime.now(UTC)
-    parts = text.split()
+    parts = cfd_journal.clean_text(text).split()
     usage = ("Usage: /cfd | /cfd in <price> [quantity] [id] | /cfd out <price> [id] | /cfd skip [id] | "
              "/cfd rule registered|other [id]")
     if len(parts) == 1:
