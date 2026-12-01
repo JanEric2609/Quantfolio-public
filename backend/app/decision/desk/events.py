@@ -21,7 +21,7 @@ from app.foundation import technical
 from app.foundation.models.entities import DeskCfdJournal, DeskPosition
 
 from . import calendar as cal
-from . import cfd, cfd_instruments, cfd_journal, event_messages, event_rules, event_sizing, event_sources, news, service
+from . import cfd, cfd_instruments, cfd_journal, event_messages, event_rules, event_sizing, event_sources, news, service, strong_day
 from .event_limits import EVENT_LIMITS
 from .event_sources import Candidate
 from .ledger import append_event, events_for
@@ -29,7 +29,8 @@ from .prereg_events import EVENT_CELLS, EVENT_HASH, register_events
 
 logger = logging.getLogger(__name__)
 EVAL_WINDOW = timedelta(minutes=10)
-PRIORITY = {"owner_call:cfd": 0, "strong_event:cfd": 1, "news_drift:cfd": 2, "hype_fade:cfd": 3}
+PRIORITY = {"owner_call:cfd": 0, "strong_event:cfd": 1, "strong_day:cfd": 1, "news_drift:cfd": 2, "hype_fade:cfd": 3}
+TRAILING_CELLS = ("strong_event:cfd", "strong_day:cfd")  # exit on price: trailing stop (and a target for strong_event)
 ROLLOVER_LEAD = timedelta(minutes=60)
 
 
@@ -146,6 +147,7 @@ def read_phase(db: Session, cli: Any, now: datetime, errors: list[str]) -> Reads
         news_c = event_sources.prepare_news(db, cli, now, errors)
         r.candidates.extend(news_c)
         r.candidates.extend(event_sources.prepare_strong(db, cli, now, errors))
+        r.candidates.extend(strong_day.prepare(db, news.alpaca_for(db), cli, now, errors))
         if slot:
             r.marks["event_hype_slot"] = slot
             exclude = {c.inst.underlying.symbol for c in news_c if c.inst.underlying.symbol}
@@ -267,10 +269,11 @@ def _strong_exit(db: Session, position: DeskPosition, price: Decimal) -> str | N
         return None
     sign = 1 if position.direction == "long" else -1
     gain = sign * (price - entry)
-    if gain >= Decimal(str(STRONG["target_r"])) * risk:
+    rules = strong_day.RULES if position.cell == strong_day.CELL else STRONG
+    if "target_r" in rules and gain >= Decimal(str(rules["target_r"])) * risk:
         return "target"
-    if gain >= Decimal(str(STRONG["trail_after_r"])) * risk:
-        trailed = price - sign * Decimal(str(STRONG["trail_r"])) * risk
+    if gain >= Decimal(str(rules["trail_after_r"])) * risk:
+        trailed = price - sign * Decimal(str(rules["trail_r"])) * risk
         current = Decimal(position.stop_price or 0)
         if (sign > 0 and trailed > current) or (sign < 0 and trailed < current):
             position.stop_price = trailed.quantize(Decimal("0.0001"))
@@ -291,10 +294,10 @@ def _exits(db: Session, now: datetime, reads: Reads, halted: bool, out: Outcome)
         if halted:
             reason = "halt"
         elif price is not None and price > 0 and _stopped(p, price):
-            reason = "trail" if p.cell == "strong_event:cfd" and Decimal(p.stop_price or 0) != _initial_stop(db, p) else "stop"
+            reason = "trail" if p.cell in TRAILING_CELLS and Decimal(p.stop_price or 0) != _initial_stop(db, p) else "stop"
         elif inst.kind == "index" and now >= _rollover_at(inst, service._aware(p.entry_at) or now):
             reason = "rollover"  # the contract it was entered in, even when a missing price kept it past expiry
-        elif p.cell == "strong_event:cfd" and price is not None and price > 0 and (why := _strong_exit(db, p, price)):
+        elif p.cell in TRAILING_CELLS and price is not None and price > 0 and (why := _strong_exit(db, p, price)):
             reason = why
         elif p.id in reads.tech_exits:
             reason = reads.tech_exits[p.id]

@@ -29,6 +29,7 @@ RESEARCH = {
     "hype_fade:cfd": "Research: after retail herding, such stocks gave back about 5 % over 20 days (Barber, Huang, Odean, Schwarz).",
     "news_drift:cfd": "Research: real company news drifts for days in the same direction (Chan 2003; Jiang, Li, Wang 2021).",
     "strong_event:cfd": "Rare, unproven: an index move that holds, with the news pointing the same way; price-based exits (stop, target, trailing).",
+    "strong_day:cfd": "Rare, unproven: follow a US index day that is 1 sigma or more by 10:30 New York and still holding at 11:00, long or short; stop, trailing stop, flat by 15:57. Replay: +1.3 bp a trade after 3 bp costs, not significant.",
     "owner_call:cfd": "Your own call: scored against a coin-flip placebo like every other cell.",
 }
 
