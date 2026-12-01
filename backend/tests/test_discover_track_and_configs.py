@@ -128,30 +128,36 @@ def test_review_runs_per_date_and_the_gate_reads_the_test_p_value():
     champ = DiscoveryConfig(id="c1", config_type="signal_weights", version_label="a", config_json=DEFAULT_SIGNAL_WEIGHTS,
                             status="active", source="system")
     chall = DiscoveryConfig(id="c2", config_type="signal_weights", version_label="b",
-                            config_json={"weights": {"momentum": 1.0}}, status="challenger", source="manual")
+                            config_json={"weights": {"risk": 1.0}}, status="challenger", source="manual")
     db.add_all([champ, chall])
     for d in range(8):
         for k in range(6):
-            when = datetime(2026, 1, 5, tzinfo=UTC) + timedelta(days=30 * d)
+            when = datetime(2026, 1, 5, tzinfo=UTC) + timedelta(days=35 * d)
             db.add(DiscoveryPrediction(
                 user_id=u.id, run_id=f"r{d}", symbol=f"S{k}", predicted_at=when, horizon_days=21,
                 resolve_at=when + timedelta(days=29), conviction=0.5, outcome_status="resolved",
                 realised_return=0.01 * k - 0.02, excess_return=0.01 * k - 0.02, config_id="c1",
-                features_json={"scores": {"momentum": {"score": k / 6}}},
+                features_json={"scores": {
+                    "momentum_quality": {"momentum_rank": k / 6},
+                    "quant_signals": {"cvar_95_daily": 0.005 * ((k * 5 + d) % 6)},  # risk scrambled against returns
+                }},
             ))
-    sparse = datetime(2026, 12, 1, tzinfo=UTC)  # a date with too few names is left out of the test
+    sparse = datetime(2027, 1, 4, tzinfo=UTC)  # a date with too few names is left out of the test
     for k in range(2):
         db.add(DiscoveryPrediction(
             user_id=u.id, run_id="rs", symbol=f"T{k}", predicted_at=sparse, horizon_days=21, resolve_at=sparse,
             conviction=0.5, outcome_status="resolved", realised_return=0.01, excess_return=0.01, config_id="c1",
-            features_json={"scores": {"momentum": {"score": 0.5}}},
+            features_json={"scores": {"momentum_quality": {"momentum_rank": 0.5}}},
         ))
     db.commit()
     results = evaluate_challengers(db, champ, [chall])
-    assert len(results) == 1 and results[0]["dm_dates"] is not None
-    # the gate takes its p-value from the per-date test, and promotes nobody on an undefined statistic
-    decision = apply_multi_testing_correction(results)
-    assert decision["promoted_id"] is None
+    assert len(results) == 1 and results[0]["dm_dates"] == 8  # the two-name date is dropped
+    assert any(abs(x) > 1e-9 for x in results[0]["per_prediction_ic_deltas"])  # the two configs rank differently
+    # the gate takes its p-value from the per-date test: a big statistic with a weak test p-value promotes nobody
+    weak = [{**results[0], "sharpe_ratio": 9.0, "dm_p_value": 0.2, "brier_avg": 0.1, "champion_brier": 0.2,
+             "n_predictions": 48, "per_prediction_ic_deltas": [0.1] * 8}]
+    assert apply_multi_testing_correction(weak)["promoted_id"] is None
+    assert apply_multi_testing_correction(results)["promoted_id"] is None
     strong = [{**results[0], "sharpe_ratio": 9.0, "dm_p_value": 1e-6, "brier_avg": 0.1, "champion_brier": 0.2,
                "n_predictions": 48, "per_prediction_ic_deltas": [0.1] * 8}]
     assert apply_multi_testing_correction(strong)["promoted_id"] == "c2"
