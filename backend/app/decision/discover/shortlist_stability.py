@@ -10,6 +10,11 @@ Each draw also shifts the 12-1 momentum window ends back by 0-5 trading days
 (the same shift for every name, like a different run date) using the shifted
 momentums the momentum stage stored; names without them keep their own rank.
 
+Each name's recency penalty from the run is applied to every draw, as the
+run applied it: without it the draws ranked pre-penalty composites and
+reported a different list from the one shown (run af86386f, 2026-12-01: 8 of
+the 10 "stable" names had been pushed off the real shortlist by the penalty).
+
 Not re-applied: the sector and industry caps (the draws rank by composite alone).
 """
 from __future__ import annotations
@@ -32,6 +37,14 @@ def _signals_and_weights(result: dict[str, Any]) -> list[tuple[str, float, float
         if isinstance(row, dict) and isinstance(row.get("score"), (int, float)) and isinstance(row.get("weight"), (int, float)):
             out.append((str(row["signal"]), float(row["score"]), float(row["weight"])))
     return out
+
+
+def _penalty_factor(result: dict[str, Any]) -> float:
+    """``1 - penalty_fraction`` of the run's recency penalty, 1.0 when none was applied."""
+    raw = result.get("scores")
+    detail = raw.get("recency_penalty") if isinstance(raw, dict) else None
+    frac = detail.get("penalty_fraction") if isinstance(detail, dict) else None
+    return 1.0 - float(frac) if isinstance(frac, (int, float)) and 0.0 <= frac < 1.0 else 1.0
 
 
 def _shifted_ranks(rows: list[dict[str, Any]], max_shift: int) -> dict[int, dict[str, float]]:
@@ -89,6 +102,7 @@ def stability(
         if places <= 0:
             continue
         inputs = {str(r["symbol"]): _signals_and_weights(r) for r in rows}
+        factor = {str(r["symbol"]): _penalty_factor(r) for r in rows}
         counts: dict[str, int] = dict.fromkeys(inputs, 0)
         shifted = _shifted_ranks(rows, MOMENTUM_SHIFT_DAYS)
         for _ in range(draws):
@@ -100,7 +114,8 @@ def stability(
                 if ranks is not None and sym in ranks:
                     signals = [(s, ranks[sym] if s == "momentum" else v, w) for s, v, w in signals]
                 total = sum(w * mult[s] for s, _, w in signals)
-                composite[sym] = sum(v * w * mult[s] for s, v, w in signals) / total if total > 0 else 0.0
+                raw_composite = sum(v * w * mult[s] for s, v, w in signals) / total if total > 0 else 0.0
+                composite[sym] = raw_composite * factor[sym]
             for sym in sorted(composite, key=lambda x: (-composite[x], x))[:places]:
                 counts[sym] += 1
         share = {sym: n / draws for sym, n in counts.items()}

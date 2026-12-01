@@ -146,6 +146,13 @@ class YFinanceProvider(MarketDataProvider):
                 confidence=0.76 if len(rows) >= 252 else 0.55,
                 warnings=warnings,
             )
+        except KeyError as exc:
+            # yfinance raises KeyError('exchangeTimezoneName') when Yahoo does
+            # not know the symbol at all (404 on the quote). Shown raw, it read
+            # like a code fault on 163 Discover funds (run af86386f, 2026-12-01).
+            if "exchangeTimezoneName" in str(exc):
+                return self.unavailable("history", f"Yahoo has no listing for {symbol} (unknown or delisted ticker).")
+            return self.unavailable("history", str(exc))
         except Exception as exc:
             return self.unavailable("history", str(exc))
 

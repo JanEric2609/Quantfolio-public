@@ -61,3 +61,33 @@ def test_momentum_stage_stores_shifted_values(monkeypatch):
     shifts = scores["momentum_12_1m_shifts"]
     assert len(shifts) == 5 and all(isinstance(v, float) for v in shifts)
     assert shifts[0] != scores["momentum_12_1m"]
+
+
+def test_the_runs_recency_penalty_is_applied_to_every_draw():
+    # PEN scores higher before the penalty but was suggested recently; the run
+    # shortlisted FRESH. The draws must rank the same post-penalty composites.
+    pen = _result("PEN", 0.90, 0.90)
+    pen["scores"]["recency_penalty"] = {"penalty_fraction": 0.2}
+    fresh = _result("FRESH", 0.80, 0.80)
+    fresh["scores"]["recency_penalty"] = {"penalty_fraction": 0.0}
+    out = stability([pen, fresh], [fresh], draws=100)["lanes"]["stock"]
+    assert out["share"].get("FRESH") == 1.0 and "PEN" not in out["share"]
+    assert out["stable"] == 1
+
+
+def test_yfinance_unknown_symbol_reads_as_no_listing(monkeypatch):
+    import sys
+    import types
+
+    from app.foundation.providers.yfinance_provider import YFinanceProvider
+
+    class _Ticker:
+        def __init__(self, sym):
+            pass
+
+        def history(self, **kw):
+            raise KeyError("exchangeTimezoneName")
+
+    monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=_Ticker))
+    res = YFinanceProvider().get_history("X71U.DE", start="2026-01-01")
+    assert res["ok"] is False and "no listing for X71U.DE" in str(res.get("error") or res)
