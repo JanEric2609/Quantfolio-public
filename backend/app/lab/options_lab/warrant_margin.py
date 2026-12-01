@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 
 from app.foundation.derivatives import option_price
 
+#: A warrant with fewer quote days than this is a thin sample: its median says little.
+THIN_DAYS = 5
+
 
 def _price_gap(row: dict[str, Any]) -> float | None:
     """Warrant price at its own implied vol over the price at the listed one, minus 1."""
@@ -25,8 +28,9 @@ def _price_gap(row: dict[str, Any]) -> float | None:
         return None
     years = days / 365.0
     rate, q = row.get("rate", 0.0), row.get("dividend_yield", 0.0)
-    own = option_price(row["kind"], row["style"], spot, strike, years, rate, row["warrant_iv"], q)
-    fair = option_price(row["kind"], row["style"], spot, strike, years, rate, row["listed_iv"], q)
+    divs = row.get("dividends")
+    own = option_price(row["kind"], row["style"], spot, strike, years, rate, row["warrant_iv"], q, divs)
+    fair = option_price(row["kind"], row["style"], spot, strike, years, rate, row["listed_iv"], q, divs)
     return own / fair - 1.0 if fair > 0 else None
 
 
@@ -51,6 +55,7 @@ def warrant_margin(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "by_isin": {
             isin: {
                 "days": e["days"],
+                "thin": e["days"] < THIN_DAYS,
                 "median_vol_gap": statistics.median(e["vol_gaps"]),
                 "median_price_premium": statistics.median(e["price_gaps"]) if e["price_gaps"] else None,
             }
@@ -62,7 +67,7 @@ def warrant_margin(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def warrant_margin_from_db(db: Session) -> dict[str, Any]:
     """:func:`warrant_margin` over every stored quote that has a listed volatility."""
-    from app.foundation.derivatives import pricing_inputs
+    from app.foundation.derivatives import pricing_dividends, pricing_inputs
     from app.foundation.models.entities import DerivativeQuote, DerivativeTerms
 
     terms = {t.isin: t for t in db.query(DerivativeTerms).all()}
@@ -72,9 +77,11 @@ def warrant_margin_from_db(db: Session) -> dict[str, Any]:
         if t is None:
             continue
         rate, div = pricing_inputs(db, t.underlying_symbol, t.strike_currency)
+        divs = pricing_dividends(db, t.underlying_symbol, q.day, t.expiry)
         rows.append({
             "isin": q.isin, "kind": t.kind, "style": t.style, "strike": float(t.strike),
             "underlying_close": q.underlying_close, "days_to_expiry": q.days_to_expiry,
             "warrant_iv": q.warrant_iv, "listed_iv": q.listed_iv, "rate": rate, "dividend_yield": div,
+            "dividends": divs,
         })
     return warrant_margin(rows)

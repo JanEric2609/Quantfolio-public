@@ -78,6 +78,25 @@ function DerivativeRow({ p }: { p: DerivativePosition }) {
           )}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
             <Fact label="Implied volatility" value={pct(a.implied_vol)} hint="The volatility the price implies (the issuer's margin included)." />
+            {a.dividend_model && a.dividend_model !== "none" && (
+              <Fact
+                label="Dividends in the price"
+                value={
+                  a.dividends_before_expiry && a.dividends_before_expiry.length > 0
+                    ? `${a.dividends_before_expiry.length} before expiry`
+                    : a.dividend_model === "yield"
+                      ? `${pct(a.dividend_yield, 1)} yield`
+                      : "none before expiry"
+                }
+                hint={
+                  a.dividends_before_expiry && a.dividends_before_expiry.length > 0
+                    ? `Cash dividends projected from the payment history (an estimate): ${a.dividends_before_expiry
+                        .map((d) => `${d.amount.toFixed(2)} on ${formatDate(d.ex_date)}`)
+                        .join(", ")}. They lower a call and raise a put, and they are in the implied volatility shown.`
+                    : "No cash schedule is stored for this underlying, so a smooth dividend yield is used."
+                }
+              />
+            )}
             <Fact label="Moves like" value={eur(a.exposure_eur, 0)} hint={`Delta ${a.delta?.toFixed(2) ?? "–"}: the position gains or loses like this much of ${t.underlying_symbol} (negative: it gains when ${t.underlying_symbol} falls).`} />
             <Fact label="Time decay per day" value={eur(a.theta_eur_per_day)} hint="What the position loses in a day if nothing else changes." />
             <Fact label="Break-even at expiry" value={a.break_even != null ? `${a.break_even.toFixed(2)} ${t.strike_currency} (${pct(a.break_even_move, 1)})` : "–"} hint="Where the underlying must be at expiry to get the price paid today back." />
