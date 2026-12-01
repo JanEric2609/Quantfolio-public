@@ -14,6 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Progress } from "../components/ui/progress";
+import { Disclosure } from "../components/composed/Disclosure";
+import { ClampText } from "../components/composed/ClampText";
 import { LegacyHistory } from "../components/graduation/LegacyHistory";
 import { LadderCards } from "../components/graduation/LadderCards";
 import { LearningSleeveCard } from "../components/graduation/LearningSleeveCard";
@@ -129,13 +131,22 @@ export function GraduationPage() {
           <h1 className="text-xl font-semibold flex items-center gap-2">
             <GraduationCap className="h-5 w-5" /> Capital ladder
           </h1>
-          <p className="text-sm text-text-secondary mt-1 max-w-2xl">
-            Two candidates, the LLM advisor and the rules control (Mandate B), climb a{" "}
-            <strong>capital ladder</strong>: paper, then a small tuition weight, then 10 %, then 15 % of your
-            book for stock picks, as their paper record against MSCI World builds evidence. Evidence that
-            the candidate does harm, or a drawdown beyond its band, sends it back to paper. The monthly plan
-            sets the satellite from it. Advisory only, never auto-traded.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" aria-label="Ladder steps">
+            {["Paper", "Tuition", "10 %", "15 %"].map((step, i) => (
+              <span key={step} className="flex items-center gap-1.5">
+                {i > 0 && <span aria-hidden="true" className="text-text-muted">→</span>}
+                <span className="rounded-full border border-border px-2.5 py-0.5">{step}</span>
+              </span>
+            ))}
+            <span className="ml-1 text-text-muted">of your book for stock picks. Advisory only.</span>
+          </div>
+          <Disclosure className="mt-3 max-w-2xl" title="How the ladder works">
+            <p className="text-xs text-text-secondary">
+              The LLM advisor and the rules control (Mandate B) climb as their paper record against MSCI World
+              builds evidence. Evidence of harm, or a drawdown beyond the band, sends a candidate back to paper.
+              The monthly plan sets the satellite weight from it. Never auto-traded.
+            </p>
+          </Disclosure>
         </div>
         <Badge variant={status.graduated ? "default" : "secondary"} className="shrink-0">
           {status.graduated ? "Earned or above" : "Below Earned"}
@@ -222,19 +233,12 @@ export function GraduationPage() {
         </Card>
       )}
 
-      {/* Legacy criteria (ADR 0025: display only) */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Old graduation criteria (legacy)</CardTitle>
-          <CardDescription>
-            Display only since the capital ladder replaced them; nothing reads them. {pct}% met. The Deflated
-            Sharpe and overfitting checks now screen backtest-selected strategies in the lab.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Disclosure
+        title="Old graduation criteria and track-record metrics"
+        summary={`Display only since the capital ladder replaced them. ${pct}% met.`}
+      >
+        <div className="space-y-4">
           <Progress value={pct} />
-        </CardContent>
-        <CardContent className="space-y-4">
           {status.criteria.map((c) => (
             <div key={c.key} className="space-y-1">
               <div className="flex items-center justify-between gap-3">
@@ -253,15 +257,6 @@ export function GraduationPage() {
             </div>
           ))}
           <LegacyHistory />
-        </CardContent>
-      </Card>
-
-      {/* Metrics */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Track-record metrics</CardTitle>
-        </CardHeader>
-        <CardContent>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {Object.entries(METRIC_LABELS).map(([key, label]) => (
               <div key={key} className="rounded-md border border-border p-2">
@@ -270,8 +265,8 @@ export function GraduationPage() {
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </Disclosure>
 
       {/* Action */}
       <Card>
@@ -304,7 +299,7 @@ export function GraduationPage() {
                     <span className="font-medium">{r.ticker}</span>
                     <span className="text-xs text-text-secondary">conf: {r.confidence}</span>
                   </div>
-                  <p className="text-sm mt-1">{r.thesis}</p>
+                  <ClampText text={r.thesis} className="text-sm mt-1" />
                 </div>
               ))}
             </div>
