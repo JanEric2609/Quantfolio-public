@@ -28,6 +28,10 @@ metrics are computed from synthetic price data with floating-point outputs).
 from __future__ import annotations
 
 import datetime
+
+import pytest
+
+from app.foundation import quant_metrics
 import json
 from decimal import Decimal
 from uuid import uuid4
@@ -220,7 +224,7 @@ def test_portfolio_risk_ratios_shown_for_a_book_under_a_year():
     risk = out["risk"]
     assert risk["insufficient_history"] is False
     assert risk["short_history"] is True
-    assert risk["sharpe_se"] > 0
+    assert risk["sharpe_se"] == pytest.approx(quant_metrics.sharpe_standard_error(risk["sharpe"], 120))
     assert risk["sharpe"] is not None and risk["sortino"] is not None
 
 

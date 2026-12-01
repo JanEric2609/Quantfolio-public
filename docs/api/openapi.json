@@ -9148,6 +9148,28 @@
             ],
             "title": "Sharpe"
           },
+          "sharpe_se": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe Se"
+          },
+          "short_history": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short History"
+          },
           "skewness": {
             "anyOf": [
               {
@@ -9374,28 +9396,6 @@
               }
             ],
             "title": "Sharpe"
-          },
-          "sharpe_se": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sharpe Se"
-          },
-          "short_history": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Short History"
           },
           "skewness": {
             "anyOf": [

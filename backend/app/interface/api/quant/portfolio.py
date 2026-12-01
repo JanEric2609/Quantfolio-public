@@ -271,8 +271,7 @@ def portfolio_quant_risk(
     risk["short_history"] = len(returns) < SHORT_RISK_HISTORY
     sharpe = risk.get("sharpe")
     if isinstance(sharpe, (int, float)) and len(returns) > 1:
-        # Lo (2002): Sharpe standard error, iid approximation, in yearly units.
-        risk["sharpe_se"] = ((1.0 + 0.5 * sharpe**2) / (len(returns) / 252.0)) ** 0.5
+        risk["sharpe_se"] = quant_metrics.sharpe_standard_error(sharpe, len(returns))
     risk["risk_free"] = risk_free
     total_value = sum(v for v in weights.values() if v > 0)
     overlap = weights.get(symbol.upper(), 0.0) if symbol else 0.0
