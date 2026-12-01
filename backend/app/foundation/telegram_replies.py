@@ -39,9 +39,6 @@ def format_summary_reply(db: Session, user_id: str) -> str:
     )
 
 
-_THESIS_MAX_CHARS = 240
-
-
 def review_digest_wanted(decision: dict, status: str = "completed") -> bool:
     """A proposed trade is worth a message, and so is a review that did not complete (LLM outage, bad
     output: those fall back to HOLD). A HOLD from a completed review happens at nearly every review."""
@@ -57,7 +54,7 @@ def format_mandate_review_digest(
     trade_created: bool,
     status: str,
 ) -> str:
-    """Format a short post-review digest for a mandate review (llm_portfolio).
+    """Format a post-review digest (the full thesis; ``send_telegram_message`` splits a long text) for a mandate review (llm_portfolio).
 
     Pure formatter — no DB/network access — so the caller (``review.py``)
     controls whether/when a linked Telegram account actually receives it.
@@ -65,8 +62,6 @@ def format_mandate_review_digest(
     action = str(decision.get("action", "hold") or "hold").upper()
     ticker = str(decision.get("ticker") or "").strip() or "—"
     thesis = str(decision.get("thesis", "") or "").strip()
-    if len(thesis) > _THESIS_MAX_CHARS:
-        thesis = thesis[: _THESIS_MAX_CHARS - 3] + "..."
 
     if action == "HOLD":
         action_line = "Action: HOLD (no trade)"

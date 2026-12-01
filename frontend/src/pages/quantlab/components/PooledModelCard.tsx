@@ -1,0 +1,71 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { api } from "../../../lib/api";
+import { Badge } from "../../../components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
+import { formatDate } from "../../../lib/format";
+
+interface ModelCard {
+  ic: number;
+  nw_t: number;
+  passed: boolean;
+}
+interface PooledStatus {
+  trained: boolean;
+  status?: string;
+  served?: boolean;
+  trained_at?: string | null;
+  reason?: string | null;
+  study?: {
+    served_model?: string;
+    models?: Record<string, ModelCard>;
+    baseline_mom_12_1?: ModelCard;
+    incremental?: { parent?: string; diff_ic?: number; diff_nw_t?: number };
+    rank_autocorr_20d?: number | null;
+    gate?: { min_ic: number; min_nw_t: number; min_incremental_t?: number };
+  };
+}
+
+const f = (v: number | undefined | null, d = 3) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(d));
+
+/** The weekly pooled ML study behind Discover's ML score: is it served, and how far from the gate. */
+export function PooledModelCard() {
+  const q = useQuery({ queryKey: ["quant", "pooled-ml"], queryFn: () => api<PooledStatus>("/api/quant/factors/pooled-ml") });
+  const d = q.data;
+  const s = d?.study;
+  const served = s?.models?.[s?.served_model ?? "gbm"];
+  const inc = s?.incremental;
+  return (
+    <Card data-testid="pooled-model-card">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center justify-between text-sm font-medium text-text-secondary">
+          <span>Discover ML model</span>
+          {d?.trained ? <Badge variant={d.served ? "success" : "secondary"}>{d.served ? "served" : "not served"}</Badge> : null}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {q.isError ? (
+          <p role="alert" className="text-sm text-danger">Couldn't load the model status.</p>
+        ) : !d ? (
+          <p className="text-sm text-text-muted">Loading…</p>
+        ) : !d.trained ? (
+          <p className="text-sm text-text-muted">Not trained yet. It runs on Saturdays.</p>
+        ) : (
+          <div className="space-y-2 text-sm">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-4">
+              <div><dt className="text-text-muted">IC (gate {f(s?.gate?.min_ic, 2)})</dt><dd>{f(served?.ic)}</dd></div>
+              <div><dt className="text-text-muted">t (gate {f(s?.gate?.min_nw_t, 1)})</dt><dd>{f(served?.nw_t, 2)}</dd></div>
+              <div><dt className="text-text-muted">Momentum alone</dt><dd>{f(s?.baseline_mom_12_1?.ic)}</dd></div>
+              <div><dt className="text-text-muted">Edge t vs {inc?.parent ?? "best feature"} (gate {f(s?.gate?.min_incremental_t, 1)})</dt><dd>{f(inc?.diff_nw_t, 2)}</dd></div>
+            </dl>
+            {d.reason ? <p className="line-clamp-2 text-xs text-text-secondary">{d.reason}</p> : null}
+            <p className="text-xs text-text-muted">
+              Trained {d.trained_at ? formatDate(d.trained_at) : "—"}. A forward record of the shadow ridge is on{" "}
+              <Link className="underline" to="/trust">Trust</Link>.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

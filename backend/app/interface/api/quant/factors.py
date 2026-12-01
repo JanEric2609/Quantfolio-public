@@ -303,3 +303,30 @@ def factors_smart_beta(
             "etfs": [],
             "error": "Smart-beta analysis unavailable. Check server logs for details.",
         }
+
+
+@router.get("/factors/pooled-ml")
+def pooled_ml_status(
+    db: Session = Depends(get_db),
+    _user: User = Depends(current_user),
+) -> dict[str, Any]:
+    """The newest weekly pooled-model study: out-of-sample IC, its edge over the best single feature, the gate."""
+    import json
+
+    from app.lab.quant_lab import pooled_ml
+
+    row = pooled_ml.latest_pooled_row(db)
+    if row is None:
+        return {"trained": False}
+    try:
+        study = json.loads(row.metrics_json or "{}")
+    except ValueError:
+        study = {}
+    return {
+        "trained": True,
+        "status": row.status,
+        "served": row.status == "completed",
+        "trained_at": row.created_at.isoformat() if row.created_at else None,
+        "reason": row.error_message,
+        "study": study,
+    }

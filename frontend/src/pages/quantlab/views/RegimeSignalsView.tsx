@@ -1,21 +1,69 @@
 import { formatDate, formatNumber } from "../../../lib/format";
 import { regimeRuns, useRegimeHistory } from "../hooks/useRegimeHistory";
+import type { RegimeRun } from "../hooks/useRegimeHistory";
 import { useRegimeWeights } from "../hooks/useRegimeWeights";
 import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
 
-/** The last states the model was in: when each began and how long it lasted. */
-function PastStates() {
-  const { data } = useRegimeHistory();
-  const runs = regimeRuns(data ?? []).slice(-8).reverse();
-  if (runs.length === 0) return null;
+const STATE_COLOUR: Record<string, string> = {
+  bull: "bg-success",
+  bear: "bg-danger",
+  sideways: "bg-text-muted",
+  unknown: "bg-surface-2",
+};
+const colourOf = (label: string) => STATE_COLOUR[label] ?? "bg-info";
+
+/** Two years of states as one coloured bar (width = days) with the share of time in each state. */
+function Timeline({ runs }: { runs: RegimeRun[] }) {
+  const total = runs.reduce((n, r) => n + r.days, 0);
+  if (total === 0) return null;
+  const share = new Map<string, number>();
+  for (const r of runs) share.set(r.label, (share.get(r.label) ?? 0) + r.days);
   return (
-    <section data-testid="regime-history" aria-labelledby="regime-past" className="space-y-2">
-      <h2 id="regime-past" className="text-sm font-semibold text-text-primary">Past states (jump model)</h2>
-      <ul className="divide-y divide-border text-sm">
+    <section data-testid="regime-timeline" aria-labelledby="regime-tl" className="rounded-md bg-surface p-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="regime-tl" className="text-sm font-semibold text-text-primary">Last {Math.round(total / 365 * 10) / 10} years</h2>
+        <ul className="flex flex-wrap gap-3 text-[11px] text-text-secondary">
+          {[...share.entries()].sort((x, y) => y[1] - x[1]).map(([label, days]) => (
+            <li key={label} className="flex items-center gap-1.5 capitalize">
+              <span className={`inline-block h-2 w-2 rounded-full ${colourOf(label)}`} aria-hidden="true" />
+              {label} {Math.round((100 * days) / total)} %
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex h-5 overflow-hidden rounded" role="img" aria-label="Market state over time">
         {runs.map((r) => (
-          <li key={r.from} className="flex items-baseline justify-between gap-3 py-1.5">
-            <span className="font-medium capitalize">{r.label}</span>
+          <div
+            key={r.from}
+            className={`${colourOf(r.label)} h-full`}
+            style={{ width: `${(100 * r.days) / total}%` }}
+            title={`${r.label}: ${formatDate(r.from, { style: "short" })} to ${formatDate(r.to, { style: "short" })} (${r.days} d)`}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-text-muted">
+        <span>{formatDate(runs[0].from, { style: "short" })}</span>
+        <span>{formatDate(runs[runs.length - 1].to, { style: "short" })}</span>
+      </div>
+    </section>
+  );
+}
+
+/** The last states the model was in: when each began and how long it lasted. */
+function PastStates({ runs }: { runs: RegimeRun[] }) {
+  const recent = runs.slice(-8).reverse();
+  if (recent.length === 0) return null;
+  return (
+    <section data-testid="regime-history" aria-labelledby="regime-past" className="rounded-md bg-surface p-4">
+      <h2 id="regime-past" className="mb-1 text-sm font-semibold text-text-primary">Past states (jump model)</h2>
+      <ul className="divide-y divide-border text-sm">
+        {recent.map((r) => (
+          <li key={r.from} className="flex items-center justify-between gap-3 py-1.5">
+            <span className="flex items-center gap-2 font-medium capitalize">
+              <span className={`inline-block h-2 w-2 rounded-full ${colourOf(r.label)}`} aria-hidden="true" />
+              {r.label}
+            </span>
             <span className="font-mono text-xs tabular-nums text-text-secondary">
               {formatDate(r.from, { style: "short" })} to {formatDate(r.to, { style: "short" })} · {r.days} d
             </span>
@@ -28,6 +76,8 @@ function PastStates() {
 
 export function RegimeSignalsView() {
   const { data, isLoading } = useRegimeWeights();
+  const history = useRegimeHistory();
+  const runs = regimeRuns(history.data ?? []);
   if (isLoading)
     return (
       <div className="p-4 text-sm text-text-secondary">Loading regime data...</div>
@@ -73,14 +123,11 @@ export function RegimeSignalsView() {
       <SummaryStrip metrics={metrics} />
 
       <div className="space-y-4 pt-4">
-        {/* Description */}
-        <div
-          className="rounded-md p-3 text-xs text-text-secondary"
-          style={{ background: "rgb(var(--c-surface))" }}
-        >
+        <div className="rounded-md bg-surface p-3 text-sm text-text-secondary">
           {(descriptions[label] ?? descriptions.unknown) + crisisNote}
         </div>
-        <PastStates />
+        <Timeline runs={runs} />
+        <PastStates runs={runs} />
       </div>
     </div>
   );

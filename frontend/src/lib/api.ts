@@ -1011,6 +1011,8 @@ export type QuantPortfolioRisk = {
       historical_var: number;
       parametric_var: number;
       insufficient_history: boolean;
+      short_history?: boolean;
+      sharpe_se?: number;
       /** The annual risk-free rate used (ECB deposit rate unless overridden). */
       risk_free?: number;
     };

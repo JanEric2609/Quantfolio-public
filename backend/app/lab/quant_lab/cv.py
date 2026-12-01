@@ -1,9 +1,7 @@
 """Purge + embargo walk-forward cross-validation splits (AFML ch. 7).
 
-ADR 0015: at the time this module was written, ``quant_ml/pipelines.py::
-walk_forward_cv`` only purged (skfolio's ``WalkForward(purged_size=...)``
-has no embargo parameter) -- it has since moved to skfolio's
-``CombinatorialPurgedCV``, which purges *and* embargoes natively. A real
+ADR 0015: skfolio's ``WalkForward(purged_size=...)`` purges but has no
+embargo parameter, so this module implements both. A real
 purge *and* embargo implementation also already existed at
 ``app.lab.alphacrafter.tuning::walk_forward_splits`` -- but ``alphacrafter``
 is a decision-loop package and this is a foundation-tier package, so

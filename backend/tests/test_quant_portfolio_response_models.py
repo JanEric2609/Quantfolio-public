@@ -28,6 +28,10 @@ metrics are computed from synthetic price data with floating-point outputs).
 from __future__ import annotations
 
 import datetime
+
+import pytest
+
+from app.foundation import quant_metrics
 import json
 from decimal import Decimal
 from uuid import uuid4
@@ -198,6 +202,30 @@ def test_portfolio_risk_available_branch_wire_shape():
         _assert_wire_shape_matches(client, "/api/quant/portfolio/risk", expected)
     finally:
         PortfolioPriceService.price_matrix = orig
+
+
+def test_portfolio_risk_ratios_shown_for_a_book_under_a_year():
+    """A 120-day book gets Sharpe/Sortino/Calmar with a short-sample flag and a standard error, not nothing."""
+    db = _memory_db()
+    db.add(User(username="u2b", password_hash="x"))
+    db.commit()
+
+    import app.interface.api.quant.portfolio as portfolio_mod
+
+    matrix, weights, diagnostics = _synthetic_matrix(n=121)
+    orig = PortfolioPriceService.price_matrix
+    PortfolioPriceService.price_matrix = lambda self: (matrix, weights, diagnostics)
+    try:
+        out = portfolio_mod.portfolio_quant_risk(
+            benchmark=None, confidence=0.95, risk_free=0.02, db=db, user=db.query(User).first()
+        )
+    finally:
+        PortfolioPriceService.price_matrix = orig
+    risk = out["risk"]
+    assert risk["insufficient_history"] is False
+    assert risk["short_history"] is True
+    assert risk["sharpe_se"] == pytest.approx(quant_metrics.sharpe_standard_error(risk["sharpe"], 120))
+    assert risk["sharpe"] is not None and risk["sortino"] is not None
 
 
 # ---------------------------------------------------------------------------

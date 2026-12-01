@@ -9148,6 +9148,28 @@
             ],
             "title": "Sharpe"
           },
+          "sharpe_se": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe Se"
+          },
+          "short_history": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short History"
+          },
           "skewness": {
             "anyOf": [
               {
@@ -31129,6 +31151,31 @@
           }
         },
         "summary": "Factors Ff3",
+        "tags": [
+          "quant",
+          "quant-factors"
+        ]
+      }
+    },
+    "/api/quant/factors/pooled-ml": {
+      "get": {
+        "description": "The newest weekly pooled-model study: out-of-sample IC, its edge over the best single feature, the gate.",
+        "operationId": "pooled_ml_status_api_quant_factors_pooled_ml_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pooled Ml Status Api Quant Factors Pooled Ml Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pooled Ml Status",
         "tags": [
           "quant",
           "quant-factors"

@@ -26,7 +26,10 @@ MIN_TRAIN_ROWS = 3000
 def scores(panel: pd.DataFrame, real: pd.DataFrame, as_of: str) -> dict[str, float]:
     """Ridge score per name on *as_of* (higher = predicted to do better); {} when not computable."""
     try:
-        close = panel.loc[:as_of].dropna(axis=1, how="all")
+        # The panel carries a missing close forward (a few days) for the covariance;
+        # here a carried close would count as a session with a zero return in the
+        # features and the label, so only real bars are used.
+        close = panel.loc[:as_of].where(real.loc[:as_of]).dropna(axis=1, how="all")
         frame = pooled.long_frame(close)  # labels NaN in the last HORIZON rows: those rows drop out
         if len(frame) < MIN_TRAIN_ROWS:
             return {}

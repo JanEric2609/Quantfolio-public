@@ -33,8 +33,8 @@ describe("QuantLabHeader", () => {
     await userEvent.click(screen.getByRole("button", { name: /more views/i }));
 
     const more = MORE_VIEW_GROUPS.flatMap((group) => group.views);
-    // 15: Verification left Quant Lab for /trust; Goals moved into Monte Carlo.
-    expect(more.length + PRIMARY_VIEWS.length).toBe(15);
+    // 12: Correlation, Attribution and Factors became tabs of Analysis; Runs and Experiments share one page.
+    expect(more.length + PRIMARY_VIEWS.length).toBe(12);
     for (const view of more) {
       expect(await screen.findByRole("menuitem", { name: new RegExp(`^${view.label}`) })).toHaveAttribute("href", `/quantlab/${view.id}`);
     }
@@ -53,7 +53,7 @@ describe("QuantLabHeader", () => {
   });
 
   it("names the current view on the menu button when it is one of the extra views", () => {
-    renderAt("/quantlab/correlation");
-    expect(screen.getByRole("button", { name: "Correlation" })).toHaveAttribute("aria-current", "page");
+    renderAt("/quantlab/analysis");
+    expect(screen.getByRole("button", { name: "Analysis" })).toHaveAttribute("aria-current", "page");
   });
 });

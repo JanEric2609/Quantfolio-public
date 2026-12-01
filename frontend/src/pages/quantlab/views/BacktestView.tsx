@@ -70,83 +70,76 @@ export function BacktestView() {
   };
 
   return (
-    <div className="flex flex-col gap-4 xl:flex-row">
-      <section className="w-full shrink-0 rounded-md p-4 xl:sticky xl:top-20 xl:w-[32%] bg-surface">
-        <h2 className="mb-3 text-sm font-semibold text-text-primary">Rule</h2>
-        <form onSubmit={run} className="space-y-3 text-xs">
+    <div className="space-y-4">
+      <form onSubmit={run} className="rounded-md bg-surface p-3 text-xs" aria-label="Backtest rule">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <label className="block">
             <span className="text-text-muted">Ticker</span>
-            <input value={ticker} onChange={(e) => setTicker(e.target.value)} className={`${inputCls} uppercase`} />
+            <input value={ticker} onChange={(e) => setTicker(e.target.value)} className={`${inputCls} w-28 uppercase`} />
           </label>
-          <label className="block">
-            <span className="text-text-muted">Strategy</span>
+          <label className="block min-w-48">
+            <span className="text-text-muted">Rule</span>
             <select value={strategy} onChange={(e) => setStrategy(e.target.value)} className={inputCls}>
               {(strategies.data ?? []).map((s) => (
                 <option key={s.key} value={s.key}>{s.label}</option>
               ))}
             </select>
-            {selected && <span className="mt-1 block text-[11px] text-text-muted">{selected.about}</span>}
           </label>
-          {Object.keys(params).length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {Object.entries(params).map(([k, v]) => (
-                <label key={k} className="block">
-                  <span className="text-text-muted">{k}</span>
-                  <input inputMode="decimal" value={v} onChange={(e) => setParams({ ...params, [k]: e.target.value })} className={inputCls} />
-                </label>
-              ))}
-            </div>
-          )}
-          <div className="grid grid-cols-3 gap-2">
-            <label className="block">
-              <span className="text-text-muted">Years</span>
-              <select value={years} onChange={(e) => setYears(Number(e.target.value))} className={inputCls}>
-                {[5, 10, 15, 20].map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
+          {Object.entries(params).map(([k, v]) => (
+            <label key={k} className="block">
+              <span className="text-text-muted">{k}</span>
+              <input inputMode="decimal" value={v} onChange={(e) => setParams({ ...params, [k]: e.target.value })} className={`${inputCls} w-20`} />
             </label>
+          ))}
+          <label className="block">
+            <span className="text-text-muted">Years</span>
+            <select value={years} onChange={(e) => setYears(Number(e.target.value))} className={`${inputCls} w-20`}>
+              {[5, 10, 15, 20].map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+          <Button disabled={backtest.isPending}>{backtest.isPending ? "Running…" : "Run backtest"}</Button>
+        </div>
+        {selected && <p className="mt-2 text-[11px] text-text-muted">{selected.about}</p>}
+        <details className="mt-2">
+          <summary className="cursor-pointer text-text-secondary">Costs and tax ({commission} bp + {spread} bp{tax ? ", tax on" : ", tax off"})</summary>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="text-text-muted">Commission (bp)</span>
-              <input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={inputCls} />
+              <input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={`${inputCls} w-24`} />
             </label>
             <label className="block">
               <span className="text-text-muted">Half-spread (bp)</span>
-              <input inputMode="decimal" value={spread} onChange={(e) => setSpread(e.target.value)} className={inputCls} />
+              <input inputMode="decimal" value={spread} onChange={(e) => setSpread(e.target.value)} className={`${inputCls} w-24`} />
+            </label>
+            <label className="block">
+              <span className="text-text-muted">Fund type for tax</span>
+              <select value={fundClass} onChange={(e) => setFundClass(e.target.value as typeof fundClass)} className={`${inputCls} w-64`}>
+                {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 pb-1">
+              <input type="checkbox" checked={tax} onChange={(e) => setTax(e.target.checked)} />
+              <span>Tax on sales</span>
             </label>
           </div>
-          <label className="block">
-            <span className="text-text-muted">Fund type for tax</span>
-            <select value={fundClass} onChange={(e) => setFundClass(e.target.value as typeof fundClass)} className={inputCls}>
-              {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-            </select>
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={tax} onChange={(e) => setTax(e.target.checked)} />
-            <span>Tax on sales</span>
-          </label>
-          <Button className="w-fit" disabled={backtest.isPending}>{backtest.isPending ? "Running…" : "Run backtest"}</Button>
-          <p className="text-[11px] text-text-muted">
-            Every run counts as a trial. The more rules and settings you try, the higher the bar for any of them.
-          </p>
-        </form>
-      </section>
+        </details>
+        <p className="mt-2 text-[11px] text-text-muted">Every run counts as a trial: the more rules and settings you try, the higher the bar for any of them.</p>
+      </form>
 
-      <div className="min-w-0 flex-1 space-y-4">
-        {backtest.error && (
-          <div className="rounded-md border border-danger/30 bg-danger/10 p-3 text-sm">
-            {backtest.error instanceof Error ? backtest.error.message : "The backtest failed."}
-          </div>
-        )}
-        {backtest.data && !backtest.data.available && (
-          <div className="rounded-md p-3 text-sm text-text-secondary bg-surface">{backtest.data.reason}</div>
-        )}
-        {backtest.data?.available && <BacktestResultPanel r={backtest.data} />}
-        {!backtest.data && !backtest.error && (
-          <div className="rounded-md p-3 text-sm text-text-secondary bg-surface">
-            Pick a rule and run it. The result shows the rule next to simply holding the same instrument and next to
-            the benchmark, and says whether the difference is more than luck.
-          </div>
-        )}
-      </div>
+      {backtest.error && (
+        <div className="rounded-md border border-danger/30 bg-danger/10 p-3 text-sm">
+          {backtest.error instanceof Error ? backtest.error.message : "The backtest failed."}
+        </div>
+      )}
+      {backtest.data && !backtest.data.available && (
+        <div className="rounded-md bg-surface p-3 text-sm text-text-secondary">{backtest.data.reason}</div>
+      )}
+      {backtest.data?.available && <BacktestResultPanel r={backtest.data} />}
+      {!backtest.data && !backtest.error && (
+        <div className="rounded-md bg-surface p-6 text-center text-sm text-text-secondary">
+          Pick a rule and run it. You get the rule next to holding the same fund and next to the benchmark, and a verdict on whether the difference is more than luck.
+        </div>
+      )}
     </div>
   );
 }
@@ -180,14 +173,18 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
   return (
     <>
       <section className={`rounded-md border p-3 text-sm ${v.tone}`} data-testid="verdict">
-        <h2 className="font-semibold">{v.title}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">{v.title}</h2>
+          <span className="text-[11px] text-text-muted">
+            {r.start} – {r.end} · {num(r.years, 1)} years after a {r.warmup_days}-day warm-up · EUR
+          </span>
+        </div>
         <p className="mt-1 text-text-secondary">{ev.why}</p>
-        <p className="mt-1 text-[11px] text-text-muted">
-          {r.start} – {r.end} ({num(r.years, 1)} years after a {r.warmup_days}-day warm-up), prices in EUR.
-        </p>
       </section>
 
       <SummaryStrip metrics={metrics} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 space-y-4">
 
       <section className="rounded-xl bg-surface p-4">
         <h2 className="mb-1 text-sm font-semibold text-text-primary">Value of €100, after costs and tax</h2>
@@ -215,7 +212,8 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
         />
       </section>
 
-      <section className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      </div>
+      <div className="min-w-0 space-y-4">
         <div className="rounded-md p-3 text-xs bg-surface space-y-1">
           <h2 className="mb-1 text-sm font-semibold text-text-primary">Is it more than luck?</h2>
           {ev.verdict === "reference" ? (
@@ -276,7 +274,8 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
           </Table>
           <p className="mt-2 text-[11px] text-text-muted">Sharpe in excess of {pct(r.risk_free)} cash.</p>
         </div>
-      </section>
+      </div>
+      </div>
 
       {(r.trades?.length ?? 0) > 0 && (
         <details className="rounded-md p-3 text-xs bg-surface">
@@ -298,11 +297,13 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
         </details>
       )}
 
-      <section className="rounded-md p-3 text-xs text-text-secondary bg-surface space-y-1">
-        <h2 className="text-sm font-semibold text-text-primary">Assumptions</h2>
-        {Object.values(r.assumptions ?? {}).map((a) => <p key={a}>{a}</p>)}
-        <p className="text-text-muted">A backtest, not a forecast or advice.</p>
-      </section>
+      <details className="rounded-md p-3 text-xs text-text-secondary bg-surface">
+        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Assumptions</summary>
+        <div className="mt-2 space-y-1">
+          {Object.values(r.assumptions ?? {}).map((a) => <p key={a}>{a}</p>)}
+          <p className="text-text-muted">A backtest, not a forecast or advice.</p>
+        </div>
+      </details>
     </>
   );
 }

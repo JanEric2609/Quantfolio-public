@@ -57,12 +57,56 @@ def test_features_follow_each_symbols_own_calendar():
     assert np.isnan(feats["vol_21d"].iloc[350, 1])
 
 
-def test_a_planted_signal_passes_the_gate():
+@pytest.fixture
+def v1_gate(monkeypatch):
+    """Only the IC and t gates (v1): for tests that need a model served."""
+    monkeypatch.setattr(pooled, "MIN_INCREMENTAL_T", -1e9)
+
+
+def test_a_planted_signal_passes_the_gate(v1_gate):
     study, frame = pooled.run_study(_panel(drift_sd=0.0015))
     assert study.served.ic > 0.1
     assert study.served.passed
     assert frame["label"].between(-0.5, 0.5).all()
     assert len(study.folds) == pooled.N_FOLDS
+
+
+def test_a_signal_one_feature_already_explains_is_not_served():
+    """Gate v2: the planted drift is plain momentum/reversal, so a parent explains it."""
+    study, _ = pooled.run_study(_panel(drift_sd=0.0015))
+    assert study.served.ic > 0.1 and study.served.nw_t > 3  # v1 would have passed it
+    assert study.incremental["parent"] and study.incremental["diff_nw_t"] < pooled.MIN_INCREMENTAL_T
+    assert not study.served.passed
+    assert study.rank_autocorr is not None and study.rank_autocorr > 0.5  # persistent ranking
+
+
+def test_incremental_test_sees_a_real_combination_edge():
+    rng = np.random.default_rng(0)
+    dates = pd.bdate_range("2024-01-02", periods=300)
+    idx = pd.MultiIndex.from_product([dates, [f"S{i:02d}" for i in range(60)]], names=["date", "symbol"])
+    frame = pd.DataFrame(rng.uniform(-0.5, 0.5, (len(idx), len(pooled.FEATURES))), index=idx,
+                         columns=list(pooled.FEATURES))
+    frame["label_raw"] = frame["ret_5d"] + frame["vol_21d"] + rng.normal(0, 0.6, len(idx))
+    combo = frame["ret_5d"] + frame["vol_21d"]
+    edge = pooled.incremental_vs_parents(frame, pooled.daily_rank_ic(frame, combo), frame.index)
+    assert edge["diff_ic"] > 0 and edge["diff_nw_t"] > pooled.MIN_INCREMENTAL_T
+    alone = pooled.incremental_vs_parents(frame, pooled.daily_rank_ic(frame, frame["ret_5d"]), frame.index)
+    assert alone["diff_nw_t"] < pooled.MIN_INCREMENTAL_T
+
+
+def test_purge_covers_labels_that_reach_further_on_a_symbols_own_calendar(monkeypatch):
+    from app.lab.quant_lab import cv
+
+    seen: dict[str, int] = {}
+    real = cv.purged_embargo_splits
+
+    def spy(n, **kw):
+        seen["purge"] = kw["purge_days"]
+        return real(n, **kw)
+
+    monkeypatch.setattr(cv, "purged_embargo_splits", spy)
+    pooled.run_study(_panel(n_days=500))
+    assert seen["purge"] == pooled.HORIZON + pooled.PURGE_SLACK
 
 
 def test_noise_is_rejected():
@@ -71,7 +115,7 @@ def test_noise_is_rejected():
     assert abs(study.served.ic) < pooled.MIN_IC * 2
 
 
-def test_training_persists_the_study_and_records_each_model_once(tmp_path):
+def test_training_persists_the_study_and_records_each_model_once(tmp_path, v1_gate):
     db = _memory_db()
     user = _user(db)
 

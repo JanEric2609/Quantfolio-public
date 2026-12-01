@@ -26,13 +26,19 @@ export function RiskView() {
   const riskQuery = useQuantRisk(benchmark, confidence, riskFree);
   const risk: Partial<
     QuantRiskMetrics & QuantRiskSeries & {
-      historical_var: number; parametric_var: number; insufficient_history: boolean; risk_free: number;
+      historical_var: number; parametric_var: number; insufficient_history: boolean; short_history: boolean; sharpe_se: number; risk_free: number;
     }
   > = riskQuery.data?.risk ?? {};
   const usedBenchmark = riskQuery.data?.benchmark ?? "";
   const diag = riskQuery.data?.diagnostics ?? {};
   const short = risk.insufficient_history === true;
-  const shortHint = short ? `${risk.samples ?? 0} days; a year is needed` : undefined;
+  const shortSample = !short && risk.short_history === true;
+  const shortHint = short
+    ? `${risk.samples ?? 0} days; 60 are needed`
+    : shortSample ? `${risk.samples ?? 0} days, short sample` : undefined;
+  const sharpeHint = shortSample && risk.sharpe_se != null
+    ? `${risk.samples ?? 0} days, ± ${formatNumber(risk.sharpe_se, { digits: 1 })} (1 s.e.)`
+    : shortHint;
   const benchDays = risk.benchmark_samples ?? 0;
   const noBench = riskQuery.data?.available && diag.benchmark_available === false;
   const alphaT = risk.alpha_t_stat;
@@ -52,7 +58,7 @@ export function RiskView() {
     { label: `VaR 1 day (${confidence}%)`, value: pct(risk.historical_var), metricKey: `var_${confidence}`, metricValue: risk.historical_var },
     { label: `CVaR 1 day (${confidence}%)`, value: pct(risk.historical_cvar), metricKey: `cvar_${confidence}`, metricValue: risk.historical_cvar },
     { label: "Volatility (yearly)", value: pct(risk.annualised_volatility), metricKey: "annualised_volatility", metricValue: risk.annualised_volatility },
-    { label: "Sharpe", value: short ? "—" : num(risk.sharpe), metricKey: "sharpe", metricValue: short ? undefined : risk.sharpe, hint: shortHint },
+    { label: "Sharpe", value: short ? "—" : num(risk.sharpe), metricKey: "sharpe", metricValue: short ? undefined : risk.sharpe, hint: sharpeHint },
     { label: "Sortino", value: short ? "—" : num(risk.sortino), metricKey: "sortino", metricValue: short ? undefined : risk.sortino, hint: shortHint },
     {
       label: "Beta", value: num(risk.beta), metricKey: "beta", metricValue: risk.beta ?? undefined,

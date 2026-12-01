@@ -1,7 +1,12 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
 import { PageHeader } from "../../components/composed/PageHeader";
-import { HowItWorks } from "./HowItWorks";
+import { TabNav } from "../../components/composed/TabNav";
+import { Story } from "./Story";
+import { System } from "./System";
+import { Evidence } from "./Evidence";
+import { Interview } from "./Interview";
 import { loadProgress, saveProgress, type LearnState } from "./progress";
 import { BetaLesson, ReturnsLesson, VolatilityLesson } from "./lessons";
 import { EProcessLesson, MonteCarloLesson, MultipleTestingLesson, NeweyWestLesson, ShrinkageLesson, TStatLesson, TaxLesson, WalkForwardLesson } from "./lessons2";
@@ -10,8 +15,16 @@ import { CrashGuard, HitRate, Ladder, LongRun, MonthlyPlanStation, TaxStation, W
 const LESSONS = [ReturnsLesson, VolatilityLesson, BetaLesson, TStatLesson, NeweyWestLesson, MultipleTestingLesson, WalkForwardLesson, EProcessLesson, ShrinkageLesson, MonteCarloLesson, TaxLesson];
 const STATIONS = [WhereMyMoney, MonthlyPlanStation, LongRun, WhyOnList, HitRate, Ladder, CrashGuard, TaxStation];
 
-/** Learn how Quantfolio decides by doing it on your own data: answer first, then see the live figure. */
-export function LearnPage() {
+const TABS = [
+  { label: "The story", param: "story" },
+  { label: "The system", param: "system" },
+  { label: "Evidence", param: "evidence" },
+  { label: "Interview Q&A", param: "interview" },
+  { label: "Try it", param: "try" },
+];
+
+/** Hands-on stations on the reader's own data, then the maths lessons. */
+function TryIt() {
   const [state, setState] = useState<LearnState>(loadProgress);
   const onAnswer = (id: string, value: number) => {
     const next = { ...state, answers: { ...state.answers, [id]: value }, done: { ...state.done, [id]: true } };
@@ -21,22 +34,34 @@ export function LearnPage() {
   const answered = Object.keys(state.done).length;
   return (
     <div className="space-y-5">
-      <PageHeader title="Learn" subtitle="How Quantfolio works, then try it on your own data."
-        icon={<GraduationCap className="h-6 w-6" />} />
-      <HowItWorks />
-      <h2 className="pt-2 text-lg font-semibold tracking-tight text-text-primary">Try it on your own data</h2>
       <p className="text-xs text-text-muted" data-testid="learn-progress">{answered} answered. Saved in this browser only.</p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {STATIONS.map((S, i) => <S key={i} state={state} onAnswer={onAnswer} />)}
       </div>
       <details className="rounded-2xl bg-surface p-5">
-        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Go deeper: the maths behind the numbers (11 lessons)</summary>
-        <div className="mt-4 space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {LESSONS.map((L, i) => <L key={i} state={state} onAnswer={onAnswer} />)}
-      </div>
+        <summary className="cursor-pointer text-sm font-semibold text-text-primary">The maths behind the numbers (11 lessons)</summary>
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {LESSONS.map((L, i) => <L key={i} state={state} onAnswer={onAnswer} />)}
         </div>
       </details>
+    </div>
+  );
+}
+
+/** Learn: explain Quantfolio in an interview. Story, system, evidence, likely questions, then hands-on. */
+export function LearnPage() {
+  const [params] = useSearchParams();
+  const tab = params.get("tab") ?? "story";
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Learn" subtitle="Explain Quantfolio in five minutes, then try it on your own data."
+        icon={<GraduationCap className="h-6 w-6" />} />
+      <TabNav tabs={TABS} ariaLabel="Learn sections" />
+      {tab === "system" ? <System />
+        : tab === "evidence" ? <Evidence />
+        : tab === "interview" ? <Interview />
+        : tab === "try" ? <TryIt />
+        : <Story />}
     </div>
   );
 }
