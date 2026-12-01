@@ -1,8 +1,59 @@
+<div align="center">
+
 # Quantfolio
 
-A self-hosted personal finance app for one household in Germany: it reads your accounts at DKB, Scalable Capital and Trading 212, shows the combined book, estimates the German tax on it, plans the monthly contribution, and runs a research loop that has to prove its ideas against a plain MSCI World ETF before it is trusted.
+**A self-hosted portfolio and research platform for one household in Germany, where every idea has to beat a plain MSCI World ETF on paper before it earns real weight.**
 
-It is a personal project, built for one owner's setup and published as-is. Nothing in it is financial or tax advice.
+[![CI](https://github.com/JanEric2609/Quantfolio-public/actions/workflows/ci.yml/badge.svg)](https://github.com/JanEric2609/Quantfolio-public/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-4%2C000%2B-brightgreen)
+
+</div>
+
+<p align="center">
+  <img src="docs/images/home.png" alt="Quantfolio home screen" width="49%">
+  <img src="docs/images/discover.png" alt="Discover: the idea funnel" width="49%">
+</p>
+
+Quantfolio syncs accounts at DKB, Scalable Capital and Trading 212 (read-only) into one book, estimates the German tax on it, plans the monthly contribution, and runs a research loop that is scored against a passive benchmark with honest statistics. It is a personal project, published as-is. Nothing in it is financial or tax advice.
+
+## Highlights
+
+- **Statistical rigour is the point.** Backtests report the deflated Sharpe ratio and the probability of backtest overfitting (CSCV), and say "insufficient evidence" when that is the answer. Forward results use anytime-valid e-processes, multiple-testing corrections (Holm, e-BH) and Newey-West intervals; trials are counted per family so the penalty matches what was actually searched.
+- **Pre-registration.** Strategy cells, pass rules and hashes are fixed in code before any forward data arrives (ADRs [0018](docs/adr/0018-trust-evidence-pre-registration.md), [0020](docs/adr/0020-tier-b-long-history-preregistration.md), [0028](docs/adr/0028-event-desk.md)). A strategy earns weight on a capital ladder (0 % to tuition to 10 % to 15 %) only from skill and harm evidence against MSCI World ([ADR 0025](docs/adr/0025-capital-ladder-and-paired-promotion.md)).
+- **Safe by construction.** Read-only at every bank and broker, paper-only for anything that looks like trading, with broker allow-lists and desk limits fixed in code rather than settings.
+- **Enforced architecture.** Four layers with import-linter contracts, an import-cycle ledger, a shared-kernel duplicate check and an OpenAPI contract gate in CI, plus 4,000+ tests.
+- **German tax engine.** FIFO lots, Teilfreistellung, Vorabpauschale, loss pots, allowances, ECB-rate conversions; every output marked `estimate: true`.
+- **Local-first.** Secrets encrypted at rest, the LLM runs on your own server, and a PWA front end that works on desktop and phone.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph IF["interface/ - FastAPI transport"]
+      A1["REST routers, auth, response envelope"]
+    end
+    subgraph DE["decision/ - the live loop"]
+      A2["Discover, advisor, LLM mandates, paper books, capital ladder, verification"]
+    end
+    subgraph LA["lab/ - research and measurement"]
+      A3["Backtest engine, trial ledger, CSCV/PBO, regime model, forward lab, ML"]
+    end
+    subgraph FO["foundation/ - infrastructure and shared kernels"]
+      A4["Data and providers, brokers (read-only), tax, quant metrics, persistence"]
+    end
+    IF --> DE --> LA --> FO
+```
+
+Each layer may import only the layers below it; the order is enforced by import-linter contracts in CI. Every package has a `CONTEXT.md` with its job, public surface and exceptions. Process entry points (`main.py`, `worker.py`) sit beside the layers. Decisions are recorded as [ADRs](docs/adr/).
+
+<p align="center">
+  <img src="docs/images/learn.png" alt="Learn: how Quantfolio works" width="80%">
+</p>
 
 ## What it does
 
@@ -86,6 +137,6 @@ Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), th
 
 Much of the code was written with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent, working under the owner's direction and review.
 
-## Licence
+## License
 
 [MIT](LICENSE). Security issues: see [SECURITY.md](SECURITY.md).
