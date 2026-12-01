@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { XCircle } from "lucide-react";
+import { Info, XCircle } from "lucide-react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { EmptyState } from "../../../components/shared/EmptyState";
@@ -8,6 +8,8 @@ import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
 import type { NewMoneyPlan } from "../../../lib/api";
 import { Table } from "../../../components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "../../../components/ui/toggle-group";
+import { Disclosure } from "../../../components/composed/Disclosure";
 
 const pct = (v?: number | null, digits = 1) => formatPercent(v, { digits });
 const eur = (v?: number | null) => (v == null ? "-" : formatCurrency(v, "EUR", { digits: 0 }));
@@ -30,6 +32,7 @@ export function AllocatorView() {
   const [cap, setCap] = useState<number | undefined>(undefined);
   const [amountText, setAmountText] = useState("");
   const [newIsin, setNewIsin] = useState("");
+  const [picked, setPicked] = useState<string>("");
   const amountNum = Number.parseFloat(amountText.replace(",", "."));
   const amount = amountText.trim() !== "" && Number.isFinite(amountNum) && amountNum >= 0 ? amountNum : undefined;
   const alloc = useQuantAllocator({ amount, maxWeight: cap });
@@ -58,6 +61,14 @@ export function AllocatorView() {
   const assets = data?.assets ?? [];
   const plans = ORDER.filter((k) => data?.plans?.[k]).map((k) => [k, data!.plans![k]] as [string, NewMoneyPlan]);
   const hist = data?.history;
+  const activeKey = plans.some(([k]) => k === picked) ? picked : (plans[0]?.[0] ?? "");
+  const active = plans.find(([k]) => k === activeKey)?.[1];
+  const notes: { id: string; text: string }[] = [
+    hist?.limited_by ? { id: "history-warning", text: `History: ${hist.days} days, limited by ${hist.limited_by}. A young fund shortens the sample for all candidates.` } : null,
+    data?.overlap_note ? { id: "overlap-note", text: data.overlap_note } : null,
+    (data?.unresolved?.length ?? 0) > 0 ? { id: "unresolved", text: `No ticker found for ${data!.unresolved!.join(", ")}; left out.` } : null,
+    (data?.missing_history?.length ?? 0) > 0 ? { id: "missing", text: `No price history for ${data!.missing_history!.join(", ")}; left out.` } : null,
+  ].filter((n): n is { id: string; text: string } => n !== null);
 
   const addIsin = () => {
     const isin = newIsin.trim().toUpperCase();
@@ -67,158 +78,172 @@ export function AllocatorView() {
   const newIsinBad = newIsin.trim() !== "" && !ISIN_RE.test(newIsin.trim().toUpperCase());
 
   const metrics: MetricItem[] = [
-    { label: "To invest", value: eur(data?.contribution_eur), hint: amount == null ? "monthly contribution setting" : "your amount" },
-    { label: "Candidates", value: String(universe.length), hint: `${assets.length} with price history` },
-    { label: "History", value: hist ? `${hist.days} days` : "-", hint: hist?.start ? `${hist.start} – ${hist.end}` : undefined },
+    { label: "To invest", value: eur(data?.contribution_eur), hint: amount == null ? "monthly setting" : "your amount" },
+    { label: "Candidates", value: String(universe.length), hint: `${assets.length} with prices` },
+    { label: "History", value: hist ? `${hist.days} days` : "-", hint: hist?.start ? `${hist.start} to ${hist.end}` : undefined },
+    ...(active ? [{ label: "Mix volatility", value: pct(active.volatility), hint: "yearly, selected method" }] : []),
   ];
+  const maxAfter = Math.max(0.01, ...assets.map((a) => Math.max(data?.weights_current?.[a] ?? 0, active?.target_weights[a] ?? 0)));
 
   return (
     <div className="space-y-0">
       <SummaryStrip metrics={metrics} />
       <div className="space-y-4 pt-4">
-        <section className="rounded-md p-3 text-xs bg-surface space-y-2">
-          <h2 className="text-sm font-semibold text-text-primary">How should this month's money be split?</h2>
-          <p className="text-text-muted">
-            Pick the ETFs you would consider buying. For each way of choosing a target mix, the money goes to the funds
-            furthest below target first. Nothing is sold. Only these candidates are counted, not the rest of your book
-            (single stocks, cash).
-          </p>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-text-muted">Amount (€)</span>
-              <input
-                className="w-24 rounded border border-line bg-surface px-2 py-1"
-                inputMode="decimal"
-                value={amountText}
-                placeholder={data?.contribution_eur != null ? String(data.contribution_eur) : ""}
-                onChange={(e) => setAmountText(e.target.value)}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-text-muted">Cap per fund</span>
-              <select
-                className="rounded border border-line bg-surface px-2 py-1"
-                value={cap ?? ""}
-                onChange={(e) => setCap(e.target.value ? Number(e.target.value) : undefined)}
-              >
-                <option value="">none</option>
-                <option value="0.8">80 %</option>
-                <option value="0.6">60 %</option>
-                <option value="0.4">40 %</option>
-              </select>
-            </label>
-          </div>
-          <ul className="flex flex-wrap gap-2" aria-label="Candidate ETFs">
-            {universe.map((u) => (
-              <li key={u.isin} className="flex items-center gap-2 rounded border border-line px-2 py-1" data-testid={`cand-${u.isin}`}>
-                <span className="font-mono">{u.ticker ?? u.isin}</span>
-                <span className="text-text-muted">{u.ticker ? u.isin : "no ticker found"}</span>
-                {u.held_value_eur > 0 && <span className="text-text-muted">held {eur(u.held_value_eur)}</span>}
+        <section className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-md bg-surface p-3 text-xs">
+          <label className="flex flex-col gap-1">
+            <span className="text-text-muted">Amount (€)</span>
+            <input
+              className="w-24 rounded border border-line bg-surface px-2 py-1"
+              inputMode="decimal"
+              value={amountText}
+              placeholder={data?.contribution_eur != null ? String(data.contribution_eur) : ""}
+              onChange={(e) => setAmountText(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-text-muted">Cap per fund</span>
+            <select
+              className="rounded border border-line bg-surface px-2 py-1"
+              value={cap ?? ""}
+              onChange={(e) => setCap(e.target.value ? Number(e.target.value) : undefined)}
+            >
+              <option value="">none</option>
+              <option value="0.8">80 %</option>
+              <option value="0.6">60 %</option>
+              <option value="0.4">40 %</option>
+            </select>
+          </label>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-text-muted">Candidate ETFs{data?.universe_is_default ? " (default: your core ETFs; adding one saves your own list)" : ""}</span>
+            <ul className="flex flex-wrap items-center gap-2" aria-label="Candidate ETFs">
+              {universe.map((u) => (
+                <li key={u.isin} className="flex items-center gap-2 rounded-full border border-line px-2.5 py-1" data-testid={`cand-${u.isin}`} title={u.name ?? u.isin}>
+                  <span className="font-mono">{u.ticker ?? u.isin}</span>
+                  {!u.ticker && <span className="text-warn">no ticker</span>}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${u.isin}`}
+                    className="text-text-muted hover:text-danger"
+                    disabled={save.isPending}
+                    onClick={() => save.mutate(isins.filter((i) => i !== u.isin))}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              <li className="flex items-center gap-1">
+                <input
+                  className="w-36 rounded border border-line bg-surface px-2 py-1 font-mono uppercase"
+                  aria-label="ISIN to add"
+                  placeholder="Add ISIN"
+                  value={newIsin}
+                  onChange={(e) => setNewIsin(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addIsin()}
+                />
                 <button
                   type="button"
-                  aria-label={`Remove ${u.isin}`}
-                  className="text-text-muted hover:text-danger"
-                  disabled={save.isPending}
-                  onClick={() => save.mutate(isins.filter((i) => i !== u.isin))}
+                  className="rounded border border-line px-2 py-1 hover:bg-surface-2 disabled:opacity-50"
+                  disabled={save.isPending || newIsin.trim() === "" || newIsinBad}
+                  onClick={addIsin}
                 >
-                  ×
+                  Add ETF
                 </button>
               </li>
-            ))}
-          </ul>
-          <div className="flex items-center gap-2">
-            <input
-              className="w-44 rounded border border-line bg-surface px-2 py-1 font-mono uppercase"
-              aria-label="ISIN to add"
-              placeholder="IE00B4L5Y983"
-              value={newIsin}
-              onChange={(e) => setNewIsin(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addIsin()}
-            />
-            <button
-              type="button"
-              className="rounded border border-line px-2 py-1 hover:bg-surface-2"
-              disabled={save.isPending || newIsin.trim() === "" || newIsinBad}
-              onClick={addIsin}
-            >
-              Add ETF
-            </button>
+            </ul>
             {newIsinBad && <span className="text-warn">An ISIN has 12 characters, e.g. IE00B4L5Y983.</span>}
-            {data?.universe_is_default && <span className="text-text-muted">Default list: the core ETFs you hold. Adding one saves your own list.</span>}
           </div>
         </section>
 
-        {hist?.limited_by && (
-          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn" data-testid="history-warning">
-            History: {hist.days} days, limited by {hist.limited_by}. A young fund shortens the sample for all candidates.
-          </div>
-        )}
-        {data?.overlap_note && (
-          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn" data-testid="overlap-note">
-            {data.overlap_note}
-          </div>
-        )}
-        {(data?.unresolved?.length ?? 0) > 0 && (
-          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            No ticker found for {data!.unresolved!.join(", ")}; left out.
-          </div>
-        )}
-        {(data?.missing_history?.length ?? 0) > 0 && (
-          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            No price history for {data!.missing_history!.join(", ")}; left out.
+        {notes.length > 0 && (
+          <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn" data-testid="data-notes">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <ul className="space-y-0.5">
+              {notes.map((n) => <li key={n.id} data-testid={n.id}>{n.text}</li>)}
+            </ul>
           </div>
         )}
         {!data?.available && (
-          <div className="rounded-md p-3 text-sm text-text-secondary bg-surface">
+          <div className="rounded-md bg-surface p-3 text-sm text-text-secondary">
             {data?.reason ?? "Price history is needed for the allocator."}
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {plans.map(([key, p]) => (
-            <article key={key} className="rounded-md border border-line bg-panel p-3 text-sm" data-testid={`plan-${key}`}>
-              <h3 className="font-semibold">{p.label}</h3>
-              <p className="mt-0.5 text-[11px] text-text-muted">{WHY[key]}</p>
-              <p className="mt-2 text-xs text-text-primary" data-testid={`summary-${key}`}>{p.summary}</p>
-              <div className="overflow-x-auto"><Table className="mt-2 w-full text-xs">
-                <thead className="text-text-muted">
-                  <tr>
-                    <th className="text-left font-normal">Fund</th>
-                    <th className="text-right font-normal">Now</th>
-                    <th className="text-right font-normal">Target</th>
-                    <th className="text-right font-normal">This month</th>
-                    <th className="text-right font-normal">In {p.months} months</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {assets.map((a) => (
-                    <tr key={a}>
-                      <td className="font-mono">{a}</td>
-                      <td className="text-right font-mono tabular-nums">{pct(data?.weights_current?.[a])}</td>
-                      <td className="text-right font-mono tabular-nums">{pct(p.target_weights[a])}</td>
-                      <td className="text-right font-mono tabular-nums">{eur(p.eur_this_month[a])}</td>
-                      <td className="text-right font-mono tabular-nums">{pct(p.weights_after[a])}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table></div>
-              <p className="mt-2 text-[11px] text-text-muted">
-                Volatility of the target mix {pct(p.volatility)} a year.
-              </p>
-            </article>
-          ))}
-        </div>
+        {plans.length > 0 && (
+          <section className="rounded-md border border-line bg-panel">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
+              <ToggleGroup
+                type="single"
+                value={activeKey}
+                onValueChange={(v) => v && setPicked(v)}
+                className="flex-wrap justify-start"
+                aria-label="Target mix method"
+              >
+                {plans.map(([key, p]) => (
+                  <ToggleGroupItem key={key} value={key} variant="outline" size="sm" data-testid={`method-${key}`}>
+                    {p.label} <span className="ml-1.5 font-mono text-text-muted">{pct(p.volatility)}</span>
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <span className="text-[11px] text-text-muted">figure = yearly volatility of the target mix</span>
+            </div>
+            {active && (
+              <article className="p-3" data-testid={`plan-${activeKey}`}>
+                <p className="text-sm text-text-primary" data-testid={`summary-${activeKey}`}>{active.summary}</p>
+                <p className="mt-0.5 text-[11px] text-text-muted">{WHY[activeKey]}</p>
+                <div className="overflow-x-auto">
+                  <Table className="mt-3 w-full text-xs">
+                    <thead className="text-text-muted">
+                      <tr>
+                        <th className="text-left font-normal">Fund</th>
+                        <th className="w-1/3 text-left font-normal">Now vs target</th>
+                        <th className="text-right font-normal">Target</th>
+                        <th className="text-right font-normal">This month</th>
+                        <th className="text-right font-normal">In {active.months} months</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assets.map((a) => {
+                        const now = data?.weights_current?.[a] ?? 0;
+                        const tgt = active.target_weights[a] ?? 0;
+                        const buy = active.eur_this_month[a] ?? 0;
+                        return (
+                          <tr key={a} className="border-t border-line/60">
+                            <td className="py-1.5 font-mono">{a}</td>
+                            <td className="py-1.5 pr-3">
+                              <div className="relative h-2 rounded bg-surface-2" aria-hidden="true">
+                                <div className="absolute inset-y-0 left-0 rounded bg-text-muted/50" style={{ width: `${(now / maxAfter) * 100}%` }} />
+                                <div className="absolute -inset-y-0.5 w-0.5 bg-accent" style={{ left: `${(tgt / maxAfter) * 100}%` }} />
+                              </div>
+                              <span className="sr-only">now {pct(now)}, target {pct(tgt)}</span>
+                            </td>
+                            <td className="py-1.5 text-right font-mono tabular-nums">{pct(tgt)}</td>
+                            <td className={`py-1.5 text-right font-mono tabular-nums ${buy > 0 ? "font-semibold text-success" : "text-text-muted"}`}>{eur(buy)}</td>
+                            <td className="py-1.5 text-right font-mono tabular-nums">{pct(active.weights_after[a])}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                </div>
+                <p className="mt-2 text-[11px] text-text-muted">Grey bar: weight now. Blue tick: target.</p>
+              </article>
+            )}
+          </section>
+        )}
         {Object.keys(data?.errors ?? {}).length > 0 && (
           <p className="text-xs text-warn">
             Not solved: {Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ")}
           </p>
         )}
-        <p className="text-xs text-text-muted">
-          EUR daily returns, covariance shrunk toward a scaled identity (Ledoit-Wolf
-          {data?.covariance ? `, intensity ${formatNumber(data.covariance.shrinkage, { digits: 2 })}` : ""}); no expected
-          returns are used. "In {plans[0]?.[1].months ?? 12} months" assumes the same amount every month and ignores
-          price moves. This is a what-if; your actual monthly plan follows its own settings (This month).
-        </p>
+        <Disclosure title="How this works" summary="A what-if on covariance only; your real plan is on This month.">
+          <p className="text-xs text-text-muted">
+            Only the candidates above are counted, not the rest of your book. Each method gives a target mix from EUR daily
+            returns (covariance shrunk toward a scaled identity, Ledoit-Wolf
+            {data?.covariance ? `, intensity ${formatNumber(data.covariance.shrinkage, { digits: 2 })}` : ""}); no expected
+            returns are used. The money goes to the funds furthest below target and nothing is sold. "In {active?.months ?? 12} months"
+            assumes the same amount every month and ignores price moves.
+          </p>
+        </Disclosure>
       </div>
     </div>
   );

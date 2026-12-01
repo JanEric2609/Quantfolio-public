@@ -12,9 +12,13 @@ import { formatNumber } from "../../../lib/format";
 
 const eur = (v?: number | null) => (v == null ? "-" : formatCurrency(v, "EUR", { digits: 0 }));
 const pct = (v?: number | null, digits = 1) => formatPercent(v, { digits });
+// "1.5" is 1.5 and "1,5" is 1.5; "12.000" and "12.000,50" use the dot as thousands separator.
 const num = (v: string): number | undefined => {
-  const n = Number.parseFloat(v.replace(/\./g, "").replace(",", "."));
-  return v.trim() === "" || !Number.isFinite(n) ? undefined : n;
+  const t = v.trim();
+  if (t === "") return undefined;
+  const normalised = t.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t;
+  const n = Number.parseFloat(normalised);
+  return Number.isFinite(n) ? n : undefined;
 };
 
 /** Whole years from today to a goal's target date, at least 1 (undefined without a date). */

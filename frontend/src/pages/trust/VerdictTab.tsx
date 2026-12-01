@@ -23,9 +23,9 @@ import { formatNumber } from "../../lib/format";
 
 function BigNumber({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
   return (
-    <Card className="space-y-1 p-4">
-      <p className="text-xs uppercase tracking-wide text-text-muted">{label}</p>
-      <div className="font-mono text-2xl font-semibold tabular-nums text-text-primary">{children}</div>
+    <Card className="space-y-1 p-3">
+      <p className="text-[11px] uppercase tracking-wide text-text-muted">{label}</p>
+      <div className="font-mono text-xl font-semibold tabular-nums text-text-primary">{children}</div>
       {sub ? <p className="text-xs text-text-secondary">{sub}</p> : null}
     </Card>
   );
@@ -213,30 +213,15 @@ export function VerdictTab() {
       </Disclosure>
 
       <Disclosure title="Per rebalance date" summary="Picks of each date as one basket (descriptive)">
-      <section aria-labelledby="trust-types" className="space-y-3">
-        <div>
-          <h2 id="trust-types" className="text-sm font-semibold text-text-primary">
-            Per rebalance date (descriptive)
-          </h2>
-          <p className="text-xs text-text-secondary">
-            The picks of one date as one basket, judged after their horizon. The verdict on each row comes from the test
-            above; the older per-date evidence is shown as a secondary number.
-          </p>
-        </div>
         <div className="grid gap-3 lg:grid-cols-2">
           {data.types.map((t) => (
             <TypeSummary key={t.type} type={t} verdict={data} />
           ))}
         </div>
         {data.legacy_method_note ? <p className="text-[11px] text-text-muted">{data.legacy_method_note}</p> : null}
-      </section>
       </Disclosure>
 
       <Disclosure title="Calibration" summary="Do stated probabilities match what happened?">
-      <section aria-labelledby="trust-calibration" className="space-y-3">
-        <h2 id="trust-calibration" className="text-sm font-semibold text-text-primary">
-          Calibration
-        </h2>
         {withReliability.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {withReliability.map((t) => (
@@ -245,17 +230,12 @@ export function VerdictTab() {
           </div>
         ) : (
           <p className="text-sm text-text-secondary">
-            The reliability plot appears once {data.min_calls_for_reliability ?? "enough"} calls with a stated probability have resolved. Below that, a
-            handful of dots would look like information and be noise.
+            The reliability plot appears once {data.min_calls_for_reliability ?? "enough"} calls with a stated probability have resolved; fewer dots would be noise.
           </p>
         )}
         <p className="text-xs text-text-muted">
-          No probability is stated for a pick until {data.min_n_eff_for_probability ?? 100} issue dates have resolved: picks
-          made on one date share one market move, so they count once. Until then Discover shows each pick's rank among the
-          stocks it scored, and how often that tier has beaten your ETF. The advisor's and the mandates' confidence is the
-          model's own confidence, not a probability.
+          A pick gets a stated probability after {data.min_n_eff_for_probability ?? 100} issue dates have resolved (picks of one date share one market move and count once). Until then Discover shows each pick's rank tier and how often that tier beat your ETF. The advisor's and the mandates' confidence is the model's own, not a probability.
         </p>
-      </section>
       </Disclosure>
 
       <Disclosure title="Forecast bands, forward-test lab, history and funds" summary="Secondary evidence, each checked before the outcome">

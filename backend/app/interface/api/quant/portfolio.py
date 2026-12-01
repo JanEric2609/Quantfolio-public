@@ -28,7 +28,12 @@ logger = logging.getLogger(__name__)
 
 # A year of daily returns before an annualised figure is shown without a
 # warning, and two months of common dates before a benchmark statistic is.
-MIN_RISK_HISTORY = 252
+# Below MIN_RISK_HISTORY returns the yearly ratios (Sharpe, Sortino, Calmar) are
+# withheld; between that and SHORT_RISK_HISTORY they are shown with their
+# standard error and a "short sample" flag. A hard one-year gate hid them for
+# any book younger than a year.
+MIN_RISK_HISTORY = 60
+SHORT_RISK_HISTORY = 252
 MIN_BENCHMARK_OVERLAP = 40
 
 # All-World / ACWI funds: World + Emerging Markets in one.
@@ -122,6 +127,8 @@ class QuantRiskFull(QuantRiskMetricsCore):
     historical_var: Optional[float] = None
     parametric_var: Optional[float] = None
     insufficient_history: Optional[bool] = None
+    short_history: Optional[bool] = None
+    sharpe_se: Optional[float] = None
     risk_free: Optional[float] = None
     equity_curve: list[QuantSeriesPoint] = Field(default_factory=list)
     rolling_drawdown: list[QuantSeriesPoint] = Field(default_factory=list)
@@ -261,6 +268,11 @@ def portfolio_quant_risk(
         benchmark_returns=bench_by_date if len(aligned_dates) >= MIN_BENCHMARK_OVERLAP else None,
     ))
     risk["insufficient_history"] = len(returns) < MIN_RISK_HISTORY
+    risk["short_history"] = len(returns) < SHORT_RISK_HISTORY
+    sharpe = risk.get("sharpe")
+    if isinstance(sharpe, (int, float)) and len(returns) > 1:
+        # Lo (2002): Sharpe standard error, iid approximation, in yearly units.
+        risk["sharpe_se"] = ((1.0 + 0.5 * sharpe**2) / (len(returns) / 252.0)) ** 0.5
     risk["risk_free"] = risk_free
     total_value = sum(v for v in weights.values() if v > 0)
     overlap = weights.get(symbol.upper(), 0.0) if symbol else 0.0
