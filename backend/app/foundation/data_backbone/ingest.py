@@ -248,7 +248,11 @@ class DataIngester:
             nan_mask = df["close"].isna()
             if bool(nan_mask.any()):
                 nan_count = int(nan_mask.sum())
-                logger.warning(
+                # A NaN on the newest row alone is the provider's still-open session (re-pulled after the close):
+                # routine, not a data fault. Older NaN rows are a real gap and stay a warning.
+                only_newest = nan_count == 1 and bool(nan_mask.iloc[-1])
+                logger.log(
+                    logging.DEBUG if only_newest else logging.WARNING,
                     "Symbol %s: rejecting %d rows with NaN close prices",
                     symbol, nan_count,
                 )

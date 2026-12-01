@@ -37,6 +37,11 @@ INCREMENTAL_DAYS = 30
 # Override with PRICE_BACKFILL_WORKERS; 1 restores the sequential walk.
 BACKFILL_MAX_WORKERS = 4
 
+#: Index and ETF series that readers (the desk's index rules, the strong-day replay, benchmarks) ask for by name but
+#: that no holding carries, so the holdings walk never fetched them: QQQ and ^GSPC had no bars at all on prod
+#: (2026-12-01 check). Fed on every backfill; the guard and pin logic of ``ingest_bar_prices`` apply as to any series.
+REFERENCE_SYMBOLS = ("SPY", "QQQ", "^GSPC", "^NDX")
+
 
 def _configured_workers() -> int:
     raw = os.getenv("PRICE_BACKFILL_WORKERS")
@@ -150,6 +155,26 @@ def backfill_user_prices(
     }
 
 
+def backfill_reference_symbols(db: Session, days: int = BACKFILL_DAYS_DEFAULT) -> dict[str, Any]:
+    """Feed :data:`REFERENCE_SYMBOLS` (full pull when empty, incremental otherwise); one failure never stops the rest.
+
+    Returns ``{total, succeeded, failed, pending_close, failures: {symbol: message}}``.
+    """
+    ingester = DataIngester(db)
+    out: dict[str, Any] = {"total": len(REFERENCE_SYMBOLS), "succeeded": 0, "failed": 0, "pending_close": 0, "failures": {}}
+    for symbol in REFERENCE_SYMBOLS:
+        result = _backfill_symbol_guarded(db, ingester, symbol, days)
+        if result.get("success"):
+            out["succeeded"] += 1
+        elif result.get("pending_close"):
+            out["pending_close"] += 1
+        else:
+            out["failed"] += 1
+            out["failures"][symbol] = str(result.get("message") or "no data")[:120]
+            logger.warning("reference series %s not fed: %s", symbol, out["failures"][symbol])
+    return out
+
+
 def _backfill_symbol_guarded(
     db: Session, ingester: DataIngester, symbol: str, days: int,
 ) -> dict[str, Any]:
@@ -255,6 +280,15 @@ def refresh_all_user_prices() -> dict[str, Any]:
                     db.rollback()
                 except Exception:
                     pass
+
+        try:
+            combined["references"] = backfill_reference_symbols(db)
+        except Exception as exc:  # noqa: BLE001 - reference series never fail the holdings refresh
+            logger.warning("refresh_all_user_prices: reference series failed: %s", exc)
+            try:
+                db.rollback()
+            except Exception:  # noqa: BLE001
+                pass
 
         logger.info(
             "refresh_all_user_prices: %d/%d succeeded, %d waiting for the close, %d failed across %d users",

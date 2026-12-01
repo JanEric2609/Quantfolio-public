@@ -217,7 +217,12 @@ def build_panel(
 
     close_map = field_series["close"]
     if not close_map:
-        logger.warning("build_panel: no price data for any symbol in universe")
+        # A one-symbol universe (a Discover lookup of a delisted or new name) is routine; a whole universe
+        # without bars is the real fault and names its size.
+        logger.log(
+            logging.WARNING if len(universe) > 1 else logging.DEBUG,
+            "build_panel: no price data for any symbol in universe (%d symbols)", len(universe),
+        )
         return {}
 
     panel: dict[str, pd.DataFrame] = {}

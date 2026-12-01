@@ -156,7 +156,8 @@ def catch_up_lagging_bars(
     """Fetch the missing days of every lagging series, within *max_seconds*.
 
     Returns ``{lagging, tried, caught_up, still_lagging, stopped_early, examples}``;
-    ``examples`` names up to ten series still behind.
+    ``examples`` names up to ten series still behind and ``reasons`` counts why
+    the ones still behind stayed behind (the ingest message, or none newer).
     """
     started = time.monotonic()
     lagging = lagging_series(db, now)
@@ -172,7 +173,7 @@ def catch_up_lagging_bars(
 
     report: dict[str, Any] = {
         "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0,
-        "stopped_early": False, "examples": [],
+        "stopped_early": False, "examples": [], "reasons": {},
     }
     for symbol, (newest, expected) in sorted(lagging.items()):
         if time.monotonic() - started > max_seconds:
@@ -180,9 +181,13 @@ def catch_up_lagging_bars(
             break
         report["tried"] += 1
         start = (newest - timedelta(days=1)).isoformat()
+        reason: str | None = None
         try:
-            ingest(symbol, start)
+            result = ingest(symbol, start)
+            if isinstance(result, dict) and result.get("success") is False:
+                reason = str(result.get("message") or "no data")[:60]
         except Exception as exc:  # noqa: BLE001 - one series never stops the rest
+            reason = f"error: {type(exc).__name__}"
             logger.warning("bar_catch_up: %s from %s failed: %s", symbol, start, exc)
             try:
                 db.rollback()
@@ -193,6 +198,8 @@ def catch_up_lagging_bars(
             report["caught_up"] += 1
         else:
             report["still_lagging"] += 1
+            key = reason or "provider returned no newer bar"
+            report["reasons"][key] = report["reasons"].get(key, 0) + 1
             if len(report["examples"]) < 10:
                 report["examples"].append(f"{symbol} {after or newest} < {expected}")
     logger.info("bar_catch_up: %s", report)
