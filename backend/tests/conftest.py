@@ -238,6 +238,17 @@ def _no_live_split_events(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_live_etf_listing(monkeypatch, tmp_path):
+    """Discover checks each fund's .DE guess on Yahoo and searches its ISIN;
+    offline in tests (every guess stands), and the cache stays out of the repo."""
+    from app.foundation import etf_listing
+
+    monkeypatch.setattr(etf_listing, "_yahoo_has_bars", lambda _symbol: True)
+    monkeypatch.setattr(etf_listing, "_yahoo_search_isin", lambda _isin: [])
+    monkeypatch.setattr(etf_listing, "CACHE_PATH", str(tmp_path / "etf_listings.json"))
+
+
+@pytest.fixture(autouse=True)
 def _no_live_etf_composition(monkeypatch):
     """Keep ETF look-through off yfinance: the mandate assessment reads the
     top holdings of every held ETF. The static fallback still answers; a test
