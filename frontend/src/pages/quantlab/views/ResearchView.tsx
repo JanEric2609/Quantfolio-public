@@ -67,7 +67,7 @@ export function ResearchView() {
       <div className="space-y-4 pt-4">
         {data?.ticker_counts &&
           Object.keys(data.ticker_counts).length > 0 && (
-            <section className="rounded-md p-3 bg-surface">
+            <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
                 Reports by Ticker
               </h2>

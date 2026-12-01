@@ -15,7 +15,7 @@ function renderAt(path: string) {
 }
 
 describe("QuantLabHeader", () => {
-  it("shows the five primary views as one tab row and marks the current one", () => {
+  it("shows the five tools as one tab row and marks the current one", () => {
     renderAt("/quantlab/risk");
 
     const row = screen.getByRole("navigation", { name: "Quant Lab views" });
@@ -28,7 +28,7 @@ describe("QuantLabHeader", () => {
   });
 
   it("keeps every other view reachable under More views", async () => {
-    renderAt("/quantlab/overview");
+    renderAt("/quantlab/risk");
 
     await userEvent.click(screen.getByRole("button", { name: /more views/i }));
 
@@ -38,6 +38,13 @@ describe("QuantLabHeader", () => {
     for (const view of more) {
       expect(await screen.findByRole("menuitem", { name: new RegExp(`^${view.label}`) })).toHaveAttribute("href", `/quantlab/${view.id}`);
     }
+  });
+
+  it("keeps the book views under More views, not in the tab row", () => {
+    renderAt("/quantlab/overview");
+    const row = screen.getByRole("navigation", { name: "Quant Lab views" });
+    expect(within(row).queryByRole("link", { name: "Overview" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-current", "page");
   });
 
   it("keeps the menu button neutral while a primary view is open", () => {

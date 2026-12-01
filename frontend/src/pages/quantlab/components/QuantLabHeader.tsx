@@ -20,22 +20,27 @@ export interface QuantLabView {
   hint?: string;
 }
 
-/** The views in the tab row: your book, its risk, where new money goes, and what the future could hold. */
+/** The tools in the tab row: risk, where new money goes, what the future could hold, how a rule did, and the market state. The book itself lives in Portfolio. */
 export const PRIMARY_VIEWS: QuantLabView[] = [
-  { id: "overview", label: "Overview" },
-  { id: "holdings", label: "Holdings" },
   { id: "risk", label: "Risk" },
   { id: "allocator", label: "Allocator" },
   { id: "scenarios", label: "Monte Carlo" },
+  { id: "backtest", label: "Backtest" },
+  { id: "regime", label: "Regime" },
 ];
 
 /** Everything else, behind "More views". Every view keeps its URL. */
 export const MORE_VIEW_GROUPS: { label: string; views: QuantLabView[] }[] = [
   {
+    label: "Your book",
+    views: [
+      { id: "overview", label: "Overview", hint: "Time-weighted return, drawdown and allocation. Same book as Portfolio." },
+      { id: "holdings", label: "Holdings", hint: "Per depot, with risk scorecard, factor exposure and rebalance." },
+    ],
+  },
+  {
     label: "Analysis",
     views: [
-      { id: "backtest", label: "Backtest", hint: "How a rule would have done on past prices." },
-      { id: "regime", label: "Regime", hint: "Whether markets look calm or stressed right now." },
       { id: "correlation", label: "Correlation", hint: "How closely your holdings move together." },
       { id: "attribution", label: "Attribution", hint: "Which holdings and factors drove your return." },
       { id: "factors", label: "Factor dashboard", hint: "Value, size, momentum and quality exposure of the book." },

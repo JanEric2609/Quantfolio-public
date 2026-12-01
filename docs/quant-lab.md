@@ -1,6 +1,6 @@
 # Quant Lab
 
-The Quant Lab (`/quantlab`, `frontend/src/pages/quantlab/`) is the analysis workspace behind the everyday pages: the real book's risk and return, target allocations, a wealth projection, backtests judged against luck, and the research tools. It sits behind the sidebar's "Show research tools" switch.
+The Quant Lab (`/quantlab`, `frontend/src/pages/quantlab/`) is the analysis workspace behind the everyday pages: the real book's risk and return, target allocations, a wealth projection, backtests judged against luck, and the research tools. It sits behind the sidebar's "Show research tools" switch. The tab row holds the tools (Risk, Allocator, Monte Carlo, Backtest, Regime) and `/quantlab` opens on Risk; the book's own views (Overview, Holdings) sit under "More views › Your book" because Portfolio shows the same book, and Portfolio's Performance and Targets & drift tabs link to them.
 
 Every return is in EUR: a close in another currency is restated at that day's rate before any return is taken (`foundation/eur_prices.py`). The benchmark is MSCI World, net total return, in EUR and unhedged (`EUNL.DE`, setting `benchmark_ticker`), aligned to the book by date.
 

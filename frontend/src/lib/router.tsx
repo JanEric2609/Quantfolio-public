@@ -83,7 +83,7 @@ export const appChildren: RouteObject[] = [
     { path: "signals", ...lazyNamed(() => import("../pages/SignalsPage"), "SignalsPage"), handle: { title: "Derivatives desk — Signals" } },
   ] },
   { path: "tax", ...lazyRoute(() => import("../pages/tax/TaxCockpitLayout")), handle: { title: "Tax Cockpit" }, children: [
-    { index: true, element: <Navigate to="overview" replace /> },
+    { index: true, element: <Navigate to="risk" replace /> },
     { path: "overview", ...lazyNamed(() => import("../pages/tax/OverviewTab"), "OverviewTab"), handle: { title: "Tax Cockpit — Overview" } },
     { path: "lots", ...lazyNamed(() => import("../pages/tax/LotsTab"), "LotsTab"), handle: { title: "Tax Cockpit — Lots & events" } },
     { path: "box3", ...lazyNamed(() => import("../pages/tax/Box3Tab"), "Box3Tab"), handle: { title: "Tax Cockpit — Box 3" } },
@@ -137,7 +137,7 @@ export const appChildren: RouteObject[] = [
       { path: "learnings", element: <Navigate to="/advisor/evolution" replace /> },
     ] },
     { path: "mandates", ...lazyNamed(() => import("../pages/mandates/MandatesHub"), "MandatesHub"), handle: { title: "Strategy lab — Mandates" }, children: [
-      { index: true, element: <Navigate to="overview" replace /> },
+      { index: true, element: <Navigate to="risk" replace /> },
       { path: "overview", ...lazyNamed(() => import("../pages/mandates/OverviewTab"), "OverviewTab"), handle: { title: "Mandates — Overview" } },
       { path: "journal", ...lazyNamed(() => import("../pages/mandates/JournalTab"), "JournalTab"), handle: { title: "Mandates — Journal" } },
       { path: "accuracy", ...lazyNamed(() => import("../pages/mandates/AccuracyTab"), "AccuracyTab"), handle: { title: "Mandates — Accuracy" } },
@@ -152,7 +152,7 @@ export const appChildren: RouteObject[] = [
   { path: "learn", ...lazyNamed(() => import("../pages/learn/LearnPage"), "LearnPage"), handle: { title: "Learn" } },
   { path: "plan", ...lazyNamed(() => import("../pages/ThisMonthPage"), "ThisMonthPage"), handle: { title: "This month" } },
   { path: "money", ...lazyNamed(() => import("../pages/money/MoneyLayout"), "MoneyLayout"), handle: { title: "Budget" }, children: [
-    { index: true, element: <Navigate to="overview" replace /> },
+    { index: true, element: <Navigate to="risk" replace /> },
     { path: "overview", ...lazyNamed(() => import("../pages/money/OverviewTab"), "OverviewTab"), handle: { title: "Budget \u2014 Overview" } },
     { path: "envelopes", ...lazyNamed(() => import("../pages/money/EnvelopeBudgetsTab"), "EnvelopeBudgetsTab"), handle: { title: "Budget \u2014 Envelopes" } },
     { path: "income", ...lazyNamed(() => import("../pages/money/IncomeTab"), "IncomeTab"), handle: { title: "Budget \u2014 Income" } },
@@ -162,7 +162,7 @@ export const appChildren: RouteObject[] = [
   ] },
   // Quant Lab has no PageHeader, so the shell supplies its h1 (see useRouteMeta).
   { path: "quantlab", ...lazyNamed(() => import("../pages/quantlab/QuantLabLayout"), "QuantLabLayout"), handle: { noPageHeader: true }, children: [
-    { index: true, element: <Navigate to="overview" replace /> },
+    { index: true, element: <Navigate to="risk" replace /> },
     { path: "overview", ...lazyNamed(() => import("../pages/quantlab/views/OverviewView"), "OverviewView"), handle: { title: "Quant Lab \u2014 Overview" } },
     { path: "risk", ...lazyNamed(() => import("../pages/quantlab/views/RiskView"), "RiskView"), handle: { title: "Quant Lab \u2014 Risk" } },
     { path: "allocator", ...lazyNamed(() => import("../pages/quantlab/views/AllocatorView"), "AllocatorView"), handle: { title: "Quant Lab \u2014 Allocator" } },
@@ -194,8 +194,8 @@ export const appChildren: RouteObject[] = [
   { path: "subscriptions", element: <Navigate to="/money/subscriptions" replace /> },
   { path: "invoices", element: <Navigate to="/money/invoices" replace /> },
   { path: "reports", element: <Navigate to="/research/library" replace /> },
-  { path: "quant", element: <Navigate to="/quantlab/overview" replace /> },
-  { path: "quant-portfolio", element: <Navigate to="/quantlab/overview" replace /> },
+  { path: "quant", element: <Navigate to="/quantlab/risk" replace /> },
+  { path: "quant-portfolio", element: <Navigate to="/quantlab/risk" replace /> },
   { path: "review", element: <Navigate to="/" replace /> },
   { path: "inbox", element: <Navigate to="/" replace /> },
 ];

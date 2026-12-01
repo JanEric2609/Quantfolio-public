@@ -87,7 +87,7 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
     keywords: ["verification", "track record", "audit", "evidence"],
   },
   {
-    id: "quantlab", to: "/quantlab/overview", label: "Quant Lab", icon: Calculator, group: "tools", researchTool: true,
+    id: "quantlab", to: "/quantlab/risk", label: "Quant Lab", icon: Calculator, group: "tools", researchTool: true,
     match: (p) => p.startsWith("/quantlab"),
   },
   {

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 import { Card } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -197,6 +199,11 @@ export function PerformanceTab() {
           </div>
         </section>
       )}
+
+      <Link to="/quantlab/overview" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+        Log scale and allocation in Quant Lab
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      </Link>
 
       <p className="text-[11px] text-text-muted">
         Securities at every connected broker (DKB, Scalable, Trading 212), in EUR; cash is not included. The

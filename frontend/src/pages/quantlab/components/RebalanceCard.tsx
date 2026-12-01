@@ -111,7 +111,7 @@ export function RebalanceCard({
     (sg) => sg.action === "buy" && sg.sleeve && !(sg.isin && heldKeys.has(sg.isin)),
   );
   return (
-    <section className="rounded-md p-3 bg-surface" aria-label="Rebalancing" data-testid="rebalance-card">
+    <section className="rounded-xl bg-surface p-4" aria-label="Rebalancing" data-testid="rebalance-card">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-text-primary">Rebalancing</h2>
         <label className="flex items-center gap-1 text-xs">

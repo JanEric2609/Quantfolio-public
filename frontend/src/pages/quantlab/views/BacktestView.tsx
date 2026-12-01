@@ -189,7 +189,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
 
       <SummaryStrip metrics={metrics} />
 
-      <section className="rounded-md p-3 bg-surface">
+      <section className="rounded-xl bg-surface p-4">
         <h2 className="mb-1 text-sm font-semibold text-text-primary">Value of €100, after costs and tax</h2>
         <LineChart
           ariaLabel="Backtest: rule, holding and benchmark"
@@ -202,7 +202,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
         />
       </section>
 
-      <section className="rounded-md p-3 bg-surface">
+      <section className="rounded-xl bg-surface p-4">
         <h2 className="mb-1 text-sm font-semibold text-text-primary">How far the rule fell from its high</h2>
         <LineChart
           ariaLabel="Backtest drawdown"
@@ -249,7 +249,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
             </p>
           )}
         </div>
-        <div className="overflow-x-auto rounded-md p-3 bg-surface">
+        <div className="overflow-x-auto rounded-xl bg-surface p-4">
           <Table className="w-full text-xs">
             <thead className="text-text-muted">
               <tr>

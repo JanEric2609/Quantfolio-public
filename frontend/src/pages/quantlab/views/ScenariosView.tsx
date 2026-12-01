@@ -199,7 +199,7 @@ export function ScenariosView() {
           </section>
         )}
 
-        <section className="rounded-md p-3 bg-surface">
+        <section className="rounded-xl bg-surface p-4">
           <h2 className="mb-1 text-sm font-semibold text-text-primary">Your book in today's euros</h2>
           <p className="mb-2 text-[11px] text-text-muted">
             Shaded: the middle half and nine in ten of {d?.inputs.paths.toLocaleString("de-DE") ?? "10.000"} simulated paths.

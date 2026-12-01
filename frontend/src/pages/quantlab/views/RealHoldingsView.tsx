@@ -106,7 +106,7 @@ export function RealHoldingsView() {
         </div>
 
         {depotTotals.length > 1 && (
-          <section className="rounded-md p-3 bg-surface" aria-label="Per depot">
+          <section className="rounded-xl bg-surface p-4" aria-label="Per depot">
             <h2 className="mb-2 text-sm font-semibold text-text-primary">Per depot</h2>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {depotTotals.map(([source, depot]) => (
@@ -140,7 +140,7 @@ export function RealHoldingsView() {
 
         {slices.length > 0 && (
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
-            <section className="rounded-md p-3 bg-surface">
+            <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
                 Allocation by Ticker
               </h2>
@@ -150,7 +150,7 @@ export function RealHoldingsView() {
                 slices={slices}
               />
             </section>
-            <section className="rounded-md p-3 bg-surface">
+            <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
                 Positions
               </h2>
@@ -198,7 +198,7 @@ export function RealHoldingsView() {
         )}
 
         {/* Risk Scorecard */}
-        <section className="rounded-md p-3 bg-surface">
+        <section className="rounded-xl bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold text-text-primary">
             Risk Metrics
             {summaryQ.isLoading && (
@@ -225,7 +225,7 @@ export function RealHoldingsView() {
 
         {/* Factor Exposures */}
         {factorEntries.length > 0 && (
-          <section className="rounded-md p-3 bg-surface">
+          <section className="rounded-xl bg-surface p-4">
             <h2 className="mb-2 text-sm font-semibold text-text-primary">
               Factor Exposures
               {riskQ.isLoading && (

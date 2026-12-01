@@ -162,7 +162,7 @@ export function OverviewView() {
             No price for {perf.unpriced!.join(", ")}; left out of the return.
           </div>
         )}
-        <section className="rounded-md p-3 bg-surface">
+        <section className="rounded-xl bg-surface p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-text-primary">Your book, time-weighted (start = 100)</h2>
@@ -208,7 +208,7 @@ export function OverviewView() {
         </section>
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
-          <section className="rounded-md p-3 bg-surface">
+          <section className="rounded-xl bg-surface p-4">
             <h2 className="mb-2 text-sm font-semibold text-text-primary">Drawdown from the previous high</h2>
             <AreaChart
               ariaLabel="Drawdown of the book's unit value"
@@ -218,7 +218,7 @@ export function OverviewView() {
               yFormat={(v) => `${Math.round(v * 100)} %`}
             />
           </section>
-          <section className="rounded-md p-3 bg-surface">
+          <section className="rounded-xl bg-surface p-4">
             <h2 className="mb-2 text-sm font-semibold text-text-primary">Allocation (EUR)</h2>
             <DonutChart
               ariaLabel="Portfolio allocation"
