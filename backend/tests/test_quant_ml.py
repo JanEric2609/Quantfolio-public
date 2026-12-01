@@ -499,6 +499,7 @@ class TestTrainPipelineHoldout:
         metrics = train_pipeline(pipeline, X, y, holdout_ratio=0.2)
 
         assert metrics["holdout_samples"] == 40
+        assert metrics["train_samples"] == 200 - 40 - 20  # the purge is applied
         assert metrics["n_samples"] == 200
 
     def test_holdout_accuracy_lower_than_train(self) -> None:
@@ -661,3 +662,4 @@ class TestTrainingLabelHygiene:
         X, y = _make_synthetic_xy(n=200, n_features=6, seed=42)
         metrics = train_pipeline(build_pipeline("lgbm", {"n_estimators": 5}), X, y, purge=20)
         assert metrics["holdout_samples"] == 40
+        assert metrics["train_samples"] == 200 - 40 - 20  # the purge is applied

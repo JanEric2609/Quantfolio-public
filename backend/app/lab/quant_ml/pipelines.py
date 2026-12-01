@@ -110,6 +110,7 @@ def train_pipeline(
         "train_accuracy": train_acc,
         "train_f1": train_f1,
         "n_samples": len(y),
+        "train_samples": len(y_train),
         "n_features": X.shape[1],
     }
 
