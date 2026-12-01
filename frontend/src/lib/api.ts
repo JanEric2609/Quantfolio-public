@@ -4464,6 +4464,9 @@ export interface DerivativeAnalysis {
   break_even?: number;
   break_even_move?: number;
   implied_vol?: number | null;
+  dividend_yield?: number;
+  dividend_model?: "cash schedule" | "yield" | "none";
+  dividends_before_expiry?: { ex_date: string; amount: number }[];
   delta?: number;
   gamma?: number;
   vega_eur_per_point?: number;
