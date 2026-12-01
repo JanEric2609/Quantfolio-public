@@ -22,7 +22,7 @@ def test_first_registration_hash_unchanged():
 
 
 def test_event_hash_pinned():
-    assert prereg_events.EVENT_HASH == "9af8516f5e2929ac51ebac8cc473d07bcb9020f357a2ff2fc8c2c23dfbbf229a"
+    assert prereg_events.EVENT_HASH == "81c99bd8493f7ba0f7caa25a7ca7b6acb72e235f85fafa8875302ea472ecae10"
 
 
 def test_limits_pinned():

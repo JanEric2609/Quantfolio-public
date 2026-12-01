@@ -57,7 +57,7 @@ def _news(db, i, source, materiality, direction, scope="market", minutes=10):
 
 
 def test_cell_is_registered_and_named():
-    assert "strong_event:cfd" in prereg_events.EVENT_CELLS and len(prereg_events.EVENT_CELLS) == 7
+    assert "strong_event:cfd" in prereg_events.EVENT_CELLS and len(prereg_events.EVENT_CELLS) == 8
     assert cell_name("strong_event:cfd") == "strong event"
     assert prereg_events.EVENT_SPEC["rules"]["strong_event"]["target_r"] == 2.0
 

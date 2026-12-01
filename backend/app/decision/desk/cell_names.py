@@ -9,6 +9,7 @@ CELL_NAMES: dict[str, str] = {
     "news_drift:cfd": "news drift",
     "owner_call:cfd": "your /idea call",
     "strong_event:cfd": "strong event",
+    "strong_day:cfd": "strong day",
     "owner_call:knockout": "your /idea call (knock-out)",
     "owner_call:warrant": "your /idea call (warrant)",
     "index_momentum:cfd": "index rule (CFD)",

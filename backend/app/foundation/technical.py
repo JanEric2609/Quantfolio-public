@@ -35,6 +35,12 @@ EVENT_RULES: dict[str, Any] = {
                      "open_delay_minutes": 15, "stop_atr": 1.5, "target_r": 2.0, "trail_after_r": 1.0, "trail_r": 1.0,
                      "exit": "stop, target, trailing stop, or the index closes back through the previous close",
                      "max_per_week": 3, "backstop_hold_days": 10},
+    # Amendment 2026-12-01: follow a strong, confirmed US index day, long or short (replay: scripts/strong_day_replay.py).
+    "strong_day": {"instruments": ["SPX", "NDX"], "bars": "30-minute, SPY and QQQ proxies", "sigma_days": 20,
+                   "decide_after": "10:30 New York (the 10:00 bar's close)", "min_move_sigmas": 1.0,
+                   "hold_fraction": 0.75, "enter_window_ny": "11:01-11:30", "stop_sigma": 0.3, "trail_after_r": 1.0,
+                   "trail_r": 1.0, "exit": "stop, trailing stop, or flat at 15:57 New York (a day trade)",
+                   "flat_at_ny": "15:57", "max_per_instrument_per_day": 1},
 }
 
 

@@ -149,3 +149,42 @@ their few days of paper evidence the same way as in the 2026-11-24 amendment. `P
 **What a result means.** The minimum is 40 closed positions, so expect many months at a few a month. Until then the
 cell reads "too early" and the message says it is unproven. Only its paper ledger, never the replay, can justify
 anything about real money; there is no order path and none is added.
+
+## Amendment 2026-12-01: the strong-day cell (an eighth cell, long and short)
+
+Owner direction (2026-11-30): the owner's manual CFD trades did best when following a strong, one-way index day after
+it was visible, and worst on early guesses and on shorting volatility. The owner asked for a paper rule that follows a
+strong, confirmed day, shorts included, built only if the evidence supports it.
+
+**Replay first (`scripts/strong_day_replay.py`, run on prod 1 Dec, SPY and QQQ 30-minute SIP bars since 2016, pooled,
+n = 888).** Primary arm net mean per trade: +2.78 bp at 1.5 bp cost (t 1.53), **+1.28 bp at 3 bp (t 0.71)**, -0.72 bp at
+5 bp (t -0.40). The same trade on every day: -0.42 bp at 3 bp, so the strong-day filter adds about 1.7 bp; the
+opposite trade (fade) loses 6.3 bp. Shorts carry the edge (SPY short +2.59 bp, long -0.49 bp at 3 bp). Not significant;
+closes only (stops checked on 30-minute closes); SPY and QQQ days are correlated, so the t-statistics are optimistic.
+Registration gate, stated before reading: not registered if the primary net mean is negative with t at most -2; it is
+not, so the cell is registered as forward evidence, as with the strong-event cell.
+
+**Rule (`EVENT_RULES["strong_day"]`, frozen; `decision/desk/strong_day.py`).** S&P 500 and Nasdaq-100 only (SPY and QQQ
+30-minute bars as the read). sigma = std of the previous 20 sessions' close-to-close log returns. r = the 10:00 bar's
+close (10:30 New York) over the previous close. Strong: |r| of at least 1 sigma; confirmed: at 11:00 the move still
+holds at least 75 % in the same direction. One entry per index per day, 11:01-11:30 New York, at the live reference
+price, in the direction of r (long or short). Not on early-close days.
+
+**Exits (price).** Stop 0.3 sigma of the entry; once the trade is one stop distance in profit, a stop trails one stop
+distance behind the best price (never loosens); no target; flat at 15:57 New York (a day trade; the replay is flat at the
+close). This is the one time-based exit, because a day-trade CFD must not carry overnight interest and the replay's
+exit is the session end; every other exit is price. A hit on a trailed stop is `trail`.
+
+**Limits.** The event desk's limits apply unchanged (one position per instrument, 3 open, 4 new a day, risk 5 EUR at
+the stop). Paper only; no order path; no setting; the IBKR mirror flag does not cover this cell.
+
+**Kill rule (fixed before any paper trade).** At 40 closed paper positions the cell is retired if its mean net after
+Trading 212 costs is zero or negative, or its profit factor is below 1. Until then it reads "too early".
+
+**Registration.** `EVENT_CELLS` gains `strong_day:cfd`, `EVENT_SPEC.version` is 3 and Holm runs across eight cells, so
+`EVENT_HASH` changes (`81c99bd8...`): the desk registers anew at the first tick after the deploy, only positions
+entered after that count, and the trial ledger gains the eight cells of the new hash. The seven older cells lose
+their paper evidence since 26 Nov the same way as in the two earlier amendments. `PREREG_HASH` is untouched.
+
+**What a result means.** About 1 bp of expected edge with a standard error of about 1.8 bp is a hypothesis, not a result.
+Only the paper ledger can say more, and only it, never the replay, can justify real money.
