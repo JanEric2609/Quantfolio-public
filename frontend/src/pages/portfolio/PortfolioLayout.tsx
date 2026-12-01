@@ -6,8 +6,8 @@ import { Button } from "../../components/ui/button";
 import { breadcrumbFor } from "../../lib/routeManifest";
 import { SummaryStrip } from "./components/SummaryStrip";
 
-// Paper portfolio moved to the Strategy lab and Trades hangs off Activity; both
-// URLs keep working, they just no longer take a slot in this row.
+// The paper portfolio lives under Paper books (/paper/portfolio) and Trades hangs
+// off Activity; the old URLs keep working, they just take no slot in this row.
 const tabs = [
   { to: "/portfolio/holdings", label: "Holdings", icon: Briefcase },
   { to: "/portfolio/performance", label: "Performance", icon: TrendingUp },

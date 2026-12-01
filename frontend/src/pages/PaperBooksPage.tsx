@@ -67,8 +67,8 @@ export function PaperBooksPage() {
   const p = paper.data;
   books.push({
     loading: paper.isLoading,
-    book: paper.isError || !p ? unavailable("Paper portfolio", "/portfolio/paper") : {
-      key: "paper", title: "Paper portfolio", to: "/portfolio/paper", tone: "good", status: "Running",
+    book: paper.isError || !p ? unavailable("Paper portfolio", "/paper/portfolio") : {
+      key: "paper", title: "Paper portfolio", to: "/paper/portfolio", tone: "good", status: "Running",
       stat: { label: "Since start", value: <DeltaText delta={formatSignedDelta(p.total_return_pct, "percent", { digits: 1 })} arrow={false} /> },
       line: p.benchmark?.available && p.benchmark.excess_return_pct != null
         ? `${formatCurrency(p.total_value, { currency: p.currency })}, ${p.benchmark.excess_return_pct >= 0 ? "ahead of" : "behind"} MSCI World by ${formatNumber(Math.abs(p.benchmark.excess_return_pct) * 100, { digits: 1 })} pts`

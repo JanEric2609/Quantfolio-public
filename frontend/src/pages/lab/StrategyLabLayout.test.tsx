@@ -19,7 +19,7 @@ describe("StrategyLabLayout", () => {
     renderAt("/advisor/loop");
 
     expect(screen.getByText("ADVISOR")).toBeInTheDocument();
-    for (const label of ["Gate record", "LLM advisor", "Mandates", "Capital ladder", "Paper portfolio"]) {
+    for (const label of ["Gate record", "LLM advisor", "Mandates", "Capital ladder"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(screen.getByText(/Its picks never set weights for your real book/)).toBeInTheDocument();
@@ -32,12 +32,12 @@ describe("StrategyLabLayout", () => {
     expect(screen.getByText(/only thing that changes This month's plan/)).toBeInTheDocument();
   });
 
-  it("matches its five sections and nothing else", () => {
+  it("matches its four sections and nothing else", () => {
     expect(isStrategyLabPath("/evidence")).toBe(true);
     expect(isStrategyLabPath("/advisor/divergence")).toBe(true);
     expect(isStrategyLabPath("/mandates/journal")).toBe(true);
     expect(isStrategyLabPath("/graduation")).toBe(true);
-    expect(isStrategyLabPath("/portfolio/paper")).toBe(true);
+    expect(isStrategyLabPath("/paper/portfolio")).toBe(false);
     expect(isStrategyLabPath("/portfolio/holdings")).toBe(false);
     expect(isStrategyLabPath("/plan")).toBe(false);
     expect(isStrategyLabPath("/advisors")).toBe(false);
