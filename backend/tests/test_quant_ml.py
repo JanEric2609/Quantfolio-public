@@ -499,6 +499,7 @@ class TestTrainPipelineHoldout:
         metrics = train_pipeline(pipeline, X, y, holdout_ratio=0.2)
 
         assert metrics["holdout_samples"] == 40
+        assert metrics["train_samples"] == 200 - 40 - 20  # the purge is applied
         assert metrics["n_samples"] == 200
 
     def test_holdout_accuracy_lower_than_train(self) -> None:
@@ -638,3 +639,27 @@ class TestSafeUnpickler:
         preds_original = pipeline.predict(X)
         preds_loaded = loaded.predict(X)
         np.testing.assert_array_equal(preds_original, preds_loaded)
+
+
+class TestTrainingLabelHygiene:
+    def test_triple_barrier_drops_unfinished_trailing_labels(self) -> None:
+        pytest.importorskip("pandas")
+        from app.lab.quant_ml.training import prepare_training_data
+
+        rng = np.random.default_rng(3)
+        prices = list(100 * np.exp(np.cumsum(rng.normal(0, 0.01, 400))))
+        dates = [str(d.date()) for d in pd.bdate_range("2022-01-03", periods=400)]
+        out = prepare_training_data(prices, dates, horizon=20)
+        assert out is not None
+        X, y = out
+        # No label comes from a window cut short by the end of the series.
+        assert pd.Timestamp(dates[-21]) >= y.index.max()
+
+    def test_train_pipeline_purges_label_horizon_before_holdout(self) -> None:
+        pytest.importorskip("lightgbm")
+        from app.lab.quant_ml.pipelines import build_pipeline, train_pipeline
+
+        X, y = _make_synthetic_xy(n=200, n_features=6, seed=42)
+        metrics = train_pipeline(build_pipeline("lgbm", {"n_estimators": 5}), X, y, purge=20)
+        assert metrics["holdout_samples"] == 40
+        assert metrics["train_samples"] == 200 - 40 - 20  # the purge is applied

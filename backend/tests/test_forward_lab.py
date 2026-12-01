@@ -395,3 +395,18 @@ def test_pooled_ridge_skips_thin_history_and_unpriced_names():
     real = real.copy()
     real.loc[as_of, "S0"] = False
     assert "S0" not in ml_pooled.scores(close, real, as_of)
+
+
+def test_pooled_ridge_ignores_carried_closes():
+    """A close carried over a missing day is not a session: training must not see it."""
+    from app.lab.forward_lab import ml_pooled
+
+    close, real = _ml_panel()
+    as_of = close.index[-1]
+    gappy = real.copy()
+    gappy.iloc[100:103, :20] = False  # three missing days for half the names
+    carried = close.copy()
+    carried[~gappy] = np.nan
+    carried = carried.ffill(limit=3)
+    # Carried values are flat; the scores must equal those from the real bars alone.
+    assert ml_pooled.scores(carried, gappy, as_of) == ml_pooled.scores(close.where(gappy), gappy, as_of)

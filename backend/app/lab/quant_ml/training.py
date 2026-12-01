@@ -81,6 +81,12 @@ def prepare_training_data(
 
     labels_index = pd.to_datetime(dates[: len(labels_raw)])
     y_raw = pd.Series(labels_raw, index=labels_index)
+    if label_method == "triple_barrier" and horizon > 0:
+        # The last `horizon` bars cannot see their full window, so a barrier
+        # that is still to be hit reads as "0" (neither): drop them, as
+        # fixed_horizon_labels does by construction.
+        y_raw = y_raw.astype(float)
+        y_raw.iloc[-horizon:] = float("nan")
     y = y_raw.reindex(X_df.index)
     mask = y.notna()
     y = y[mask].astype(int)
