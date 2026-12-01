@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -35,22 +36,24 @@ function renderPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <SkillTrendPanel />
+      <MemoryRouter>
+        <SkillTrendPanel />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
 describe("SkillTrendPanel", () => {
   it("says how many predictions are pending and what they are judged against", async () => {
-    current = summary;
+    current = { ...summary, open_calls: [{ symbol: "ASML.AS", predicted_at: "2026-11-30T00:00:00Z", resolve_at: "2026-12-29T00:00:00Z", conviction: 0.7, move: 0.02 }] };
     trend = [];
     renderPanel();
 
-    expect(await screen.findByText(/121 predictions are waiting for their horizon/)).toBeInTheDocument();
+    expect(await screen.findByText(/121 waiting/)).toBeInTheDocument();
     expect(screen.getByText(/judged against EUNL\.DE/)).toBeInTheDocument();
   });
 
-  it("withholds a hit rate and IC from a small sample and shows them once it is large enough", async () => {
+  it("marks a small sample's hit rate and IC as preliminary and shows them plainly once it is large enough", async () => {
     current = {
       ...summary, resolved: 12, resolved_vs_benchmark: 12, hit_rate: 0.75, mean_excess_return: 0.04,
       mean_rank_ic: 0.2, ic_t_stat: 2.5, ic_dates: 3,
@@ -60,8 +63,8 @@ describe("SkillTrendPanel", () => {
 
     expect(await screen.findByText(/12 of 30 resolved calls needed/)).toBeInTheDocument();
     expect(screen.getByText(/3 of 12 scoring dates needed/)).toBeInTheDocument();
-    expect(screen.getAllByText("Too early").length).toBeGreaterThanOrEqual(3);
-    expect(screen.queryByText("75 %")).not.toBeInTheDocument();
+    expect(screen.getAllByText(/preliminary/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("Too early")).not.toBeInTheDocument();
   });
 
   it("keeps overlapping weekly dates from passing as a year of evidence", async () => {
