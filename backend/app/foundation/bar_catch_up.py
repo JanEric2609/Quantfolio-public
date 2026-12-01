@@ -185,7 +185,7 @@ def catch_up_lagging_bars(
         try:
             result = ingest(symbol, start)
             if isinstance(result, dict) and result.get("success") is False:
-                reason = str(result.get("message") or "no data")[:60]
+                reason = str(result.get("message") or "no data").rsplit("): ", 1)[-1][:60]  # drop the fixed "pinned provider X failed (...)" prefix
         except Exception as exc:  # noqa: BLE001 - one series never stops the rest
             reason = f"error: {type(exc).__name__}"
             logger.warning("bar_catch_up: %s from %s failed: %s", symbol, start, exc)

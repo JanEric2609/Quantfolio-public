@@ -81,6 +81,15 @@ def _year(ccy: str, year: int, *, needed: date | None = None) -> dict[date, floa
     return cached[0] if cached is not None else {}
 
 
+def ecb_eur_per_unit_exact(currency: str, on: date) -> float | None:
+    """EUR per unit at the fixing published for exactly *on*; ``None`` when there is none (no carry from earlier days)."""
+    ccy = currency.upper()
+    if ccy == "EUR":
+        return 1.0
+    rate = _year(ccy, on.year, needed=on).get(on)
+    return 1.0 / rate if rate else None
+
+
 def ecb_eur_per_unit(currency: str, on: date) -> float | None:
     """EUR per one unit of *currency* at the ECB reference rate of *on* (or the last fixing before it)."""
     ccy = currency.upper()

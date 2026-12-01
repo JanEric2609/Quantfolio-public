@@ -1120,6 +1120,9 @@ def register_price_backfill_daily_job(scheduler: Any | None = None) -> str:
             problems.append(f"{failed} of {total} symbols failed")
         if isinstance(result, dict) and result.get("error"):
             problems.append(f"regime index: {result['error']}")
+        refs = combined.get("references") or {}
+        if refs.get("failures"):
+            problems.append("reference series: " + ", ".join(f"{k} ({v[:40]})" for k, v in refs["failures"].items()))
         if not problems:
             return {"status": "ok", "succeeded": int(combined.get("succeeded") or 0)}
         status = "failed" if total and failed >= total else "degraded"

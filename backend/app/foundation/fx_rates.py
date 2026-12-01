@@ -68,10 +68,10 @@ def refresh_fx_rates(
     :data:`DEFAULT_CURRENCIES`. A currency the ECB does not publish is skipped and named.
     Returns ``{written, currencies, skipped}``.
     """
-    from app.foundation.ecb_fx import ecb_eur_per_unit
+    from app.foundation.ecb_fx import ecb_eur_per_unit_exact
     from app.foundation.models.entities import ListingCurrency
 
-    fetch = rate_fn or ecb_eur_per_unit
+    fetch = rate_fn or ecb_eur_per_unit_exact  # the day's own fixing: a carried rate must not be stored under a later date
     end = today or datetime.now(UTC).date()
     currencies: set[str] = set(DEFAULT_CURRENCIES)
     for (ccy,) in db.query(ListingCurrency.currency).distinct().all():
