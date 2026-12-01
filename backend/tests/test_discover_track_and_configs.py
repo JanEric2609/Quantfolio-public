@@ -5,7 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.decision.discover.config import create_config, validate_config_payload
-from app.decision.discover.config_review import _dm_t_stat, _rank_loss_deltas
+from datetime import date, timedelta
+
+from app.decision.discover.config_review import _dm_test, _rank_loss_deltas
 from app.decision.discover.predictor import store_prediction
 from app.decision.discover.skill_snapshot import skill_summary
 from app.foundation.core.db import Base
@@ -53,19 +55,32 @@ def test_advisor_sleeve_predictions_are_not_double_counted_as_discover_signals()
     assert db.scalars(select(Signal)).first() is None
 
 
-def test_rank_loss_ignores_a_level_shift():
-    returns = [0.05, -0.02, 0.01, 0.03, -0.04, 0.02, 0.0, 0.06, -0.01, 0.04]
-    champ = [0.2, 0.3, 0.4, 0.5, 0.6, 0.35, 0.45, 0.55, 0.25, 0.65]
-    shifted = [c + 0.2 for c in champ]
-    assert all(abs(d) < 1e-12 for d in _rank_loss_deltas(champ, shifted, returns))
+def _dates(n_dates, per_date):
+    return [date(2026, 1, 5) + timedelta(days=30 * k) for k in range(n_dates) for _ in range(per_date)]
 
 
-def test_rank_loss_rewards_a_better_ranking():
-    returns = list(range(30))
-    champ = list(reversed(range(30)))
-    better = list(range(30))
-    deltas = _rank_loss_deltas(champ, better, returns)
-    assert sum(deltas) > 0 and _dm_t_stat(deltas) > 3
+def test_rank_loss_ignores_a_constant_and_a_date_varying_level_shift():
+    n_dates, per = 6, 10
+    dates = _dates(n_dates, per)
+    returns = [((i * 7) % per) / 100 + (0.05 if (i // per) % 2 else -0.05) for i in range(n_dates * per)]
+    champ = [((i * 7) % per) / per for i in range(n_dates * per)]
+    constant = [c + 0.2 for c in champ]
+    by_date = [c + (1.0 if (i // per) % 2 else 0.0) for i, c in enumerate(champ)]  # high on the up dates only
+    for shifted in (constant, by_date):
+        deltas, _ = _rank_loss_deltas(champ, shifted, returns, dates)
+        assert len(deltas) == n_dates and all(abs(d) < 1e-12 for d in deltas)
+
+
+def test_rank_loss_rewards_a_better_ranking_and_the_test_sees_it():
+    n_dates, per = 8, 10
+    dates = _dates(n_dates, per)
+    returns = [(i % per) + 0.01 * (i // per) for i in range(n_dates * per)]
+    champ = [(per - 1 - i % per) + 0.01 * (i // per) for i in range(n_dates * per)]
+    better = [(i % per) + 0.003 * (i // per) for i in range(n_dates * per)]
+    deltas, positions = _rank_loss_deltas(champ, better, returns, dates)
+    assert all(d > 0 for d in deltas)
+    out = _dm_test([d + 0.001 * k for k, d in enumerate(deltas)], positions)
+    assert out["stat"] is not None and out["stat"] > 3
 
 
 def test_validate_config_payload():

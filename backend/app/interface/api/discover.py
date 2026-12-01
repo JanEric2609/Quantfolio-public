@@ -579,6 +579,14 @@ def get_skill_trend(
     ]
 
 
+class OpenCallOut(BaseModel):
+    symbol: str
+    predicted_at: str
+    resolve_at: str
+    conviction: float | None = None
+    move: float | None = None
+
+
 class SkillSummaryResponse(BaseModel):
     """Skill of Discover's resolved predictions, judged against the passive core.
 
@@ -604,7 +612,7 @@ class SkillSummaryResponse(BaseModel):
     independent_windows: int = 0
     min_independent_windows: int = 12
     horizon_calendar_days: int = 29
-    open_calls: list[dict[str, Any]] = []
+    open_calls: list[OpenCallOut] = []
 
 
 @router.get("/skill-summary", response_model=SkillSummaryResponse)

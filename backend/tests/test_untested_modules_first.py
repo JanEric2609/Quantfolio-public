@@ -81,13 +81,13 @@ def test_review_hit_rate_and_calibration():
     assert abs(cr._expected_calibration_error([0.95] * 10, [-1] * 10) - 0.95) < 1e-9
 
 
-def test_review_statistic_is_a_t_statistic_and_zero_for_tiny_samples():
-    assert cr._dm_t_stat([0.1]) == 0.0
+def test_review_statistic_needs_three_dates_and_is_a_t_statistic_on_independent_dates():
+    assert cr._dm_test([0.1, 0.2], [0, 30])["stat"] is None
     d = [0.02, 0.01, 0.03, -0.01, 0.02, 0.01]
-    n = len(d)
-    # h = 1: the one-sample t statistic with the Harvey-Leybourne-Newbold factor (variance divided by n)
-    expected = np.mean(d) / (np.std(d, ddof=0) / math.sqrt(n)) * math.sqrt((n - 1) / n)
-    assert abs(cr._dm_t_stat(d) - expected) < 1e-9
+    out = cr._dm_test(d, [0, 30, 60, 90, 120, 150])  # dates a horizon (21 days) apart: all kept
+    assert out["n"] == 6
+    assert abs(out["stat"] - np.mean(d) / (np.std(d, ddof=1) / math.sqrt(6))) < 1e-9
+    assert cr._dm_test(d, [0, 5, 10, 15, 20, 25])["n"] == 2  # overlapping dates collapse to one per horizon
 
 
 # --- llm_research: the parsers that read model output must survive junk -------------------------
