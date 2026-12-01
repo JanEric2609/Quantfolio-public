@@ -10,7 +10,7 @@ the moment something in ``advisor`` imports it — confirmed via
 OHLCV DataFrame instead of a DB session; callers (the RL Lab API, or
 ``advisor.rl_training`` for Track D2) fetch it themselves via
 ``app.foundation.market.ohlcv_frame`` — the same "caller fetches, callee
-consumes data" split ``quant_ml/training.py`` established for Track D1b.
+consumes data" split (callers fetch prices, the training core never does).
 """
 from __future__ import annotations
 

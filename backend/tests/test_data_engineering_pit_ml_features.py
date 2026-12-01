@@ -1,6 +1,6 @@
 """Tests for pit_panel_joins.pit_ml_features_for_symbol — the Phase 5
 composition of the WRDS-factor/IBES/insider PIT joins into one per-row ML
-feature frame for app.lab.quant_ml.build_features' extra_features param.
+feature frame indexed like the requested dates.
 
 Fixture style mirrors test_data_engineering_pit_panel_joins.py exactly."""
 from pathlib import Path
