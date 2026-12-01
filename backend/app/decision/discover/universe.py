@@ -662,9 +662,18 @@ def build_universe(
         and not any(excl in e["symbol"].lower() or excl in e["name"].lower() for excl in exclusions)
     ]
     skipped_held = 0
-    for key, etf in sorted(best_per_index(eligible_etfs).items()):
-        t = etf["symbol"].upper()
-        if t in seen:
+    picked_etfs = sorted(best_per_index(eligible_etfs).items())
+    # The .DE symbol is a guess from justETF's ticker; move each fund to a
+    # listing Yahoo prices (163 funds had none on 2026-12-01).
+    from app.foundation.etf_listing import resolve_listings
+
+    listing = resolve_listings([
+        (e["symbol"].upper(), str(e["isin"])) for k, e in picked_etfs
+        if e.get("isin") and k not in held_indices and scope.line_for(e["asset_class"], k) is not None
+    ])
+    for key, etf in picked_etfs:
+        t = str(listing.get(str(etf.get("isin") or "")) or etf["symbol"].upper())
+        if t in seen or t in held:
             continue
         if key in held_indices:
             skipped_held += 1
