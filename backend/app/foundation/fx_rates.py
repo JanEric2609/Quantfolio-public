@@ -13,7 +13,7 @@ module adds a persistence + resolution layer:
 from __future__ import annotations
 
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -47,6 +47,60 @@ def upsert_rate(db: Session, base: str, quote: str, on: date, rate: float) -> No
     else:
         row.rate = Decimal(str(rate))
     db.commit()
+
+
+#: Always filled, whether or not a symbol is listed in it yet.
+DEFAULT_CURRENCIES = ("USD", "GBP", "CHF", "SEK", "DKK", "NOK", "JPY", "CAD", "AUD")
+
+
+def refresh_fx_rates(
+    db: Session,
+    *,
+    today: date | None = None,
+    days: int = 7,
+    rate_fn: Any | None = None,
+) -> dict[str, Any]:
+    """Store ``<CCY>/EUR`` for the last *days* days from the ECB reference rates.
+
+    ``fx_rates`` was only ever written by a spot lookup for today, and the callers that pass no date never
+    reach that path, so the table stayed empty on prod (2026-12-01) and dated valuation had nothing to carry
+    forward. This is its scheduled filler: every currency a stored listing is quoted in, plus
+    :data:`DEFAULT_CURRENCIES`. A currency the ECB does not publish is skipped and named.
+    Returns ``{written, currencies, skipped}``.
+    """
+    from app.foundation.ecb_fx import ecb_eur_per_unit_exact
+    from app.foundation.models.entities import ListingCurrency
+
+    fetch = rate_fn or ecb_eur_per_unit_exact  # the day's own fixing: a carried rate must not be stored under a later date
+    end = today or datetime.now(UTC).date()
+    currencies: set[str] = set(DEFAULT_CURRENCIES)
+    for (ccy,) in db.query(ListingCurrency.currency).distinct().all():
+        if ccy:
+            currencies.add(currency_unit(ccy)[0])
+    currencies.discard("EUR")
+    written, skipped = 0, []
+    for ccy in sorted(currencies):
+        got = False
+        for back in range(max(1, days)):
+            day = end - timedelta(days=back)
+            if day.weekday() >= 5:
+                continue
+            try:
+                rate = fetch(ccy, day)
+            except Exception as exc:  # noqa: BLE001 - one currency never stops the rest
+                logger.warning("fx refresh: %s on %s failed: %s", ccy, day, exc)
+                rate = None
+            if rate:
+                try:
+                    upsert_rate(db, ccy, "EUR", day, float(rate))
+                    written += 1
+                    got = True
+                except Exception:  # noqa: BLE001
+                    db.rollback()
+                    logger.warning("fx refresh: could not store %s on %s", ccy, day)
+        if not got:
+            skipped.append(ccy)
+    return {"written": written, "currencies": len(currencies), "skipped": skipped}
 
 
 class FxRateProvider:

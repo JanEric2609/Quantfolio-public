@@ -1120,6 +1120,9 @@ def register_price_backfill_daily_job(scheduler: Any | None = None) -> str:
             problems.append(f"{failed} of {total} symbols failed")
         if isinstance(result, dict) and result.get("error"):
             problems.append(f"regime index: {result['error']}")
+        refs = combined.get("references") or {}
+        if refs.get("failures"):
+            problems.append("reference series: " + ", ".join(f"{k} ({v[:40]})" for k, v in refs["failures"].items()))
         if not problems:
             return {"status": "ok", "succeeded": int(combined.get("succeeded") or 0)}
         status = "failed" if total and failed >= total else "degraded"
@@ -1157,6 +1160,23 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
         "bar_catch_up", _bar_catch_up_inner,
         scheduler=scheduler, day_of_week="mon-sat", hour="6-12", minute=40,
     )
+
+
+def register_fx_rates_job(scheduler: Any | None = None) -> str:
+    """Daily 16:30 UTC (after the ECB's 14:15 UTC fixing): store <CCY>/EUR for the last week in ``fx_rates``."""
+    from app.foundation.fx_rates import refresh_fx_rates
+
+    def _fx_rates_inner() -> dict[str, Any]:
+        db = SessionLocal()
+        try:
+            report = refresh_fx_rates(db)
+        finally:
+            db.close()
+        if report["written"] == 0:
+            return {"status": "failed", "reason": "no ECB rate stored", **report}
+        return {"status": "ok", **report}
+
+    return register_cron_job("fx_rates_daily", _fx_rates_inner, scheduler=scheduler, hour=16, minute=30)
 
 
 def build_scheduler() -> Any:
@@ -1239,6 +1259,7 @@ def build_scheduler() -> Any:
     register_venue_instruments_job(scheduler)
     register_price_backfill_daily_job(scheduler)
     register_bar_catch_up_job(scheduler)
+    register_fx_rates_job(scheduler)
     register_bar_repull_job(scheduler)
     # Read-only and TAN-free, unlike DKB; wakes hourly, syncs per scalable_sync_hours.
     register_scalable_sync_job(scheduler)

@@ -72,6 +72,7 @@ from app.worker import (
     register_monthly_envelope_rollover_job,
     register_price_backfill_daily_job,
     register_bar_catch_up_job,
+    register_fx_rates_job,
     register_price_cross_check_job,
     register_provider_health_probe_job,
     register_risk_free_rate_refresh_job,
@@ -165,6 +166,7 @@ EXPECTED_REGISTRATIONS = {
     "snapshot_paper_portfolios": {"trigger": "cron", "hour": 0, "minute": 0},
     "price_backfill_daily": {"trigger": "cron", "hour": 6, "minute": 30},
     "bar_catch_up": {"trigger": "cron", "day_of_week": "mon-sat", "hour": "6-12", "minute": 40},
+    "fx_rates_daily": {"trigger": "cron", "hour": 16, "minute": 30},
     "crash_guard_daily": {"trigger": "cron", "hour": 7, "minute": 0},
     "ladder_evidence": {"trigger": "cron", "hour": 6, "minute": 45},
     "desk_monitor": {"trigger": "interval", "minutes": 1},
@@ -257,6 +259,7 @@ def _drive_all_registrations(sched):
     returns["snapshot_paper_portfolios"] = register_snapshot_paper_portfolios_job(sched)
     returns["price_backfill_daily"] = register_price_backfill_daily_job(sched)
     returns["bar_catch_up"] = register_bar_catch_up_job(sched)
+    returns["fx_rates_daily"] = register_fx_rates_job(sched)
     returns["crash_guard_daily"] = register_crash_guard_job(sched)
     returns["ladder_evidence"] = register_ladder_evidence_job(sched)
     returns["desk_monitor"] = register_desk_monitor_job(sched)
