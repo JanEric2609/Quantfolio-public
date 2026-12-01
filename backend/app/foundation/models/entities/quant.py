@@ -138,7 +138,7 @@ class QuantMlModel(Base):
     # before this column existed. Lets stage_ml_signal (discover pipeline)
     # look up "is there a validated model for this candidate's ticker?".
     ticker: Mapped[str | None] = mapped_column(String(32), index=True)
-    # Bumped (app.lab.quant_ml.training.CURRENT_FEATURE_SCHEMA_VERSION)
+    # Bumped (per-ticker pipeline, removed 2026-12-01; the pooled model uses pooled_ml.POOLED_SCHEMA_VERSION)
     # whenever build_features' output column set changes in a way that
     # invalidates an already-fitted pipeline artefact. Defaults to 0 for
     # every row trained before this column existed (pre-Phase-5) — readers

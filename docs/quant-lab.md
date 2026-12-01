@@ -103,4 +103,4 @@ GET  /api/quant/goals, POST /api/quant/goals/{goal_id}/mc
 
 ## Tests
 
-`backend/tests/test_quant_metrics.py` (golden values), `test_goal_monte_carlo.py`, `test_strategy_backtest.py`, `test_quant_optim.py`, `test_quant_factors.py`, `test_quant_ml.py`, `test_quant_rl.py`.
+`backend/tests/test_quant_metrics.py` (golden values), `test_goal_monte_carlo.py`, `test_strategy_backtest.py`, `test_quant_optim.py`, `test_quant_factors.py`, `test_quant_ml_registry.py`, `test_quant_rl.py`.

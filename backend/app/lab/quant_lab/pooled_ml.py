@@ -27,7 +27,14 @@ cannot serve Discover because the JKP extract ends 2025-12):
   earlier, purged dates.
 - Gate: mean out-of-sample rank IC >= :data:`MIN_IC` and a Newey-West t
   (lags = :data:`HORIZON`, the label overlap) >= ``HLZ_T_THRESHOLD`` (3.0,
-  Harvey, Liu & Zhu 2016, for newly mined signals).
+  Harvey, Liu & Zhu 2016, for newly mined signals) **and** (gate v2,
+  2026-12-01, pre-registered before any v2 result) the served model beats
+  its best single-feature parent: the daily IC difference against the
+  better-scoring of the ten features (either sign, picked on the test
+  dates, which is conservative) has a Newey-West t >= :data:`MIN_INCREMENTAL_T`.
+  Without it a model that merely re-finds momentum would be served as "ML".
+  The study also reports the served ranking's 20-day rank autocorrelation
+  (how fast it turns over) so the cost of trading it can be judged.
 
 Pure functions over DataFrames: this module fetches nothing; the caller
 (``discover.jobs``/``discover.pipeline``) passes the close panel in. It sits
@@ -46,6 +53,16 @@ import pandas as pd
 HORIZON = 20
 VOL_WINDOW = 60
 MIN_IC = 0.02
+#: Gate v2: Newey-West t of the served model's daily-IC edge over its best
+#: single-feature parent. One named comparison, so 2.0 rather than the 3.0
+#: of a newly mined signal.
+MIN_INCREMENTAL_T = 2.0
+GATE_VERSION = 2
+#: Extra union dates purged before each test block. A label spans HORIZON of a
+#: symbol's *own* sessions, which reach further in union dates when the symbol
+#: misses days other exchanges trade (US vs EU holidays); 5 covers the extra
+#: non-shared holidays inside a 20-session window.
+PURGE_SLACK = 5
 N_FOLDS = 5
 # A date's cross-section must hold at least this many names to be a
 # training row or a scored test date.
@@ -219,6 +236,10 @@ class PooledStudy:
     first_date: str
     last_date: str
     folds: list[dict[str, Any]] = field(default_factory=list)
+    #: Served model against its best single-feature parent (gate v2).
+    incremental: dict[str, Any] = field(default_factory=dict)
+    #: Mean rank correlation of the served ranking with itself HORIZON days later.
+    rank_autocorr: float | None = None
 
     @property
     def served(self) -> ModelCard:
@@ -241,7 +262,12 @@ class PooledStudy:
             "first_date": self.first_date,
             "last_date": self.last_date,
             "folds": self.folds,
-            "gate": {"min_ic": MIN_IC, "min_nw_t": _hlz_threshold()},
+            "incremental": self.incremental,
+            "rank_autocorr_20d": None if self.rank_autocorr is None else round(self.rank_autocorr, 4),
+            "gate": {
+                "version": GATE_VERSION, "min_ic": MIN_IC, "min_nw_t": _hlz_threshold(),
+                "min_incremental_t": MIN_INCREMENTAL_T,
+            },
         }
 
 
@@ -265,6 +291,51 @@ def _card(name: str, ic_series: pd.Series) -> ModelCard:
     return card
 
 
+def incremental_vs_parents(frame: pd.DataFrame, served_ic: pd.Series, test_index: pd.Index) -> dict[str, Any]:
+    """The served model's daily-IC edge over its best single-feature parent.
+
+    Each feature is scored with either sign; the parent is the one with the
+    highest mean IC on the same test dates (picking it on the test dates
+    favours the parent, so passing is the harder way round).
+    """
+    from app.foundation.quant_metrics import newey_west_t_stat
+
+    best: tuple[str, float, pd.Series] | None = None
+    for name in FEATURES:
+        for sign in (1.0, -1.0):
+            ic = daily_rank_ic(frame, sign * frame.loc[test_index, name])
+            if ic.empty:
+                continue
+            mean = float(ic.mean())
+            if best is None or mean > best[1]:
+                best = (f"{'-' if sign < 0 else ''}{name}", mean, ic)
+    if best is None:
+        return {}
+    both = pd.concat([served_ic, best[2]], axis=1, join="inner").dropna()
+    if len(both) < 3:
+        return {}
+    diff = both.iloc[:, 0] - both.iloc[:, 1]
+    return {
+        "parent": best[0], "parent_ic": round(best[1], 5),
+        "diff_ic": round(float(diff.mean()), 5),
+        "diff_nw_t": round(float(newey_west_t_stat(diff.to_numpy(), lags=HORIZON)), 3),
+    }
+
+
+def rank_autocorrelation(scores: pd.Series, lag: int = HORIZON) -> float | None:
+    """Mean cross-sectional rank correlation of a score with itself *lag* dates earlier."""
+    wide = scores.unstack("symbol").sort_index()
+    if len(wide) <= lag:
+        return None
+    ranks = wide.rank(axis=1)
+    corrs = [
+        float(ranks.iloc[i].corr(ranks.iloc[i - lag]))
+        for i in range(lag, len(ranks), 5)
+    ]
+    corrs = [c for c in corrs if np.isfinite(c)]
+    return float(np.mean(corrs)) if corrs else None
+
+
 def _day(ts: Any) -> str:
     return str(pd.Timestamp(ts))[:10]
 
@@ -282,7 +353,7 @@ def run_study(close: pd.DataFrame, *, n_folds: int = N_FOLDS) -> tuple[PooledStu
         raise ValueError("no complete cross-section to train on")
     dates = frame.index.get_level_values("date")
     unique_dates = pd.DatetimeIndex(sorted(dates.unique()))
-    folds = purged_embargo_splits(len(unique_dates), n_folds=n_folds, purge_days=HORIZON)
+    folds = purged_embargo_splits(len(unique_dates), n_folds=n_folds, purge_days=HORIZON + PURGE_SLACK)
 
     oos: dict[str, list[pd.Series]] = {m: [] for m in MODELS}
     fold_rows: list[dict[str, Any]] = []
@@ -313,6 +384,14 @@ def run_study(close: pd.DataFrame, *, n_folds: int = N_FOLDS) -> tuple[PooledStu
         cards=cards, baseline=baseline, n_rows=len(frame), n_symbols=int(symbols.nunique()),
         first_date=_day(unique_dates[0]), last_date=_day(unique_dates[-1]), folds=fold_rows,
     )
+    if SERVED_MODEL in cards:
+        served_scores = pd.concat(oos[SERVED_MODEL])
+        study.incremental = incremental_vs_parents(frame, daily_rank_ic(frame, served_scores), test_index)
+        study.rank_autocorr = rank_autocorrelation(served_scores)
+        # Gate v2: the served model must also beat its best single-feature parent.
+        edge_t = study.incremental.get("diff_nw_t")
+        if edge_t is None or edge_t < MIN_INCREMENTAL_T:
+            study.served.passed = False
     return study, frame
 
 
@@ -367,6 +446,7 @@ def spec_hash() -> str:
         "features": FEATURES, "horizon": HORIZON, "vol_window": VOL_WINDOW,
         "min_cross_section": MIN_CROSS_SECTION, "ridge_alpha": RIDGE_ALPHA,
         "gbm": GBM_PARAMS, "served": SERVED_MODEL, "schema": POOLED_SCHEMA_VERSION,
+        "gate_version": GATE_VERSION, "purge_slack": PURGE_SLACK, "min_incremental_t": MIN_INCREMENTAL_T,
     }
     return hashlib.sha256(json.dumps(spec, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
@@ -416,7 +496,9 @@ def train_pooled_model(db: Any, user_id: str, close: pd.DataFrame, *, model_dir:
         row.status = "rejected_below_gate"
         row.error_message = (
             f"out-of-sample rank IC {served.ic:.4f} (min {MIN_IC}), Newey-West t {served.nw_t:.2f} "
-            f"(min {_hlz_threshold():.1f}); momentum 12-1 alone: IC {study.baseline.ic:.4f}"
+            f"(min {_hlz_threshold():.1f}); momentum 12-1 alone: IC {study.baseline.ic:.4f}; "
+            f"edge over best single feature {study.incremental.get('parent', 'n/a')}: "
+            f"t {study.incremental.get('diff_nw_t', 'n/a')} (min {MIN_INCREMENTAL_T})"
         )
     row.finished_at = datetime.now(UTC)
     db.commit()
