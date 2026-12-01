@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { skippedAreTooSmall } from "./AdvisorLoopTab";
+import { skippedAreTooSmall } from "./skippedAreTooSmall";
 
 describe("skippedAreTooSmall", () => {
   it("collapses tiny drifts and unfundable buys", () => {

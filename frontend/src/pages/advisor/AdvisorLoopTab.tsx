@@ -6,6 +6,7 @@ import { formatMetricNumber, formatMetricPercent } from "../../components/compos
 import { PaperRunCard } from "../portfolio/components/PaperRunCard";
 import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPercent } from "../../lib/format";
 import { Table } from "../../components/ui/table";
+import { skippedAreTooSmall } from "./skippedAreTooSmall";
 
 const fmt = (v: number | null | undefined, digits = 3) => formatMetricNumber(v, digits, "pending");
 const pct = (v: number | null | undefined) => formatMetricPercent(v, 2, "pending");
@@ -107,7 +108,7 @@ export function AdvisorLoopTab() {
               <details open={!skippedAreTooSmall(decision.skipped!)}>
                 <summary className="text-xs font-semibold text-warn mb-1 cursor-pointer">
                   {skippedAreTooSmall(decision.skipped!)
-                    ? `No rebalance needed: ${decision.skipped!.length} drifts too small or unfundable (details)`
+                    ? `No action needed: ${decision.skipped!.length} skipped orders (details)`
                     : "Not executed"}
                 </summary>
                 <ul className="text-xs text-text-secondary space-y-0.5">
@@ -250,18 +251,4 @@ export function AdvisorLoopTab() {
       </Card>
     </div>
   );
-}
-
-const BENIGN_SKIP_PREFIXES = [
-  "below minimum ticket",
-  "unfundable",
-  "target weight already met",
-  "nothing held to sell",
-  "sell target",
-  "sell cap exhausted",
-];
-
-/** Every skip is a too-small drift, an unfundable buy or an already-met target: the book is within tolerance. */
-export function skippedAreTooSmall(skipped: { reason: string }[]): boolean {
-  return skipped.every((s) => BENIGN_SKIP_PREFIXES.some((p) => s.reason.startsWith(p)));
 }

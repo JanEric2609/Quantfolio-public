@@ -293,11 +293,14 @@ def check_sell_gates(
     })
 
     # 1b. Minimum ticket: a sell worth under 1 % of NAV is noise and mostly fee (same rule as the advisor cycle).
+    # Measured on the intended order (capped at the position), not the rate-capped remainder: a name worth 1-3 % of NAV
+    # may still be wound down a third per review.
     min_ticket = MIN_TICKET_PCT * total_value
+    intended_value = min(requested_value, current_value)
     checks.append({
         "name": "MIN_TICKET",
-        "passed": allowed_value >= min_ticket,
-        "detail": {"value": round(allowed_value, 2), "min_ticket": round(min_ticket, 2)},
+        "passed": intended_value >= min_ticket,
+        "detail": {"value": round(intended_value, 2), "min_ticket": round(min_ticket, 2)},
     })
 
     # 2. ETF floor: a sell that leaves ETF weight under the floor is rejected.
