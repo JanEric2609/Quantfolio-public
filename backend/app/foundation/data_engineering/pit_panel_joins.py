@@ -550,17 +550,14 @@ _INSIDER_VALUE_COLUMNS: tuple[str, ...] = ("cluster_buy_score", "net_insider_flo
 def pit_ml_features_for_symbol(db: Session, symbol: str, dates: pd.Index) -> pd.DataFrame:
     """Compose all three "simple" PIT-join sources above (WRDS factor
     characteristics, IBES estimates, insider trading) into one per-row ML
-    feature frame indexed exactly like *dates* -- the shape
-    the (removed) per-ticker ``build_features`` ``extra_features``
-    parameter expects.
+    feature frame indexed exactly like *dates*.
 
     This is a genuine per-row, point-in-time join (each function above
     already resolves its value as of each requested date via
     ``merge_asof(..., direction="backward")`` or an explicit trailing-window
-    loop) -- never a single current snapshot broadcast across every row. See
-    the ``regime_snapshot`` incident documented on
-    the removed per-ticker regime features for what this
-    function deliberately avoids repeating.
+    loop) -- never a single current snapshot broadcast across every row (a
+    scalar broadcast is a constant column at fit time and a different
+    constant at predict time: train/serve skew).
 
     Unlike the three functions it composes, this one never returns ``None``
     and never raises: a missing/unmatched source becomes NaN value columns

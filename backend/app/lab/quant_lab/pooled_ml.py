@@ -23,7 +23,7 @@ cannot serve Discover because the JKP extract ends 2025-12):
 - Models: ridge and LightGBM (:data:`MODELS`). LightGBM is served
   (:data:`SERVED_MODEL`); ridge is its reference.
 - Validation: :func:`app.lab.quant_lab.cv.purged_embargo_splits` over dates,
-  purge = :data:`HORIZON`. Each test date is scored only by a model fitted on
+  purge = :data:`HORIZON` + :data:`PURGE_SLACK`. Each test date is scored only by a model fitted on
   earlier, purged dates.
 - Gate: mean out-of-sample rank IC >= :data:`MIN_IC` and a Newey-West t
   (lags = :data:`HORIZON`, the label overlap) >= ``HLZ_T_THRESHOLD`` (3.0,
