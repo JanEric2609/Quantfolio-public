@@ -407,3 +407,16 @@ def test_cfd_out_after_button_close_and_late_entry(monkeypatch, text):
                                           ("475⁠", "475"), ("⁦475,38⁩", "475.38"), ("４７５", "475")])
 def test_parse_number_ignores_invisible_characters_and_full_width_digits(raw, expected):
     assert cfd_journal.parse_number(raw) == Decimal(expected)
+
+
+def test_invisible_characters_in_a_quantity_and_in_a_plain_reply(monkeypatch):
+    db = _memory_db()
+    user = make_user(db)
+    p, j = _signal(db, user)
+    log = _say_log(monkeypatch)
+    monkeypatch.setattr(telegram, "_is_admin", lambda db, a: True)
+    monkeypatch.setattr(cfd_journal, "find_for_owner", lambda db_, uid, ref, now=None, **kw: j)
+    telegram.handle_cfd(db, _Account(user.id), "1", "/cfd in 25400.5 0.01\u200b13")
+    assert j.entry_level == Decimal("25400.5") and j.quantity == Decimal("0.0113"), log[-1]
+    fill = cfd_journal.parse_reply(j, "25\u200b450")
+    assert fill.exit == Decimal("25450") or fill.entry == Decimal("25450")

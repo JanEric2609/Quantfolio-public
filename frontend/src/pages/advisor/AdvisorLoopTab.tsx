@@ -207,7 +207,12 @@ export function AdvisorLoopTab() {
         {scorecard ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <KpiTile label="Sharpe (paper sleeve)" value={fmt(scorecard.risk_adjusted_return.sharpe, 2)} />
+              <KpiTile label="Sharpe (paper sleeve)" value={
+                  scorecard.risk_adjusted_return.sharpe_se != null
+                    ? `${fmt(scorecard.risk_adjusted_return.sharpe, 2)} ± ${fmt(scorecard.risk_adjusted_return.sharpe_se, 2)}`
+                    : fmt(scorecard.risk_adjusted_return.sharpe, 2)
+                }
+              />
               <KpiTile label="Sortino" value={fmt(scorecard.risk_adjusted_return.sortino, 2)} />
               <KpiTile label="Calmar" value={fmt(scorecard.risk_adjusted_return.calmar, 2)} />
               <KpiTile label="Max drawdown" value={pct(scorecard.downside_discipline.max_drawdown)} />
