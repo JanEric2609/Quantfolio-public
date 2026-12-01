@@ -243,6 +243,7 @@ def skill_summary(db: Session, user_id: str) -> dict:
     ]
     next_resolve = min((p.resolve_at for p in pending), default=None)
     return {
+        "open_calls": _open_calls(db, pending),
         "benchmark": benchmark_symbol(db),
         "resolved": len(rows),
         "resolved_vs_benchmark": len(excess),
@@ -261,3 +262,25 @@ def skill_summary(db: Session, user_id: str) -> dict:
         "min_independent_windows": MIN_INDEPENDENT_WINDOWS,
         "horizon_calendar_days": DEFAULT_HORIZON_CALENDAR_DAYS,
     }
+
+
+def _open_calls(db: Session, pending: list[DiscoveryPrediction], limit: int = 25) -> list[dict]:
+    """The calls still inside their horizon, newest first: what was called, at what price, and the move since.
+
+    The move is the listing's own price change (no FX, no benchmark): a progress read, not the scored outcome,
+    which is judged against the passive core in EUR once the horizon ends.
+    """
+    from app.foundation.market import latest_cached_close
+
+    out = []
+    for p in sorted(pending, key=lambda r: r.predicted_at, reverse=True)[:limit]:
+        last = latest_cached_close(db, p.symbol)
+        start = p.price_at_prediction
+        out.append({
+            "symbol": p.symbol,
+            "predicted_at": p.predicted_at.isoformat(),
+            "resolve_at": p.resolve_at.isoformat(),
+            "conviction": p.conviction,
+            "move": (float(last) / float(start) - 1.0) if last and start else None,
+        })
+    return out

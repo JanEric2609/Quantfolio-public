@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
 import { LineChart } from "../charts/LineChart";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Skeleton } from "../ui/skeleton";
@@ -42,25 +42,23 @@ function SkillSummaryRow({ summary }: { summary: DiscoverySkillSummary }) {
       : undefined;
   const hits = hitRateSample(summary.resolved, win);
   const ics = icSample(summary.ic_dates, win);
-  const ic = !ics.enough
-    ? TOO_EARLY
-    : summary.mean_rank_ic == null
-      ? "—"
-      : `${formatNumber(summary.mean_rank_ic, { digits: 3 })}${summary.ic_t_stat != null ? ` (t ${formatNumber(summary.ic_t_stat, { digits: 1 })})` : ""}`;
+  // Below the minimum the number is still shown, marked preliminary, with how far the record is
+  // (a bare "Too early" told nothing and hid the data).
+  const ic =
+    summary.mean_rank_ic == null
+      ? ics.enough ? "—" : TOO_EARLY
+      : `${formatNumber(summary.mean_rank_ic, { digits: 3 })}${ics.enough && summary.ic_t_stat != null ? ` (t ${formatNumber(summary.ic_t_stat, { digits: 1 })})` : ""}${ics.enough ? "" : " · preliminary"}`;
+  const pre = (v: string) => (hits.enough ? v : `${v} · preliminary`);
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <Stat
         label={`Beat ${summary.benchmark}`}
-        value={!hits.enough ? TOO_EARLY : summary.hit_rate == null ? "—" : formatPercent(summary.hit_rate, { decimals: 0 })}
+        value={summary.hit_rate == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.hit_rate, { decimals: 0 }))}
         note={hits.note}
       />
       <Stat
         label={`Average vs ${summary.benchmark}`}
-        value={
-          !hits.enough
-            ? TOO_EARLY
-            : summary.mean_excess_return == null ? "—" : formatPercent(summary.mean_excess_return, { decimals: 1 })
-        }
+        value={summary.mean_excess_return == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.mean_excess_return, { decimals: 1 }))}
         note="per prediction, in EUR"
       />
       <Stat
@@ -73,6 +71,32 @@ function SkillSummaryRow({ summary }: { summary: DiscoverySkillSummary }) {
         value={String(summary.pending)}
         note={summary.next_resolve_at ? `next resolves ${formatDate(summary.next_resolve_at)}` : undefined}
       />
+    </div>
+  );
+}
+
+function OpenCalls({ summary }: { summary: DiscoverySkillSummary }) {
+  const calls = summary.open_calls ?? [];
+  if (calls.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">
+        Open calls · {summary.pending} waiting
+      </p>
+      <div className="divide-y divide-border rounded-md border border-border">
+        {calls.map((c) => (
+          <div key={`${c.symbol}-${c.predicted_at}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+            <Link to={`/research/stocks/${encodeURIComponent(c.symbol)}`} className="font-medium text-text-primary hover:underline">
+              {c.symbol}
+            </Link>
+            <span className="text-xs text-text-muted">resolves {formatDate(c.resolve_at)}</span>
+            <span className={`tabular-nums ${c.move == null ? "text-text-muted" : c.move >= 0 ? "text-success" : "text-danger"}`}>
+              {c.move == null ? "—" : formatPercent(c.move, { decimals: 1 })}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-text-muted">Price move since the call, in the listing's currency. The score is judged against {summary.benchmark} in EUR when the month ends.</p>
     </div>
   );
 }
@@ -111,18 +135,20 @@ export function SkillTrendPanel() {
 
   if (snapshots.length === 0) {
     return (
-      <Card className="flex flex-col items-center justify-center py-16 px-6 text-center space-y-3">
-        <div className="rounded-full bg-surface-2 p-3">
-          <TrendingUp size={24} className="text-text-muted" />
-        </div>
-        <h3 className="text-sm font-semibold text-text-primary">Prediction Skill</h3>
-        <p className="text-sm text-text-muted max-w-sm leading-relaxed">
-          {summary && summary.pending > 0
-            ? `${summary.pending} predictions are waiting for their horizon${
-                summary.next_resolve_at ? `; the first resolves on ${formatDate(summary.next_resolve_at)}` : ""
-              }. Each is judged against ${summary.benchmark} over the same window.`
-            : "No prediction skill data yet — run discovery funnels to build a track record."}
-        </p>
+      <Card className="p-6 space-y-5">
+        <CardHeader className="p-0">
+          <CardTitle className="text-sm font-semibold">Prediction Skill</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0 space-y-5">
+          {summary && summary.pending + summary.resolved > 0 ? (
+            <>
+              <SkillSummaryRow summary={summary} />
+              <OpenCalls summary={summary} />
+            </>
+          ) : (
+            <p className="text-sm text-text-muted">No calls yet. Run a discovery funnel; each shortlist pick is scored a month later.</p>
+          )}
+        </CardContent>
       </Card>
     );
   }
@@ -151,6 +177,7 @@ export function SkillTrendPanel() {
       </CardHeader>
       <CardContent className="p-0 space-y-5">
         {summary && <SkillSummaryRow summary={summary} />}
+        {summary && <OpenCalls summary={summary} />}
         <div className="space-y-2">
           <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">Rank IC per prediction date</p>
           <LineChart

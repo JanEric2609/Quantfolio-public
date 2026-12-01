@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
+from datetime import date
 from typing import Any, cast
 
 import numpy as np
@@ -105,22 +106,52 @@ def _brier(convictions: list[float], hits: list[int]) -> float | None:
     return float(np.mean([(c - h) ** 2 for c, h in zip(convictions, hits)]))
 
 
-def _sharpe_ratio(realised_returns: list[float]) -> float:
-    """t-statistic of per-prediction realised returns (mean/std * sqrt(n)).
+MIN_NAMES_PER_DATE = 5
 
-    Despite the name, this is not an annualised Sharpe ratio: it's mean/std
-    scaled by sqrt(sample size), used downstream as a t-statistic (see
-    ``apply_multi_testing_correction``). Delegating to the unified
-    ``quant_metrics.sharpe_ratio`` with ``periods_per_year=n`` reproduces
-    exactly that scaling, since its annualisation factor is
-    ``sqrt(periods_per_year)`` and ``risk_free=0`` means no rf adjustment.
+
+def _rank_loss_deltas(
+    champion_convs: list[float],
+    challenger_convs: list[float],
+    realised_returns: list[float],
+    dates: list[date],
+) -> tuple[list[float], list[int]]:
+    """Per-date loss differential in ranking skill, with each date's trading-day position.
+
+    Within every prediction date the scores and the outcomes become percentiles, a pick's loss is the squared gap
+    between the two, and the date's value is the mean over its picks (positive: the challenger ranked better).
+    Because ranks are taken inside a date, a level shift of the scores cancels exactly, whether it is constant or
+    differs by date (the earlier ``challenger - champion`` conviction differential rewarded both, and a pooled
+    rank still rewarded the date-varying one). Dates with fewer than ``MIN_NAMES_PER_DATE`` picks are left out.
     """
-    n = len(realised_returns)
-    if n < 2:
-        return 0.0
-    from app.foundation.quant_metrics import sharpe_ratio
+    by_date: dict[date, list[int]] = {}
+    for i, day in enumerate(dates):
+        by_date.setdefault(day, []).append(i)
+    out: list[float] = []
+    positions: list[int] = []
+    for day in sorted(by_date):
+        idx = by_date[day]
+        n = len(idx)
+        if n < MIN_NAMES_PER_DATE:
+            continue
+        outcome = scipy_stats.rankdata([realised_returns[i] for i in idx]) / n
+        champ = scipy_stats.rankdata([champion_convs[i] for i in idx]) / n
+        chall = scipy_stats.rankdata([challenger_convs[i] for i in idx]) / n
+        out.append(float(np.mean((champ - outcome) ** 2 - (chall - outcome) ** 2)))
+        positions.append(int(np.busday_count(date(2000, 1, 3), day)))
+    return out, positions
 
-    return sharpe_ratio(realised_returns, risk_free=0.0, periods_per_year=n)
+
+def _dm_test(deltas: list[float], positions: list[int]) -> dict[str, float | int | None]:
+    """One-sided Diebold-Mariano test on one difference per date, dates at least one horizon apart.
+
+    The picks of one funnel date share their market window, and neighbouring dates share most of theirs, so the
+    unit of evidence is the date and only dates a full horizon apart are kept (``diebold_mariano_nonoverlapping``;
+    a plain test on overlapping dates over-promoted in ``scripts/promotion_null_sim.py``).
+    """
+    from app.decision.discover.ledger import DEFAULT_HORIZON_DAYS
+    from app.foundation.quant_metrics import diebold_mariano_nonoverlapping
+
+    return diebold_mariano_nonoverlapping(deltas, h=DEFAULT_HORIZON_DAYS, positions=positions)
 
 
 def _top_quartile_hit_rate(convictions: list[float], realised_returns: list[float]) -> float:
@@ -232,6 +263,7 @@ def evaluate_challengers(
     champion_convs: list[float] = []
     realised_returns: list[float] = []
     hits: list[int] = []
+    pred_dates: list[date] = [pred.predicted_at.date() for pred in preds]
 
     for pred in preds:
         assert pred.realised_return is not None  # filtered by _resolved_predictions_for_champion
@@ -259,9 +291,10 @@ def evaluate_challengers(
         if n < 30:
             continue
 
-        per_prediction_ic_deltas = [
-            float(c - champ) for c, champ in zip(challenger_convs, champion_convs)
-        ]
+        per_prediction_ic_deltas, positions = _rank_loss_deltas(
+            champion_convs, challenger_convs, realised_returns, pred_dates
+        )
+        dm = _dm_test(per_prediction_ic_deltas, positions)
 
         results.append(
             {
@@ -281,7 +314,9 @@ def evaluate_challengers(
                 ),
                 "top_quartile_hit_rate": _top_quartile_hit_rate(challenger_convs, realised_returns),
                 "ece": _expected_calibration_error(challenger_convs, realised_returns),
-                "sharpe_ratio": _sharpe_ratio(per_prediction_ic_deltas),
+                "sharpe_ratio": float(dm["stat"] or 0.0),
+                "dm_p_value": dm["p_value"],
+                "dm_dates": dm["n"],
                 "per_prediction_ic_deltas": per_prediction_ic_deltas,
             }
         )
@@ -350,13 +385,11 @@ def apply_multi_testing_correction(
         n_pred = int(result.get("n_predictions", 0))
         sr = _num(result.get("sharpe_ratio"), 0.0)
 
-        # sr is mean/std*sqrt(n) from _sharpe_ratio, i.e. already the t-statistic
-        if n_pred > 1:
-            t_stat = sr
-            p_value = float(1.0 - scipy_stats.t.cdf(t_stat, df=n_pred - 1))
-        else:
-            t_stat = 0.0
-            p_value = 1.0
+        # sr is the Diebold-Mariano statistic of the per-date rank-loss differential (``_dm_test``), a t-statistic
+        # on its own dates; its p-value comes from the same test, not from the prediction count
+        t_stat = sr
+        dm_p = result.get("dm_p_value")
+        p_value = float(dm_p) if dm_p is not None else 1.0
 
         dsr = _correlation_adjusted_sharpe_ratio(results, result, n)
 

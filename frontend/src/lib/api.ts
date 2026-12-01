@@ -3133,6 +3133,7 @@ export interface DiscoverySkillSummary {
   independent_windows?: number;
   min_independent_windows?: number;
   horizon_calendar_days?: number;
+  open_calls?: { symbol: string; predicted_at: string; resolve_at: string; conviction: number | null; move: number | null }[];
 }
 
 export const getSkillSummary = () => api<DiscoverySkillSummary>("/api/discover/skill-summary");

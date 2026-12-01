@@ -285,6 +285,50 @@ def list_configs(
     return q.order_by(DiscoveryConfig.created_at.desc()).all()
 
 
+def validate_config_payload(config_type: str, config_json: Any) -> None:
+    """Raise ``ValueError`` with a plain reason when a payload would silently misbehave if activated.
+
+    A malformed ``signal_weights`` falls back to defaults, a ``universe`` of ``universe_max_size: 5`` empties
+    the funnel, and a prompt without a system prompt sends nothing: so each type is checked on the way in.
+    """
+    if config_type not in CODE_DEFAULTS:
+        raise ValueError(f"Unknown config type {config_type!r}; use one of {', '.join(sorted(CODE_DEFAULTS))}")
+    if not isinstance(config_json, dict):
+        raise ValueError("The config must be a JSON object")
+
+    def num(key: str, lo: float, hi: float) -> float:
+        value = config_json.get(key)
+        if isinstance(value, bool) or not isinstance(value, int | float) or not lo <= float(value) <= hi:
+            raise ValueError(f"{key} must be a number between {lo:g} and {hi:g}")
+        return float(value)
+
+    if config_type == "signal_weights":
+        weights = config_json.get("weights")
+        known = set(DEFAULT_SIGNAL_WEIGHTS["weights"])
+        if not isinstance(weights, dict) or not weights:
+            raise ValueError('"weights" must be an object of signal name to weight')
+        unknown = sorted(set(weights) - known)
+        if unknown:
+            raise ValueError(f"Unknown signal(s): {', '.join(unknown)}")
+        for name, weight in weights.items():
+            if isinstance(weight, bool) or not isinstance(weight, int | float) or not 0 <= float(weight) <= 1:
+                raise ValueError(f"Weight for {name} must be a number between 0 and 1")
+        if not 0.9 <= sum(float(w) for w in weights.values()) <= 1.1:
+            raise ValueError("Weights must add up to about 1 (0.9 to 1.1)")
+        if "threshold_ic_obs" in config_json:
+            num("threshold_ic_obs", 1, 10_000)
+    elif config_type == "prompt_template":
+        prompt = config_json.get("system_prompt")
+        if not isinstance(prompt, str) or len(prompt.strip()) < 20:
+            raise ValueError("system_prompt must be text of at least 20 characters")
+        num("temperature", 0, 2)
+        num("max_tokens", 256, 16_384)
+    else:  # universe
+        num("universe_max_size", 100, 5000)
+        num("min_market_cap_eur", 0, 1e12)
+        num("min_avg_volume", 0, 1e10)
+
+
 def create_config(
     db: Session,
     config_type: str,

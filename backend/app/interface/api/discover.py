@@ -38,6 +38,7 @@ from app.decision.discover.config import (
     is_config_stale,
     list_configs,
     sync_config_to_default,
+    validate_config_payload,
 )
 from app.decision.discover.config_perturb import (
     generate_prompt_perturbations,
@@ -578,6 +579,14 @@ def get_skill_trend(
     ]
 
 
+class OpenCallOut(BaseModel):
+    symbol: str
+    predicted_at: str
+    resolve_at: str
+    conviction: float | None = None
+    move: float | None = None
+
+
 class SkillSummaryResponse(BaseModel):
     """Skill of Discover's resolved predictions, judged against the passive core.
 
@@ -603,6 +612,7 @@ class SkillSummaryResponse(BaseModel):
     independent_windows: int = 0
     min_independent_windows: int = 12
     horizon_calendar_days: int = 29
+    open_calls: list[OpenCallOut] = []
 
 
 @router.get("/skill-summary", response_model=SkillSummaryResponse)
@@ -812,17 +822,21 @@ def get_config_endpoint(
 def create_config_endpoint(
     payload: CreateConfigRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(current_user),
+    _admin: User = Depends(require_admin),
 ) -> ConfigResponse:
-    """Create a new manual challenger config."""
-    cfg = create_config(
-        db,
-        config_type=payload.config_type,
-        config_json=payload.config_json,
-        version_label=payload.version_label,
-        description=payload.description,
-        source="manual",
-    )
+    """Create a new manual challenger config (admin, like every other config change; payload validated)."""
+    try:
+        validate_config_payload(payload.config_type, payload.config_json)
+        cfg = create_config(
+            db,
+            config_type=payload.config_type,
+            config_json=payload.config_json,
+            version_label=payload.version_label,
+            description=payload.description,
+            source="manual",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     return _config_to_response(cfg)
 
 
