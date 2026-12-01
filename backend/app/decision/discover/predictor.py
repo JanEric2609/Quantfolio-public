@@ -122,6 +122,15 @@ def store_prediction(
     db.add(prediction)
     db.flush()
     supersede_same_day(db, prediction)
+    if portfolio_id is None:
+        # Book core: a Discover call is a signal like any other producer's (never raises).
+        from app.foundation import book_signals
+
+        book_signals.record(
+            db, strategy_id="discover", isin=isin, ticker=symbol, symbols={"yahoo": symbol.strip().upper()},
+            direction={"buy": "long", "sell": "short"}.get(direction_hint, "flat"),
+            evidence_ref=f"discover:{prediction.id}", conviction=conviction or 0,
+        )
     logger.debug(
         "store_prediction: created %s for %s (score=%.3f, direction=%s)",
         prediction.id,

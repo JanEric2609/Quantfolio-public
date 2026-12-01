@@ -109,7 +109,7 @@ const CONFIG_TYPE_TEMPLATE: Record<string, Record<string, unknown>> = {
     max_tokens: 4096,
   },
   universe: {
-    universe_max_size: 200,
+    universe_max_size: 1800,
     min_market_cap_eur: 250_000_000,
     min_avg_volume: 100_000,
   },

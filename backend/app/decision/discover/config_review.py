@@ -105,22 +105,36 @@ def _brier(convictions: list[float], hits: list[int]) -> float | None:
     return float(np.mean([(c - h) ** 2 for c, h in zip(convictions, hits)]))
 
 
-def _sharpe_ratio(realised_returns: list[float]) -> float:
-    """t-statistic of per-prediction realised returns (mean/std * sqrt(n)).
+def _rank_loss_deltas(
+    champion_convs: list[float], challenger_convs: list[float], realised_returns: list[float]
+) -> list[float]:
+    """Per-prediction loss differential in ranking skill: positive means the challenger ranked the pick better.
 
-    Despite the name, this is not an annualised Sharpe ratio: it's mean/std
-    scaled by sqrt(sample size), used downstream as a t-statistic (see
-    ``apply_multi_testing_correction``). Delegating to the unified
-    ``quant_metrics.sharpe_ratio`` with ``periods_per_year=n`` reproduces
-    exactly that scaling, since its annualisation factor is
-    ``sqrt(periods_per_year)`` and ``risk_free=0`` means no rf adjustment.
+    Each score and the outcome become a percentile within the same sample, and a pick's loss is the squared gap
+    between the two percentiles. A challenger that merely scores every name higher (a level shift) gets the same
+    percentiles and therefore no credit; the old differential, ``challenger - champion`` conviction, rewarded
+    exactly that and said nothing about returns.
     """
     n = len(realised_returns)
     if n < 2:
-        return 0.0
-    from app.foundation.quant_metrics import sharpe_ratio
+        return []
+    out = scipy_stats.rankdata(realised_returns) / n
 
-    return sharpe_ratio(realised_returns, risk_free=0.0, periods_per_year=n)
+    def loss(convs: list[float]) -> np.ndarray:
+        return (scipy_stats.rankdata(convs) / n - out) ** 2
+
+    return [float(x) for x in loss(champion_convs) - loss(challenger_convs)]
+
+
+def _dm_t_stat(deltas: list[float]) -> float:
+    """Diebold-Mariano / Harvey-Leybourne-Newbold statistic of the loss differential (0 when not defined).
+
+    Picks are one per symbol and holding period (``non_overlapping``), so the test runs with ``h = 1``.
+    """
+    from app.foundation.quant_metrics import diebold_mariano_hln
+
+    stat = diebold_mariano_hln(deltas).get("stat")
+    return float(stat) if stat is not None else 0.0
 
 
 def _top_quartile_hit_rate(convictions: list[float], realised_returns: list[float]) -> float:
@@ -259,9 +273,7 @@ def evaluate_challengers(
         if n < 30:
             continue
 
-        per_prediction_ic_deltas = [
-            float(c - champ) for c, champ in zip(challenger_convs, champion_convs)
-        ]
+        per_prediction_ic_deltas = _rank_loss_deltas(champion_convs, challenger_convs, realised_returns)
 
         results.append(
             {
@@ -281,7 +293,7 @@ def evaluate_challengers(
                 ),
                 "top_quartile_hit_rate": _top_quartile_hit_rate(challenger_convs, realised_returns),
                 "ece": _expected_calibration_error(challenger_convs, realised_returns),
-                "sharpe_ratio": _sharpe_ratio(per_prediction_ic_deltas),
+                "sharpe_ratio": _dm_t_stat(per_prediction_ic_deltas),
                 "per_prediction_ic_deltas": per_prediction_ic_deltas,
             }
         )
@@ -350,7 +362,7 @@ def apply_multi_testing_correction(
         n_pred = int(result.get("n_predictions", 0))
         sr = _num(result.get("sharpe_ratio"), 0.0)
 
-        # sr is mean/std*sqrt(n) from _sharpe_ratio, i.e. already the t-statistic
+        # sr is the Diebold-Mariano statistic of the rank-loss differential (``_dm_t_stat``), already a t-statistic
         if n_pred > 1:
             t_stat = sr
             p_value = float(1.0 - scipy_stats.t.cdf(t_stat, df=n_pred - 1))

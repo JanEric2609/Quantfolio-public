@@ -81,11 +81,13 @@ def test_review_hit_rate_and_calibration():
     assert abs(cr._expected_calibration_error([0.95] * 10, [-1] * 10) - 0.95) < 1e-9
 
 
-def test_review_sharpe_is_a_t_statistic_and_zero_for_tiny_samples():
-    assert cr._sharpe_ratio([0.1]) == 0.0
-    r = [0.02, 0.01, 0.03, -0.01, 0.02, 0.01]
-    expected = np.mean(r) / np.std(r, ddof=1) * math.sqrt(len(r))
-    assert abs(cr._sharpe_ratio(r) - expected) < 1e-9
+def test_review_statistic_is_a_t_statistic_and_zero_for_tiny_samples():
+    assert cr._dm_t_stat([0.1]) == 0.0
+    d = [0.02, 0.01, 0.03, -0.01, 0.02, 0.01]
+    n = len(d)
+    # h = 1: the one-sample t statistic with the Harvey-Leybourne-Newbold factor (variance divided by n)
+    expected = np.mean(d) / (np.std(d, ddof=0) / math.sqrt(n)) * math.sqrt((n - 1) / n)
+    assert abs(cr._dm_t_stat(d) - expected) < 1e-9
 
 
 # --- llm_research: the parsers that read model output must survive junk -------------------------

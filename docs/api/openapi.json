@@ -13338,6 +13338,15 @@
             ],
             "title": "Next Resolve At"
           },
+          "open_calls": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Open Calls",
+            "type": "array"
+          },
           "pending": {
             "title": "Pending",
             "type": "integer"
@@ -24694,7 +24703,7 @@
         ]
       },
       "post": {
-        "description": "Create a new manual challenger config.",
+        "description": "Create a new manual challenger config (admin, like every other config change; payload validated).",
         "operationId": "create_config_endpoint_api_discover_configs_post",
         "requestBody": {
           "content": {
