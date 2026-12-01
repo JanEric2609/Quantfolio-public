@@ -22,7 +22,7 @@ export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
   return (
     <div
       className="flex items-stretch gap-0 overflow-x-auto border-b border-line"
-      style={{ height: 160, minHeight: 160 }}
+      style={{ minHeight: 96 }}
     >
       {metrics.map((metric, i) => (
         <div
@@ -56,7 +56,7 @@ export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
               fontFamily: metric.mono !== false ? '"JetBrains Mono", ui-monospace, monospace' : undefined,
               fontVariantNumeric: "tabular-nums",
               fontWeight: 600,
-              fontSize: 28,
+              fontSize: 24,
               lineHeight: 1.1,
               color: "rgb(var(--c-text-primary))",
             }}

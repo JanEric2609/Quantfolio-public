@@ -21,7 +21,7 @@ export function TrustLayout() {
     <div className="space-y-5">
       <PageHeader
         title="Can I trust it?"
-        subtitle="The system's own predictions, checked against what happened. Every number shows how many calls it rests on."
+        subtitle="Its own predictions, checked against what happened."
       />
       <TabNav tabs={tabs} ariaLabel="Trust sections" />
       <Outlet />

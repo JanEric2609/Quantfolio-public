@@ -21,7 +21,7 @@ const TYPE_META: Record<
   RecentRun["type"],
   { label: string; icon: typeof FlaskConical; badge: "accent" | "info"; route: string }
 > = {
-  experiment: { label: "Experiment", icon: FlaskConical, badge: "accent", route: "/quantlab/experiments" },
+  experiment: { label: "Experiment", icon: FlaskConical, badge: "accent", route: "/quantlab/runs?tab=experiments" },
   backtest: { label: "Backtest", icon: TrendingUp, badge: "info", route: "/quantlab/backtest" },
 };
 
