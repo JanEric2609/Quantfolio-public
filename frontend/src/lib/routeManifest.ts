@@ -62,7 +62,7 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
   },
   {
     id: "portfolio", to: "/portfolio/holdings", label: "Portfolio", icon: Briefcase, group: "money",
-    match: (p) => p.startsWith("/portfolio") && !p.startsWith("/portfolio/paper"),
+    match: (p) => p.startsWith("/portfolio"),
     mobile: { slot: 3, label: "Holdings" },
     keywords: ["holdings", "positions", "performance", "risk", "accounts", "activity"],
   },
@@ -123,6 +123,7 @@ export interface ExtraPage {
 }
 
 export const EXTRA_PAGES: ExtraPage[] = [
+  { to: "/paper/portfolio", label: "Paper portfolio", icon: Layers, keywords: ["paper", "simulated", "fake money"] },
   { to: "/desk/intraday", label: "Intraday CFD", icon: Activity, keywords: ["cfd", "trading 212", "intraday", "board", "journal"] },
   { to: "/desk/signals", label: "Signals", icon: Radio, keywords: ["signals", "event desk", "hype", "news drift", "rsi", "bankroll", "cfd"] },
   { to: "/dashboard", label: "Detailed overview", icon: PieChart, keywords: ["dashboard", "net worth"] },

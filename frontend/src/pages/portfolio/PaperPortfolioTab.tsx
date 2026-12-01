@@ -162,22 +162,29 @@ export function PaperPortfolioTab() {
     []
   );
 
+  const backLink = (
+    <Link to="/paper" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary">
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Paper books
+    </Link>
+  );
+
   if (summary.isError || holdings.isError || trades.isError) {
     return (
-      <Card>
-        <CardContent className="flex items-center justify-between gap-3 pt-6">
-          <div className="text-sm text-danger">Failed to load paper portfolio data.</div>
-          <Button variant="outline" size="sm" onClick={() => { summary.refetch(); holdings.refetch(); trades.refetch(); }}>Retry</Button>
-        </CardContent>
-      </Card>
+      <div className="space-y-5">
+        {backLink}
+        <Card>
+          <CardContent className="flex items-center justify-between gap-3 pt-6">
+            <div className="text-sm text-danger">Failed to load paper portfolio data.</div>
+            <Button variant="outline" size="sm" onClick={() => { summary.refetch(); holdings.refetch(); trades.refetch(); }}>Retry</Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      <Link to="/paper" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Paper books
-      </Link>
+      {backLink}
       {summary.isLoading ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-[88px] w-full" />)}
