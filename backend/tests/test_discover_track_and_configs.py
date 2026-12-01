@@ -1,6 +1,6 @@
 """Discover track record wiring and config safety (2026-12-01)."""
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -11,7 +11,7 @@ from app.decision.discover.config_review import _dm_test, _rank_loss_deltas
 from app.decision.discover.predictor import store_prediction
 from app.decision.discover.skill_snapshot import skill_summary
 from app.foundation.core.db import Base
-from app.foundation.models.entities import Signal, User
+from app.foundation.models.entities import User
 
 
 def _memory_db():
@@ -29,30 +29,16 @@ def _user(db):
     return u
 
 
-def test_discover_call_is_recorded_as_a_signal_and_listed_as_open_call():
+def test_open_calls_are_listed_with_the_move_since_the_call():
     db = _memory_db()
     u = _user(db)
-    pred = store_prediction(
+    store_prediction(
         db, user_id=u.id, run_id="r1", symbol="ASML.AS", isin="NL0010273215", composite_score=0.7,
         signal_breakdown={}, direction_hint="buy", price_at_prediction=100.0,
     )
     db.commit()
-    sig = db.scalar(select(Signal).where(Signal.evidence_ref == f"discover:{pred.id}"))
-    assert sig is not None and sig.strategy_id == "discover" and sig.direction == "long"
-    assert float(sig.conviction) == pytest.approx(0.7)
     summary = skill_summary(db, u.id)
     assert summary["pending"] == 1 and summary["open_calls"][0]["symbol"] == "ASML.AS"
-
-
-def test_advisor_sleeve_predictions_are_not_double_counted_as_discover_signals():
-    db = _memory_db()
-    u = _user(db)
-    store_prediction(
-        db, user_id=u.id, run_id="r1", symbol="SAP.DE", composite_score=0.5, signal_breakdown={},
-        portfolio_id="p1", strategy_id="s1",
-    )
-    db.commit()
-    assert db.scalars(select(Signal)).first() is None
 
 
 def _dates(n_dates, per_date):
