@@ -769,7 +769,7 @@ def listed_dividend_schedule(symbol: str) -> list[tuple[str, float]] | None:
         import yfinance as yf
 
         series = yf.Ticker(symbol).dividends
-        history = [(idx.date(), float(val)) for idx, val in series.items()]
+        history = [(date.fromisoformat(str(idx)[:10]), float(val)) for idx, val in series.items()]
     except Exception:  # noqa: BLE001 - Yahoo down or no such symbol: the stored schedule stays
         logger.debug("derivatives: no dividend history for %s", symbol, exc_info=True)
         return None
