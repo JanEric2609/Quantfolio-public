@@ -292,7 +292,7 @@ def check_sell_gates(
         },
     })
 
-    # 1b. Minimum ticket: a sell worth under 1 % of NAV is noise and mostly fee (same rule as the advisor cycle).
+    # 1b. Minimum ticket: a sell worth under 1 % of NAV is noise and mostly fee (same 1 % constant as the advisor cycle).
     # Measured on the intended order (capped at the position), not the rate-capped remainder: a name worth 1-3 % of NAV
     # may still be wound down a third per review.
     min_ticket = MIN_TICKET_PCT * total_value
