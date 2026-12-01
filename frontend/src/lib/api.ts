@@ -4651,3 +4651,15 @@ export const getSignals = () => api<SignalsDto>("/api/desk/signals");
 /** The owner's own record of a manual Trading 212 trade. Never an order. */
 export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>
   api<CfdJournalRow>(`/api/desk/cfd/${positionId}/journal`, { method: "POST", body: JSON.stringify(body) });
+
+export interface UnifiedSignal {
+  id: string; strategy_id: string; instrument_key: string; instrument_name: string | null;
+  symbols: Record<string, string>; direction: "long" | "short" | "flat"; conviction: number;
+  stop_price: number | null; target_price: number | null; ts: string;
+}
+export const getRecentSignals = (opts: { ticker?: string; limit?: number } = {}) => {
+  const q = new URLSearchParams();
+  if (opts.ticker) q.set("ticker", opts.ticker);
+  if (opts.limit) q.set("limit", String(opts.limit));
+  return api<{ signals: UnifiedSignal[] }>(`/api/signals/recent${q.size ? `?${q}` : ""}`);
+};

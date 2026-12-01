@@ -31,6 +31,7 @@ from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.foundation import book_signals
 from app.foundation.models.entities import DeskPosition
 from app.foundation.scalable.cli import ScalableCli
 
@@ -252,6 +253,9 @@ def record_signal(db: Session, user_id: str, key: str, underlying: Underlying, d
         created_at=now.astimezone(UTC))
     db.add(position)
     db.flush()
+    book_signals.record(
+        db, strategy_id=CELL, isin=None, ticker=key, direction=direction, name=name, asset_class="index",
+        stop_price=position.stop_price, evidence_ref=f"desk_positions:{position.id}")
     payload = {
         "product_type": "cfd", "market": name, "reference_price": str(ref), "exposure_eur": str(exposure),
         "spread_bp": str(SPREAD_BP[key]), "stop": str(position.stop_price), "would_take_live": False,

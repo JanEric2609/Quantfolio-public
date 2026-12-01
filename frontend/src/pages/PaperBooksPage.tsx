@@ -6,6 +6,7 @@ import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { DeltaText } from "../components/composed/DeltaText";
 import { PageHeader } from "../components/composed/PageHeader";
+import { SignalsCard } from "../components/signals/SignalsCard";
 import {
   api, getAlgoOverview, getDeskStatus, getDeskScorecard, getLadderState,
   type PaperPortfolioSummary,
@@ -122,6 +123,7 @@ export function PaperBooksPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="paper-books">
         {books.map((b, i) => <BookCard key={b.book?.key ?? i} book={b.book} loading={b.loading} />)}
       </div>
+      <SignalsCard title="Latest signals from every book" />
       <p className="text-xs text-text-muted">
         Whether any of it may move real money is decided on <Link className="underline" to="/evidence">Evidence</Link>.
       </p>

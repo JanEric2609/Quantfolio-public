@@ -17,7 +17,7 @@ import httpx
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.foundation import technical
+from app.foundation import book_signals, technical
 from app.foundation.models.entities import DeskCfdJournal, DeskPosition
 
 from . import calendar as cal
@@ -381,6 +381,10 @@ def _open_one(db: Session, user_id: str, cand: Candidate, now: datetime, fx: Dec
                 product_name=f"{inst.t212_name} CFD (Trading 212, manual)", created_at=now.astimezone(UTC))
             db.add(position)
             db.flush()
+            book_signals.record(
+                db, strategy_id=position.cell, isin=None, ticker=f"{inst.key}",
+                direction=position.direction, name=inst.t212_name, asset_class=inst.kind,
+                stop_price=position.stop_price, evidence_ref=f"desk_positions:{position.id}")
             expiry = ""
             if inst.kind == "index":
                 expiry = cfd_instruments.index_expiry(inst.key, now).astimezone(cal.BERLIN) \

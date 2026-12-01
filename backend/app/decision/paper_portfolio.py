@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.foundation import book_signals
 from app.foundation.live_positions import combined_positions, synced_cash
 from app.foundation.models.entities import (
     MetricsSnapshot,
@@ -1351,6 +1352,11 @@ def execute_trade(
         rationale=rationale,
     )
     db.add(trade)
+    db.flush()
+    book_signals.record(
+        db, strategy_id=f"paper:{portfolio_id}", isin=traded_isin, ticker=ticker,
+        direction="long" if side == "buy" else "flat", asset_class=traded_type,
+        symbols={"yahoo": ticker.strip().upper()}, evidence_ref=f"paper_trades:{trade.id}")
     db.commit()
     db.refresh(trade)
 

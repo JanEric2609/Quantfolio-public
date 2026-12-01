@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { mergeHeadlines } from "./mergeHeadlines";
 import { CHART_RANGES, sliceChartRange, type ChartRangeKey } from "./chartRange";
 import { PageHeader } from "../../components/composed/PageHeader";
+import { SignalsCard } from "../../components/signals/SignalsCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -307,6 +308,8 @@ export function StockDetailPage() {
           </span>
         )}
       </div>
+
+      <SignalsCard ticker={tk} limit={5} title={`Paper signals on ${tk}`} />
 
       {/* Price chart, always visible */}
       <div data-testid="price-chart">
