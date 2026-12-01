@@ -84,4 +84,6 @@ def warrant_margin_from_db(db: Session) -> dict[str, Any]:
             "warrant_iv": q.warrant_iv, "listed_iv": q.listed_iv, "rate": rate, "dividend_yield": div,
             "dividends": divs,
         })
-    return warrant_margin(rows)
+    out = warrant_margin(rows)
+    out["dividend_basis"] = "today's stored dividend schedule, applied to every stored quote (not point in time)"
+    return out

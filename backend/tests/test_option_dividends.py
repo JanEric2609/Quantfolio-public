@@ -162,3 +162,9 @@ def test_interpolated_iv_reproduces_quotes_and_is_monotone_in_variance():
     _, flag = d.interpolate_iv(slices, 2.0, 100.0)
     assert flag
     assert d.interpolate_iv([], 0.5, 100.0) is None
+
+
+def test_saturated_american_fallback_never_falls_below_exercise_value():
+    # Short-dated, low vol, deep in the money, a dividend half a day out: the tree parameters saturate.
+    price = d.binomial_american("call", 120.0, 100.0, 1 / 365, 0.03, 0.05, dividends=((0.5 / 365, 5.0),))
+    assert price >= 20.0 - 1e-9

@@ -28,6 +28,7 @@ import logging
 import math
 import re
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from itertools import pairwise
 from typing import Any
 
@@ -179,6 +180,7 @@ def binomial_american(
         live = ()  # more than a quarter of the spot in dividends is a data error, not a schedule
     if years <= 0 or vol <= 0:
         return _intrinsic(kind, spot - pv_dividends(live, rate), strike) if live else _intrinsic(kind, spot, strike)
+    real_spot, cash_divs = spot, live  # exercise now pays on the real spot, whatever the tree runs on
     if live:
         q = 0.0
         spot -= pv_dividends(live, rate)
@@ -192,11 +194,17 @@ def binomial_american(
     p_star = _lr_inversion(d1, n)
     if not (0.0 < p < 1.0 and 0.0 < p_star < 1.0):
         # The inversion saturates for a short-dated or low-vol option far from the strike.
-        return max(black_scholes(kind, spot, strike, years, rate, vol, q), _intrinsic(kind, spot, strike))
+        return max(
+            black_scholes(kind, real_spot, strike, years, rate, vol, q, cash_divs or None),
+            _intrinsic(kind, real_spot, strike),
+        )
     up = grow * p_star / p
     down = (grow - p * up) / (1.0 - p)
     if not 0.0 < down < up:
-        return max(black_scholes(kind, spot, strike, years, rate, vol, q), _intrinsic(kind, spot, strike))
+        return max(
+            black_scholes(kind, real_spot, strike, years, rate, vol, q, cash_divs or None),
+            _intrinsic(kind, real_spot, strike),
+        )
     disc = math.exp(-rate * dt)
     values = [_intrinsic(kind, spot * up ** (n - i) * down ** i, strike) for i in range(n + 1)]
     for step in range(n - 1, -1, -1):
@@ -863,7 +871,10 @@ def snapshot_quotes(
                     (r for r in derivative_positions(db, user_id, today=clock) if r["isin"] == row["isin"]), row,
                 )
             analysis = row.get("analysis") or {}
-            got = listed(symbol, terms.kind, float(terms.strike), terms.expiry) if listed else None
+            read = listed
+            if listed is listed_implied_vol and analysis.get("rate") is not None:
+                read = partial(listed_implied_vol, rate=float(analysis["rate"]))  # the warrant's own discounting
+            got = read(symbol, terms.kind, float(terms.strike), terms.expiry) if read else None
             quote = (
                 db.query(DerivativeQuote)
                 .filter(DerivativeQuote.isin == row["isin"], DerivativeQuote.day == clock)
