@@ -252,7 +252,16 @@ export function AdvisorLoopTab() {
   );
 }
 
-/** Every skip is a below-minimum-ticket drift or an unfundable buy: the book is within tolerance, not failing. */
-function skippedAreTooSmall(skipped: { reason: string }[]): boolean {
-  return skipped.every((s) => s.reason.startsWith("below minimum ticket") || s.reason.startsWith("unfundable"));
+const BENIGN_SKIP_PREFIXES = [
+  "below minimum ticket",
+  "unfundable",
+  "target weight already met",
+  "nothing held to sell",
+  "sell target",
+  "sell cap exhausted",
+];
+
+/** Every skip is a too-small drift, an unfundable buy or an already-met target: the book is within tolerance. */
+export function skippedAreTooSmall(skipped: { reason: string }[]): boolean {
+  return skipped.every((s) => BENIGN_SKIP_PREFIXES.some((p) => s.reason.startsWith(p)));
 }

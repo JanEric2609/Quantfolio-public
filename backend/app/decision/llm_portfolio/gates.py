@@ -17,6 +17,7 @@ from app.foundation.data_backbone.ingest import DataIngester
 from app.foundation.sell_caps import (
     MAX_CUMULATIVE_SELL_PCT,
     MAX_SELL_PCT_OF_POSITION,
+    MIN_TICKET_PCT,
     effective_sell_cap,
 )
 from app.foundation.settings import get_public_settings
@@ -289,6 +290,14 @@ def check_sell_gates(
             "cap_value": round(cap_value, 2),
             "clipped": allowed_value < requested_value,
         },
+    })
+
+    # 1b. Minimum ticket: a sell worth under 1 % of NAV is noise and mostly fee (same rule as the advisor cycle).
+    min_ticket = MIN_TICKET_PCT * total_value
+    checks.append({
+        "name": "MIN_TICKET",
+        "passed": allowed_value >= min_ticket,
+        "detail": {"value": round(allowed_value, 2), "min_ticket": round(min_ticket, 2)},
     })
 
     # 2. ETF floor: a sell that leaves ETF weight under the floor is rejected.
