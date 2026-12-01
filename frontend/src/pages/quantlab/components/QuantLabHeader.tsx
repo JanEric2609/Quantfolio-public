@@ -41,9 +41,7 @@ export const MORE_VIEW_GROUPS: { label: string; views: QuantLabView[] }[] = [
   {
     label: "Analysis",
     views: [
-      { id: "correlation", label: "Correlation", hint: "How closely your holdings move together." },
-      { id: "attribution", label: "Attribution", hint: "Which holdings and factors drove your return." },
-      { id: "factors", label: "Factor dashboard", hint: "Value, size, momentum and quality exposure of the book." },
+      { id: "analysis", label: "Analysis", hint: "Correlation, attribution and factor exposure of your book." },
     ],
   },
   {
@@ -57,8 +55,7 @@ export const MORE_VIEW_GROUPS: { label: string; views: QuantLabView[] }[] = [
   {
     label: "Runs",
     views: [
-      { id: "runs", label: "Runs", hint: "Log of model and backtest runs." },
-      { id: "experiments", label: "Experiments", hint: "Strategy ideas tested, and which failed." },
+      { id: "runs", label: "Runs and experiments", hint: "Log of model and backtest runs, and the strategy ideas tested." },
     ],
   },
 ];
