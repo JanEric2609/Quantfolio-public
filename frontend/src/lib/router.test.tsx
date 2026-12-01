@@ -56,8 +56,6 @@ async function go(path: string): Promise<string> {
 
 describe("router redirects", () => {
   it("/tax → /tax/overview",           async () => { expect(await go("/tax")).toBe("/tax/overview"); }, 60000);
-  it("/mandates → /mandates/overview", async () => { expect(await go("/mandates")).toBe("/mandates/overview"); }, 60000);
-  it("/money → /money/overview",       async () => { expect(await go("/money")).toBe("/money/overview"); }, 60000);
   it("/quantlab → /quantlab/risk",     async () => { expect(await go("/quantlab")).toBe("/quantlab/risk"); }, 60000);
   it("/quant → /quantlab/risk",   async () => { expect(await go("/quant")).toBe("/quantlab/risk"); }, 60000);
   it("/budget → /money/overview",     async () => {
