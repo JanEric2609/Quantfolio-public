@@ -15,6 +15,8 @@ from sqlalchemy.orm import Session
 from app.foundation.models.entities import PaperTrade
 from app.foundation.models.entities._core import now_utc
 
+#: Minimum ticket: an order under this share of NAV is noise and mostly fee (advisor cycle and mandate sells).
+MIN_TICKET_PCT = 0.01
 #: Per-cycle cap: at most this share of a position per decision (ADR 0012).
 MAX_SELL_PCT_OF_POSITION = 1.0 / 3.0
 #: Cumulative cap: at most this share of the window-start value (ADR 0013).

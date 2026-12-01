@@ -6,6 +6,7 @@ import { formatMetricNumber, formatMetricPercent } from "../../components/compos
 import { PaperRunCard } from "../portfolio/components/PaperRunCard";
 import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPercent } from "../../lib/format";
 import { Table } from "../../components/ui/table";
+import { skippedAreTooSmall } from "./skippedAreTooSmall";
 import { Badge } from "../../components/ui/badge";
 import { KpiTile } from "../../components/composed/KpiTile";
 import { ClampText } from "../../components/composed/ClampText";
@@ -115,8 +116,12 @@ export function AdvisorLoopTab() {
               </div>
             )}
             {(decision.skipped?.length ?? 0) > 0 && (
-              <div>
-                <h4 className="text-xs font-semibold text-warn mb-1">Not executed</h4>
+              <details open={!skippedAreTooSmall(decision.skipped!)}>
+                <summary className="text-xs font-semibold text-warn mb-1 cursor-pointer">
+                  {skippedAreTooSmall(decision.skipped!)
+                    ? `No action needed: ${decision.skipped!.length} skipped orders (details)`
+                    : "Not executed"}
+                </summary>
                 <ul className="text-xs text-text-secondary space-y-0.5">
                   {decision.skipped!.map((s, i) => (
                     <li key={i}>
@@ -125,7 +130,7 @@ export function AdvisorLoopTab() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             )}
             {decision.trade_flow && (
               <p className="text-xs text-text-muted">

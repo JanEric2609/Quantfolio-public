@@ -79,7 +79,7 @@ _DISCOVER_STALE_DAYS = 7
 # ``_ordered_decisions``, which settles every sell before any buy so proceeds
 # are available within the same cycle.
 DEFAULT_MAX_TURNOVER_PCT = 0.15  # gross notional traded per cycle, as a share of NAV
-DEFAULT_MIN_TICKET_PCT = 0.01  # skip orders smaller than this share of NAV
+DEFAULT_MIN_TICKET_PCT = sell_caps.MIN_TICKET_PCT  # skip orders smaller than this share of NAV
 # Per-position sell cap (2026-09-01 underperformance fix): the overall turnover
 # budget above bounds gross notional across the whole cycle, but says nothing
 # about how much of any *one* position can be liquidated in a single shot. The
