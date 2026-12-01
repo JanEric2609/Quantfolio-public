@@ -162,7 +162,7 @@ export const appChildren: RouteObject[] = [
   ] },
   // Quant Lab has no PageHeader, so the shell supplies its h1 (see useRouteMeta).
   { path: "quantlab", ...lazyNamed(() => import("../pages/quantlab/QuantLabLayout"), "QuantLabLayout"), handle: { noPageHeader: true }, children: [
-    { index: true, element: <Navigate to="overview" replace /> },
+    { index: true, element: <Navigate to="risk" replace /> },
     { path: "overview", ...lazyNamed(() => import("../pages/quantlab/views/OverviewView"), "OverviewView"), handle: { title: "Quant Lab \u2014 Overview" } },
     { path: "risk", ...lazyNamed(() => import("../pages/quantlab/views/RiskView"), "RiskView"), handle: { title: "Quant Lab \u2014 Risk" } },
     { path: "allocator", ...lazyNamed(() => import("../pages/quantlab/views/AllocatorView"), "AllocatorView"), handle: { title: "Quant Lab \u2014 Allocator" } },
@@ -194,8 +194,8 @@ export const appChildren: RouteObject[] = [
   { path: "subscriptions", element: <Navigate to="/money/subscriptions" replace /> },
   { path: "invoices", element: <Navigate to="/money/invoices" replace /> },
   { path: "reports", element: <Navigate to="/research/library" replace /> },
-  { path: "quant", element: <Navigate to="/quantlab/overview" replace /> },
-  { path: "quant-portfolio", element: <Navigate to="/quantlab/overview" replace /> },
+  { path: "quant", element: <Navigate to="/quantlab/risk" replace /> },
+  { path: "quant-portfolio", element: <Navigate to="/quantlab/risk" replace /> },
   { path: "review", element: <Navigate to="/" replace /> },
   { path: "inbox", element: <Navigate to="/" replace /> },
 ];

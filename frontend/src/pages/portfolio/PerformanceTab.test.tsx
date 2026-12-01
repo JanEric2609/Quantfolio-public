@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookPerformance } from "../../lib/api";
 import { PerformanceTab } from "./PerformanceTab";
@@ -37,7 +38,7 @@ function renderTab() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PerformanceTab />
+      <MemoryRouter><PerformanceTab /></MemoryRouter>
     </QueryClientProvider>,
   );
 }

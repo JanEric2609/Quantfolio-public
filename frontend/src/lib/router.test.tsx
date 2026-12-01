@@ -55,7 +55,9 @@ async function go(path: string): Promise<string> {
 }
 
 describe("router redirects", () => {
-  it("/quant → /quantlab/overview",   async () => { expect(await go("/quant")).toBe("/quantlab/overview"); }, 60000);
+  it("/tax → /tax/overview",           async () => { expect(await go("/tax")).toBe("/tax/overview"); }, 60000);
+  it("/quantlab → /quantlab/risk",     async () => { expect(await go("/quantlab")).toBe("/quantlab/risk"); }, 60000);
+  it("/quant → /quantlab/risk",   async () => { expect(await go("/quant")).toBe("/quantlab/risk"); }, 60000);
   it("/budget → /money/overview",     async () => {
     const warn = vi.spyOn(console, "warn");
 

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   api,
@@ -388,6 +390,10 @@ export function DriftTab() {
           )}
         </CardContent>
       </Card>
+      <Link to="/quantlab/holdings" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+        Factor exposure and covariance rebalance in Quant Lab
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      </Link>
     </div>
   );
 }

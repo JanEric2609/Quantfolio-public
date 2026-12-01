@@ -75,7 +75,7 @@ export function SummaryStrip() {
         </div>
       </div>
       <div className="flex items-center">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/quantlab/overview")} className="gap-1 text-xs" title="Open in Quant Lab">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/quantlab/risk")} className="gap-1 text-xs" title="Open in Quant Lab">
           <BarChart3 className="h-3.5 w-3.5" />
           Quant Lab
         </Button>
