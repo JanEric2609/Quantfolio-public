@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -37,15 +38,17 @@ class JournalError(ValueError):
 
 def parse_number(raw: str) -> Decimal:
     """``24500.5`` and ``24500,5``; both separators in one number is refused (no thousands separators)."""
-    value = raw.strip()
+    # A phone keyboard can add invisible format characters (zero-width space, word joiner, bidi marks) or
+    # full-width digits to a typed price; they look like "475" and must still read as 475.
+    value = "".join(ch for ch in unicodedata.normalize("NFKC", raw) if unicodedata.category(ch) != "Cf").strip()
     if "." in value and "," in value:
         raise JournalError("Use one decimal separator and no thousands separator, e.g. 24500.5")
     try:
         number = Decimal(value.replace(",", "."))
     except ArithmeticError as exc:
-        raise JournalError(f"'{raw[:20]}' is not a number.") from exc
+        raise JournalError(f"'{value[:20]}' is not a number. Send the price only, e.g. /cfd out 475.38") from exc
     if not number.is_finite():
-        raise JournalError(f"'{raw[:20]}' is not a number.")
+        raise JournalError(f"'{value[:20]}' is not a number. Send the price only, e.g. /cfd out 475.38")
     return number
 
 

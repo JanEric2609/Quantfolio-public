@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
+import { Disclosure } from "../../components/composed/Disclosure";
 import { api, type EvolutionPairedTest, type EvolutionStatus, type EvolutionStrategy } from "../../lib/api";
 import { formatDate, formatNumber } from "../../lib/format";
 import { formatMetricNumber, formatMetricPercent } from "../../components/composed/MetricTile";
@@ -24,11 +25,24 @@ function PairedTestCard({ test }: { test: EvolutionPairedTest }) {
         <h3 className="text-sm font-semibold">Promotion test (pre-registered)</h3>
         {last && <Badge variant="outline">{last.verdict.replaceAll("_", " ")}</Badge>}
       </div>
-      <p className="text-xs text-text-muted">
-        {rule.endpoint}; {rule.test}. Up to {rule.max_looks} looks, one every{" "}
-        {rule.look_spacing_trading_days} trading days, each at p &lt; {rule.nominal_alpha_per_look} (overall{" "}
-        {rule.overall_alpha}). A challenger not better at the last look is retired.
-      </p>
+      {last && (
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs text-text-muted">
+            <span>Looks used</span>
+            <span className="tabular-nums">{last.looks_done} of {rule.max_looks}</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-border/60">
+            <div className="h-1.5 rounded-full bg-accent" style={{ width: `${Math.min(100, (last.looks_done / rule.max_looks) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+      <Disclosure title="The rule, fixed in advance">
+        <p className="text-xs text-text-muted">
+          {rule.endpoint}; {rule.test}. Up to {rule.max_looks} looks, one every{" "}
+          {rule.look_spacing_trading_days} trading days, each at p &lt; {rule.nominal_alpha_per_look} (overall{" "}
+          {rule.overall_alpha}). A challenger not better at the last look is retired.
+        </p>
+      </Disclosure>
       {!last ? (
         <p className="text-sm text-text-muted">No round has run for this pair yet.</p>
       ) : (
@@ -186,10 +200,7 @@ export function EvolutionTab() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <p className="text-sm text-text-secondary max-w-2xl">
-          Champion and challenger each run their own paper sleeve and forecast the same Discover
-          shortlist every trading day. The challenger is promoted only when its forecasts are
-          better by a pre-registered paired test; the 4-axis score is shown for context. The
-          champion's paper record feeds the{" "}
+          Two sleeves forecast the same shortlist daily; a challenger is promoted only by a pre-registered paired test. The champion feeds the{" "}
           <Link to="/graduation" className="text-accent underline">capital ladder</Link>.
         </p>
         <Button

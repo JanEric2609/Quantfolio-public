@@ -11,6 +11,7 @@ import { formatDateTime, formatPercent } from "../../lib/format";
 import { api, type MandateDecision, type MandateJournalEntry } from "../../lib/api";
 import { MANDATES, portfolioOf, type MandateLetter, type MandatesOutletContext } from "./mandateContext";
 import { Table } from "../../components/ui/table";
+import { ClampText } from "../../components/composed/ClampText";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "secondary"> = {
   completed: "success",
@@ -30,18 +31,12 @@ const ACTION_VARIANT: Record<string, "success" | "danger" | "secondary"> = {
   hold: "secondary",
 };
 
-const THESIS_TRUNCATE = 220;
 
 /** The schema puts confidence inside ``expectation``; older rows had it on top. */
 function confidenceOf(decision: MandateDecision): number | null {
   if (typeof decision.confidence === "number") return decision.confidence;
   const c = decision.expectation?.confidence;
   return typeof c === "number" ? c : null;
-}
-
-function truncate(text: string | null | undefined, max: number): string {
-  if (!text) return "—";
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
 type Filter = "all" | MandateLetter;
@@ -151,7 +146,7 @@ function JournalTable({ entries }: { entries: { entry: MandateJournalEntry; mand
                   </Badge>
                 </td>
                 <td className="py-2 pr-4 text-xs text-text-secondary max-w-md">
-                  {truncate(decision.thesis, THESIS_TRUNCATE)}
+                  <ClampText text={decision.thesis} />
                 </td>
               </tr>
             );

@@ -474,9 +474,9 @@ def test_format_mandate_review_digest_buy_and_gates():
     assert "Action: BUY IWDA.L" in text_out
     assert "Gates: passed" in text_out
     assert "Thesis:" in text_out
-    # Truncated to the configured max, plus ellipsis.
-    thesis_line = [ln for ln in text_out.splitlines() if ln.startswith("Thesis:")][0]
-    assert len(thesis_line) <= len("Thesis: ") + 240 + 3
+    # The full thesis goes out; the sender splits a text over 4096 characters.
+    assert decision["thesis"] in text_out
+    assert "..." not in text_out
 
 
 def test_format_mandate_review_digest_rejected_buy_shows_reason():

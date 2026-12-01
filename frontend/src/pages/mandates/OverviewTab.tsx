@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PlusCircle, RefreshCw } from "lucide-react";
+import { Disclosure } from "../../components/composed/Disclosure";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -157,14 +158,17 @@ export function OverviewTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-text-secondary max-w-2xl">
-        An experiment in two paper portfolios. Both see the same Discover shortlist and keep the same
-        limits (at most 15 % in one stock, at least 40 % in ETFs). Mandate A lets an LLM choose: a
-        bounded tool loop ends in one buy, sell or hold a week. Mandate B uses fixed rules instead:
-        it holds the shortlisted names with the best 12-1 month momentum, skipping the most volatile,
-        at inverse-volatility weights. A minus B is what the LLM adds over a simple rule. Paper only;
-        nothing here is ever executed at a broker.
-      </p>
+      <Disclosure
+        title="A (LLM) against B (fixed rule) on the same shortlist"
+        summary="Paper only. A minus B is what the LLM adds over a simple rule."
+      >
+        <ul className="list-disc space-y-1 pl-4 text-xs text-text-secondary">
+          <li>Same Discover shortlist, same limits: at most 15 % in one stock, at least 40 % in ETFs.</li>
+          <li>Mandate A: a bounded LLM tool loop ends in one buy, sell or hold a week.</li>
+          <li>Mandate B: shortlisted names with the best 12-1 month momentum, skipping the most volatile, at inverse-volatility weights.</li>
+          <li>Nothing here is ever executed at a broker.</li>
+        </ul>
+      </Disclosure>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {MANDATES.map((m) => (
           <MandateCard key={m} mandate={m} portfolio={byMandate.get(m) ?? null} />

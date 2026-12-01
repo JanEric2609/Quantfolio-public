@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/composed/EmptyState";
 import { cn } from "../../lib/utils";
 import { api, type WhatWouldChangeResponse, type WhatWouldChangeRow } from "../../lib/api";
 import { Table } from "../../components/ui/table";
+import { ClampText } from "../../components/composed/ClampText";
 
 const pct = (v: number | null | undefined, digits = 1) =>
   formatPercent(v, { digits });
@@ -120,7 +121,7 @@ export function DivergenceTab() {
                       : "—"}
                   </td>
                   <td className="py-2 pr-4 text-xs text-text-secondary max-w-xs">
-                    {row.thesis ?? "—"}
+                    <ClampText text={row.thesis} />
                   </td>
                 </tr>
               ))}

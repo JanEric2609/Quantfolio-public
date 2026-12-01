@@ -6,6 +6,18 @@ import { formatMetricNumber, formatMetricPercent } from "../../components/compos
 import { PaperRunCard } from "../portfolio/components/PaperRunCard";
 import { formatCurrency, formatDate, formatDateTime, formatNumber, formatPercent } from "../../lib/format";
 import { Table } from "../../components/ui/table";
+import { Badge } from "../../components/ui/badge";
+import { KpiTile } from "../../components/composed/KpiTile";
+import { ClampText } from "../../components/composed/ClampText";
+
+const ACTION_VARIANT: Record<string, "success" | "danger" | "secondary"> = {
+  buy: "success",
+  add: "success",
+  sell: "danger",
+  trim: "danger",
+  exit: "danger",
+  hold: "secondary",
+};
 
 const fmt = (v: number | null | undefined, digits = 3) => formatMetricNumber(v, digits, "pending");
 const pct = (v: number | null | undefined) => formatMetricPercent(v, 2, "pending");
@@ -34,16 +46,16 @@ export function AdvisorLoopTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-text-muted">
-        The loop: <Link to="/discover" className="text-accent underline">Discover</Link> feeds
-        ideas → this cycle trades them on paper →{" "}
-        <Link to="/advisor/evolution" className="text-accent underline">Evolution</Link>{" "}
-        pits champion vs challenger →{" "}
-        the <Link to="/graduation" className="text-accent underline">capital ladder</Link> turns the champion&apos;s
-        paper record into how much of your book may go to stock picks. It is paper only: nothing here trades
-        your real book (only <Link to="/plan" className="text-accent underline">This month</Link> sets weights), and the
-        "What would change" tab is research.
-      </p>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary" aria-label="How the loop fits together">
+        <Link to="/discover" className="rounded-full border border-border px-2.5 py-1 hover:border-accent">Discover ideas</Link>
+        <span aria-hidden="true">→</span>
+        <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">Daily paper trades</span>
+        <span aria-hidden="true">→</span>
+        <Link to="/advisor/evolution" className="rounded-full border border-border px-2.5 py-1 hover:border-accent">Champion vs challenger</Link>
+        <span aria-hidden="true">→</span>
+        <Link to="/graduation" className="rounded-full border border-border px-2.5 py-1 hover:border-accent">Capital ladder</Link>
+        <span className="ml-auto text-text-muted">Paper only. Your real book moves only via <Link to="/plan" className="text-accent hover:underline">This month</Link>.</span>
+      </div>
       <PaperRunCard portfolioId={data.portfolio_id} invalidate={[["advisor-cycle-latest"]]} />
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-text-primary mb-2">Latest cycle</h3>
@@ -58,35 +70,34 @@ export function AdvisorLoopTab() {
               <p className="text-xs text-danger">Error: {decision.error}</p>
             )}
             {(decision.decisions?.length ?? 0) > 0 && (
-              <div className="overflow-x-auto">
-                <Table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-text-muted border-b border-border">
-                      <th className="py-1 pr-3">Ticker</th>
-                      <th className="py-1 pr-3">Action</th>
-                      <th className="py-1 pr-3">Target wt</th>
-                      <th className="py-1 pr-3" title="The model's own confidence, not a probability. A calibrated probability appears once 100 issue dates have resolved.">Model's own confidence (not a probability) → calibrated</th>
-                      <th className="py-1">Thesis</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {decision.decisions!.map((d) => (
-                      <tr key={d.ticker + d.action} className="border-b border-border/50 align-top">
-                        <td className="py-1.5 pr-3 font-medium">{d.ticker}</td>
-                        <td className="py-1.5 pr-3 uppercase">{d.action}</td>
-                        <td className="py-1.5 pr-3">{pct(d.target_weight)}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">
+              <div className="grid gap-3 md:grid-cols-2">
+                {decision.decisions!.map((d) => (
+                  <div key={d.ticker + d.action} className="rounded-lg border border-border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <Badge variant={ACTION_VARIANT[String(d.action).toLowerCase()] ?? "secondary"} className="uppercase">{d.action}</Badge>
+                        <span className="font-semibold">{d.ticker}</span>
+                      </span>
+                      <span className="text-xs tabular-nums text-text-muted">target {pct(d.target_weight)}</span>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[11px] text-text-muted" title="The model's own confidence, not a probability. A calibrated probability appears once 100 issue dates have resolved.">
+                        <span>Model confidence</span>
+                        <span className="tabular-nums">
                           {fmt(d.confidence_raw ?? d.confidence, 2)}
-                          {" → "}
-                          {d.confidence_calibrated === null || d.confidence_calibrated === undefined
-                            ? "not yet calibrated"
-                            : fmt(d.confidence_calibrated, 2)}
-                        </td>
-                        <td className="py-1.5 text-text-secondary">{d.thesis || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                          {d.confidence_calibrated == null ? " · not yet calibrated" : ` → ${fmt(d.confidence_calibrated, 2)}`}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 rounded-full bg-border/60">
+                        <div
+                          className="h-1.5 rounded-full bg-accent"
+                          style={{ width: `${Math.round(Math.min(1, Math.max(0, d.confidence_raw ?? d.confidence ?? 0)) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                    <ClampText text={d.thesis} className="text-xs text-text-secondary" />
+                  </div>
+                ))}
               </div>
             )}
             {(decision.funding_sells?.length ?? 0) > 0 && (
@@ -180,7 +191,7 @@ export function AdvisorLoopTab() {
                     <td className="py-1.5 pr-3">{formatNumber(t.price, { digits: 2 })}</td>
                     <td className="py-1.5 pr-3">{formatNumber(t.value, { digits: 2 })}</td>
                     <td className="py-1.5 pr-3 text-text-secondary">{t.fee ? formatNumber(t.fee, { digits: 2 }) : "—"}</td>
-                    <td className="py-1.5 text-text-secondary">{t.rationale ?? "—"}</td>
+                    <td className="py-1.5 text-text-secondary max-w-sm"><ClampText text={t.rationale} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -192,55 +203,33 @@ export function AdvisorLoopTab() {
       </Card>
 
       <Card className="p-6">
-        <h3 className="text-sm font-semibold text-text-primary mb-2">4-axis scorecard</h3>
+        <h3 className="text-sm font-semibold text-text-primary mb-3">Scorecard</h3>
         {scorecard ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div>
-              {/* Computed over this paper sleeve's own NAV returns (advisor/scorecard.py,
-                  axes 1+4) — not the user's real DKB holdings (QuantLab) or a
-                  prediction-accuracy metric, so label distinctly to avoid
-                  confusion with the portfolio-level Sharpe shown elsewhere. */}
-              <h4 className="text-xs text-text-muted mb-1">Risk-adjusted return (paper sleeve)</h4>
-              <p>
-                Sharpe (paper sleeve) {fmt(scorecard.risk_adjusted_return.sharpe)}
-                {scorecard.risk_adjusted_return.sharpe_se != null && (
-                  <span className="text-text-muted"> ± {fmt(scorecard.risk_adjusted_return.sharpe_se)}</span>
-                )}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <KpiTile label="Sharpe (paper sleeve)" value={fmt(scorecard.risk_adjusted_return.sharpe, 2)} />
+              <KpiTile label="Sortino" value={fmt(scorecard.risk_adjusted_return.sortino, 2)} />
+              <KpiTile label="Calmar" value={fmt(scorecard.risk_adjusted_return.calmar, 2)} />
+              <KpiTile label="Max drawdown" value={pct(scorecard.downside_discipline.max_drawdown)} />
+              <KpiTile label="CVaR 95" value={pct(scorecard.downside_discipline.cvar_95)} />
+              <KpiTile label="Brier (calibration)" value={fmt(scorecard.calibration.brier_avg, 3)} />
+              <KpiTile label="Log-loss" value={fmt(scorecard.calibration.log_loss_avg, 3)} />
+              <KpiTile label="MZ slope / R²" value={`${fmt(scorecard.magnitude_accuracy.mz_slope, 2)} / ${fmt(scorecard.magnitude_accuracy.mz_r2, 2)}`} />
+            </div>
+            {scorecard.risk_adjusted_return.sharpe_ci_spans_zero === true && (
+              <p className="text-xs text-warn">
+                Sharpe ± {fmt(scorecard.risk_adjusted_return.sharpe_se, 2)} cannot be told apart from zero yet
+                ({scorecard.risk_adjusted_return.n_nav_returns ?? "few"} NAV returns). Do not rank on it.
               </p>
-              {scorecard.risk_adjusted_return.sharpe_ci_spans_zero === true && (
-                <p className="text-xs text-warn">
-                  Not distinguishable from zero at 95% — too few NAV returns
-                  {scorecard.risk_adjusted_return.n_nav_returns != null &&
-                    ` (${scorecard.risk_adjusted_return.n_nav_returns})`}
-                  . Don't rank on it.
-                </p>
-              )}
-              <p>Sortino (paper sleeve) {fmt(scorecard.risk_adjusted_return.sortino)}</p>
-              <p>Calmar (paper sleeve) {fmt(scorecard.risk_adjusted_return.calmar)}</p>
-            </div>
-            <div>
-              <h4 className="text-xs text-text-muted mb-1">Calibration</h4>
-              <p>Brier {fmt(scorecard.calibration.brier_avg)}</p>
-              <p>Log-loss {fmt(scorecard.calibration.log_loss_avg)}</p>
-            </div>
-            <div>
-              <h4 className="text-xs text-text-muted mb-1">Magnitude accuracy</h4>
-              <p>MZ slope {fmt(scorecard.magnitude_accuracy.mz_slope)}</p>
-              <p>MZ R² {fmt(scorecard.magnitude_accuracy.mz_r2)}</p>
-            </div>
-            <div>
-              <h4 className="text-xs text-text-muted mb-1">Downside discipline</h4>
-              <p>Max DD {pct(scorecard.downside_discipline.max_drawdown)}</p>
-              <p>CVaR95 {pct(scorecard.downside_discipline.cvar_95)}</p>
-            </div>
-            <p className="col-span-full text-xs text-text-muted">
-              Window {scorecard.window_start} → {scorecard.window_end} ·{" "}
-              {scorecard.n_resolved}/{scorecard.n_predictions} predictions matured
+            )}
+            <p className="text-xs text-text-muted">
+              Window {scorecard.window_start} → {scorecard.window_end} · {scorecard.n_resolved}/{scorecard.n_predictions} predictions matured.
+              Ratios need 30 daily NAV returns, tail risk 60, calibration 21 trading days of matured predictions.
             </p>
           </div>
         ) : (
           <p className="text-sm text-text-muted">
-            Scorecard pending — computes once predictions mature (21 trading days).
+            Scorecard pending. Ratios start at 30 daily NAV returns, tail risk at 60, calibration once predictions mature (21 trading days).
           </p>
         )}
       </Card>
