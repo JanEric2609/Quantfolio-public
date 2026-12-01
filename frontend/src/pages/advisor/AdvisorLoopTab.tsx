@@ -104,8 +104,12 @@ export function AdvisorLoopTab() {
               </div>
             )}
             {(decision.skipped?.length ?? 0) > 0 && (
-              <div>
-                <h4 className="text-xs font-semibold text-warn mb-1">Not executed</h4>
+              <details open={!skippedAreTooSmall(decision.skipped!)}>
+                <summary className="text-xs font-semibold text-warn mb-1 cursor-pointer">
+                  {skippedAreTooSmall(decision.skipped!)
+                    ? `No rebalance needed: ${decision.skipped!.length} drifts too small or unfundable (details)`
+                    : "Not executed"}
+                </summary>
                 <ul className="text-xs text-text-secondary space-y-0.5">
                   {decision.skipped!.map((s, i) => (
                     <li key={i}>
@@ -114,7 +118,7 @@ export function AdvisorLoopTab() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             )}
             {decision.trade_flow && (
               <p className="text-xs text-text-muted">
@@ -246,4 +250,9 @@ export function AdvisorLoopTab() {
       </Card>
     </div>
   );
+}
+
+/** Every skip is a below-minimum-ticket drift or an unfundable buy: the book is within tolerance, not failing. */
+function skippedAreTooSmall(skipped: { reason: string }[]): boolean {
+  return skipped.every((s) => s.reason.startsWith("below minimum ticket") || s.reason.startsWith("unfundable"));
 }

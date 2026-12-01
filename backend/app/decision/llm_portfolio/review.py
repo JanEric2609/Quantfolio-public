@@ -987,7 +987,11 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 logger.info("Sell of %s skipped: no current EUR price", ticker)
             else:
                 from app.decision.llm_portfolio.gates import check_sell_gates
-                from app.foundation.sell_caps import CUMULATIVE_SELL_WINDOW_DAYS, cumulative_sell_totals
+                from app.foundation.sell_caps import (
+                    CUMULATIVE_SELL_WINDOW_DAYS,
+                    MIN_TICKET_PCT,
+                    cumulative_sell_totals,
+                )
 
                 price = Decimal(str(eur))
                 mandate_config = json.loads(portfolio.mandate_config_json or "{}")
@@ -1001,7 +1005,18 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                     mandate_config=mandate_config,
                     cumulative_totals=cumulative_sell_totals(db, portfolio_id, CUMULATIVE_SELL_WINDOW_DAYS),
                 )
-                if not sell_gate["passed"]:
+                nav_now = sum(v for v, _ in book.values()) + float(cash_now)
+                min_ticket = MIN_TICKET_PCT * nav_now
+                sell_value = float(sell_gate.get("quantity") or 0) * float(price) if sell_gate["passed"] else 0.0
+                if sell_gate["passed"] and sell_value < min_ticket:
+                    # Same rule as the advisor cycle: a sub-ticket order is noise and mostly fee.
+                    gate_result = {
+                        "passed": False,
+                        "checks": sell_gate["checks"],
+                        "reason": f"Sell of {ticker} below the minimum ticket (€{sell_value:,.0f} < €{min_ticket:,.0f})",
+                    }
+                    logger.info("Sell of %s skipped: %s", ticker, gate_result["reason"])
+                elif not sell_gate["passed"]:
                     gate_result = {k: v for k, v in sell_gate.items() if k != "quantity"}
                     logger.info("Sell of %s rejected by gates: %s", ticker, sell_gate["reason"])
                 else:
