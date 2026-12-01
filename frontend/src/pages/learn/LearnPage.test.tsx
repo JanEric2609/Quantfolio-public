@@ -20,9 +20,9 @@ vi.mock("../../lib/api", () => ({
 vi.mock("../quantlab/hooks/useProjection", () => ({ useProjection: () => ({ data: undefined, isError: true }) }));
 vi.mock("../trust/useTrust", () => ({ useTrustVerdict: () => ({ data: undefined, isLoading: false }) }));
 
-function renderPage() {
+function renderPage(tab = "try") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><MemoryRouter><LearnPage /></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/learn?tab=${tab}`]}><LearnPage /></MemoryRouter></QueryClientProvider>);
 }
 
 describe("LearnPage", () => {
@@ -69,5 +69,27 @@ describe("LearnPage", () => {
     const inputs = [{ signal: "momentum", score: 0.9 }, { signal: "risk", score: 0.1 }];
     expect(compositeFor(inputs, {})).toBeCloseTo(0.5);
     expect(compositeFor(inputs, { risk: 0 })).toBeCloseTo(0.9);
+  });
+});
+
+describe("LearnPage interview tabs", () => {
+  it("opens on the story with CV lines and no personal data", () => {
+    renderPage("story");
+    expect(screen.getByTestId("learn-story")).toBeInTheDocument();
+    expect(screen.getByText(/CV and cover letter lines/)).toBeInTheDocument();
+    expect(document.querySelectorAll("h1").length).toBe(1);
+  });
+  it("shows layers, evidence table and questions", () => {
+    renderPage("system");
+    expect(screen.getByLabelText("Architecture layers").querySelectorAll("li").length).toBe(4);
+    expect(screen.getByTestId("how-it-works")).toBeInTheDocument();
+  });
+  it("lists the interview questions", () => {
+    renderPage("interview");
+    expect(screen.getAllByText(/\?$/).length).toBeGreaterThanOrEqual(10);
+  });
+  it("states honest results as a dated snapshot", () => {
+    renderPage("evidence");
+    expect(screen.getByText(/Snapshot of 23 to 29 Nov 2026/)).toBeInTheDocument();
   });
 });
