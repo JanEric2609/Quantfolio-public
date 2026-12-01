@@ -73,15 +73,15 @@ describe("Sidebar", () => {
     expect(within(nav).getByRole("link", { name: "Paper books" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("highlights Portfolio for its tabs but not for the paper portfolio, which belongs to the Strategy lab", () => {
+  it("highlights Portfolio for its tabs but not for the paper portfolio, which belongs to Paper books", () => {
     const portfolio = renderSidebar("/portfolio/performance");
     expect(within(portfolio).getByRole("link", { name: "Portfolio" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("highlights the Strategy lab on /portfolio/paper", () => {
-    const nav = renderSidebar("/portfolio/paper");
+  it("highlights Paper books on /paper/portfolio", () => {
+    const nav = renderSidebar("/paper/portfolio");
 
-    expect(within(nav).getByRole("link", { name: "Strategy lab" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Paper books" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Portfolio" })).not.toHaveAttribute("aria-current");
   });
 

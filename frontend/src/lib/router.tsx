@@ -67,7 +67,7 @@ export const appChildren: RouteObject[] = [
     { path: "activity", ...lazyNamed(() => import("../pages/portfolio/ActivityTab"), "ActivityTab"), handle: { title: "Portfolio — Activity" } },
     { path: "performance", ...lazyNamed(() => import("../pages/portfolio/PerformanceTab"), "PerformanceTab"), handle: { title: "Portfolio — Performance" } },
     { path: "risk", ...lazyNamed(() => import("../pages/portfolio/RiskTab"), "RiskTab"), handle: { title: "Portfolio — Risk" } },
-    // /portfolio/paper lives in the Strategy lab's route group below (same URL): the paper book is research, not your money.
+    // /portfolio/paper redirects to /paper/portfolio (Paper books): the paper book is research, not your money.
     // Trades has no tab of its own; Activity links to it.
     { path: "trades", ...lazyNamed(() => import("../pages/portfolio/TradesTab"), "TradesTab"), handle: { title: "Portfolio — Trades" } },
     { path: "drift", ...lazyNamed(() => import("../pages/portfolio/DriftTab"), "DriftTab"), handle: { title: "Portfolio — Targets & drift" } },
@@ -76,6 +76,9 @@ export const appChildren: RouteObject[] = [
   { path: "watchlist", element: <Navigate to="/discover?tab=watchlist" replace /> },
   { path: "transactions", element: <Navigate to="/portfolio/activity" replace /> },
   { path: "paper", ...lazyNamed(() => import("../pages/PaperBooksPage"), "PaperBooksPage"), handle: { title: "Paper books" } },
+  // The paper portfolio is one of the paper books: its page sits under /paper, the old URL redirects.
+  { path: "paper/portfolio", ...lazyNamed(() => import("../pages/portfolio/PaperPortfolioTab"), "PaperPortfolioTab"), handle: { title: "Paper books — Paper portfolio", noPageHeader: true } },
+  { path: "portfolio/paper", element: <Navigate to="/paper/portfolio" replace /> },
   { path: "algo", ...lazyNamed(() => import("../pages/AlgoPage"), "AlgoPage"), handle: { title: "Algo trading (research)" } },
   { path: "desk", ...lazyNamed(() => import("../pages/DeskLayout"), "DeskLayout"), handle: { title: "Derivatives desk" }, children: [
     { index: true, ...lazyNamed(() => import("../pages/DeskPage"), "DeskPage"), handle: { title: "Derivatives desk" } },
@@ -144,8 +147,6 @@ export const appChildren: RouteObject[] = [
       { path: "divergence", ...lazyNamed(() => import("../pages/mandates/DivergenceTab"), "DivergenceTab"), handle: { title: "Mandates — Divergence" } },
     ] },
     { path: "graduation", ...lazyNamed(() => import("../pages/GraduationPage"), "GraduationPage"), handle: { title: "Strategy lab — Capital ladder" } },
-    // The paper book used to be a Portfolio tab; the URL is unchanged.
-    { path: "portfolio/paper", ...lazyNamed(() => import("../pages/portfolio/PaperPortfolioTab"), "PaperPortfolioTab"), handle: { title: "Strategy lab — Paper portfolio", noPageHeader: true } },
   ] },
   { path: "competition", element: <Navigate to="/advisor/evolution" replace /> },
   // Learn is a page of its own under Trust in the menu, not a Strategy-lab tab (plan 2026-11-12, WP13).

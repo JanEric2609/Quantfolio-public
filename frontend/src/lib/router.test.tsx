@@ -140,16 +140,18 @@ describe("route table", () => {
     expect(flagged("plan")).toBeUndefined();
   });
 
-  it("keeps /portfolio/paper alive, now inside the Strategy lab", async () => {
+  it("keeps the paper portfolio under Paper books and redirects the old URL", async () => {
     const { appChildren } = await import("./router");
     const portfolio = appChildren.find((route) => route.path === "portfolio");
     expect(portfolio?.children?.some((route) => route.path === "paper")).toBe(false);
     const lab = appChildren.find((route) => route.path === undefined && route.children?.some((c) => c.path === "evidence"));
-    const paper = lab?.children?.find((route) => route.path === "portfolio/paper");
+    expect(lab?.children?.some((route) => route.path === "portfolio/paper")).toBe(false);
+    const paper = appChildren.find((route) => route.path === "paper/portfolio");
     expect(paper).toBeDefined();
-    // The paper tab has no header of its own any more, so the shell supplies its h1.
+    // The page has no PageHeader of its own, so the shell supplies its h1.
     expect((paper?.handle as { noPageHeader?: boolean }).noPageHeader).toBe(true);
-  });
+    expect(await go("/portfolio/paper")).toBe("/paper/portfolio");
+  }, 60000);
 
   it("renders Home at /", async () => {
     const { appChildren } = await import("./router");

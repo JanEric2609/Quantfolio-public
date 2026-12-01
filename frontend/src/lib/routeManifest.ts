@@ -92,7 +92,7 @@ export const ROUTE_ENTRIES: RouteEntry[] = [
   },
   {
     id: "paper", to: "/paper", label: "Paper books", icon: Layers, group: "trust",
-    match: (p) => p === "/paper" || p === "/desk" || p.startsWith("/desk/") || p === "/algo",
+    match: (p) => p === "/paper" || p.startsWith("/paper/") || p === "/desk" || p.startsWith("/desk/") || p === "/algo",
     keywords: ["paper", "simulated", "books", "advisor", "desk", "algo", "mandates", "fake money"],
   },
   {

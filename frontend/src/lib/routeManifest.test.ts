@@ -29,7 +29,7 @@ describe("route manifest", () => {
     expect(isResearchToolPath("/desk")).toBe(false);
     expect(isResearchToolPath("/quantlab/risk")).toBe(true);
     expect(isResearchToolPath("/advisor/loop")).toBe(true);
-    expect(isResearchToolPath("/portfolio/paper")).toBe(true);
+    expect(isResearchToolPath("/paper/portfolio")).toBe(false);
     expect(isResearchToolPath("/portfolio/holdings")).toBe(false);
   });
 
@@ -57,7 +57,7 @@ describe("route manifest", () => {
   it("resolves a path to exactly one entry", () => {
     for (const [path, id] of [
       ["/", "home"], ["/dashboard", "home"], ["/plan", "plan"], ["/portfolio/risk", "portfolio"],
-      ["/portfolio/analysis", "portfolio"], ["/portfolio/paper", "strategy-lab"], ["/tax/lots", "tax"],
+      ["/portfolio/analysis", "portfolio"], ["/paper/portfolio", "paper"], ["/tax/lots", "tax"],
       ["/money/subscriptions", "budget"], ["/research/stocks/AAPL", "discover"], ["/news", "news"],
       ["/discover", "discover"], ["/trust", "trust"], ["/evidence", "strategy-lab"],
       ["/settings/status", "settings"], ["/decide", "decide"],

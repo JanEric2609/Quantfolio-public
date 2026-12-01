@@ -1,6 +1,6 @@
 /**
  * The Strategy lab (report Phase 5): one place for everything that tests a
- * strategy before it may touch money, the paper portfolio included. Each tab
+ * strategy before it may touch money. The paper portfolio lives under Paper books (`/paper/portfolio`). Each tab
  * keeps its own route, so old links and bookmarks keep working.
  */
 export interface StrategyLabTab {
@@ -33,12 +33,6 @@ export const STRATEGY_LAB_TABS: StrategyLabTab[] = [
     to: "/graduation",
     label: "Capital ladder",
     consequence: "Tracks the LLM advisor's paper record. Graduating no longer unlocks real-money advice.",
-  },
-  {
-    // Was a Portfolio tab; the URL is unchanged.
-    to: "/portfolio/paper",
-    label: "Paper portfolio",
-    consequence: "Paper only. A simulated book for testing ideas; it never touches your real holdings.",
   },
 ];
 

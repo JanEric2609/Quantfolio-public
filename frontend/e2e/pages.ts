@@ -53,7 +53,7 @@ export const SMOKE_PAGES: string[] = [
   "/mandates/divergence",
   "/graduation",
   "/learn",
-  "/portfolio/paper",
+  "/paper/portfolio",
   "/money/overview",
   "/money/envelopes",
   "/money/income",
