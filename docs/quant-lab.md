@@ -94,7 +94,7 @@ GET  /api/quant/backtest/strategies
 POST /api/quant/backtest/run
 GET  /api/quant/regime/current
 GET  /api/quant/correlation-matrix, /api/quant/correlation/rolling
-GET  /api/quant/factors/{zoo,attribution,dashboard,ff3,rotation,smart-beta}
+GET  /api/quant/factors/{zoo,attribution,dashboard,ff3,rotation,smart-beta,pooled-ml}
 POST /api/quant/optim/{run,all,stress}
 GET  /api/quant/goals, POST /api/quant/goals/{goal_id}/mc
 ```
