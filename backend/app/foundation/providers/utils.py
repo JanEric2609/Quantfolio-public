@@ -37,6 +37,8 @@ _EXCHANGE_SUFFIXES: set[str] = {
     "HK",   # Hong Kong
     "KS",   # Korea Exchange
     "AX",   # ASX
+    "NZ",   # NZX (AIA.NZ went to Alpaca as a US symbol until 2026-12)
+    "TA",   # Tel Aviv
 }
 
 
@@ -71,6 +73,8 @@ _SUFFIX_TO_MIC: dict[str, str] = {
     "HK": "XHKG",
     "KS": "XKRX",
     "AX": "XASX",
+    "NZ": "XNZE",
+    "TA": "XTAE",
 }
 
 # MIC -> factor region of Ken French's data library (listing_region).

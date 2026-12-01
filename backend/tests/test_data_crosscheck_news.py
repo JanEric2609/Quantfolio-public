@@ -186,6 +186,45 @@ def test_cross_check_repulls_only_a_confirmed_error():
     assert db.query(PriceCrossCheck).count() == 4
 
 
+def test_flat_series_is_flagged_and_fx_pairs_stay_out_of_the_us_batch():
+    db = _memory_db()
+    today = date(2026, 10, 20)
+    good = _series()
+    flat = {d: (5.526 if i >= 9 else v) for i, (d, v) in enumerate(sorted(good.items()))}
+    _store(db, "AAA", good)
+    _store(db, "LWLD.PA", flat)
+    _store(db, "EURUSD=X", {d: 1.1 for d in good})  # FX may sit still; never flagged
+    alpaca = _Alpaca({"AAA": good})
+    asked: list[list[str]] = []
+    real = alpaca.get_closes_multi
+    alpaca.get_closes_multi = lambda symbols, start, end=None, *, feed="sip": (asked.append(list(symbols)), real(symbols, start, end, feed=feed))[1]
+    stats = cc.run_cross_check(db, today=today, registry=_Registry(alpaca, {}), ingester=_Ingester())
+    assert all("EURUSD=X" not in batch for batch in asked)
+    assert stats["us"] == 1 and stats["flat"] == ["LWLD.PA"]
+    row = db.query(PriceCrossCheck).filter_by(symbol="LWLD.PA", reference="self").one()
+    assert row.verdict == "warn" and row.pattern == "stale_flat"
+
+
+def test_alpaca_multi_close_survives_one_refused_symbol():
+    from app.foundation.providers.alpaca_provider import AlpacaProvider
+
+    provider = AlpacaProvider("key", "secret")
+    calls: list[str] = []
+
+    def fake_get(path, params=None, *, base=None):
+        syms = params["symbols"].split(",")
+        calls.append(params["symbols"])
+        if "BAD" in syms:
+            raise ValueError("Alpaca HTTP 400 for /stocks/bars")
+        return {"bars": {s: [{"t": "2026-11-30T05:00:00Z", "c": 10.0}] for s in syms}}
+
+    provider._get = fake_get  # type: ignore[method-assign]
+    out = provider.get_closes_multi(["AAPL", "BRK-B", "BAD", "EURUSD=X", "^GSPC"], "2026-11-01")
+    assert set(out) == {"AAPL", "BRK-B"}  # keyed by the symbol as passed
+    assert "BRK.B" in calls[0] and "EURUSD=X" not in calls[0] and "^GSPC" not in calls[0]
+    assert "BAD" in calls  # retried alone, then skipped
+
+
 def test_twelvedata_probe_is_stored_once():
     db = _memory_db()
     registry = _Registry(_Alpaca({}), {("SPY", "twelvedata"): {"2023-12-29": 466.1}})
