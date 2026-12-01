@@ -382,7 +382,9 @@ def _open_one(db: Session, user_id: str, cand: Candidate, now: datetime, fx: Dec
             db.add(position)
             db.flush()
             book_signals.record(
-                db, strategy_id=position.cell, isin=None, ticker=f"{inst.key}",
+                db, strategy_id=position.cell, isin=inst.underlying.isin if inst.kind == "stock" else None,
+                ticker=(inst.underlying.symbol or inst.key) if inst.kind == "stock" else inst.key,
+                symbols={"yahoo": inst.underlying.symbol} if inst.kind == "stock" and inst.underlying.symbol else None,
                 direction=position.direction, name=inst.t212_name, asset_class=inst.kind,
                 stop_price=position.stop_price, evidence_ref=f"desk_positions:{position.id}")
             expiry = ""

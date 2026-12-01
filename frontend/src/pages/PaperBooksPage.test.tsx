@@ -10,7 +10,7 @@ vi.mock("../lib/api", () => ({
   getDeskStatus: async () => ({ halt: { halted: false }, usage_today: { open_live: 1, max_open_live: 3 } }),
   getDeskScorecard: async () => ({ cells: { a: {}, b: {} } }),
   getAlgoOverview: async () => ({ funded_candidates: 0, paper_cells: [{ id: "x" }] }),
-  getRecentSignals: async () => ({ signals: [{ id: "s1", strategy_id: "strong_event:cfd", instrument_key: "sym:SPX", instrument_name: "S&P 500", symbols: {}, direction: "long", conviction: 0, stop_price: null, target_price: null, ts: "2026-12-01T10:00:00Z" }] }),
+  getRecentSignals: async () => ({ signals: [{ id: "s1", strategy_id: "strong_event:cfd", strategy_label: "strong event cfd", instrument_key: "sym:SPX", instrument_name: "S&P 500", symbols: {}, direction: "long", conviction: 0, stop_price: null, target_price: null, ts: "2026-12-01T10:00:00Z" }] }),
   getLadderState: async () => ({ satellite_weight_pct: 0, candidates: [{ slot: "llm", stage: 0, stage_name: "Tuition" }] }),
 }));
 

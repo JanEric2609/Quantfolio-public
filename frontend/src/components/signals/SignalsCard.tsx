@@ -25,7 +25,7 @@ export function SignalsCard({ ticker, limit = 8, title = "Latest signals" }: { t
               <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                 <span className="min-w-0 truncate">
                   <span className="font-medium text-text-primary">{s.instrument_name ?? s.instrument_key.replace(/^(sym|isin):/, "")}</span>
-                  <span className="ml-2 text-text-muted">{s.strategy_id.replace(/[:_]/g, " ")}</span>
+                  <span className="ml-2 text-text-muted">{s.strategy_label}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <Badge variant={DIRECTION_BADGE[s.direction]} className="text-[10px]">{s.direction}</Badge>

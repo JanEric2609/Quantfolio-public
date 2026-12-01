@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import Instrument, Signal, User
+from app.foundation.models.entities import Instrument, PaperPortfolio, Signal, User
 
 router = APIRouter(prefix="/api/signals", tags=["signals"])
 
@@ -32,8 +32,12 @@ def recent(
     rows = list(db.scalars(q))
     names = {i.key: i for i in db.scalars(select(Instrument).where(
         Instrument.key.in_({r.instrument_key for r in rows})))} if rows else {}
+    paper_ids = {r.strategy_id.split(":", 1)[1] for r in rows if r.strategy_id.startswith("paper:")}
+    paper_names = {p.id: p.name for p in db.scalars(select(PaperPortfolio).where(PaperPortfolio.id.in_(paper_ids)))} \
+        if paper_ids else {}
     return {"signals": [{
-        "id": r.id, "strategy_id": r.strategy_id, "instrument_key": r.instrument_key,
+        "id": r.id, "strategy_id": r.strategy_id,
+        "strategy_label": _label(r.strategy_id, paper_names), "instrument_key": r.instrument_key,
         "instrument_name": names[r.instrument_key].name if r.instrument_key in names else None,
         "symbols": json.loads(names[r.instrument_key].symbols_json) if r.instrument_key in names else {},
         "direction": r.direction, "conviction": float(r.conviction),
@@ -41,3 +45,10 @@ def recent(
         "target_price": float(r.target_price) if r.target_price is not None else None,
         "ts": r.ts.isoformat(),
     } for r in rows]}
+
+
+def _label(strategy_id: str, paper_names: dict[str, str]) -> str:
+    if strategy_id.startswith("paper:"):
+        name = paper_names.get(strategy_id.split(":", 1)[1])
+        return f"Paper: {name}" if name else "Paper portfolio"
+    return strategy_id.replace("_", " ").replace(":", " ")

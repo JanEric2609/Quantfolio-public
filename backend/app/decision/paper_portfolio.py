@@ -1355,7 +1355,7 @@ def execute_trade(
     db.flush()
     book_signals.record(
         db, strategy_id=f"paper:{portfolio_id}", isin=traded_isin, ticker=ticker,
-        direction="long" if side == "buy" else "flat", asset_class=traded_type,
+        direction="flat" if side == "sell" and holding is None else "long", asset_class=traded_type,
         symbols={"yahoo": ticker.strip().upper()}, evidence_ref=f"paper_trades:{trade.id}")
     db.commit()
     db.refresh(trade)

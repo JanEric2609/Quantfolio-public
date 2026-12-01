@@ -4653,7 +4653,7 @@ export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>
   api<CfdJournalRow>(`/api/desk/cfd/${positionId}/journal`, { method: "POST", body: JSON.stringify(body) });
 
 export interface UnifiedSignal {
-  id: string; strategy_id: string; instrument_key: string; instrument_name: string | null;
+  id: string; strategy_id: string; strategy_label: string; instrument_key: string; instrument_name: string | null;
   symbols: Record<string, string>; direction: "long" | "short" | "flat"; conviction: number;
   stop_price: number | null; target_price: number | null; ts: string;
 }
