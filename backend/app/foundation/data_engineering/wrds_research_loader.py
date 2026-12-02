@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -256,6 +257,7 @@ def load_wrds_research_extract(
     path = Path(file_path)
     out_dir = get_panel_dir() / kind.subdir
     safe_stem = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in path.stem) or "extract"
+    staging = out_dir / f".{safe_stem}.staging"
     result = ResearchLoadResult(ok=True, kind=kind_key)
     first: pd.Timestamp | None = None
     last: pd.Timestamp | None = None
@@ -264,6 +266,7 @@ def load_wrds_research_extract(
         for raw in _iter_chunks(path):
             processed = _process_chunk(kind, raw, spread_unit)
             if isinstance(processed, str):
+                shutil.rmtree(staging, ignore_errors=True)
                 return ResearchLoadResult(ok=False, kind=kind_key, error=processed)
             frame, dupes, extra = processed
             result.rows_loaded += len(frame)

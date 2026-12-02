@@ -160,6 +160,24 @@ def test_put_skew_is_in_the_units_protective_put_takes(panel):
 def test_one_off_extracts_show_in_freshness_but_never_stale(panel):
     _load_market(panel)
     report = {e["key"]: e for e in research_extract_freshness(panel / "panel", today=pd.Timestamp("2030-01-01").date())}
-    assert set(KINDS) - {"om_securities"} <= set(report)
+    assert set(KINDS) <= set(report)
     assert report["om_quotes"]["newest"] == "2025-03-03" and report["om_quotes"]["stale"] is False
     assert report["taq_spreads"]["stale"] is False and report["taq_spreads"]["rows"] == 0
+
+
+def test_reloading_a_corrected_file_replaces_the_old_rows_and_a_failure_keeps_them(panel):
+    path = panel / "z.csv"
+    pd.DataFrame({"date": ["2025-01-02", "2025-01-03"], "days": [30, 30], "rate": [4.3, 4.31]}).to_csv(path, index=False)
+    assert load_wrds_research_extract("om_zerocurve", path, dry_run=False).ok
+    pd.DataFrame({"date": ["2025-01-02"], "days": [30], "rate": [4.3]}).to_csv(path, index=False)  # corrected: one row fewer
+    assert load_wrds_research_extract("om_zerocurve", path, dry_run=False).ok
+    assert len(read_wrds_research("om_zerocurve")) == 1
+    pd.DataFrame({"date": ["not a date"], "days": [30], "rate": [4.3]}).to_csv(path, index=False)
+    assert not load_wrds_research_extract("om_zerocurve", path, dry_run=False).ok
+    assert len(read_wrds_research("om_zerocurve")) == 1  # the failed load changed nothing
+
+
+def test_cost_reference_falls_back_to_quoted_when_effective_is_blank(panel):
+    frame = pd.DataFrame({"sym_root": ["SPY"], "date": ["2025-01-02"], "espread_pct_ave": [None], "qspread_pct_ave": [0.01]})
+    load_wrds_research_extract("taq_spreads", _csv(panel, "t", frame), dry_run=False, spread_unit="pct")
+    assert cost_reference.half_spread_bps_by_symbol()["SPY"] == pytest.approx(0.5)

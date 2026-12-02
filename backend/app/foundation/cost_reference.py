@@ -28,13 +28,15 @@ def half_spread_bps_by_symbol(
     """Median daily half effective spread per symbol, in basis points (effective spread / 2).
 
     The effective spread is twice the distance between the trade price and the quote midpoint, so half of it is
-    what one side pays. Falls back to the quoted spread when the extract has no effective column.
+    what one side pays. Falls back to the quoted spread when the effective column is missing or entirely blank.
     """
     frame = read_wrds_research("taq_spreads", since=since, until=until, symbols=symbols)
     if frame.empty:
         return pd.Series(dtype=float)
-    column = "effective_spread" if "effective_spread" in frame.columns else "quoted_spread"
-    if column not in frame.columns:
+    column = next(
+        (c for c in ("effective_spread", "quoted_spread") if c in frame.columns and frame[c].notna().any()), None,
+    )
+    if column is None:
         return pd.Series(dtype=float)
     frame = frame.dropna(subset=[column])
     scale = frame["spread_unit"].map(lambda u: _TO_BPS[u])

@@ -56,7 +56,7 @@ def dividend_schedule(dists: Any, day: pd.Timestamp, expiry: pd.Timestamp) -> de
     if dists.empty:
         return ()
     rows = dists[(dists["ex_date"] > day) & (dists["ex_date"] <= expiry) & (dists["amount"] > 0)]
-    if "declare_date" in rows.columns:
+    if "declare_date" in rows.columns and bool(dists["declare_date"].notna().any()):
         rows = rows[rows["declare_date"].isna() | (rows["declare_date"] <= day)]
     return tuple((float((r.ex_date - day).days) / _YEAR_DAYS, float(r.amount)) for r in rows.itertuples())
 
@@ -124,7 +124,7 @@ def implied_vol_check(
         "p90_abs_diff_volpts": float(frame["diff"].abs().quantile(0.9)),
         "by_side_median_diff": {"put": float(frame[frame["put"] == 1]["diff"].median()),
                                 "call": float(frame[frame["put"] == 0]["diff"].median())},
-        "dividends_known_in_hindsight": "declare_date" not in dists.columns,
+        "dividends_known_in_hindsight": "declare_date" not in dists.columns or not bool(dists["declare_date"].notna().any()),
         "estimate": True,
     }
 

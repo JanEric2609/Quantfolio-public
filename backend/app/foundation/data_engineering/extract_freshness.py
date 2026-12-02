@@ -88,6 +88,8 @@ EXTRACTS: tuple[ExtractSpec, ...] = (
              "Spot for the option checks"),
             ("om_distributions", "OptionMetrics dividends", "om_distributions_pit", "ex_date",
              "Dividend-aware pricing check"),
+            ("om_securities", "OptionMetrics security names", "om_securities_pit", "ingested_at",
+             "Ticker to secid for the option checks"),
             ("om_zerocurve", "OptionMetrics zero curve", "om_zerocurve_pit", "date",
              "Risk-free rate for the option checks"),
             ("taq_spreads", "TAQ daily spreads", "taq_spreads_pit", "date",
