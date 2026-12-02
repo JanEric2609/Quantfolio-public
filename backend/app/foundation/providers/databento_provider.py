@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -52,7 +53,8 @@ class DatabentoProvider(MarketDataProvider):
                     "dataset": "XNAS.ITCH",
                     "symbols": normalized,
                     "schema": "ohlcv-1d",
-                    "start": _days_ago_str(5),
+                    "start": _days_ago_str(7),
+                    "end": _today_str(),
                 },
             )
             records = data if isinstance(data, list) else []
@@ -102,10 +104,11 @@ class DatabentoProvider(MarketDataProvider):
             params: dict[str, Any] = {"dataset": "XNAS.ITCH", "symbols": normalized, "schema": "ohlcv-1d"}
             if start:
                 params["start"] = start
-            if end:
-                params["end"] = end
+            # end is exclusive and must not pass the dataset's available end
+            # (HTTP 422 data_end_after_available_end): cap it at today 00:00 UTC.
+            params["end"] = min(end, _today_str()) if end else _today_str()
             if days and not start:
-                params["start"] = _days_ago_str(days, end=end)
+                params["start"] = _days_ago_str(days, end=params["end"])
             data = self._get("/timeseries.get_range", params=params)
             records = data if isinstance(data, list) else []
             if not records:
@@ -133,8 +136,11 @@ class DatabentoProvider(MarketDataProvider):
         assert self.api_key is not None  # guarded by callers
         headers = {"Accept": "application/json"}
         params["encoding"] = "json"  # Databento REST returns DBN binary by default
+        params["pretty_px"] = "true"  # prices as decimals, not 1e-9 fixed-point ints
+        params["map_symbols"] = "true"
         with httpx.Client(timeout=15, auth=(self.api_key, "")) as client:
-            response = client.post(f"{self.base_url}{path}", headers=headers, json=params)
+            # The endpoint takes form-encoded parameters; a JSON body is a 422.
+            response = client.post(f"{self.base_url}{path}", headers=headers, data=params)
             if response.status_code >= 400:
                 # Never re-raise httpx's default error: even though the API key
                 # travels via HTTP Basic auth (not the URL) here, keep the
@@ -143,7 +149,8 @@ class DatabentoProvider(MarketDataProvider):
                 raise ValueError(
                     f"Databento HTTP {response.status_code} for {path} (symbols={params.get('symbols', '-')})"
                 )
-            return response.json()
+            # JSON encoding streams one record per line (NDJSON), not an array.
+            return [json.loads(line) for line in response.text.splitlines() if line.strip()]
 
 
 def _float(value: Any) -> float | None:
@@ -153,6 +160,10 @@ def _float(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _today_str() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 def _days_ago_str(days: int, end: str | None = None) -> str:
