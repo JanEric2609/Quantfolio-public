@@ -25,9 +25,20 @@ def _closes(symbol: str):
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--margin", action="store_true")
+    parser.add_argument("--om-ticker", help="measure the put skew from the loaded OptionMetrics surface "
+                        "(wrds_validation_report.py's put_skew) instead of the 0 / 3 vol-point guesses")
     args = parser.parse_args()
     spx, vix = _closes("^GSPC"), _closes("^VIX") / 100.0
-    for skew in (0.0, 0.03):
+    skews = (0.0, 0.03)
+    if args.om_ticker:
+        from app.lab.options_lab.om_reference import put_skew, secid_for_ticker
+
+        secid = secid_for_ticker(args.om_ticker)
+        measured = put_skew(secid) if secid is not None else {"ok": False}
+        if not measured["ok"]:
+            raise SystemExit(f"no measured skew for {args.om_ticker}: {measured.get('reason', 'secid not loaded')}")
+        skews = (measured["protective_put_skew"],)
+    for skew in skews:
         for otm in (0.0, 0.05, 0.10):
             r = protective_put_backtest(spx, vix, otm=otm, skew=skew, rate=0.025)
             print(json.dumps({k: r[k] for k in ("first_day", "last_day", "otm", "skew", "premium_per_year",

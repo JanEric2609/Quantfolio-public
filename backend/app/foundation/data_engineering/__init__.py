@@ -58,7 +58,11 @@ from app.foundation.data_engineering.insider_trading_schema import (
 )
 from app.foundation.data_engineering.panel_export import export_panel
 from app.foundation.data_engineering.panel_read import read_panel
-from app.foundation.data_engineering.panel_schema import PANEL_COLUMNS, PanelSchemaError, validate_panel_frame
+from app.foundation.data_engineering.panel_schema import (
+    PANEL_COLUMNS,
+    PanelSchemaError,
+    validate_panel_frame,
+)
 from app.foundation.data_engineering.paths import get_panel_dir
 from app.foundation.data_engineering.pit_panel_joins import (
     FACTOR_CHARACTERISTIC_VALUE_COLUMNS,
@@ -81,6 +85,11 @@ from app.foundation.data_engineering.wrds_factors_schema import (
     detect_wrds_factor_shape,
     validate_factor_characteristics_frame,
     validate_factor_returns_frame,
+)
+from app.foundation.data_engineering.wrds_research_loader import (
+    ResearchLoadResult,
+    load_wrds_research_extract,
+    read_wrds_research,
 )
 
 __all__ = [
@@ -131,6 +140,9 @@ __all__ = [
     "validate_factor_characteristics_frame",
     "InsiderTradingLoadResult",
     "load_insider_trading_extract",
+    "load_wrds_research_extract",
+    "read_wrds_research",
+    "ResearchLoadResult",
     "read_insider_trading",
     "INSIDER_TRADING_COLUMNS",
     "OPEN_MARKET_TRANSACTION_CODES",

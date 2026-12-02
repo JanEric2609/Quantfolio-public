@@ -46,7 +46,7 @@ export function ResearchExtractsPanel() {
               </div>
               <div className={`mt-1 text-xs ${e.stale ? "text-warn" : "text-text-secondary"}`}>{ageLabel(e)}</div>
               <div className="mt-1 text-xs text-text-muted">
-                {e.rows.toLocaleString()} rows · stale after {e.stale_after_days} days
+                {e.rows.toLocaleString()} rows · {e.stale_after_days > 0 ? `stale after ${e.stale_after_days} days` : "one-off pull"}
               </div>
               <div className="mt-2 text-xs text-text-secondary">{e.used_for}</div>
               <div className="mt-1 text-[11px] text-text-muted">{e.refresh}</div>

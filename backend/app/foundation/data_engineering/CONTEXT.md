@@ -277,6 +277,17 @@ Parquet-file panel for Phase 4's lab to read from.
   mechanically joins that pre-existing blob. Not a new architectural
   entanglement; the real contracts above stayed green.
 
+## One-off research extracts (2026-12-02)
+
+`wrds_research_loader.py` loads the hand-pulled OptionMetrics Ivy DB US and TAQ Intraday Indicators CSVs
+(`om_quotes`, `om_surface`, `om_prices`, `om_distributions`, `om_securities`, `om_zerocurve`, `taq_spreads`;
+what to pull: `docs/runbooks/wrds-options-taq-extract.md`). Nothing live reads them. They feed the shared kernels as
+**evidence**, never as a second implementation: `foundation/cost_reference.py` compares TAQ half-spreads with
+`broker_fees.HALF_SPREAD_BPS`; `lab/options_lab/om_reference.py` runs `derivatives.implied_vol` /
+`interpolate_iv` on real quotes and measures the put skew that `protective_put_backtest(skew=...)` took as a guess.
+`scripts/wrds_validation_report.py` prints the aggregates. They show in Settings -> Data as one-off pulls (age
+shown, never stale, never an alert). Raw rows stay out of git (`backend/tmp_wrds_extracts/`, the panel directory).
+
 ## Owner-wave notes
 
 **Updated 2026-09-22 — largely superseded by events; kept for history.**

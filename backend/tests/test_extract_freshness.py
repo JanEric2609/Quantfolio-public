@@ -58,5 +58,7 @@ def test_the_endpoint_returns_every_extract(tmp_path, monkeypatch):
     assert keys == [
         "insider_trading", "ibes_estimates", "jkp_characteristics",
         "security_identifiers", "crsp_names", "ccm_link",
+        "om_quotes", "om_surface", "om_prices", "om_distributions", "om_securities", "om_zerocurve", "taq_spreads",
     ]
+    assert not any(r.stale for r in rows if r.key.startswith(("om_", "taq_")))
     assert next(r for r in rows if r.key == "ibes_estimates").newest == "2026-09-18"
