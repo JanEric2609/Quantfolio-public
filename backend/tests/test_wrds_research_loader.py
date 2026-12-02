@@ -127,6 +127,12 @@ def test_cost_reference_compares_with_the_shared_half_spread_table(panel):
     assert out["stock"]["table_over_measured"] == pytest.approx(10.0 / 1.75)
 
 
+def test_cost_comparison_without_a_taq_extract_still_prints_the_table(panel):
+    out = cost_reference.compare_with_table(["SPY"], ["AAPL"])
+    assert out["table_bps"] == HALF_SPREAD_BPS and "sample_window" not in out
+    assert out["etf"]["measured_median_bps"] is None
+
+
 def test_implied_vol_check_runs_the_shared_pricer_and_recovers_the_vol(panel):
     _load_market(panel)
     secid = om.secid_for_ticker("SPY")
