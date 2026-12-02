@@ -256,7 +256,7 @@ def _us_cash_session_open(now: datetime) -> bool:
 
         from app.foundation.data_backbone.bar_guard import _calendar
 
-        return bool(_calendar("XNYS").is_open_on_minute(pd.Timestamp(now.astimezone(UTC)).floor("min"), ignore_breaks=True))
+        return bool(_calendar("XNYS").is_open_on_minute(pd.Timestamp(now.astimezone(UTC).replace(second=0, microsecond=0)), ignore_breaks=True))
     except Exception:  # noqa: BLE001 - the list must render without this check
         logger.debug("control_center: NYSE calendar unavailable", exc_info=True)
         return True
