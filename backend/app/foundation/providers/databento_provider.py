@@ -67,7 +67,7 @@ class DatabentoProvider(MarketDataProvider):
             open_ = _float(latest.get("open"))
             if close is None:
                 return self.unavailable("quote", f"Databento returned no close price for {normalized}.", reason="no_data")
-            as_of = _parse_ts(latest.get("ts_event")) or datetime.now(UTC)
+            as_of = _parse_ts(_event_ts(latest)) or datetime.now(UTC)
             return provider_result(
                 self.name,
                 ok=True,
@@ -119,7 +119,7 @@ class DatabentoProvider(MarketDataProvider):
                 if close is None:
                     continue
                 row: dict[str, Any] = {
-                    "date": _parse_ts(r.get("ts_event")),
+                    "date": _parse_ts(_event_ts(r)),
                     "open": Decimal(str(_float(r.get("open")) or close)),
                     "high": Decimal(str(_float(r.get("high")) or close)),
                     "low": Decimal(str(_float(r.get("low")) or close)),
@@ -172,6 +172,14 @@ def _days_ago_str(days: int, end: str | None = None) -> str:
         end_dt = datetime.fromisoformat(end)
         return (end_dt - timedelta(days=days)).strftime("%Y-%m-%d")
     return (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def _event_ts(record: dict[str, Any]) -> Any:
+    """ts_event sits in the record header (``hd``) in Databento JSON."""
+    header = record.get("hd")
+    if isinstance(header, dict) and header.get("ts_event") is not None:
+        return header["ts_event"]
+    return record.get("ts_event")
 
 
 def _parse_ts(ns: Any) -> datetime | None:
