@@ -192,6 +192,23 @@ def test_one_failing_series_does_not_stop_the_rest():
     assert report["caught_up"] == 1 and report["still_lagging"] == 1
 
 
+def test_a_long_run_of_misses_stops_the_run_and_flags_a_slow_provider():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    for i in range(bcu.MAX_MISS_STREAK + 30):
+        _bar(db, f"S{i:03d}.DE", date(2026, 11, 17))
+    asked: list[str] = []
+
+    def ingest(symbol: str, start: str) -> dict:
+        asked.append(symbol)
+        return {"success": True}  # the provider leaves every one out
+
+    report = bcu.catch_up_lagging_bars(db, now=NOW, ingest=ingest)
+    assert len(asked) == bcu.MAX_MISS_STREAK
+    assert report["stopped_early"] is True and report["provider_slow"] is True
+
+
 def test_nothing_lagging_asks_nothing():
     from app.foundation.bar_catch_up import catch_up_lagging_bars
 
@@ -301,10 +318,16 @@ def test_a_buy_without_a_price_is_left_alone(cash):
 
 
 @pytest.mark.parametrize(
-    ("tried", "still", "status"),
-    [(40, 20, "degraded"), (40, 5, "ok"), (8, 8, "ok")],
+    ("hour", "tried", "still", "status"),
+    [
+        (12, 40, 20, "degraded"),  # the day's last run leaves half behind
+        (12, 40, 5, "ok"),
+        (12, 8, 8, "ok"),  # too small a batch to judge
+        (7, 40, 20, "ok"),  # an early run that caught some up: the provider is publishing late
+        (7, 40, 40, "degraded"),  # a run that moved nothing
+    ],
 )
-def test_bar_catch_up_job_is_degraded_only_when_a_large_batch_stays_behind(monkeypatch, tried, still, status):
+def test_bar_catch_up_job_is_degraded_only_when_stuck_or_late_in_the_day(monkeypatch, hour, tried, still, status):
     import app.foundation.bar_catch_up as bcu
     import app.worker as worker
 
@@ -322,7 +345,9 @@ def test_bar_catch_up_job_is_degraded_only_when_a_large_batch_stays_behind(monke
 
     monkeypatch.setattr(worker, "register_cron_job", fake_register)
     monkeypatch.setattr(worker, "SessionLocal", _Db)
-    monkeypatch.setattr(bcu, "catch_up_lagging_bars", lambda db: {"tried": tried, "still_lagging": still})
+    monkeypatch.setattr(worker, "_utc_hour", lambda: hour)
+    monkeypatch.setattr(bcu, "catch_up_lagging_bars",
+                        lambda db: {"tried": tried, "still_lagging": still, "caught_up": tried - still})
     monkeypatch.setattr(bcu, "retry_split_quarantines", lambda db: {"retried": 0, "cleared": [], "still": []})
 
     assert worker.register_bar_catch_up_job(None) == "bar_catch_up"
