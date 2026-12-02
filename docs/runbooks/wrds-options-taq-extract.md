@@ -63,10 +63,10 @@ Ivy DB US -> **Options** -> Volatility Surface (`vsurfd`). Same `secid`s, **2016
 - Load: `om_surface`.
 
 ### 7. TAQ daily spreads
-Intraday Indicators by WRDS (subscribed; TAQ millisecond history from 2003).
-- Date range: **2019-01-01 to the latest day**.
+Intraday Indicators by WRDS (subscribed; legacy table, quote dates 1993 to 2014-12-31, one yearly file each, and the subscription may not cover every year).
+- Date range: **2010-01-01 to 2013-12-31** (a year the subscription does not cover fails with an authorization error naming that year's file; end the range the year before).
 - Symbols: `SPY QQQ IWM EEM AAPL MSFT KO XOM JPM PG` plus ten more US large caps you care about. Daily rows.
-- Variables: the symbol and date columns, **every spread column** (effective, quoted, realised, price impact) and volume. Names differ by table vintage; the loader maps the common ones and keeps the rest as delivered, and `--apply` prints which columns it kept unmapped.
+- Variables: the symbol and date columns, **every spread column** (effective, quoted, realised, price impact) and volume. The Pct variables are `ESpreadPct_SW0` (effective), `QSpreadPct_TW_m` (quoted) and `RSpreadPct_SW0` (realised); the loader maps those and older spellings and keeps the rest as delivered, and `--apply` prints which columns it kept unmapped.
 - Unit: the file has no unit header. Check the WRDS variable description (percent of price, a fraction, or basis points) and pass it as `--spread-unit pct|fraction|bps`.
 - Load: `taq_spreads`.
 

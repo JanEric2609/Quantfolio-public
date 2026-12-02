@@ -97,6 +97,15 @@ def test_taq_needs_unit_and_keeps_unmapped_columns(panel):
     assert sorted(read_wrds_research("taq_spreads")["symbol"]) == ["AAPL", "SPY"]
 
 
+def test_taq_maps_the_intraday_indicators_column_names(panel):
+    frame = pd.DataFrame({"sym_root": ["SPY"], "date": ["2012-01-03"], "ESpreadPct_SW0": [0.01],
+                          "QSpreadPct_TW_m": [0.02], "RSpreadPct_SW0": [0.005], "ESpreadDollar_SW0": [0.02]})
+    res = load_wrds_research_extract("taq_spreads", _csv(panel, "t", frame), dry_run=False, spread_unit="pct")
+    got = read_wrds_research("taq_spreads")
+    assert res.ok and got["effective_spread"].iloc[0] == 0.01 and got["quoted_spread"].iloc[0] == 0.02
+    assert got["realized_spread"].iloc[0] == 0.005 and res.unmapped_columns == ["espreaddollar_sw0"]
+
+
 def test_cost_reference_compares_with_the_shared_half_spread_table(panel):
     frame = pd.DataFrame({"sym_root": ["SPY", "QQQ", "AAPL", "KO"], "date": ["2025-01-02"] * 4,
                           "espread_pct_ave": [0.0040, 0.0060, 0.0300, 0.0400]})  # percent of price
