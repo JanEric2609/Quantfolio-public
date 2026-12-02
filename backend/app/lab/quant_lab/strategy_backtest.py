@@ -181,7 +181,8 @@ def _clean_close(raw: dict[str, float]) -> pd.Series:
     """Closes by date with zero, negative and non-finite prints dropped: one bad bar turns every return into inf/NaN."""
     s = pd.Series(raw, dtype=float).sort_index()
     s.index = pd.to_datetime(s.index)
-    return s[np.isfinite(s) & (s > 0)]
+    keep = pd.Series(np.isfinite(s.to_numpy()) & (s.to_numpy() > 0), index=s.index)
+    return cast(pd.Series, s.loc[keep])
 
 
 def _stats(unit: pd.Series, risk_free: float) -> dict[str, float | None]:
