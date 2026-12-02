@@ -24,6 +24,7 @@ from app.foundation.data_engineering._pit_duckdb import panel_newest
 from app.foundation.data_engineering.paths import get_panel_dir
 
 _WRDS = "Manual WRDS export (docs/runbooks/wrds-jkp-extract.md)"
+_ONE_OFF = "One-off WRDS research pull (docs/runbooks/wrds-options-taq-extract.md)"
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,8 @@ class ExtractSpec:
     refresh: str
     stale_after_days: int
     used_for: str
+    #: A one-off research pull nothing live reads: its age is shown, but it is never "stale" and never alerts.
+    one_off: bool = False
 
 
 EXTRACTS: tuple[ExtractSpec, ...] = (
@@ -71,6 +74,26 @@ EXTRACTS: tuple[ExtractSpec, ...] = (
         "ccm_link", "CRSP/Compustat link", "ccm_link_pit", "ingested_at",
         _WRDS, 183, "permno to gvkey links for the WRDS joins",
     ),
+    # One-off research pulls (docs/runbooks/wrds-options-taq-extract.md). Nothing live reads them; they check and
+    # calibrate the shared kernels (pricer and smile in derivatives.py, half-spread table in broker_fees.py,
+    # the protective-put skew), so a missing or old one is information, not a fault.
+    *(
+        ExtractSpec(key, label, subdir, col, _ONE_OFF, 0, used, one_off=True)
+        for key, label, subdir, col, used in (
+            ("om_quotes", "OptionMetrics option prices", "om_quotes_pit", "date",
+             "Pricer and implied-vol check (derivatives.py), options lab"),
+            ("om_surface", "OptionMetrics volatility surface", "om_surface_pit", "date",
+             "Smile interpolation check, protective-put skew"),
+            ("om_prices", "OptionMetrics underlying prices", "om_prices_pit", "date",
+             "Spot for the option checks"),
+            ("om_distributions", "OptionMetrics dividends", "om_distributions_pit", "ex_date",
+             "Dividend-aware pricing check"),
+            ("om_zerocurve", "OptionMetrics zero curve", "om_zerocurve_pit", "date",
+             "Risk-free rate for the option checks"),
+            ("taq_spreads", "TAQ daily spreads", "taq_spreads_pit", "date",
+             "Half-spread table (broker_fees), CFD cost model"),
+        )
+    ),
 )
 
 
@@ -83,16 +106,16 @@ def research_extract_freshness(panel_dir: Path | None = None, *, today: date | N
         try:
             newest, rows = panel_newest(folder, spec.subdir, spec.date_column)
             error = None
-        except Exception as exc:  # noqa: BLE001 - one unreadable panel must not hide the others
+        except Exception as exc:
             newest, rows, error = None, 0, str(exc)
         newest_date = newest.date() if newest is not None else None
         age = (clock - newest_date).days if newest_date is not None else None
         entry = {
-            **{k: v for k, v in asdict(spec).items() if k not in ("subdir", "date_column")},
+            **{k: v for k, v in asdict(spec).items() if k not in ("subdir", "date_column", "one_off")},
             "newest": newest_date.isoformat() if newest_date else None,
             "rows": rows,
             "age_days": age,
-            "stale": age is None or age > spec.stale_after_days,
+            "stale": False if spec.one_off else (age is None or age > spec.stale_after_days),
             "error": error,
         }
         out.append(entry)
