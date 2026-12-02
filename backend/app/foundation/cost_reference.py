@@ -50,6 +50,9 @@ def compare_with_table(
     """Measured median half-spread per bucket against ``HALF_SPREAD_BPS``; the caller names the buckets."""
     per_symbol = half_spread_bps_by_symbol(since=since, until=until)
     out: dict[str, Any] = {"table_bps": dict(HALF_SPREAD_BPS), "scope": "US consolidated trading only", "estimate": True}
+    days: Any = read_wrds_research("taq_spreads", since=since, until=until)["date"]
+    if len(days):  # the evidence says how old it is: the legacy table ends in 2014
+        out["sample_window"] = {"first_day": str(days.min().date()), "last_day": str(days.max().date())}
     for kind, names in (("etf", etf_symbols), ("stock", stock_symbols)):
         got = per_symbol.reindex([n.upper() for n in names]).dropna()
         out[kind] = {

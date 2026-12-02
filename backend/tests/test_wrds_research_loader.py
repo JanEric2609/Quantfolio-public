@@ -120,6 +120,7 @@ def test_cost_reference_compares_with_the_shared_half_spread_table(panel):
                           "espread_pct_ave": [0.0040, 0.0060, 0.0300, 0.0400]})  # percent of price
     load_wrds_research_extract("taq_spreads", _csv(panel, "t", frame), dry_run=False, spread_unit="pct")
     out = cost_reference.compare_with_table(["SPY", "QQQ"], ["AAPL", "KO"])
+    assert out["sample_window"] == {"first_day": "2025-01-02", "last_day": "2025-01-02"}
     assert out["table_bps"] == HALF_SPREAD_BPS  # the same dict object's values: no second table
     assert out["etf"]["measured_median_bps"] == pytest.approx(0.25)   # 0.005 % / 2 = 0.25 bp
     assert out["stock"]["measured_median_bps"] == pytest.approx(1.75)  # 0.035 % / 2
