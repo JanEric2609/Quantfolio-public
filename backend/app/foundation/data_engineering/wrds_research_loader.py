@@ -75,7 +75,9 @@ def _taq_post(df: pd.DataFrame) -> pd.DataFrame:
 KINDS: dict[str, ResearchKind] = {k.key: k for k in (
     ResearchKind(
         "om_quotes", "om_quotes_pit", "OptionMetrics option prices (opprcd)", "date",
-        ("secid", "date", "exdate", "cp_flag", "strike_price"),
+        # optionid and ss_flag are part of the key: a split-adjusted contract (symbol "AAPL7", ss_flag 1) shares
+        # date, expiry, side and strike with the standard one but is a different contract with its own quotes.
+        ("secid", "date", "optionid", "exdate", "cp_flag", "strike_price", "ss_flag"),
         required={
             "secid": ("secid",), "date": ("date",), "exdate": ("exdate",), "cp_flag": ("cp_flag",),
             "strike_price": ("strike_price",), "best_bid": ("best_bid",), "best_offer": ("best_offer",),
@@ -84,7 +86,8 @@ KINDS: dict[str, ResearchKind] = {k.key: k for k in (
             "impl_volatility": ("impl_volatility",), "delta": ("delta",), "gamma": ("gamma",),
             "vega": ("vega",), "theta": ("theta",), "volume": ("volume",), "open_interest": ("open_interest",),
             "forward_price": ("forward_price",), "optionid": ("optionid",), "ss_flag": ("ss_flag",),
-            "am_settlement": ("am_settlement",), "contract_size": ("contract_size",),
+            "am_settlement": ("am_settlement", "am_set_flag"), "contract_size": ("contract_size",),
+            "exercise_style": ("exercise_style",),
             "last_date": ("last_date",), "symbol": ("symbol",),
         },
         numeric=("strike_price", "best_bid", "best_offer", "impl_volatility", "delta", "gamma", "vega", "theta",
@@ -196,7 +199,7 @@ def _normalise(kind: ResearchKind, raw: pd.DataFrame) -> tuple[pd.DataFrame, lis
     if missing:
         seen = sorted(str(c) for c in raw.columns)
         return f"{kind.key}: missing required column(s) {missing}; the file's headers are {seen}"
-    df = raw.rename(columns=rename)
+    df = raw.rename(columns=rename).copy()
     df.columns = pd.Index([str(c).strip().lower() for c in df.columns])
     unmapped = [c for c in df.columns if c not in kind.required and c not in kind.optional]
     return df, unmapped

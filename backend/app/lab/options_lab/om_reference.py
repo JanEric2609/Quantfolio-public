@@ -80,9 +80,34 @@ def dividend_yield(dists: Any, prices: Any, *, year: int | None = None) -> float
 
 def _liquid(quotes: Any) -> Any:
     q = quotes[(quotes["best_bid"] > 0) & (quotes["best_offer"] >= quotes["best_bid"])].copy()
+    if "ss_flag" in q.columns:  # standard settlement only: adjusted contracts ("AAPL7") have another deliverable
+        q = q[q["ss_flag"].fillna(0) == 0]
     q["mid"] = 0.5 * (q["best_bid"] + q["best_offer"])
     # A wide market says nothing about the model: keep spreads under 10 % of the mid.
     return q[(q["best_offer"] - q["best_bid"]) <= 0.10 * q["mid"]]
+
+
+def _with_forward(q: Any) -> Any:
+    """The listed forward price, or (when the extract has none) one per day and expiry from put-call parity.
+
+    Parity at the strike where call and put mids are closest: F = K + (C - P), with the discount factor taken as 1
+    (error about r * T of the forward, under 0.5 % for the expiries this check uses). Flagged by the caller's
+    ``forward_from_parity`` field.
+    """
+    if "forward_price" in q.columns and bool(q["forward_price"].notna().any()):
+        return q
+    out = q.copy()
+    out["forward_price"] = float("nan")
+    for (_day, _exp), g in out.groupby(["date", "exdate"]):
+        calls = g[g["cp_flag"].str.upper() == "C"].set_index("strike")["mid"]
+        puts = g[g["cp_flag"].str.upper() == "P"].set_index("strike")["mid"]
+        both = calls.index.intersection(puts.index)
+        if len(both) < 3:
+            continue
+        diff = (calls[both] - puts[both])
+        k = diff.abs().idxmin()
+        out.loc[g.index, "forward_price"] = float(k + diff[k])
+    return out
 
 
 def implied_vol_check(
@@ -132,11 +157,13 @@ def implied_vol_check(
 def calendar_interpolation_check(secid: int, *, max_days: int = 200) -> dict[str, Any]:
     """Leave one expiry out of a day's listed smiles and rebuild it with ``interpolate_iv`` (vol points)."""
     quotes: Any = read_wrds_research("om_quotes", secids=[secid])
-    prices: Any = read_wrds_research("om_prices", secids=[secid])
-    if quotes.empty or prices.empty or "forward_price" not in quotes.columns:
-        return {"ok": False, "reason": "need om_quotes with forward_price and om_prices loaded"}
-    q: Any = _liquid(quotes).dropna(subset=["impl_volatility", "forward_price"])
-    q = q[(q["impl_volatility"] > 0) & (q["cp_flag"].str.upper() == "P")]  # one side per strike: no put/call mixing
+    if quotes.empty:
+        return {"ok": False, "reason": "need om_quotes loaded"}
+    q: Any = _liquid(quotes).dropna(subset=["impl_volatility"])
+    q = q[q["impl_volatility"] > 0]
+    q = _with_forward(q)
+    q = q.dropna(subset=["forward_price"])
+    q = q[q["cp_flag"].str.upper() == "P"]  # one side per strike: no put/call mixing
     errs: list[float] = []
     day: Any
     exp: Any
@@ -157,7 +184,8 @@ def calendar_interpolation_check(secid: int, *, max_days: int = 200) -> dict[str
     if not errs:
         return {"ok": False, "reason": "no day had three or more listed expiries with usable smiles"}
     arr = np.asarray(errs)
-    return {"ok": True, "n": int(arr.size), "median_diff_volpts": float(np.median(arr)),
+    return {"ok": True, "n": int(arr.size), "forward_from_parity": "forward_price" not in quotes.columns
+            or not bool(quotes["forward_price"].notna().any()), "median_diff_volpts": float(np.median(arr)),
             "median_abs_diff_volpts": float(np.median(np.abs(arr))),
             "p90_abs_diff_volpts": float(np.quantile(np.abs(arr), 0.9)), "estimate": True}
 

@@ -39,9 +39,9 @@ OptionMetrics -> Ivy DB US -> **Securities** -> Security Name (`securd1`).
 OptionMetrics -> Ivy DB US -> **Options** -> Option Prices (`opprcd`).
 - Date range: **2024-01-01 to 2025-09-30** (about 20 months; widen later if the report is stable).
 - Companies: the `secid`s from step 1 for `SPY` and `QQQ` first. Add `AAPL MSFT KO XOM JPM PG` (dividend payers) as a second file.
-- Variables, tick exactly: `secid, date, exdate, cp_flag, strike_price, best_bid, best_offer, impl_volatility, delta, gamma, vega, theta, volume, open_interest, forward_price, optionid, ss_flag, am_settlement, contract_size`.
+- Variables, tick exactly: `secid, date, exdate, cp_flag, strike_price, best_bid, best_offer, impl_volatility, delta, gamma, vega, theta, volume, open_interest, optionid, ss_flag, am_set_flag, exercise_style` (and `forward_price` if the form lists it; the check derives one from put-call parity otherwise).
 - Size: one ticker for 20 months is millions of rows. If the form refuses or the file is too big, split by quarter (one CSV per quarter, same variables), or use any days-to-expiry / delta filter it offers (days to expiry <= 200). The loader chunks, so many files are fine; do not sample strikes.
-- Load: `om_quotes` (once per file).
+- Load: `om_quotes` (once per file). The form also appends name columns (ticker, cusip, issuer ...); the loader keeps them and they are harmless.
 
 ### 3. Underlying prices
 Ivy DB US -> **Securities** -> Security Prices (`secprd`). Same `secid`s and date range.

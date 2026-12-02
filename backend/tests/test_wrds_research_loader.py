@@ -181,3 +181,34 @@ def test_cost_reference_falls_back_to_quoted_when_effective_is_blank(panel):
     frame = pd.DataFrame({"sym_root": ["SPY"], "date": ["2025-01-02"], "espread_pct_ave": [None], "qspread_pct_ave": [0.01]})
     load_wrds_research_extract("taq_spreads", _csv(panel, "t", frame), dry_run=False, spread_unit="pct")
     assert cost_reference.half_spread_bps_by_symbol()["SPY"] == pytest.approx(0.5)
+
+
+def test_split_adjusted_contract_is_not_collapsed_into_the_standard_one(panel):
+    """A split-adjusted contract (ss_flag 1) shares date, expiry, side and strike with the standard one."""
+    rows = pd.DataFrame({
+        "secid": [101594, 101594], "date": ["2014-03-03"] * 2, "exdate": ["2014-03-07"] * 2, "cp_flag": ["C", "C"],
+        "strike_price": [400000, 400000], "best_bid": [126.05, 124.95], "best_offer": [127.8, 129.05],
+        "optionid": [102646466, 102646566], "ss_flag": [0, 1], "am_set_flag": [0, 0],
+    })
+    res = load_wrds_research_extract("om_quotes", _csv(panel, "a", rows), dry_run=False)
+    assert res.ok and res.rows_loaded == 2 and res.duplicate_rows_dropped == 0
+    stored = read_wrds_research("om_quotes")
+    assert len(stored) == 2 and "am_settlement" in stored.columns  # WRDS' own label am_set_flag is mapped
+
+
+def test_calendar_check_derives_a_forward_from_parity_when_the_extract_has_none(panel):
+    _load_market(panel)
+    quotes = read_wrds_research("om_quotes").drop(columns=["forward_price"])
+    from app.foundation.data_engineering import wrds_research_loader as ldr
+
+    assert not quotes["strike"].isna().any() and "forward_price" not in quotes.columns
+    # reload without the column
+    for f in (panel / "panel" / ldr.KINDS["om_quotes"].subdir).glob("*.parquet"):
+        f.unlink()
+    quotes.to_csv(panel / "nofwd.csv", index=False)
+    csv = pd.read_csv(panel / "nofwd.csv")
+    csv["strike_price"] = csv["strike"] * 1000
+    csv.drop(columns=["strike", "source", "ingested_at"]).to_csv(panel / "nofwd.csv", index=False)
+    assert load_wrds_research_extract("om_quotes", panel / "nofwd.csv", dry_run=False).ok
+    res = om.calendar_interpolation_check(108105)
+    assert res["ok"] and res["forward_from_parity"] is True and res["median_abs_diff_volpts"] < 1.5
