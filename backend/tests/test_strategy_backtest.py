@@ -159,3 +159,16 @@ def test_run_endpoint_records_the_run_and_refuses_unknown_rules():
     assert body["available"] and body["ticker"] == "AAA"
     assert body["evidence"]["n_trials"] == 1
     assert maker().query(BacktestResult).count() == 1
+
+
+def test_trial_key_fits_the_ledger_column_and_bad_prints_are_dropped():
+    # trial_ledger.trial_key is VARCHAR(128): Postgres raised DataError on the readable key.
+    from app.foundation.models.entities import TrialLedgerEntry
+
+    db = _memory_db()
+    series = _walk(2800, 1)
+    series[sorted(series)[500]] = 0.0
+    r = _run(db, {"AAA": series, "EUNL.DE": series}, strategy="buy_hold", years=10)
+    assert r["available"] is True
+    keys = [t.trial_key for t in db.query(TrialLedgerEntry)]
+    assert keys and all(len(k) <= 128 for k in keys)

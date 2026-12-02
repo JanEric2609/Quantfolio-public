@@ -458,6 +458,13 @@ def benchmark_regression(
     if n < 3:
         return out
     pr, br = pr[-n:], br[-n:]
+    finite = np.isfinite(pr) & np.isfinite(br)
+    if not finite.all():
+        pr, br = pr[finite], br[finite]
+        n = len(pr)
+        out["n"] = n
+        if n < 3:
+            return out
     rf = risk_free / periods_per_year
     y, x = pr - rf, br - rf
     if float(np.var(x)) == 0.0:

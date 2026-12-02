@@ -28,6 +28,7 @@ through the lab engine and says how much of the result could be luck:
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -176,6 +177,13 @@ def _unit(equity: np.ndarray) -> np.ndarray:
     return 100.0 * equity / equity[0]
 
 
+def _clean_close(raw: dict[str, float]) -> pd.Series:
+    """Closes by date with zero, negative and non-finite prints dropped: one bad bar turns every return into inf/NaN."""
+    s = pd.Series(raw, dtype=float).sort_index()
+    s.index = pd.to_datetime(s.index)
+    return s[np.isfinite(s) & (s > 0)]
+
+
 def _stats(unit: pd.Series, risk_free: float) -> dict[str, float | None]:
     rets = unit.pct_change().dropna()
     years = len(rets) / TRADING_DAYS
@@ -260,15 +268,16 @@ def run_strategy_backtest(
     if len(closes) < lookback + 2 * TRADING_DAYS // 2:
         return {**base, "reason": f"Only {len(closes)} days of EUR prices for {symbol}; "
                                   f"the rule needs {lookback} days to warm up and a year to judge."}
-    close = pd.Series(closes, dtype=float).sort_index()
-    close.index = pd.to_datetime(close.index)
+    close = _clean_close(closes)
+    if len(close) < lookback + 2 * TRADING_DAYS // 2:
+        return {**base, "reason": f"Only {len(close)} usable EUR prices for {symbol}; "
+                                  f"the rule needs {lookback} days to warm up and a year to judge."}
     start = cast(pd.Timestamp, close.index[min(lookback + 1, len(close) - 1)])
     window = close.loc[start:]
 
     bench_symbol = benchmark_ticker(db).upper()
     bench_raw = eur_closes(db, bench_symbol, days=days, rate_cache=rate_cache) if bench_symbol != symbol else closes
-    bench = pd.Series(bench_raw, dtype=float).sort_index()
-    bench.index = pd.to_datetime(bench.index)
+    bench = _clean_close(bench_raw)
     bench = bench.reindex(window.index.union(bench.index)).ffill(limit=5).reindex(window.index)
 
     cost = CostModel(commission_bps=commission_bps, spread_bps=spread_bps, apply_tax_drag=apply_tax)
@@ -307,7 +316,8 @@ def run_strategy_backtest(
             # The indicator convention is part of the hypothesis: a signal defined with another RSI/Bollinger
             # is a new trial, not a retry of the old one (shared-core plan, indicator slice).
             key_parts["ind"] = INDICATOR_VERSION
-        key = json.dumps(key_parts, sort_keys=True)
+        # trial_ledger.trial_key is VARCHAR(128): the readable key is longer, so store its digest.
+        key = hashlib.sha256(json.dumps(key_parts, sort_keys=True).encode()).hexdigest()
         qm.record_trial(db, TRIAL_CONTEXT, key, {"family": f"{symbol}:{strategy_key}", "source": "quant_lab_backtest"})
         db.commit()
     # ADR 0025: this backtest is selected among the quant-lab backtests only.
