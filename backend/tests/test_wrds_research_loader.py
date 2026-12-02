@@ -66,6 +66,15 @@ def _load_market(tmp_path, *, with_dividend: bool = True):
         {"secid": [108105], "ticker": ["SPY"], "issue_type": ["%"]})), dry_run=False).ok
 
 
+def test_a_ticker_listed_under_several_secids_resolves_to_the_one_with_prices(panel):
+    assert load_wrds_research_extract("om_prices", _csv(panel, "p", pd.DataFrame(
+        {"secid": [109820] * 3, "date": ["2025-03-03", "2025-03-04", "2025-03-05"], "close": [500.0] * 3})),
+        dry_run=False).ok
+    assert load_wrds_research_extract("om_securities", _csv(panel, "s", pd.DataFrame(
+        {"secid": [7571, 7571, 109820, 100155], "ticker": ["SPY"] * 4})), dry_run=False).ok
+    assert om.secid_for_ticker("SPY") == 109820  # not the most frequent in the names table, nor the first
+
+
 def test_loader_normalises_optionmetrics_quirks(panel):
     _load_market(panel)
     quotes = read_wrds_research("om_quotes")

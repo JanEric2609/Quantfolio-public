@@ -29,11 +29,19 @@ _YEAR_DAYS = 365.0
 
 
 def secid_for_ticker(ticker: str) -> int | None:
-    names = read_wrds_research("om_securities")
+    """The secid behind *ticker*. The names table lists a ticker under several secids over time (a reused ticker, an
+    intraday or NAV series), so prefer the one that has loaded prices, then the most common one."""
+    names: Any = read_wrds_research("om_securities")
     if names.empty:
         return None
-    hit = names[names["ticker"].str.upper() == ticker.upper()]
-    return int(hit["secid"].iloc[0]) if not hit.empty else None
+    hit: Any = names[names["ticker"].str.upper() == ticker.upper()]
+    if hit.empty:
+        return None
+    ids: Any = hit["secid"].astype(int)
+    prices: Any = read_wrds_research("om_prices", secids=[int(i) for i in ids.unique()])
+    if not prices.empty:
+        return int(prices["secid"].value_counts().index[0])
+    return int(ids.value_counts().index[0])
 
 
 def _rate_on(zero: Any, day: pd.Timestamp, days: float) -> float:
