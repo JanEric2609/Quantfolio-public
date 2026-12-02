@@ -86,7 +86,7 @@ mkdir -p tmp_wrds_extracts            # gitignored
 ```
 
 If a load fails with "missing required column", the message lists the headers the file has: paste that line and the
-loader's alias list gets the missing spelling. A failed load writes nothing.
+loader's alias list gets the missing spelling. A failed load writes nothing and leaves the earlier load of that file untouched. Loading a file under the same name replaces its earlier rows; a corrected export under a *different* name only overrides rows with the same key, so re-save a corrected file under its original name.
 
 ## Reading the result
 

@@ -281,11 +281,19 @@ def load_wrds_research_extract(
                 first = lo if first is None else min(first, lo)
                 last = hi if last is None else max(last, hi)
             if not dry_run:
-                out_dir.mkdir(parents=True, exist_ok=True)
-                frame.to_parquet(out_dir / f"{safe_stem}.{result.chunks_processed:04d}.parquet", index=False)
+                staging.mkdir(parents=True, exist_ok=True)
+                frame.to_parquet(staging / f"{safe_stem}.{result.chunks_processed:04d}.parquet", index=False)
             result.chunks_processed += 1
     except Exception as exc:
+        shutil.rmtree(staging, ignore_errors=True)
         return ResearchLoadResult(ok=False, kind=kind_key, error=f"could not read {path}: {exc}")
+    if not dry_run and staging.exists():
+        # Success: this file's new partitions replace its earlier ones (same file name = same file), in one step.
+        for old in out_dir.glob(f"{safe_stem}.*.parquet"):
+            old.unlink()
+        for new in sorted(staging.glob("*.parquet")):
+            new.replace(out_dir / new.name)
+        shutil.rmtree(staging, ignore_errors=True)
     result.first_date = first.date().isoformat() if first is not None else None
     result.last_date = last.date().isoformat() if last is not None else None
     result.unmapped_columns = sorted(unmapped)

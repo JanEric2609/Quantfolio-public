@@ -212,3 +212,17 @@ def test_calendar_check_derives_a_forward_from_parity_when_the_extract_has_none(
     assert load_wrds_research_extract("om_quotes", panel / "nofwd.csv", dry_run=False).ok
     res = om.calendar_interpolation_check(108105)
     assert res["ok"] and res["forward_from_parity"] is True and res["median_abs_diff_volpts"] < 1.5
+
+
+def test_a_failure_in_a_later_chunk_writes_nothing_and_keeps_the_earlier_load(panel, monkeypatch):
+    from app.foundation.data_engineering import wrds_research_loader as ldr
+
+    path = panel / "z.csv"
+    pd.DataFrame({"date": ["2025-01-02", "2025-01-03"], "days": [30, 30], "rate": [4.3, 4.31]}).to_csv(path, index=False)
+    assert load_wrds_research_extract("om_zerocurve", path, dry_run=False).ok
+    monkeypatch.setattr(ldr, "_CHUNK_ROWS", 1)
+    pd.DataFrame({"date": ["2025-02-03", "oops", "2025-02-05"], "days": [30] * 3, "rate": [4.0] * 3}).to_csv(path, index=False)
+    assert not load_wrds_research_extract("om_zerocurve", path, dry_run=False).ok
+    folder = panel / "panel" / ldr.KINDS["om_zerocurve"].subdir
+    assert sorted(p.name for p in folder.iterdir()) == ["z.0000.parquet"]  # no staging leftovers, no partial chunks
+    assert len(read_wrds_research("om_zerocurve")) == 2
