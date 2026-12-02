@@ -146,6 +146,24 @@ def test_the_stale_quote_item_does_not_fire_before_the_mornings_first_quotes():
     assert "desk-quote-lost" in ids(datetime(2026, 11, 18, 8, 16, tzinfo=cal.BERLIN))
 
 
+def test_the_stale_quote_item_waits_for_nyse_on_a_us_position_held_overnight():
+    db = _memory_db()
+    user = make_user(db)
+    last_night = datetime(2026, 12, 1, 20, 59, tzinfo=UTC)
+    db.add(DeskPosition(user_id=user.id, cell="ta_rsi2:cfd", signal="ta_rsi2", product_type="cfd",
+                        isin="CFD", underlying_isin="US5949181045", direction="long", status="open",
+                        last_quote_at=last_night))
+    db.commit()
+
+    def ids(at):
+        items: list = []
+        control_center._desk_items(db, at.astimezone(UTC), items)
+        return {i.id for i in items}
+
+    assert "desk-quote-lost" not in ids(datetime(2026, 12, 2, 10, 0, tzinfo=cal.BERLIN))  # NYSE still closed
+    assert "desk-quote-lost" in ids(datetime(2026, 12, 2, 16, 0, tzinfo=cal.BERLIN))  # open, still no quote
+
+
 # 6. Retention runs once a day from 03:00 UTC, whichever tick comes first.
 @pytest.mark.parametrize("minute", [0, 7])
 def test_prune_runs_once_a_day_even_when_the_0300_tick_is_late(minute):

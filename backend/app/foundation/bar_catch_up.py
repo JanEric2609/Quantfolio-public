@@ -43,6 +43,8 @@ logger = logging.getLogger(__name__)
 MAINTAINED_DAYS = 10
 #: How long after a session's close its bar is expected from the provider.
 GRACE = pd.Timedelta(hours=3)
+#: Consecutive series with no new bar after which a run stops asking the provider.
+MAX_MISS_STREAK = 100
 #: How far back to look for the last closed session.
 _LOOKBACK_DAYS = 10
 
@@ -175,9 +177,20 @@ def catch_up_lagging_bars(
         "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0,
         "stopped_early": False, "examples": [], "reasons": {},
     }
-    for symbol, (newest, expected) in sorted(lagging.items()):
+    ordered = sorted(lagging.items())
+    if ordered:  # start somewhere else each hour, so a run cut short does not keep retrying the same head of the list
+        shift = (now or datetime.now(UTC)).hour * 97 % len(ordered)
+        ordered = ordered[shift:] + ordered[:shift]
+    misses = 0
+    for symbol, (newest, expected) in ordered:
         if time.monotonic() - started > max_seconds:
             report["stopped_early"] = True
+            break
+        if misses >= MAX_MISS_STREAK:
+            # 2026-12-02: yfinance answered ~500 Xetra series in a row with no new bar (and ~330 an hour
+            # later): a provider that is slow or throttling. Stop asking; the next hourly run continues.
+            report["stopped_early"] = True
+            report["provider_slow"] = True
             break
         report["tried"] += 1
         start = (newest - timedelta(days=1)).isoformat()
@@ -196,7 +209,9 @@ def catch_up_lagging_bars(
         after = _as_date(db.execute(text("SELECT MAX(ts) FROM bar_prices WHERE symbol = :s"), {"s": symbol}).scalar())
         if after is not None and after >= expected:
             report["caught_up"] += 1
+            misses = 0
         else:
+            misses += 1
             report["still_lagging"] += 1
             key = reason or "provider returned no newer bar"
             report["reasons"][key] = report["reasons"].get(key, 0) + 1

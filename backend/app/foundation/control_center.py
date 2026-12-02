@@ -220,8 +220,12 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
             # As the desk's quote_lost rule: counted from today's window start, so a position held
             # overnight is not "without a quote" before the issuers' first morning quotes.
             window_start = datetime.combine(local.date(), DESK_WINDOW_START, tzinfo=local.tzinfo)
+            us_open = _us_cash_session_open(now)
+            # A US underlying has no quote outside NYSE hours (Alpaca's reference is the cash session), so a
+            # position held overnight is not "without a quote" at 10:00 Berlin; it is checked once NYSE is open.
             stale = [p for p in db.query(DeskPosition).filter(DeskPosition.status == "open").all()
-                     if p.last_quote_at is not None and max(p.last_quote_at if p.last_quote_at.tzinfo
+                     if (us_open or not str(p.underlying_isin or "").upper().startswith("US"))
+                     and p.last_quote_at is not None and max(p.last_quote_at if p.last_quote_at.tzinfo
                                                             else p.last_quote_at.replace(tzinfo=UTC),
                                                             window_start) < cutoff]
             if stale:
@@ -243,6 +247,19 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
                                        "MACRO_EVENTS_BY_YEAR in decision/desk/calendar.py.", href, "Open the desk"))
     except Exception:  # noqa: BLE001 - the list must render without this source
         logger.debug("control_center: desk items failed", exc_info=True)
+
+
+def _us_cash_session_open(now: datetime) -> bool:
+    """Is NYSE in its regular session at *now*? An unusable calendar counts as open (the item may then fire)."""
+    try:
+        import pandas as pd
+
+        from app.foundation.data_backbone.bar_guard import _calendar
+
+        return bool(_calendar("XNYS").is_open_on_minute(pd.Timestamp(now.astimezone(UTC).replace(second=0, microsecond=0)), ignore_breaks=True))
+    except Exception:  # noqa: BLE001 - the list must render without this check
+        logger.debug("control_center: NYSE calendar unavailable", exc_info=True)
+        return True
 
 
 def _derivative_items(db: Session, clock: date, items: list[AttentionItem]) -> None:
