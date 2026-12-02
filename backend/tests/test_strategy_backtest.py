@@ -159,3 +159,35 @@ def test_run_endpoint_records_the_run_and_refuses_unknown_rules():
     assert body["available"] and body["ticker"] == "AAA"
     assert body["evidence"]["n_trials"] == 1
     assert maker().query(BacktestResult).count() == 1
+
+
+def test_trial_key_fits_the_ledger_column_and_bad_prints_are_dropped():
+    # trial_ledger.trial_key is VARCHAR(128): Postgres raised DataError on the readable key.
+    from app.foundation.models.entities import TrialLedgerEntry
+
+    db = _memory_db()
+    series = _walk(2800, 1)
+    series[sorted(series)[500]] = 0.0
+    r = _run(db, {"AAA": series, "EUNL.DE": series}, strategy="buy_hold", years=10)
+    assert r["available"] is True
+    keys = [t.trial_key for t in db.query(TrialLedgerEntry)]
+    assert keys and all(len(k) <= 128 for k in keys)
+
+
+def test_too_few_usable_prices_after_cleaning_is_unavailable():
+    db = _memory_db()
+    series = {k: (v if i < 5 else 0.0) for i, (k, v) in enumerate(_walk(800, 2).items())}
+    r = _run(db, {"AAA": series, "EUNL.DE": series}, strategy="buy_hold", years=2)
+    assert r["available"] is False and "usable" in r["reason"]
+
+
+def test_benchmark_regression_ignores_non_finite_returns():
+    rng = np.random.default_rng(3)
+    b = rng.normal(0, 0.01, 200)
+    p = 0.5 * b + rng.normal(0, 0.002, 200)
+    p[10] = np.nan
+    b[20] = np.inf
+    out = qm.benchmark_regression(p.tolist(), b.tolist())
+    assert out["n"] == 198 and out["beta"] is not None
+    short = qm.benchmark_regression([float("nan")] * 5, [0.01] * 5)
+    assert short["n"] == 0 and short["beta"] is None
