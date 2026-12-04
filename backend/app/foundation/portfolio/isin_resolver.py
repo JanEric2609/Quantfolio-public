@@ -185,6 +185,18 @@ def _try_resolve_isin(isin: str, db: Session | None = None) -> str | None:
     except Exception:
         logger.debug("yfinance ISIN lookup failed for %s", isin, exc_info=True)
 
+    # 3b. Trading 212's own list: an ISIN with a US line (TSM_US_EQ) trades under that symbol. yfinance cannot
+    # find an ADR by ISIN (US8740391003 stayed unmapped on prod, 2026-12-04).
+    if db is not None:
+        try:
+            from app.foundation.broker_instruments import us_ticker_for_isin
+
+            us = us_ticker_for_isin(db, isin)
+            if us:
+                return us.upper()
+        except Exception:
+            logger.debug("Trading 212 US-line lookup failed for %s", isin, exc_info=True)
+
     # 4. justETF universe lookup
     try:
         from app.foundation.etf_universe import EtfUniverseProvider
