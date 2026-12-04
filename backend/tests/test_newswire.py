@@ -12,6 +12,8 @@ def test_actor_only_mentions_are_not_the_holding():
     assert _mentions("Nvidia Raises Full-Year Revenue Guidance", "NVDA", "NVIDIA Corp")
     assert _mentions("JPMorgan Chase Raises Dividend After Stress Test", "JPM", "JPMorgan Chase & Co")
     assert _mentions("Apple Files Patent Suit Against Rival", "AAPL", "Apple Inc")
+    assert _mentions("Tesla Initiates Recall of 50,000 Vehicles", "TSLA", "Tesla Inc")
+    assert _mentions("Microsoft Maintains Dividend After Strong Quarter", "MSFT", "Microsoft Corp")
     assert _mentions("Bank of Montreal Prices CAD 1.25 Billion in AT1 Capital Notes", "BMO", "Bank of Montreal")
 
 

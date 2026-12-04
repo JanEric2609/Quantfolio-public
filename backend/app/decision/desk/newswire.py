@@ -130,9 +130,11 @@ def _headline_names(headline: str, phrases: dict[str, str]) -> str:
 
 
 _ACTOR_BEFORE = ("led by", "with", "by", "from", "consults", "sounds out", "groupe", "via")
+_RATINGS = r"(?:buy|sell|neutral|hold|outperform|underperform|overweight|underweight|equal.weight|market.perform|positive|negative)"
 _ACTOR_AFTER = re.compile(
-    r"^(?:analyst\b|(?:downgrades|upgrades|adjusts|initiates|maintains|reiterates)\b"
-    r"|(?:raises|cuts|lowers|trims|lifts)\s+(?:its\s+)?(?:price target|rating)"
+    r"^(?:analyst\b"
+    rf"|(?:downgrades|upgrades)\s+.{{0,40}}?\bto\s+['\"]?{_RATINGS}"
+    r"|(?:adjusts|initiates|maintains|reiterates|raises|cuts|lowers|trims|lifts)\s+(?:its\s+)?(?:price target|rating|coverage)"
     r"|files\s+(?:voting|holding|form|13)|discloses\s+(?:crossing|a\s+holding|holding|stake)|reportedly\s+consults"
     r"|reports\s+holding)"
 )
@@ -149,7 +151,7 @@ def _is_actor_only(headline: str, sym: str, name: str) -> bool:
             before = text[: m.start()].rstrip()
             after = text[m.end():].lstrip()
             # skip name filler such as "Chase & Co." between the name word and a verb
-            after = re.sub(r"^(?:(?:chase|stanley|sachs|&|co\.?|inc\.?|group|financial|corp\.?|,)\s*)+", "", after)
+            after = re.sub(r"^(?:(?:chase|stanley|sachs|fargo|&|co\.?|inc\.?|group|financial|corp\.?|,)\s*)+", "", after)
             if any(before.endswith(w) for w in _ACTOR_BEFORE) or _ACTOR_AFTER.match(after):
                 continue
             found = True
