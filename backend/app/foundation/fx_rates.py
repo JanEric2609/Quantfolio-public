@@ -66,19 +66,34 @@ def refresh_fx_rates(
     reach that path, so the table stayed empty on prod (2026-12-01) and dated valuation had nothing to carry
     forward. This is its scheduled filler: every currency a stored listing is quoted in, plus
     :data:`DEFAULT_CURRENCIES`. A currency the ECB does not publish is skipped and named.
-    Returns ``{written, currencies, skipped}``.
+    Returns ``{written, currencies, skipped, missing}``; ``missing`` counts rates the ECB published that were not stored.
     """
     from app.foundation.ecb_fx import ecb_eur_per_unit_exact
     from app.foundation.models.entities import ListingCurrency
 
-    fetch = rate_fn or ecb_eur_per_unit_exact  # the day's own fixing: a carried rate must not be stored under a later date
+    published: dict[date, dict[str, float]] = {}
+    fetch: Any = rate_fn
+    if fetch is None:
+        # One request for every currency; the per-currency data API is only the fallback when the file is
+        # unavailable (a carried rate must not be stored under a later date, so exact only).
+        from app.foundation.ecb_fx import fetch_recent_table
+
+        published = fetch_recent_table()
+
+        def _from_table(ccy: str, day: date) -> float | None:
+            units = published.get(day, {}).get(ccy)
+            if units:
+                return 1.0 / units
+            return None if published else ecb_eur_per_unit_exact(ccy, day)
+
+        fetch = _from_table
     end = today or datetime.now(UTC).date()
     currencies: set[str] = set(DEFAULT_CURRENCIES)
     for (ccy,) in db.query(ListingCurrency.currency).distinct().all():
         if ccy:
             currencies.add(currency_unit(ccy)[0])
     currencies.discard("EUR")
-    written, skipped = 0, []
+    written, skipped, missing = 0, [], 0
     for ccy in sorted(currencies):
         got = False
         for back in range(max(1, days)):
@@ -90,6 +105,8 @@ def refresh_fx_rates(
             except Exception as exc:  # noqa: BLE001 - one currency never stops the rest
                 logger.warning("fx refresh: %s on %s failed: %s", ccy, day, exc)
                 rate = None
+            if not rate and ccy in published.get(day, {}):
+                missing += 1  # unreachable: the table lists it
             if rate:
                 try:
                     upsert_rate(db, ccy, "EUR", day, float(rate))
@@ -100,7 +117,7 @@ def refresh_fx_rates(
                     logger.warning("fx refresh: could not store %s on %s", ccy, day)
         if not got:
             skipped.append(ccy)
-    return {"written": written, "currencies": len(currencies), "skipped": skipped}
+    return {"written": written, "currencies": len(currencies), "skipped": skipped, "missing": missing}
 
 
 class FxRateProvider:

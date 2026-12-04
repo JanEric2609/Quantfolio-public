@@ -1183,6 +1183,8 @@ def register_fx_rates_job(scheduler: Any | None = None) -> str:
             db.close()
         if report["written"] == 0:
             return {"status": "failed", "reason": "no ECB rate stored", **report}
+        if report.get("missing"):
+            return {"status": "degraded", "reason": f"{report['missing']} published ECB rate(s) not stored", **report}
         return {"status": "ok", **report}
 
     return register_cron_job("fx_rates_daily", _fx_rates_inner, scheduler=scheduler, hour=16, minute=30)
