@@ -1157,11 +1157,15 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
             db.close()
         tried, left = int(report.get("tried") or 0), int(report.get("still_lagging") or 0)
         caught = int(report.get("caught_up") or 0)
-        # Degraded when a run moved nothing, or when the day's last run (12:40 UTC) still leaves over a
+        # Degraded when a run moved nothing (and the provider was answering), or when the day's last run (12:40 UTC) still leaves over a
         # quarter behind. An earlier run that caught some up is a provider publishing late, not a fault:
         # 2026-12-02 yfinance had 12-01 for 87 of ~600 Xetra series at 06:40 and ~330 more per hour.
         last_run = _utc_hour() >= 12
-        if tried >= 20 and ((caught == 0 and left > 0) or (last_run and left * 4 > tried)):
+        # A run that stopped on a miss streak (provider_slow) moved nothing because the provider has not published
+        # yet, not because anything broke: 2026-12-03 and 12-04 flagged 07:40 and 08:40 degraded with ~830 behind,
+        # all clear by 09:40. It does not count as "moved nothing"; the 12:40 rule still flags a day that never cleared.
+        stalled = caught == 0 and left > 0 and not report.get("provider_slow")
+        if tried >= 20 and (stalled or (last_run and left * 4 > tried)):
             return {"status": "degraded", "reason": f"{left} of {tried} series still behind", **report}
         return {"status": "ok", **report}
 
