@@ -218,7 +218,10 @@ export function DeskPage() {
                 <tr key={p.id} className="border-t border-border/50">
                   <td>{p.underlying} {p.direction} {p.product_type} <span className="text-text-secondary">{p.short_id}</span>
                     <div className="text-xs">{p.product_name ?? "-"}</div>
-                    <div className="text-xs text-text-secondary">{productTerms(p)}</div></td>
+                    <div className="text-xs text-text-secondary">{productTerms(p)}</div>
+                    {p.product_type === "cfd" && p.direction === "short" && (
+                      <div className="text-xs text-text-secondary">IBKR paper: not mirrored (short sale, cash account)</div>
+                    )}</td>
                   <td>{p.product_type === "cfd" ? `${Number(p.quantity ?? 0).toFixed(4)} (${(Number(p.quantity ?? 0) * Number(p.entry_price ?? 0)).toFixed(0)} EUR)` : p.units}</td><td>{p.entry_price}</td><td>{p.stop_price}</td><td>{p.last_bid ?? "-"}</td>
                   <td>{p.last_quote_at ? `${Math.max(0, Math.round((Date.now() - new Date(p.last_quote_at).getTime()) / 1000))} s` : "-"}</td>
                   <td><Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => closeOrThrow(p.id), () => "Closed")}>Close</Button></td>

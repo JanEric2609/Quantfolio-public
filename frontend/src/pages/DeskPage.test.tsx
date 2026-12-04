@@ -81,3 +81,16 @@ describe("DeskPage exits and health", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("DeskPage IBKR mirror note", () => {
+  it("says an open CFD short is not mirrored on the IBKR cash account, and says nothing for a long", async () => {
+    const { vi } = await import("vitest");
+    const api = await import("../lib/api");
+    const base = { status: "open", underlying: "Nasdaq-100", product_type: "cfd", entry_price: "1", stop_price: "0.9", quantity: "1" };
+    const rows = [{ ...base, id: "s1", short_id: "s1", direction: "short" }, { ...base, id: "l1", short_id: "l1", direction: "long" }];
+    vi.spyOn(api, "getDeskPositions").mockResolvedValue(rows as unknown as import("../lib/api").DeskPositionDto[]);
+    render(<MemoryRouter><DeskPage /></MemoryRouter>);
+    expect(await screen.findAllByText(/not mirrored \(short sale, cash account\)/)).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+});
