@@ -117,7 +117,7 @@ def prepare(db: Session, provider: Any, cli: Any, now: datetime, errors: list[st
         if ref is None or not daily:
             continue
         level = Decimal(str(daily[-1].close))
-        stop = Decimal(str(round(RULES["stop_sigma"] * reading["sigma"], 6))) * level  # index points
+        stop = Decimal(str(round(RULES["stop_sigma"] * reading["sigma"], 6))) * Decimal(ref)  # index points, off the entry price
         sign = reading["sign"]
         move = reading["r"]
         sigmas = abs(move) / reading["sigma"]

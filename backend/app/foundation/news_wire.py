@@ -136,13 +136,27 @@ def parse_sec_current(body: bytes) -> list[WireItem]:
     return out
 
 
+def _related_url(url: str | None, headline: str) -> str | None:
+    """Benzinga's link is often a list page or another story (a payments-news index, a broker's quote page):
+    keep it only when its path shares a word of four letters or more with the headline."""
+    if not url:
+        return None
+    from urllib.parse import urlsplit
+
+    path = urlsplit(url).path.lower()
+    slug = set(re.findall(r"[a-z]{4,}", path))
+    words = set(re.findall(r"[a-z]{4,}", headline.lower()))
+    return url if slug & words else None
+
+
 def alpaca_item(msg: dict[str, Any]) -> WireItem | None:
     """One ``{"T": "n", ...}`` stream message, or None for control messages."""
     if msg.get("T") != "n" or not msg.get("headline"):
         return None
+    headline = unescape(unescape(str(msg["headline"])))[:400]
     return WireItem(
-        "alpaca", str(msg.get("id")), str(msg["headline"])[:400], _parse_time(msg.get("created_at")),
-        str(msg.get("url") or "") or None, tuple(str(s).upper() for s in (msg.get("symbols") or [])[:20]),
+        "alpaca", str(msg.get("id")), headline, _parse_time(msg.get("created_at")),
+        _related_url(str(msg.get("url") or "") or None, headline), tuple(str(s).upper() for s in (msg.get("symbols") or [])[:20]),
     )
 
 

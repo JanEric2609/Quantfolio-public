@@ -5,7 +5,7 @@ import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.foundation.auth import current_user
@@ -27,6 +27,17 @@ class BacktestRunRequest(BaseModel):
     spread_bps: float = Field(default=BACKTEST_SLIPPAGE_BPS, ge=0, le=200)
     fund_class: Literal["aktien", "misch", "immobilien", "other"] = "other"
     apply_tax: bool = True
+
+    @field_validator("ticker", "strategy")
+    @classmethod
+    def _no_control_chars(cls, value: str) -> str:
+        # A NUL (or any control character) reaches Postgres in the recorded run and raises DataError (500);
+        # SQLite accepts it, so only production showed it.
+        if any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise ValueError("control characters are not allowed")
+        if len(value) > 40:
+            raise ValueError("too long")
+        return value
 
 
 @router.get("/backtest/strategies")

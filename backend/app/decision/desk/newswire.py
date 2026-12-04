@@ -23,6 +23,7 @@ Sending rules (``alert_decision``):
 """
 from __future__ import annotations
 
+import re
 import asyncio
 import json
 import logging
@@ -88,6 +89,11 @@ _NAME_NOISE = {"inc", "corp", "corporation", "co", "company", "ag", "plc", "se",
                "holdings", "holding", "class", "a", "b", "adr", "n", "&"}
 
 
+def _pct(value: float) -> str:
+    """A book share for a message: two decimals under 1 %, one above, "<0.01 %" when it rounds away."""
+    return "<0.01 %" if value < 0.01 else f"{value:.2f} %" if value < 1 else f"{value:.1f} %"
+
+
 def _name_word(name: str) -> str:
     for w in name.replace(",", " ").replace(".", " ").replace("-", " ").split():
         if w.lower() not in _NAME_NOISE:
@@ -123,12 +129,40 @@ def _headline_names(headline: str, phrases: dict[str, str]) -> str:
     return ""
 
 
+_ACTOR_BEFORE = ("led by", "with", "by", "from", "consults", "sounds out", "groupe", "via")
+_RATINGS = r"(?:buy|sell|neutral|hold|outperform|underperform|overweight|underweight|equal.weight|market.perform|positive|negative)"
+_ACTOR_AFTER = re.compile(
+    r"^(?:analyst\b"
+    rf"|(?:downgrades|upgrades)\s+.{{0,40}}?\bto\s+['\"]?{_RATINGS}"
+    r"|(?:adjusts|initiates|maintains|reiterates|raises|cuts|lowers|trims|lifts)\s+(?:its\s+)?(?:price target|rating|coverage)"
+    r"|files\s+(?:voting|holding|form|13)|discloses\s+(?:crossing|a\s+holding|holding|stake)|reportedly\s+consults"
+    r"|reports\s+holding)"
+)
+
+
+def _is_actor_only(headline: str, sym: str, name: str) -> bool:
+    """True when every mention of the holding is as a bank, broker or filer acting on someone else
+    ("... Funding Led by JPMorgan Chase", "BlackRock Files Voting Rights for Brenntag", "Groupe ADP")."""
+    text = headline.lower()
+    first = _name_word(name)
+    found = False
+    for token in {t for t in (sym.lower(), first) if t}:
+        for m in re.finditer(rf"(?<![\w]){re.escape(token)}(?![\w])", text):
+            before = text[: m.start()].rstrip()
+            after = text[m.end():].lstrip()
+            # skip name filler such as "Chase & Co." between the name word and a verb
+            after = re.sub(r"^(?:(?:chase|stanley|sachs|fargo|&|co\.?|inc\.?|group|financial|corp\.?|,)\s*)+", "", after)
+            if any(before.endswith(w) for w in _ACTOR_BEFORE) or _ACTOR_AFTER.match(after):
+                continue
+            found = True
+    return not found
+
+
 def _mentions(headline: str, sym: str, name: str) -> bool:
     words = {w.strip(".,:;()\"'’!?$").upper() for w in headline.replace("-", " ").split()}
-    if sym.upper() in words:
-        return True
     first = _name_word(name)
-    return bool(first) and first in {w.lower() for w in words}
+    hit = sym.upper() in words or (bool(first) and first in {w.lower() for w in words})
+    return hit and not _is_actor_only(headline, sym, name)
 
 
 def watchlist(db: Session, user_id: str) -> dict[str, str]:
@@ -154,7 +188,7 @@ def watchlist(db: Session, user_id: str) -> dict[str, str]:
             out.setdefault(isin, f"holding:{label}")
         value = getattr(pos, "value", None)
         if total > 0 and value:
-            out.weights[f"holding:{label}"] = round(100 * float(value) / total, 1)
+            out.weights[f"holding:{label}"] = 100 * float(value) / total
         if asset_type_for(getattr(pos, "security_type", None)) in (None, "stock"):
             phrase = name_phrase(pos.name or "")
             if phrase:
@@ -334,7 +368,7 @@ def format_alert(item: news_wire.WireItem, why: str, rating: Rating, now: dateti
     """Three lines: what it touches and how it was rated, the headline, where and how old (plus the link).
     No boilerplate: the line says why it was sent."""
     if why.startswith("holding:"):
-        share = f" ({book_share:g} % of your book)" if book_share else ""
+        share = f" ({_pct(book_share)} of your book)" if book_share else ""
         label = f"Your holding {why[8:]}{share}"
     elif why.startswith("desk:"):
         label = f"Desk position on {why[5:]}"
