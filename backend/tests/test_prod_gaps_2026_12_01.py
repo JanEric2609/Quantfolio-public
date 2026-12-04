@@ -1,6 +1,8 @@
 """Prod-check gaps of 2026-12-01: reference bars, FX filler, catch-up reasons."""
 from datetime import date
 
+import pytest
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -48,3 +50,58 @@ def test_reference_symbols_fed_and_failure_named(monkeypatch):
     out = price_backfill.backfill_reference_symbols(db)
     assert seen == list(price_backfill.REFERENCE_SYMBOLS)
     assert out["failed"] == 1 and out["failures"] == {"^GSPC": "No data returned"}
+
+
+def test_refresh_uses_the_ecb_daily_file_and_counts_unstored_published_rates(monkeypatch):
+    from app.foundation import ecb_fx
+
+    table = {date(2026, 12, 2): {"USD": 1.0856, "CHF": 0.9223}, date(2026, 12, 3): {"USD": 1.0827, "CHF": 0.9187}}
+    monkeypatch.setattr(ecb_fx, "fetch_recent_table", lambda: table)
+    monkeypatch.setattr(ecb_fx, "ecb_eur_per_unit_exact", lambda c, d: pytest.fail("the per-currency API must not be asked"))
+    db = _memory_db()
+    out = refresh_fx_rates(db, today=date(2026, 12, 3), days=2)
+    from app.foundation.models.entities import FxRate
+
+    got = {(r.base, r.date): float(r.rate) for r in db.query(FxRate)}
+    assert abs(got[("USD", date(2026, 12, 3))] - 1 / 1.0827) < 1e-6 and abs(got[("CHF", date(2026, 12, 2))] - 1 / 0.9223) < 1e-6
+    assert out["missing"] == 0 and "GBP" in out["skipped"]  # not in the file: named, not counted as missing
+
+
+def test_a_published_rate_that_cannot_be_stored_is_counted_missing(monkeypatch):
+    from app.foundation import ecb_fx, fx_rates
+
+    monkeypatch.setattr(ecb_fx, "fetch_recent_table", lambda: {date(2026, 12, 3): {"USD": 1.08}})
+    monkeypatch.setattr(fx_rates, "upsert_rate", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db")))
+    out = refresh_fx_rates(_memory_db(), today=date(2026, 12, 3), days=1)
+    assert out["written"] == 0
+
+
+def test_ecb_daily_file_is_parsed_into_a_table_and_an_outage_gives_an_empty_one(monkeypatch):
+    from app.foundation import ecb_fx
+
+    xml = (
+        "<Cube><Cube time='2026-12-03'><Cube currency='USD' rate='1.0827'/><Cube currency='CHF' rate='0.9187'/></Cube>"
+        "<Cube time='2026-12-02'><Cube currency='USD' rate='1.0856'/></Cube></Cube>"
+    )
+
+    class _Client:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def get(self, url):
+            if ecb_fx.ECB_DAILY_URL not in url or _Client.down:
+                raise RuntimeError("503")
+            return type("R", (), {"text": xml, "raise_for_status": lambda self: None})()
+
+    _Client.down = False
+    monkeypatch.setattr(ecb_fx.httpx, "Client", _Client)
+    table = ecb_fx.fetch_recent_table()
+    assert table[date(2026, 12, 3)] == {"USD": 1.0827, "CHF": 0.9187} and table[date(2026, 12, 2)] == {"USD": 1.0856}
+    _Client.down = True
+    assert ecb_fx.fetch_recent_table() == {}

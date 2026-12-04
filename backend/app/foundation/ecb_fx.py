@@ -61,6 +61,33 @@ def _fetch_year(ccy: str, year: int) -> dict[date, float]:
     return out
 
 
+ECB_DAILY_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
+
+
+def fetch_recent_table() -> dict[date, dict[str, float]]:
+    """``{day: {ccy: units per EUR}}`` for the ECB's last 90 days, every currency in ONE request.
+
+    The per-currency data-API (``_fetch_year``) timed out or answered 503 for most of 13 currencies at 16:30
+    on 2026-12-02 and 2026-12-03, and the refresh asked again for each of the 7 days. This file is one small
+    request for all of them. Empty on any failure.
+    """
+    import re
+
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as client:
+            resp = client.get(ECB_DAILY_URL)
+            resp.raise_for_status()
+    except Exception as exc:  # noqa: BLE001 - an outage means "no table", never a crash
+        logger.warning("ECB daily file unavailable: %s", exc)
+        return {}
+    out: dict[date, dict[str, float]] = {}
+    for day_s, body in re.findall(r"<Cube time=.(\d{4}-\d{2}-\d{2}).>(.*?)</Cube>", resp.text, re.S):
+        rates = {c: float(r) for c, r in re.findall(r"currency=.([A-Z]{3}). rate=.([\d.]+)", body) if float(r) > 0}
+        if rates:
+            out[date.fromisoformat(day_s)] = rates
+    return out
+
+
 def _year(ccy: str, year: int, *, needed: date | None = None) -> dict[date, float]:
     key = (ccy, year)
     with _lock:
