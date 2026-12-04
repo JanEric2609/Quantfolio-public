@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.foundation.models.entities import NewsItem, NewsWireItem
 
 from . import calendar as cal
-from .newswire import SOURCE_LABELS, _norm_headline, watchlist
+from .newswire import SOURCE_LABELS, _norm_headline, _pct, watchlist
 
 PER_HOLDING = 3
 MAX_HOLDINGS = 10
@@ -85,7 +85,7 @@ def build(db: Session, user_id: str, now: datetime | None = None) -> str | None:
     ordered = sorted(by_holding.items(), key=lambda kv: -max(m for m, _, _ in kv[1]))[:MAX_HOLDINGS]
     for label, items in ordered:
         share = getattr(watch, "weights", {}).get(f"holding:{label}")
-        lines.append(f"\n{label}" + (f" ({share:g} % of your book)" if share else ""))
+        lines.append(f"\n{label}" + (f" ({_pct(share)} of your book)" if share else ""))
         for _, headline, how in sorted(items, key=lambda t: -t[0])[:PER_HOLDING]:
             lines.append(f"- {headline} ({how})")
     if len(by_holding) > MAX_HOLDINGS:
