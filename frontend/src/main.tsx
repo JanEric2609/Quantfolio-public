@@ -1,3 +1,4 @@
+import { setPrivacyMode } from "./lib/privacy";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
@@ -39,6 +40,8 @@ if (!["/login", "/setup"].some((p) => location.pathname.startsWith(p))) {
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
+
+if (useUiStore.getState().privacyMode) setPrivacyMode(true);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

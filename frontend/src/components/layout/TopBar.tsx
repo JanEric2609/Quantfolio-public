@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Eye, EyeOff, Search } from "lucide-react";
 import { useUiStore } from "../../lib/store";
 import { cn } from "../../lib/utils";
 import { DensityToggle } from "../composed/DensityToggle";
@@ -15,6 +15,8 @@ import { useRouteMeta } from "./useRouteMeta";
 export function TopBar() {
   const { title, noPageHeader } = useRouteMeta();
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
+  const privacyMode = useUiStore((s) => s.privacyMode);
+  const setPrivacyMode = useUiStore((s) => s.setPrivacyMode);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-bg/85 backdrop-blur pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
@@ -46,6 +48,17 @@ export function TopBar() {
         aria-label="Search"
       >
         <Search size={18} className="text-text-secondary" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setPrivacyMode(!privacyMode)}
+        className="flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-md hover:bg-surface-2"
+        aria-label={privacyMode ? "Show amounts" : "Hide amounts"}
+        aria-pressed={privacyMode}
+        title={privacyMode ? "Show amounts" : "Hide amounts (privacy mode)"}
+        data-testid="privacy-toggle"
+      >
+        {privacyMode ? <EyeOff size={18} className="text-accent" /> : <Eye size={18} className="text-text-secondary" />}
       </button>
       <div className="hidden lg:block">
         <DensityToggle />

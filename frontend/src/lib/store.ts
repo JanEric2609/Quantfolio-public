@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { setPrivacyMode } from "./privacy";
 
 type ViewMode = "desktop" | "mobile";
 type Density  = "comfortable" | "compact";
@@ -21,6 +22,9 @@ interface UiState {
   /** Shared by every page with the All / DKB / Scalable / Trading 212 filter. */
   brokerFilter: BrokerFilter;
   setBrokerFilter(v: BrokerFilter): void;
+  /** Blurs money amounts app-wide (percentages stay); persisted locally. */
+  privacyMode: boolean;
+  setPrivacyMode(v: boolean): void;
 }
 
 function readFlag(key: string): boolean {
@@ -59,6 +63,8 @@ export const useUiStore = create<UiState>((set) => ({
   setDkbUseTestPid(v) { localStorage.setItem("quantfolio:dkbUseTestPid", String(v)); set({ dkbUseTestPid: v }); },
   showResearchTools: readFlag("quantfolio:showResearchTools"),
   setShowResearchTools(v) { writeFlag("quantfolio:showResearchTools", v); set({ showResearchTools: v }); },
+  privacyMode: readFlag("quantfolio:privacyMode"),
+  setPrivacyMode(v) { writeFlag("quantfolio:privacyMode", v); setPrivacyMode(v); set({ privacyMode: v }); },
   brokerFilter: readBrokerFilter(),
   setBrokerFilter(v) {
     try {
