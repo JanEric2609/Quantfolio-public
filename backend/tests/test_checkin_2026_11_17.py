@@ -284,6 +284,34 @@ def test_a_session_still_open_is_not_a_failure(user_with_holdings):
     assert result["failed"] == 1
 
 
+def test_a_failed_pull_for_a_series_that_is_already_current_is_not_a_failure(user_with_holdings):
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import text
+
+    from app.foundation.bar_catch_up import last_closed_session
+    from app.foundation.price_backfill import backfill_user_prices
+
+    db, user_id = user_with_holdings
+    day = last_closed_session("BAD.DE")
+    db.execute(text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, provider) "
+                    "VALUES ('BAD.DE', :ts, 1, 1, 1, 1, 0, 'yfinance')"),
+               {"ts": datetime(day.year, day.month, day.day, tzinfo=UTC) + timedelta(hours=1)})
+    db.commit()
+
+    def ingest(**kwargs):
+        sym = kwargs["symbol"]
+        if sym in ("BAD.DE", "OPEN.DE", "EUNL.DE"):
+            return {"success": False, "symbol": sym, "message": "No data returned"}
+        return {"success": True, "symbol": sym}
+
+    with patch("app.foundation.price_backfill.DataIngester") as ingester:
+        ingester.return_value.ingest_bar_prices.side_effect = ingest
+        result = backfill_user_prices(db, user_id, days=30, max_workers=1)
+    # BAD.DE already holds the last closed session; OPEN.DE and EUNL.DE hold nothing, so they stay failures.
+    assert result["already_current"] == 1 and result["failed"] == 2
+
+
 def test_ingest_marks_an_open_session_only_fetch():
     from app.foundation.data_backbone.ingest import DataIngester
 

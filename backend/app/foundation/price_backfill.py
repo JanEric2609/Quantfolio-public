@@ -144,15 +144,39 @@ def backfill_user_prices(
     # Counted as failed, it put 8-9 of 60 symbols in every market-hours
     # refresh's failure count (check-in 2026-11-17).
     pending_close = sum(1 for result in results if not result.get("success") and result.get("pending_close"))
-    failed = len(results) - succeeded - pending_close
+    # A provider that answers "no data" for a series that already holds the last closed session has nothing to add:
+    # 1GOOGL.MI (a thin Milan line) failed every morning from 2026-11-30 with bars current to the day before, and
+    # the job read "degraded" five days running.
+    current = sum(
+        1 for result in results
+        if not result.get("success") and not result.get("pending_close") and _stored_current(db, str(result.get("symbol") or ""))
+    )
+    failed = len(results) - succeeded - pending_close - current
 
     return {
         "total": len(tickers),
         "succeeded": succeeded,
         "failed": failed,
         "pending_close": pending_close,
+        "already_current": current,
         "results": results,
     }
+
+
+def _stored_current(db: Session, symbol: str) -> bool:
+    """True when *symbol*'s stored bars already reach the last closed session of its exchange."""
+    if not symbol:
+        return False
+    try:
+        from sqlalchemy import text
+
+        from app.foundation.bar_catch_up import _as_date, last_closed_session
+
+        newest = db.execute(text("SELECT MAX(ts) FROM bar_prices WHERE symbol = :s"), {"s": symbol}).scalar()
+        day = _as_date(newest)
+        return day is not None and day >= last_closed_session(symbol)
+    except Exception:  # noqa: BLE001 - an unreadable series stays a failure
+        return False
 
 
 def backfill_reference_symbols(db: Session, days: int = BACKFILL_DAYS_DEFAULT) -> dict[str, Any]:
