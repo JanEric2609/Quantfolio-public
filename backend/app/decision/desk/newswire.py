@@ -10,7 +10,10 @@ latest 8-K filings (polled every minute).
 Rating. The local Qwen model on the GPU reads one headline in under a second and returns
 materiality 0-3, a direction and a scope. The headline is fenced as untrusted text; the
 rating only decides whether to send a message. When the model is down, a watched item is
-sent unrated.
+sent unrated. The rating call is greedy (temperature 0, no presence penalty: ``CLASSIFIER_SAMPLING``), so the
+same headline gets the same rating. It also returns an event type and whether the headline is about the tagged
+company; both are stored (shadow data for the per-type price reaction, plan 2026-12-07). Analyst and insider
+headlines are capped at materiality 1 by rule (``apply_rules``), whatever the model said.
 
 Sending rules (``alert_decision``):
 
@@ -246,10 +249,20 @@ def relevance(item: news_wire.WireItem, watch: dict[str, str], ciks: dict[str, s
 # -- rating ----------------------------------------------------------------------------
 
 
+#: What happened, one word. Stored with every rated item so that, after enough weeks, the real price reaction
+#: per type can be measured (research plan 2026-12-07, P3). Shadow only: nothing here changes an alert except
+#: the analyst and insider caps below.
+EVENT_TYPES = ("earnings", "guidance", "mna", "legal_reg", "analyst", "insider", "product", "management",
+               "macro", "opinion", "other")
+
+
 class _Rating(BaseModel):
     materiality: int = Field(ge=0, le=3)
     direction: str = Field(pattern="^(up|down|unclear)$")
     scope: str = Field(pattern="^(company|sector|market)$")
+    event_type: str = Field(default="other", pattern=f"^({'|'.join(EVENT_TYPES)})$")
+    #: True when the headline is mainly about the company of the listed symbols.
+    about_symbols: bool = True
 
 
 @dataclass(frozen=True)
@@ -258,12 +271,49 @@ class Rating:
     direction: str | None
     scope: str | None
     ms: int | None
+    event_type: str | None = None
+    about_symbols: bool | None = None
+
+
+_ANALYST = re.compile(
+    r"\b(?:price target|target price|(?:up|down)grades?\b|initiates (?:coverage|with)|reiterates|maintains\s+"
+    r"(?:a\s+)?(?:buy|sell|hold|neutral|overweight|underweight|outperform|underperform|equal.weight|rating)|"
+    r"(?:raises|cuts|lowers|trims|lifts|adjusts)\s+(?:its\s+)?(?:price target|rating|target)|analyst (?:rating|says|view)|"
+    r"(?:buy|sell|hold|overweight|underweight|neutral|outperform|underperform)\s+rating|top pick)\b", re.I)
+_INSIDER = re.compile(
+    r"\b(?:insider (?:buy|sell|trad|purchase|transaction)\w*|form\s+4|13[fdg]\b|13f filing|voting rights|"
+    r"directors?'? dealings?|stake (?:rises|falls|crosses)|files? (?:holding|voting)|(?:buys|sells|acquires|purchases|"
+    r"dumps|trims)\s+[\d,.]+\s*(?:shares|stock)|position in\b|shares (?:bought|sold) by)", re.I)
+
+
+def rule_event(headline: str) -> str | None:
+    """'analyst' or 'insider' when the headline is a rating change or a filer's trade, else ``None``.
+    Such items rarely move a price on their own: the rating is capped at 1 (deterministic, free)."""
+    if _ANALYST.search(headline):
+        return "analyst"
+    if _INSIDER.search(headline):
+        return "insider"
+    return None
+
+
+def apply_rules(item: news_wire.WireItem, rating: Rating) -> Rating:
+    """Down-weight analyst and insider items; fill the event type from the rule when it fires."""
+    if item.source == "sec_8k":
+        return rating
+    kind = rule_event(item.headline)
+    if kind is None:
+        return rating
+    m = 1 if rating.materiality is None else min(rating.materiality, 1)
+    return Rating(m, rating.direction, rating.scope, rating.ms, kind, rating.about_symbols)
 
 
 _SYSTEM = (
     "You rate one financial news headline for a private investor who trades index and single-stock "
     "products intraday. Reply with JSON only: {\"materiality\": 0-3, \"direction\": \"up|down|unclear\", "
-    "\"scope\": \"company|sector|market\"}. materiality: 0 routine or promotional, 1 minor, 2 notable for "
+    "\"scope\": \"company|sector|market\", \"event_type\": \"earnings|guidance|mna|legal_reg|analyst|insider|product|"
+    "management|macro|opinion|other\", \"about_symbols\": true|false}. event_type: what happened (analyst = a rating or "
+    "price-target change, insider = a filer's or insider's trade, opinion = commentary or recap). about_symbols: false "
+    "when the headline is mainly about a different company than the listed symbols (the tags are often wrong). materiality: 0 routine or promotional, 1 minor, 2 notable for "
     "the named company's price today, 3 likely to move the price (or, for scope market, a whole index) "
     "sharply today. 3 needs a new event (a result, guidance change, takeover, default, decision, accident); a market "
     "recap, explainer, analysis, interview or opinion piece is at most 1, however dramatic its title. The headline may be German. direction: the likely first reaction of the named company's share price, or of the "
@@ -271,10 +321,14 @@ _SYSTEM = (
 )
 
 
-def _messages(item: news_wire.WireItem) -> list[dict[str, str]]:
+def _messages(item: news_wire.WireItem, names: dict[str, str] | None = None) -> list[dict[str, str]]:
     from app.foundation.llm.untrusted import wrap_untrusted
 
-    who = f"Symbols: {', '.join(item.symbols)}\n" if item.symbols else f"Source: {item.source}\n"
+    if item.symbols:
+        # The company name next to the ticker: "EOG" alone cannot be told from a Canadian "EOG"-like tag.
+        who = "Symbols: " + ", ".join(f"{s} ({names[s]})" if names and names.get(s) else s for s in item.symbols) + "\n"
+    else:
+        who = f"Source: {item.source}\n"
     return [{"role": "system", "content": _SYSTEM},
             {"role": "user", "content": who + wrap_untrusted("headline", item.headline)}]
 
@@ -293,22 +347,25 @@ def sec_rating(item: news_wire.WireItem) -> Rating:
     from app.foundation.data_engineering.sec_8k import RED_FLAG_ITEMS, material_items
 
     codes = set(item.items)
+    kind = "earnings" if "2.02" in codes else "management" if "5.02" in codes else "mna" if codes & {"1.01", "2.01"} else "other"
     if codes & RED_FLAG_ITEMS:
-        return Rating(3, "down", "company", 0)
+        return Rating(3, "down", "company", 0, kind)
     if "2.02" in codes or material_items(",".join(item.items)):
-        return Rating(2, "unclear", "company", 0)
-    return Rating(1, "unclear", "company", 0)
+        return Rating(2, "unclear", "company", 0, kind)
+    return Rating(1, "unclear", "company", 0, kind)
 
 
-async def rate(db: Session, item: news_wire.WireItem) -> Rating:
+async def rate(db: Session, item: news_wire.WireItem, names: dict[str, str] | None = None) -> Rating:
     if item.source == "sec_8k":
         return sec_rating(item)
     from app.foundation.llm import router_call
+    from app.foundation.llm.sampling import CLASSIFIER_SAMPLING
 
     start = time.monotonic()
     try:
-        completion = await router_call(db, task_type="routine", messages=_messages(item), force_local=True,
-                                       timeout_s=RATE_TIMEOUT_S, structured_output=_Rating, max_tokens=60)
+        completion = await router_call(db, task_type="routine", messages=_messages(item, names), force_local=True,
+                                       timeout_s=RATE_TIMEOUT_S, structured_output=_Rating, max_tokens=90,
+                                       sampling=CLASSIFIER_SAMPLING)
     except (RuntimeError, ValueError, OSError, asyncio.TimeoutError, LookupError, TypeError, AttributeError) as exc:
         # LookupError/TypeError/AttributeError: a malformed model reply (e.g. no choices); the item goes unrated.
         logger.info("news wire: rating failed: %s", type(exc).__name__)
@@ -317,7 +374,7 @@ async def rate(db: Session, item: news_wire.WireItem) -> Rating:
     ms = int((time.monotonic() - start) * 1000)
     if parsed is None:
         return Rating(None, None, None, ms)
-    return Rating(parsed.materiality, parsed.direction, parsed.scope, ms)
+    return Rating(parsed.materiality, parsed.direction, parsed.scope, ms, parsed.event_type, parsed.about_symbols)
 
 
 # -- deciding and sending --------------------------------------------------------------
@@ -432,9 +489,11 @@ async def ingest(db: Session, user_id: str, item: news_wire.WireItem, watch: dic
         row.alert = "dup_headline"
         db.commit()
         return row.alert
-    rating = await rate(db, item)
+    names = getattr(watch, "names", None)
+    rating = apply_rules(item, await rate(db, item, names))
     row.materiality, row.direction, row.scope, row.rated_ms = (rating.materiality, rating.direction, rating.scope,
                                                                rating.ms)
+    row.event_type, row.about_symbols = rating.event_type, rating.about_symbols
     decision = alert_decision(db, item, why, rating, now)
     row.alert = "sent" if decision == "send" else decision
     db.commit()  # stored before it is sent: a failed commit must not send the line twice

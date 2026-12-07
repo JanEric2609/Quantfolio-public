@@ -272,7 +272,7 @@ def test_ingest_stores_once_rates_and_sends(monkeypatch):
     sent: list[str] = []
     monkeypatch.setattr("app.decision.desk.telegram.alert", lambda db, uid, text, markup=None, **kw: sent.append(text))
 
-    async def fake_rate(db, item):
+    async def fake_rate(db, item, names=None):
         return R(3, "down", "company", 640)
 
     monkeypatch.setattr(newswire, "rate", fake_rate)
@@ -293,7 +293,7 @@ def test_poll_feeds_baselines_a_new_feed_then_sends_new_items(monkeypatch):
     monkeypatch.setattr("app.decision.desk.telegram.alert", lambda db, uid, text, markup=None, **kw: sent.append(text))
     monkeypatch.setattr(newswire, "holding_ciks", lambda db, watch: {})
 
-    async def fake_rate(db, item):
+    async def fake_rate(db, item, names=None):
         return R(2, "down", "market", 400)
 
     monkeypatch.setattr(newswire, "rate", fake_rate)

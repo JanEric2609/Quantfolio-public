@@ -1,7 +1,7 @@
 """OpenAI backend via OpenAI SDK."""
 
 import json
-from typing import cast
+from typing import Any, cast
 
 from openai import APIConnectionError, APIError, AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
@@ -39,6 +39,7 @@ class OpenAIBackend:
         structured_output: type[BaseModel] | None = None,
         timeout_s: float = 60.0,
         max_tokens: int | None = None,
+        sampling: dict[str, Any] | None = None,
     ) -> Completion:
         """Complete a chat request using OpenAI."""
         try:

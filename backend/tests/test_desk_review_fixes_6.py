@@ -163,7 +163,7 @@ def test_a_news_alert_is_sent_off_the_streams_event_loop(monkeypatch):
     monkeypatch.setattr("app.decision.desk.telegram.alert",
                         lambda db_, uid, text, **kw: threads.append(threading.current_thread().name))
 
-    async def rated(db_, item):
+    async def rated(db_, item, names=None):
         return newswire.Rating(3, "down", "company", 1)
 
     monkeypatch.setattr(newswire, "rate", rated)

@@ -87,6 +87,7 @@ async def _worker() -> None:
                     structured_output=opts.get("structured_output"),
                     timeout_s=opts.get("timeout_s", 60.0),
                     **({"max_tokens": opts["max_tokens"]} if opts.get("max_tokens") else {}),
+                    **({"sampling": opts["sampling"]} if opts.get("sampling") else {}),
                 )
             )
             fut.add_done_callback(lambda f, r=request: r.cancel() if f.cancelled() else None)
@@ -135,7 +136,8 @@ def _audit(
         model=completion.model if completion is not None else str(getattr(backend, "model", "")),
         caller=str(opts.get("caller") or "router"),
         messages=messages,
-        sampling=getattr(backend, "sampling", None),
+        # What the request sent: the backend's preset with this call's overrides on top.
+        sampling={**(getattr(backend, "sampling", None) or {}), **(opts.get("sampling") or {})} or None,
         tokens_in=completion.tokens_in if completion is not None else None,
         tokens_out=completion.tokens_out if completion is not None else None,
         latency_ms=(time.monotonic() - started) * 1000,
@@ -220,6 +222,7 @@ async def call(
     timeout_s: float = 60.0,
     user_id: str | None = None,
     max_tokens: int | None = None,
+    sampling: dict[str, Any] | None = None,
 ) -> Completion:
     """Route an LLM call through the appropriate backend.
 
@@ -237,6 +240,7 @@ async def call(
         structured_output: Optional output schema
         timeout_s: Request timeout
         max_tokens: Completion budget for this call, when the default is far too large for the task
+        sampling: Per-call sampling override for the local backend (temperature, top_p, top_k, presence_penalty, seed)
 
     Returns:
         Completion with content, tokens, and backend info
@@ -273,6 +277,7 @@ async def call(
         "structured_output": structured_output,
         "timeout_s": timeout_s,
         "max_tokens": max_tokens,
+        "sampling": sampling,
         "task_type": task_type,
         # The module that asked, for the audit row.
         "caller": str(sys._getframe(1).f_globals.get("__name__", "router")),

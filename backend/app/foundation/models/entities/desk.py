@@ -136,6 +136,12 @@ class NewsWireItem(Base):
     direction: Mapped[str | None] = mapped_column(String(8), nullable=True)  # up | down | unclear
     scope: Mapped[str | None] = mapped_column(String(8), nullable=True)  # company | sector | market
     rated_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # What happened (earnings, guidance, mna, legal_reg, analyst, insider, product, management, macro, opinion,
+    # other): shadow data for the per-type price reaction (research plan 2026-12-07); None = not rated.
+    event_type: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    # The model's check that the headline is about the tagged company (shadow: nothing reads it yet; a watched
+    # holding is already dropped by ``relevance`` when the headline names neither its ticker nor its company).
+    about_symbols: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     # sent | rate_capped | quiet | "" (not sent)
     alert: Mapped[str] = mapped_column(String(12), default="")
 

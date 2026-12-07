@@ -361,7 +361,7 @@ def test_a_holdings_first_8k_is_sent_not_stored_as_the_baseline(monkeypatch):
     monkeypatch.setattr(newswire, "watchlist", lambda db_, uid: {"NVDA": "holding:NVDA"})
     monkeypatch.setattr(newswire, "holding_ciks", lambda db_, watch: {"0001045810": "NVDA"})
 
-    async def rated(db_, item):
+    async def rated(db_, item, names=None):
         return newswire.Rating(3, "down", "company", 1)
 
     monkeypatch.setattr(newswire, "rate", rated)
