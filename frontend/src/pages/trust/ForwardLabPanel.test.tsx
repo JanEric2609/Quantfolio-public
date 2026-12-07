@@ -66,6 +66,31 @@ describe("ForwardLabPanel", () => {
     expect(apiMock).toHaveBeenCalledWith("/api/trust/forward-lab");
   });
 
+  it("shows the two shadow checks when the server sends them", async () => {
+    apiMock.mockResolvedValue({
+      ...data,
+      checks: {
+        news_follow: {
+          nights: 12,
+          ic_past: { mean: 0.21, t: 4, n: 12 },
+          sign_agreement: 0.62,
+          forward: { "1": { mean: 0.01, t: 0.5, n: 11 }, "5": { mean: 0.02, t: 0.8, n: 7 } },
+          resid: { "1": { mean: 0, t: 0, n: 11 }, "5": { mean: 0.005, t: 0.2, n: 7 } },
+        },
+        dispersion: {
+          latest: { as_of: "2026-12-04", dispersion: 0.012, percentile_in_history: 0.4 },
+          history: { dispersion: { ic: 0.1, n: 500, n_eff: 23 }, realised_vol_baseline: { ic: null, n: 500, n_eff: 23 } },
+          forward: { dispersion: { ic: null, n: 0, n_eff: 0 }, realised_vol_baseline: { ic: null, n: 0, n_eff: 0 } },
+          corr_with_vol: 0.7,
+        },
+      },
+    });
+    renderPanel();
+    const box = await screen.findByTestId("forward-lab-checks");
+    expect(box).toHaveTextContent("12 nights");
+    expect(box).toHaveTextContent("40th percentile");
+  });
+
   it("says when the lab is unavailable", async () => {
     apiMock.mockRejectedValue(new Error("down"));
     renderPanel();

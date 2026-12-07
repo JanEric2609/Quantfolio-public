@@ -43,7 +43,7 @@ from app.foundation.evidence_weights import centred_rank_weights, efficient_weig
 from app.foundation.index_universe import universe_symbols
 from app.foundation.models.entities import ForwardLabDaily, ForwardLabSnapshot, NewsToneScore
 import app.lab.forward_lab.robustness as rb
-from app.lab.forward_lab import ml_pooled, option_smirk
+from app.lab.forward_lab import ml_pooled, option_smirk, scan_checks
 from app.lab.forward_lab.signals import BY_NAME, HISTORY_DAYS, ML_SIGNAL, NEWS_SIGNAL, OPTION_SIGNAL, PRICE_SIGNALS, SIGNAL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -280,6 +280,7 @@ def run_nightly(db: Session, *, today: date | None = None) -> dict[str, Any]:
     resolved = resolve(db, panel, real)
     db.flush()
     store_summary(db)
+    scan_checks.store(db, scan_checks.compute(db, panel, real, bench_closes, START))
     db.commit()
     return {
         "status": "ok", "as_of": as_of, "symbols": len(symbols),

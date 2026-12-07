@@ -4507,6 +4507,18 @@
             "title": "Alpha",
             "type": "number"
           },
+          "checks": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks"
+          },
           "computed_at": {
             "anyOf": [
               {
