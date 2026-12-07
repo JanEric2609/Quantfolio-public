@@ -147,3 +147,14 @@ def test_ingest_stores_event_type_and_company_check(monkeypatch):
     rows = {r.id: r for r in db.query(NewsWireItem).all()}
     assert rows["alpaca:1"].event_type == "earnings" and rows["alpaca:1"].about_symbols is False
     assert rows["alpaca:2"].about_symbols is True and len(sent) == 1
+
+
+def test_sec_items_get_an_event_type_from_their_codes():
+    from app.decision.desk.newswire import sec_rating
+    from app.foundation.news_wire import WireItem
+
+    def r(*codes):
+        return sec_rating(WireItem("sec_8k", "1", "8-K: X", None, items=tuple(codes), cik="1"))
+
+    assert r("2.02").event_type == "earnings" and r("5.02").event_type == "management"
+    assert r("1.01").event_type == "mna" and r("7.01").event_type == "other"

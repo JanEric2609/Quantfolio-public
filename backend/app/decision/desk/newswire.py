@@ -347,11 +347,12 @@ def sec_rating(item: news_wire.WireItem) -> Rating:
     from app.foundation.data_engineering.sec_8k import RED_FLAG_ITEMS, material_items
 
     codes = set(item.items)
+    kind = "earnings" if "2.02" in codes else "management" if "5.02" in codes else "mna" if codes & {"1.01", "2.01"} else "other"
     if codes & RED_FLAG_ITEMS:
-        return Rating(3, "down", "company", 0)
+        return Rating(3, "down", "company", 0, kind)
     if "2.02" in codes or material_items(",".join(item.items)):
-        return Rating(2, "unclear", "company", 0)
-    return Rating(1, "unclear", "company", 0)
+        return Rating(2, "unclear", "company", 0, kind)
+    return Rating(1, "unclear", "company", 0, kind)
 
 
 async def rate(db: Session, item: news_wire.WireItem, names: dict[str, str] | None = None) -> Rating:

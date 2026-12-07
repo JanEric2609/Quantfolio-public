@@ -186,13 +186,15 @@ def _finnhub(db: Session) -> Any | None:
     return None
 
 
-async def _rate(db: Session, headlines: list[str]) -> tuple[list[_Rating], str | None]:
+async def _rate(db: Session, headlines: list[str], attempt: int = 1) -> tuple[list[_Rating], str | None]:
     from app.foundation.llm import router_call
     from app.foundation.llm.sampling import CLASSIFIER_SAMPLING
 
     completion = await router_call(
         db, task_type="batch_research", messages=_prompt(headlines), force_local=True, timeout_s=CALL_TIMEOUT_S,
-        structured_output=_Answer, max_tokens=MAX_TOKENS, sampling=CLASSIFIER_SAMPLING,
+        structured_output=_Answer, max_tokens=MAX_TOKENS,
+        # Greedy first; a retry varies (a greedy answer repeats the unusable one).
+        sampling=CLASSIFIER_SAMPLING if attempt == 1 else {**CLASSIFIER_SAMPLING, "temperature": 0.3, "top_k": 20, "seed": attempt},
     )
     return parse_ratings(completion.content, len(headlines)), completion.model
 
@@ -201,7 +203,7 @@ async def _rate_with_retry(db: Session, symbol: str, headlines: list[str]) -> tu
     """:func:`_rate` with one retry; ``([], None)`` (unknown) when every attempt failed, each failure logged."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            ratings, model = await _rate(db, headlines)
+            ratings, model = await _rate(db, headlines, attempt)
         except Exception as exc:  # noqa: BLE001 - the model may be busy, slow or down
             logger.warning("news_tone: %s attempt %d/%d failed: %s: %s", symbol, attempt, ATTEMPTS, type(exc).__name__, exc)
             continue

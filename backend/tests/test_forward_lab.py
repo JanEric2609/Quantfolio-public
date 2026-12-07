@@ -182,7 +182,7 @@ def test_news_night_stops_when_the_model_is_down(monkeypatch):
         def get_news(self, symbol, limit=50):
             return {"ok": True, "data": [{"title": "x", "published_at": (now - timedelta(hours=1)).timestamp()}]}
 
-    async def down(_db, _headlines):
+    async def down(_db, _headlines, _attempt=1):
         raise RuntimeError("connection refused")
 
     monkeypatch.setattr(news_tone, "_finnhub", lambda _db: FakeFinnhub())
@@ -303,7 +303,7 @@ def test_news_night_rates_us_members_and_skips_failures(monkeypatch):
 
     calls: list[list[str]] = []
 
-    async def fake_rate(_db, headlines):
+    async def fake_rate(_db, headlines, _attempt=1):
         calls.append(headlines)
         if len(calls) in (2, 3, 4):          # the second stock fails all three attempts (two retries)
             raise RuntimeError("model busy")
@@ -345,7 +345,7 @@ def test_news_night_reads_8k_items_and_gdelt_headlines(monkeypatch):
     db.commit()
     calls: dict[str, list[str]] = {}
 
-    async def fake_rate(_db, headlines):
+    async def fake_rate(_db, headlines, _attempt=1):
         calls[str(len(calls))] = headlines
         return [news_tone._Rating(i=i, tone=-0.5, event="legal") for i in range(len(headlines))], "qwen"
 
