@@ -21,7 +21,14 @@ _SCHEMA_REPAIR_INSTRUCTION = (
 DEFAULT_MAX_TOKENS = 4096
 
 
-def _build_completion_kwargs(structured_output: type[BaseModel] | None, max_tokens: int | None = None) -> dict[str, Any]:
+#: Sampling keys a caller may override per request. ``presence_penalty`` is normally owned by the server
+#: (plan D3); a classifier that returns a few label tokens must send 0, or the penalty on repeated tokens
+#: can flip its answer.
+SAMPLING_OVERRIDE_KEYS = ("temperature", "top_p", "top_k", "presence_penalty", "seed")
+
+
+def _build_completion_kwargs(structured_output: type[BaseModel] | None, max_tokens: int | None = None,
+                             sampling: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build chat.completions.create kwargs except messages/model/timeout.
 
     Spreads the Qwen non-thinking sampling preset. ``top_k`` is non-standard
@@ -38,6 +45,13 @@ def _build_completion_kwargs(structured_output: type[BaseModel] | None, max_toke
         "max_tokens": max_tokens or DEFAULT_MAX_TOKENS,
         "extra_body": {"top_k": QWEN_SAMPLING["top_k"]},
     }
+    for key, value in (sampling or {}).items():
+        if key not in SAMPLING_OVERRIDE_KEYS:
+            raise ValueError(f"sampling key {key!r} is not overridable")
+        if key == "top_k":
+            kwargs["extra_body"] = {**kwargs["extra_body"], "top_k": value}
+        else:
+            kwargs[key] = value
     if structured_output is not None:
         kwargs["response_format"] = {
             "type": "json_object",
@@ -117,6 +131,7 @@ class LocalLlamaBackend:
         structured_output: type[BaseModel] | None = None,
         timeout_s: float = 60.0,
         max_tokens: int | None = None,
+        sampling: dict[str, Any] | None = None,
     ) -> Completion:
         """Complete a chat request using local llama.cpp."""
         from openai import APIConnectionError, APIError
@@ -130,7 +145,7 @@ class LocalLlamaBackend:
                 model=self.model,
                 messages=typed_messages,
                 timeout=timeout_s,
-                **_build_completion_kwargs(structured_output, max_tokens),
+                **_build_completion_kwargs(structured_output, max_tokens, sampling),
             )
         except APIConnectionError as e:  # includes APITimeoutError
             raise LlmUnavailableError(f"Local llama.cpp endpoint unreachable: {e}") from e
@@ -160,7 +175,7 @@ class LocalLlamaBackend:
                     model=self.model,
                     messages=cast(list[ChatCompletionMessageParam], retry_messages),
                     timeout=timeout_s,
-                    **_build_completion_kwargs(None, max_tokens),
+                    **_build_completion_kwargs(None, max_tokens, sampling),
                 )
             except APIError as retry_error:
                 raise RuntimeError(

@@ -216,7 +216,7 @@ def test_the_news_wire_commits_before_it_sends(monkeypatch):
 
     monkeypatch.setattr("app.decision.desk.telegram.alert", alert)
 
-    async def rated(db_, item):
+    async def rated(db_, item, names=None):
         return newswire.Rating(3, "down", "company", 1)
 
     monkeypatch.setattr(newswire, "rate", rated)

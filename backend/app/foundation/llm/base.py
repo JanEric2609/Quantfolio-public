@@ -1,6 +1,6 @@
 """Base LLM backend protocol and data models."""
 
-from typing import Literal, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -33,6 +33,7 @@ class LLMBackend(Protocol):
         structured_output: type[BaseModel] | None = None,
         timeout_s: float = 60.0,
         max_tokens: int | None = None,
+        sampling: dict[str, Any] | None = None,
     ) -> Completion:
         """Complete a chat request.
 
@@ -41,6 +42,7 @@ class LLMBackend(Protocol):
             structured_output: Optional Pydantic model for JSON schema validation
             timeout_s: Request timeout in seconds
             max_tokens: Completion budget for this call (local backend; the cloud backends keep their own)
+            sampling: Per-call sampling override (local backend only; the cloud backends ignore it)
 
         Returns:
             Completion with content, model, token counts, and backend name

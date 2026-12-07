@@ -188,10 +188,11 @@ def _finnhub(db: Session) -> Any | None:
 
 async def _rate(db: Session, headlines: list[str]) -> tuple[list[_Rating], str | None]:
     from app.foundation.llm import router_call
+    from app.foundation.llm.sampling import CLASSIFIER_SAMPLING
 
     completion = await router_call(
         db, task_type="batch_research", messages=_prompt(headlines), force_local=True, timeout_s=CALL_TIMEOUT_S,
-        structured_output=_Answer, max_tokens=MAX_TOKENS,
+        structured_output=_Answer, max_tokens=MAX_TOKENS, sampling=CLASSIFIER_SAMPLING,
     )
     return parse_ratings(completion.content, len(headlines)), completion.model
 

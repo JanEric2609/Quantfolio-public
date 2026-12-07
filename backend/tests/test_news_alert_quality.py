@@ -63,7 +63,7 @@ def test_same_headline_is_stored_once_and_not_alerted_twice(monkeypatch):
     sent = []
     monkeypatch.setattr("app.decision.desk.telegram.alert", lambda db, uid, text, markup=None, **kw: sent.append(text))
 
-    async def fake_rate(db, item):
+    async def fake_rate(db, item, names=None):
         return R(3, "down", "company", 10)
 
     monkeypatch.setattr(newswire, "rate", fake_rate)

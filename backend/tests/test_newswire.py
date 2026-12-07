@@ -32,3 +32,118 @@ def test_book_share_keeps_small_weights_visible():
     from app.decision.desk.newswire import _pct
 
     assert _pct(0.04) == "0.04 %" and _pct(2.34) == "2.3 %" and _pct(0.001) == "<0.01 %"
+
+
+# -- research plan 2026-12-07: label decoding, analyst/insider caps, event type, wrong company -----------------
+
+
+def test_rating_call_is_greedy_without_presence_penalty():
+    from app.foundation.llm.local_llama import _build_completion_kwargs
+    from app.foundation.llm.sampling import CLASSIFIER_SAMPLING
+
+    kwargs = _build_completion_kwargs(None, 90, CLASSIFIER_SAMPLING)
+    assert kwargs["temperature"] == 0.0 and kwargs["presence_penalty"] == 0.0 and kwargs["seed"] == 7
+    assert kwargs["extra_body"] == {"top_k": 1}
+    # the default path still leaves penalties to the server
+    assert "presence_penalty" not in _build_completion_kwargs(None, 90)
+
+
+def test_unknown_sampling_key_is_refused():
+    import pytest
+
+    from app.foundation.llm.local_llama import _build_completion_kwargs
+
+    with pytest.raises(ValueError):
+        _build_completion_kwargs(None, 90, {"max_tokens": 5})
+
+
+def _wire(headline, symbols=("JNJ",), source="alpaca"):
+    from app.foundation.news_wire import WireItem
+
+    return WireItem(source=source, source_id="1", headline=headline, published_at=None, symbols=tuple(symbols))
+
+
+def test_analyst_and_insider_items_are_capped_at_one():
+    from app.decision.desk.newswire import Rating, apply_rules, rule_event
+
+    for text, kind in [("Goldman Sachs Adjusts Price Target on Johnson & Johnson", "analyst"),
+                       ("Jefferies Upgrades Groupe ADP to 'Buy'", "analyst"),
+                       ("X Maintains Overweight on Y", "analyst"),
+                       ("Insider Selling: CEO Sells 40,000 Shares", "insider"),
+                       ("BlackRock, Inc. Files Voting Rights Announcement for Brenntag SE", "insider")]:
+        assert rule_event(text) == kind, text
+        assert apply_rules(_wire(text), Rating(3, "up", "company", 5, "other", True)).materiality == 1
+    # an unrated analyst item is rated 1 as well (the unrated default would be sent for a holding)
+    assert apply_rules(_wire("Citi Raises Price Target on Apple"), Rating(None, None, None, None)).materiality == 1
+    # a real event is untouched
+    for text in ("Nvidia Raises Full-Year Revenue Guidance", "Microsoft Maintains Dividend After Strong Quarter",
+                 "Johnson & Johnson Recalls Talc Powder"):
+        assert rule_event(text) is None
+        r = Rating(3, "down", "company", 5, "legal_reg", True)
+        assert apply_rules(_wire(text), r) is r
+
+
+def test_sec_items_skip_the_rules():
+    from app.decision.desk.newswire import Rating, apply_rules
+
+    r = Rating(3, "down", "company", 0)
+    assert apply_rules(_wire("8-K: price target mention", source="sec_8k"), r) is r
+
+
+def test_rating_schema_accepts_old_replies_and_event_type():
+    from app.decision.desk.newswire import parse_rating
+
+    old = parse_rating('{"materiality": 2, "direction": "up", "scope": "company"}')
+    assert old and old.event_type == "other" and old.about_symbols is True
+    new = parse_rating('{"materiality": 1, "direction": "down", "scope": "company", "event_type": "mna", '
+                       '"about_symbols": false}')
+    assert new and new.event_type == "mna" and new.about_symbols is False
+    assert parse_rating('{"materiality": 1, "direction": "down", "scope": "company", "event_type": "rumour"}') is None
+
+
+def test_prompt_names_the_company_next_to_the_ticker():
+    from app.decision.desk.newswire import _messages
+
+    user = _messages(_wire("Eco Atlantic Oil & Gas Reports Results", symbols=("EOG",)), {"EOG": "EOG Resources"})[1]["content"]
+    assert "EOG (EOG Resources)" in user
+
+
+def test_ingest_stores_event_type_and_company_check(monkeypatch):
+    import asyncio
+    from datetime import UTC, datetime
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    from app.decision.desk import newswire
+    from app.foundation import news_wire
+    from app.foundation.core.db import Base
+    from app.foundation.models.entities import NewsWireItem
+
+    from tests.desk_helpers import make_user  # noqa: PLC0415 - the helper the desk tests share
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+    user = make_user(db)
+    sent: list[str] = []
+    monkeypatch.setattr("app.decision.desk.telegram.alert", lambda db_, uid, text, **kw: sent.append(text))
+    ratings = {"1": newswire.Rating(3, "up", "company", 1, "earnings", False),
+               "2": newswire.Rating(3, "up", "company", 1, "earnings", True)}
+
+    async def rated(db_, item, names=None):
+        return ratings[item.source_id]
+
+    monkeypatch.setattr(newswire, "rate", rated)
+    watch = newswire.Watch({"EOG": "holding:EOG"})
+    watch.names = {"EOG": "EOG Resources"}
+    now = datetime(2026, 12, 8, 15, 0, tzinfo=UTC)
+    wrong = news_wire.WireItem("alpaca", "1", "Eco Atlantic Oil & Gas Reports Drill Results", now, symbols=("EOG",))
+    right = news_wire.WireItem("alpaca", "2", "EOG Resources Beats Estimates", now, symbols=("EOG",))
+    # a headline that names neither the ticker nor the company is not the holding's news (rule, before the model)
+    assert asyncio.run(newswire.ingest(db, user.id, wrong, watch, now=now)) == ""
+    assert asyncio.run(newswire.ingest(db, user.id, right, watch, now=now)) == "sent"
+    rows = {r.id: r for r in db.query(NewsWireItem).all()}
+    assert rows["alpaca:1"].event_type == "earnings" and rows["alpaca:1"].about_symbols is False
+    assert rows["alpaca:2"].about_symbols is True and len(sent) == 1
