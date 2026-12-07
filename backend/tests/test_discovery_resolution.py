@@ -579,3 +579,31 @@ def test_load_closes_catches_up_a_frozen_series(monkeypatch):
     db = _memory_db()
     load_closes(db, "OLD.PA", 30)
     assert calls == [("OLD.PA", 1.5)]
+
+
+def test_new_predictions_enter_at_the_first_close_after_the_prediction_day():
+    db = _memory_db()
+    user = _user(db)
+    made = datetime(2026, 12, 8, 19, 30, tzinfo=UTC)  # after Europe closed
+    _prediction(db, user, "SAP.DE", predicted_at=made, resolve_at=datetime(2027, 1, 11, 19, 30, tzinfo=UTC))
+    days = {date(2026, 12, 7): 100.0, date(2026, 12, 8): 90.0, date(2026, 12, 9): 95.0, date(2027, 1, 11): 114.0}
+    prices = {"SAP.DE": days, "EUNL.DE": {d: 50.0 for d in days}}
+    resolve_due_predictions(db, now=datetime(2027, 1, 13, tzinfo=UTC), loader=_loader(prices))
+    row = db.query(DiscoveryPrediction).one()
+    assert row.realised_return == pytest.approx(114.0 / 95.0 - 1)  # not from 100 (day before) or 90 (seen)
+
+
+def test_london_series_mixing_pounds_and_pence_is_put_on_the_reported_unit():
+    from decimal import Decimal as D
+
+    from app.foundation.providers.yfinance_provider import _unify_pence
+
+    def row(c):
+        return {k: D(str(c)) for k in ("open", "high", "low", "close")}
+
+    mixed = [row(5.607), row(561.2), row(5.676), row(568.1)]
+    assert [float(r["close"]) for r in _unify_pence(mixed, "GBP")] == [5.607, 5.612, 5.676, 5.681]
+    assert [float(r["close"]) for r in _unify_pence(mixed, "GBp")] == [560.7, 561.2, 567.6, 568.1]
+    assert _unify_pence(mixed, "USD") is mixed
+    wild = [row(1), row(100), row(2000)]  # not a clean unit mix: left alone
+    assert _unify_pence(wild, "GBP") is wild

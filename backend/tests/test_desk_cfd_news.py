@@ -232,7 +232,11 @@ def test_relevance_and_alert_rules():
     d = newswire.alert_decision
     assert d(db, _item(), "holding:NVDA", R(2, "down", "company", 500), day) == "send"
     assert d(db, _item(), "holding:NVDA", R(1, "down", "company", 500), day) == ""
-    assert d(db, _item(), "holding:NVDA", R(None, None, None, None), day) == "send"  # model down: still told
+    assert d(db, _item(), "holding:NVDA", R(None, None, None, None), day) == ""  # unrated: digest only
+    assert d(db, _item(), "desk:NVDA", R(None, None, None, None), day) == "send"  # a desk position: still told
+    assert d(db, _item(), "holding:NVDA", R(2, "down", "company", 1), day, 0.05) == ""  # tiny position
+    assert d(db, _item(), "holding:NVDA", R(2, "down", "company", 1), day, 0.5) == "send"
+    assert d(db, _item(), "holding:NVDA", R(3, "down", "company", 1), day, 0.05) == "send"
     assert d(db, _item(), "", R(3, "down", "company", 500), day) == ""
     assert d(db, _item(), "", R(3, "down", "market", 500), day) == "send"
     assert d(db, _item(), "holding:NVDA", R(2, "up", "company", 1), day + timedelta(hours=3)) == "stale"

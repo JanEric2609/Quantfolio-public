@@ -24,6 +24,29 @@ def _call_with_timeout(fn: Callable[[], _T], timeout_s: float, unavailable_msg: 
         executor.shutdown(wait=False, cancel_futures=True)
 
 
+def _unify_pence(rows: list[dict[str, Any]], currency: str | None) -> list[dict[str, Any]]:
+    """Put a London series that mixes pounds and pence on the unit Yahoo reports for it.
+
+    Some LSE funds come with single days (or whole stretches) 100 times larger than their neighbours (B27X.L
+    5.607 then 561.2, 2026-12-07), which reads as an unadjusted split and quarantines the series. Applies only when
+    both units are present and one factor of 100 removes every such jump; otherwise the rows are returned as is.
+    """
+    closes = [float(r["close"]) for r in rows if float(r["close"]) > 0]
+    if currency not in ("GBp", "GBP") or not closes or max(closes) / min(closes) < 50:
+        return rows
+    cut = (max(closes) * min(closes)) ** 0.5
+    pence = currency == "GBp"
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        wrong = float(row["close"]) > 0 and (float(row["close"]) > cut) != pence
+        if wrong:
+            factor = Decimal(100) if pence else Decimal("0.01")
+            row = {**row, **{k: row[k] * factor for k in ("open", "high", "low", "close")}}
+        out.append(row)
+    fixed = [float(r["close"]) for r in out if float(r["close"]) > 0]
+    return out if max(fixed) / min(fixed) < 5 else rows
+
+
 class YFinanceProvider(MarketDataProvider):
     name = "yfinance"
     capabilities = {
@@ -135,6 +158,8 @@ class YFinanceProvider(MarketDataProvider):
                         **({"currency": currency} if currency else {}),
                     }
                 )
+            if symbol.upper().endswith(".L"):
+                rows = _unify_pence(rows, currency)
             warnings = []
             if len(rows) < 252:
                 warnings.append("Less than one year of history is available.")
