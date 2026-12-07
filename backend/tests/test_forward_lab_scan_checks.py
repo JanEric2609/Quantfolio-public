@@ -66,3 +66,17 @@ def test_dispersion_check_and_compute_store_roundtrip():
     db.commit()
     got = sc.stored(db)
     assert got and got["news_follow"]["nights"] == 0 and "dispersion" in got
+
+
+def test_rising_benchmark_gives_none_not_nan_and_stored_payload_is_finite():
+    import json
+
+    panel = _panel(n_days=200)
+    real = panel.notna()
+    bench = pd.Series(np.linspace(100, 150, 200), index=panel.index)  # never falls: drawdown all zeros
+    out = sc.dispersion_check(panel, real, bench, date(2026, 6, 1))
+    assert out["history"]["dispersion"]["ic"] is None
+    assert out["forward"]["dispersion"]["ic"] is None
+    json.dumps(out, allow_nan=False)
+    flat = pd.Series(1.0, index=panel.index)
+    assert sc._corr(flat, flat) is None

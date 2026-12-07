@@ -133,14 +133,22 @@ def forward_drawdown(bench: pd.Series, window: int = WINDOW) -> pd.Series:
     return pd.Series(out, index=bench.index)
 
 
+def _rank_corr(a: pd.Series, b: pd.Series) -> float | None:
+    """Rank correlation, or None when either side is constant or the result is not finite (never NaN)."""
+    ra, rb = a.rank(), b.rank()
+    if ra.std() == 0 or rb.std() == 0:
+        return None
+    r = float(np.corrcoef(ra, rb)[0, 1])
+    return r if np.isfinite(r) else None
+
+
 def _ts_ic(score: pd.Series, outcome: pd.Series) -> dict[str, Any]:
     """Rank correlation of score with the (negative) outcome, so that + means 'high score precedes a fall'."""
     both = pd.concat([score, -outcome], axis=1).dropna()
     n = len(both)
     if n < MIN_PAIRS:
         return {"ic": None, "n": n, "n_eff": n // WINDOW}
-    r = float(np.corrcoef(both.iloc[:, 0].rank(), both.iloc[:, 1].rank())[0, 1])
-    return {"ic": r, "n": n, "n_eff": n // WINDOW}
+    return {"ic": _rank_corr(both.iloc[:, 0], both.iloc[:, 1]), "n": n, "n_eff": n // WINDOW}
 
 
 def dispersion_check(panel: pd.DataFrame, real: pd.DataFrame, bench: pd.Series, start: date) -> dict[str, Any]:
@@ -171,7 +179,7 @@ def _corr(a: pd.Series, b: pd.Series) -> float | None:
     both = pd.concat([a, b], axis=1).dropna()
     if len(both) < MIN_PAIRS:
         return None
-    return float(np.corrcoef(both.iloc[:, 0].rank(), both.iloc[:, 1].rank())[0, 1])
+    return _rank_corr(both.iloc[:, 0], both.iloc[:, 1])
 
 
 def _tones(db: Session, symbols: set[str]) -> dict[date, dict[str, float]]:
