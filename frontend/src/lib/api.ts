@@ -1750,6 +1750,35 @@ export interface TrustForwardLab {
   threshold_single: number;
   signals: TrustForwardLabSignal[];
   note: string;
+  checks?: TrustScanChecks | null;
+}
+
+export interface TrustScanStat {
+  mean: number | null;
+  t: number | null;
+  n: number;
+}
+
+export interface TrustScanIc {
+  ic: number | null;
+  n: number;
+  n_eff: number;
+}
+
+export interface TrustScanChecks {
+  news_follow: {
+    nights: number;
+    ic_past: TrustScanStat;
+    sign_agreement: number | null;
+    forward: Record<string, TrustScanStat>;
+    resid: Record<string, TrustScanStat>;
+  };
+  dispersion: {
+    latest: { as_of: string | null; dispersion: number | null; percentile_in_history: number | null };
+    history: { dispersion: TrustScanIc; realised_vol_baseline: TrustScanIc };
+    forward: { dispersion: TrustScanIc; realised_vol_baseline: TrustScanIc };
+    corr_with_vol: number | null;
+  };
 }
 
 export interface TrustSelectionTest {

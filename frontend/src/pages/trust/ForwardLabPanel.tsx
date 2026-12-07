@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import type { TrustForwardLab, TrustForwardLabSignal } from "../../lib/api";
+import type { TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
@@ -45,6 +45,32 @@ function SignalRow({ s }: { s: TrustForwardLabSignal }) {
   );
 }
 
+const ic = (v: number | null | undefined) => (v == null ? "—" : formatNumber(v, { digits: 3 }));
+
+function ScanChecks({ checks }: { checks: TrustScanChecks }) {
+  const n = checks.news_follow;
+  const d = checks.dispersion;
+  return (
+    <div className="space-y-1 border-t border-border pt-2" data-testid="forward-lab-checks">
+      <p className="text-sm font-medium text-text-primary">Two shadow checks (nothing here changes a pick or an alert)</p>
+      <p className="text-xs text-text-secondary">
+        Does the news reading just follow the price? {n.nights === 0
+          ? "Not enough rated nights yet."
+          : `${n.nights} nights: it agrees with the five days before it was read (rank IC ${ic(n.ic_past.mean)}, same sign on ` +
+            `${n.sign_agreement == null ? "—" : `${formatNumber(n.sign_agreement * 100, { digits: 0 })} %`} of stocks); what it predicts for the ` +
+            `next 5 days is ${ic(n.forward["5"]?.mean)}, and ${ic(n.resid["5"]?.mean)} once the earlier move is removed.`}
+      </p>
+      <p className="text-xs text-text-secondary">
+        Stock dispersion as a crash warning: {d.latest.dispersion == null
+          ? "no reading yet."
+          : `now at the ${formatNumber((d.latest.percentile_in_history ?? 0) * 100, { digits: 0 })}th percentile of its history. ` +
+            `Link to the next 21-day fall (history, descriptive): ${ic(d.history.dispersion.ic)} against ` +
+            `${ic(d.history.realised_vol_baseline.ic)} for plain volatility; forward so far ${d.forward.dispersion.n} days.`}
+      </p>
+    </div>
+  );
+}
+
 function Panel({ data }: { data: TrustForwardLab }) {
   const signals = data.signals ?? [];
   const k = signals.length;
@@ -62,6 +88,7 @@ function Panel({ data }: { data: TrustForwardLab }) {
           <SignalRow key={s.signal} s={s} />
         ))}
       </ul>
+      {data.checks && <ScanChecks checks={data.checks} />}
       <p className="text-xs text-text-muted">{data.note}</p>
     </div>
   );

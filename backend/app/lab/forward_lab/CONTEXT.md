@@ -22,6 +22,7 @@ Discover, a pick or a trade, and no backtest is ever written.
 - `ml_pooled.py`: the pre-registered pooled ridge of `quant_lab.pooled_ml`, refitted nightly on the panel (labels known by `as_of` only); a shadow signal, so a model the backward gate rejects still builds a live record.
 - `news_tone.py`: the overnight LLM reading of US members' headlines
   (Finnhub), masked names, one `news_tone_scores` row per stock and night.
+- `scan_checks.py`: two shadow measurements from the 2026-12-07 research scan, computed in the nightly run from its panel and shown on the Trust page: does the news tone only follow the price move before it was read, and a stock-dispersion score judged against the benchmark's next 21-day fall (next to plain volatility). Neither changes a pick, a trade or `crash_guard`.
 - `jobs.py`: `register_forward_lab_job` (04:30 UTC),
   `register_news_tone_job` (05:00 UTC).
 

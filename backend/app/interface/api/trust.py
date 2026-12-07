@@ -27,6 +27,7 @@ from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.interface.api.params import ROWS_BOUND
+from app.lab.forward_lab import stored_scan_checks as forward_lab_scan_checks
 from app.lab.forward_lab import stored_summary as forward_lab_summary
 from app.lab.plan_bands import summary as plan_band_summary
 from app.lab.risk_forecast import summary as risk_summary
@@ -588,6 +589,8 @@ class ForwardLabOut(BaseModel):
     note: str
     computed_at: str | None = None
     resamples: int = 0
+    #: Shadow measurements from the research scan (news-follows-price check, dispersion vs next 21-day fall).
+    checks: dict[str, Any] | None = None
 
 
 class FanPointOut(BaseModel):
@@ -778,7 +781,7 @@ def get_forward_lab(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """The nightly forward-test lab: published signals scored before the outcome (shadow, no effect on picks)."""
-    return forward_lab_summary(db)
+    return {**forward_lab_summary(db), "checks": forward_lab_scan_checks(db)}
 
 
 @router.get("/history", response_model=HistoryOut)
