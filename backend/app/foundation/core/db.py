@@ -39,7 +39,10 @@ def _session_options() -> dict[str, str]:
     """Server-side backstop: PostgreSQL ends a session left "idle in transaction" this long (an open read
     of a table blocks ALTER TABLE and pg_dump; 7 Dec 2026 a news-wire session held one for 24 minutes).
     Generous on purpose: a job may wait on the local model inside a transaction. 0 turns it off."""
-    seconds = int(os.getenv("DB_IDLE_TX_TIMEOUT_S", "1800"))
+    try:
+        seconds = int(os.getenv("DB_IDLE_TX_TIMEOUT_S", "1800"))
+    except ValueError:
+        seconds = 1800
     return {"options": f"-c idle_in_transaction_session_timeout={seconds * 1000}"} if seconds > 0 else {}
 
 

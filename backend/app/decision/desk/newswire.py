@@ -365,7 +365,6 @@ async def rate(db: Session, item: news_wire.WireItem, names: dict[str, str] | No
     start = time.monotonic()
     # The model call can take a minute: it runs on its own short session, and the caller's session ends its
     # transaction first, so no connection sits "idle in transaction" (holding a table lock) while it waits.
-    db.commit()
     llm_db = Session(bind=db.get_bind(), autoflush=False)
     try:
         completion = await router_call(llm_db, task_type="routine", messages=_messages(item, names), force_local=True,
@@ -376,6 +375,11 @@ async def rate(db: Session, item: news_wire.WireItem, names: dict[str, str] | No
         logger.info("news wire: rating failed: %s", type(exc).__name__)
         return Rating(None, None, None, None)
     finally:
+        # The router queues its audit rows on the session it is given and never commits them.
+        try:
+            llm_db.commit()
+        except SQLAlchemyError:
+            llm_db.rollback()
         llm_db.close()
     parsed = parse_rating(completion.content)
     ms = int((time.monotonic() - start) * 1000)
@@ -507,6 +511,7 @@ async def ingest(db: Session, user_id: str, item: news_wire.WireItem, watch: dic
         db.commit()
         return row.alert
     names = getattr(watch, "names", None)
+    db.commit()  # end this session's transaction before the model call (see rate)
     rating = apply_rules(item, await rate(db, item, names))
     row.materiality, row.direction, row.scope, row.rated_ms = (rating.materiality, rating.direction, rating.scope,
                                                                rating.ms)

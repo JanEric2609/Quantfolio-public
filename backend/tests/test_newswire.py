@@ -192,3 +192,34 @@ def test_ingest_worker_ends_the_transaction_after_a_duplicate():
 
     asyncio.run(run())
     assert not db.in_transaction()
+
+
+def test_rate_persists_what_the_router_wrote_on_its_session(monkeypatch):
+    """The router queues audit rows on the session it gets and never commits: rate() must commit them."""
+    import asyncio
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    import app.foundation.llm as llm
+    from app.decision.desk import newswire
+    from app.foundation import news_wire
+    from app.foundation.core.db import Base
+    from app.foundation.models.entities import NewsWireItem
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+
+    async def fake(session, **_kw):
+        session.add(NewsWireItem(id="audit-1", source="x", published_at=datetime.now(UTC),
+                                 received_at=datetime.now(UTC), headline="h", symbols="", relevance=""))
+        return SimpleNamespace(content="not json")
+
+    monkeypatch.setattr(llm, "router_call", fake)
+    item = news_wire.WireItem(source="alpaca", source_id="a", headline="h", published_at=datetime.now(UTC))
+    asyncio.run(newswire.rate(db, item))
+    assert db.execute(select(NewsWireItem).where(NewsWireItem.id == "audit-1")).scalar_one_or_none() is not None
