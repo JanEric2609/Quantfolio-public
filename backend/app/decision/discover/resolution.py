@@ -56,6 +56,10 @@ DEFAULT_BENCHMARK = "EUNL.DE"
 RESOLUTION_GRACE_DAYS = 30
 # An entry close may predate the prediction day by a weekend plus holidays.
 MAX_ENTRY_GAP_DAYS = 7
+#: Predictions made from this day on enter at the first close AFTER the day of the prediction (owner decision
+#: 2026-12-07). Before it the entry was the close of the day before, which a run made after the market closed had
+#: not entered at and had already seen. Older predictions keep their rule, so no stored record is rewritten.
+ENTRY_AFTER_PREDICTION_FROM = date(2026, 12, 8)
 # Benchmark and FX closes may trail the stock's date by exchange holidays.
 MAX_REFERENCE_GAP_DAYS = 5
 _HISTORY_PAD_DAYS = 10
@@ -251,9 +255,16 @@ def _resolve_one(
 
     closes = series.get(pred.symbol)
     exit_ = _first_on_or_after(closes, horizon_on)
-    entry = _last_on_or_before(closes, predicted_on - timedelta(days=1), MAX_ENTRY_GAP_DAYS)
-    entry_basis = "close"
-    if entry is None and pred.price_at_prediction:
+    after = predicted_on >= ENTRY_AFTER_PREDICTION_FROM
+    if after:
+        entry = _first_on_or_after(closes, predicted_on + timedelta(days=1))
+        if entry is not None and (entry[0] - predicted_on).days > MAX_ENTRY_GAP_DAYS:
+            entry = None
+        entry_basis = "next_close"
+    else:
+        entry = _last_on_or_before(closes, predicted_on - timedelta(days=1), MAX_ENTRY_GAP_DAYS)
+        entry_basis = "close"
+    if entry is None and pred.price_at_prediction and not after:
         entry = (predicted_on, float(pred.price_at_prediction))
         entry_basis = "stored_price"
 

@@ -17,7 +17,8 @@ headlines are capped at materiality 1 by rule (``apply_rules``), whatever the mo
 
 Sending rules (``alert_decision``):
 
-* a holding or an open desk position: materiality >= 2 (or not rated);
+* a holding: materiality 3, or 2 when it is at least ``HOLDING_MIN_SHARE_PCT`` of the book (never unrated);
+* an open desk position: materiality >= 2 (or not rated);
 * Fed or ECB: materiality >= 2 (or not rated);
 * an 8-K of a holding: always (results, red flags and other material items named);
 * anything else: only scope "market" with materiality 3;
@@ -385,10 +386,20 @@ def _quiet(now: datetime) -> bool:
     return hour >= QUIET_START or hour < QUIET_END
 
 
-def alert_decision(db: Session, item: news_wire.WireItem, why: str, rating: Rating, now: datetime) -> str:
+#: A rating-2 item on a holding is sent only from this share of the real book, in percent (owner, 2026-12-07:
+#: single names sit near 0.05 % and each routine headline pinged). A rating of 3 and an 8-K are sent at any size.
+HOLDING_MIN_SHARE_PCT = 0.5
+
+
+def alert_decision(db: Session, item: news_wire.WireItem, why: str, rating: Rating, now: datetime,
+                   book_share: float | None = None) -> str:
     """'' (not sent), 'stale', 'quiet', 'rate_capped' or 'send'."""
     m = rating.materiality
-    if why.startswith(("holding:", "desk:")):
+    if why.startswith("holding:"):
+        # Unrated (model down) is not sent; the daily digest still lists it.
+        big = book_share is None or book_share >= HOLDING_MIN_SHARE_PCT
+        wanted = item.source == "sec_8k" or m == 3 or (m == 2 and big)
+    elif why.startswith("desk:"):
         wanted = item.source == "sec_8k" or m is None or m >= 2
     elif why == "central_bank":
         wanted = m is None or m >= 2
@@ -494,13 +505,13 @@ async def ingest(db: Session, user_id: str, item: news_wire.WireItem, watch: dic
     row.materiality, row.direction, row.scope, row.rated_ms = (rating.materiality, rating.direction, rating.scope,
                                                                rating.ms)
     row.event_type, row.about_symbols = rating.event_type, rating.about_symbols
-    decision = alert_decision(db, item, why, rating, now)
+    share = getattr(watch, "weights", {}).get(why)
+    decision = alert_decision(db, item, why, rating, now, share)
     row.alert = "sent" if decision == "send" else decision
     db.commit()  # stored before it is sent: a failed commit must not send the line twice
     if decision == "send":
         # In a thread: the Bot API call blocks up to 10 s, and the stream's event loop must keep answering
         # Alpaca's pings meanwhile. Nothing else uses this session while the coroutine waits for it.
-        share = getattr(watch, "weights", {}).get(why)
         text = format_alert(item, why, rating, now, share)
         await asyncio.to_thread(lambda: telegram.alert(db, user_id, text, preview=False))
     return row.alert
