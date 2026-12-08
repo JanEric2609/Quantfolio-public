@@ -223,3 +223,49 @@ def test_rate_persists_what_the_router_wrote_on_its_session(monkeypatch):
     item = news_wire.WireItem(source="alpaca", source_id="a", headline="h", published_at=datetime.now(UTC))
     asyncio.run(newswire.rate(db, item))
     assert db.execute(select(NewsWireItem).where(NewsWireItem.id == "audit-1")).scalar_one_or_none() is not None
+
+
+def test_rate_survives_a_failed_audit_commit(monkeypatch):
+    """A failing audit write is rolled back and must not mask the rating."""
+    import asyncio
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    import app.foundation.llm as llm
+    from app.decision.desk import newswire
+    from app.foundation import news_wire
+    from app.foundation.core.db import Base
+    from app.foundation.models.entities import NewsWireItem
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+    now = datetime.now(UTC)
+    db.add(NewsWireItem(id="same", source="x", published_at=now, received_at=now, headline="h", symbols="",
+                        relevance=""))
+    db.commit()
+
+    async def fake(session, **_kw):
+        session.add(NewsWireItem(id="same", source="x", published_at=now, received_at=now, headline="h",
+                                 symbols="", relevance=""))
+        return SimpleNamespace(content="not json")
+
+    monkeypatch.setattr(llm, "router_call", fake)
+    item = news_wire.WireItem(source="alpaca", source_id="a", headline="h", published_at=now)
+    rating = asyncio.run(newswire.rate(db, item))
+    assert rating.materiality is None
+
+
+def test_idle_transaction_timeout_option(monkeypatch):
+    from app.foundation.core.db import _session_options
+
+    monkeypatch.setenv("DB_IDLE_TX_TIMEOUT_S", "60")
+    assert _session_options() == {"options": "-c idle_in_transaction_session_timeout=60000"}
+    monkeypatch.setenv("DB_IDLE_TX_TIMEOUT_S", "0")
+    assert _session_options() == {}
+    monkeypatch.setenv("DB_IDLE_TX_TIMEOUT_S", "30m")  # not a number: the default applies, the app still starts
+    assert _session_options() == {"options": "-c idle_in_transaction_session_timeout=1800000"}
