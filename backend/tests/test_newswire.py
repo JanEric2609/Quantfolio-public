@@ -158,3 +158,37 @@ def test_sec_items_get_an_event_type_from_their_codes():
 
     assert r("2.02").event_type == "earnings" and r("5.02").event_type == "management"
     assert r("1.01").event_type == "mna" and r("7.01").event_type == "other"
+
+
+def test_ingest_worker_ends_the_transaction_after_a_duplicate():
+    """A duplicate's lookup used to leave the session "idle in transaction" until the next item arrived,
+    holding a read lock on news_wire_items (it blocked a migration for 24 minutes on 2026-12-07)."""
+    import asyncio
+    from datetime import UTC, datetime
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+
+    from app.decision.desk import newswire
+    from app.foundation import news_wire
+    from app.foundation.core.db import Base
+    from app.foundation.models.entities import NewsWireItem
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+    item = news_wire.WireItem(source="alpaca", source_id="dup-1", headline="x",
+                              published_at=datetime.now(UTC))
+    db.add(NewsWireItem(id=item.id, source="alpaca", published_at=item.published_at,
+                        received_at=item.published_at, headline="x", symbols="", relevance=""))
+    db.commit()
+
+    async def run() -> None:
+        queue: asyncio.Queue = asyncio.Queue()
+        await queue.put(item)
+        await queue.put(None)
+        await newswire._ingest_worker(db, "u1", queue)
+
+    asyncio.run(run())
+    assert not db.in_transaction()

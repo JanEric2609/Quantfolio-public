@@ -159,7 +159,9 @@ def _track_job(job_name: str, job_fn: Callable, triggered_by: str = "scheduler")
     # and pg deadlocks between unrelated job names.
     lock_conn = None
     if dialect == "postgresql" and isinstance(db.bind, Engine):
-        lock_conn = db.bind.connect()
+        # AUTOCOMMIT: a plain connection opens a transaction at the first statement and would sit "idle in
+        # transaction" for the whole job (and an idle-in-transaction timeout would drop it, and the lock).
+        lock_conn = db.bind.connect().execution_options(isolation_level="AUTOCOMMIT")
         lock_conn.exec_driver_sql(
             "SELECT pg_advisory_lock(hashtext(%(key)s))", {"key": job_name}
         )

@@ -384,6 +384,7 @@ class TestAdvisoryLockRelease:
         engine.__class__ = Engine
         engine.dialect.name = "postgresql"
         engine.connect.return_value = lock_conn
+        lock_conn.execution_options.return_value = lock_conn
 
         db = MagicMock()
         db.bind = engine
