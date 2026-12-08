@@ -35,6 +35,10 @@ def run_migrations_offline() -> None:
 
 def _run_on(connection: Connection) -> None:
     is_sqlite = connection.dialect.name == "sqlite"
+    if connection.dialect.name == "postgresql":
+        # Fail fast instead of queueing behind an open transaction (which would also block every query
+        # that arrives after the ALTER TABLE); a failed deploy is retried, a silent 24-minute wait is not.
+        connection.exec_driver_sql("SET lock_timeout = '60s'")
     context.configure(
         connection=connection,
         target_metadata=target_metadata,

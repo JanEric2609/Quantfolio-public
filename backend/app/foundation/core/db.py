@@ -35,6 +35,17 @@ def _register_numpy_adapters() -> None:
 _register_numpy_adapters()
 
 
+def _session_options() -> dict[str, str]:
+    """Server-side backstop: PostgreSQL ends a session left "idle in transaction" this long (an open read
+    of a table blocks ALTER TABLE and pg_dump; 7 Dec 2026 a news-wire session held one for 24 minutes).
+    Generous on purpose: a job may wait on the local model inside a transaction. 0 turns it off."""
+    try:
+        seconds = int(os.getenv("DB_IDLE_TX_TIMEOUT_S", "1800"))
+    except ValueError:
+        seconds = 1800
+    return {"options": f"-c idle_in_transaction_session_timeout={seconds * 1000}"} if seconds > 0 else {}
+
+
 def _engine_args(database_url: str) -> dict:
     if database_url == "sqlite:///:memory:":
         return {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
@@ -51,7 +62,7 @@ def _engine_args(database_url: str) -> dict:
             # process via env.
             "pool_size": int(os.getenv("DB_POOL_SIZE", "10")),
             "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "36")),
-            "connect_args": {"client_encoding": "utf8"},
+            "connect_args": {"client_encoding": "utf8", **_session_options()},
         }
     return {"pool_pre_ping": True}
 

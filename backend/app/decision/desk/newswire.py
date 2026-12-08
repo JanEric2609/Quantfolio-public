@@ -363,14 +363,24 @@ async def rate(db: Session, item: news_wire.WireItem, names: dict[str, str] | No
     from app.foundation.llm.sampling import CLASSIFIER_SAMPLING
 
     start = time.monotonic()
+    # The model call can take a minute: it runs on its own short session, and the caller's session ends its
+    # transaction first, so no connection sits "idle in transaction" (holding a table lock) while it waits.
+    llm_db = Session(bind=db.get_bind(), autoflush=False)
     try:
-        completion = await router_call(db, task_type="routine", messages=_messages(item, names), force_local=True,
+        completion = await router_call(llm_db, task_type="routine", messages=_messages(item, names), force_local=True,
                                        timeout_s=RATE_TIMEOUT_S, structured_output=_Rating, max_tokens=90,
                                        sampling=CLASSIFIER_SAMPLING)
     except (RuntimeError, ValueError, OSError, asyncio.TimeoutError, LookupError, TypeError, AttributeError) as exc:
         # LookupError/TypeError/AttributeError: a malformed model reply (e.g. no choices); the item goes unrated.
         logger.info("news wire: rating failed: %s", type(exc).__name__)
         return Rating(None, None, None, None)
+    finally:
+        # The router queues its audit rows on the session it is given and never commits them.
+        try:
+            llm_db.commit()
+        except SQLAlchemyError:
+            llm_db.rollback()
+        llm_db.close()
     parsed = parse_rating(completion.content)
     ms = int((time.monotonic() - start) * 1000)
     if parsed is None:
@@ -501,6 +511,7 @@ async def ingest(db: Session, user_id: str, item: news_wire.WireItem, watch: dic
         db.commit()
         return row.alert
     names = getattr(watch, "names", None)
+    db.commit()  # end this session's transaction before the model call (see rate)
     rating = apply_rules(item, await rate(db, item, names))
     row.materiality, row.direction, row.scope, row.rated_ms = (rating.materiality, rating.direction, rating.scope,
                                                                rating.ms)
@@ -706,9 +717,11 @@ async def _ingest_worker(db: Session, user_id: str, queue: asyncio.Queue[news_wi
                 db.commit()
             await ingest(db, user_id, item, watch)
         except SQLAlchemyError as exc:
-            db.rollback()
             logger.warning("news wire: store failed: %s", type(exc).__name__)
         finally:
+            # Every path ends the transaction before the worker waits for the next item: a duplicate's
+            # lookup or a failed rating left one open, and an open read of news_wire_items blocks ALTER TABLE.
+            db.rollback()
             queue.task_done()
 
 
