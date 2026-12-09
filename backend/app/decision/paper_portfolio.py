@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -79,6 +79,35 @@ def paper_quote_eur(
         "currency": q.get("currency"),
         "stale": stale,
     }
+
+
+def paper_close_eur(
+    db: Session, ticker: str, as_of: date, *, rate_cache: dict[str, dict[str, float] | None] | None = None,
+) -> dict[str, Any] | None:
+    """The stored close of ``ticker`` on or just before ``as_of`` (at most 5 days back), in EUR at that day's rate.
+
+    ``None`` when there is no such bar or no rate. A finished day is valued at this, not at the quote cache: on
+    2026-12-08 the cache held ENI.MI at 24.87 and TTE.PA at 81.65 against closes of 24.51 and 80.46, and the
+    midnight snapshots of the books holding them ran EUR 36 to 52 high.
+    """
+    from sqlalchemy import text
+
+    from app.foundation.eur_prices import eur_price
+
+    row = db.execute(
+        text("SELECT ts, close FROM bar_prices WHERE symbol = :s AND ts < :end ORDER BY ts DESC LIMIT 1"),
+        {"s": ticker.upper(), "end": datetime.combine(as_of + timedelta(days=1), datetime.min.time(), tzinfo=UTC)},
+    ).first()
+    if row is None or not row[1] or float(row[1]) <= 0:
+        return None
+    ts = row[0]
+    day = ts.date() if hasattr(ts, "date") else date.fromisoformat(str(ts)[:10])
+    if (as_of - day).days > 5:
+        return None
+    price = eur_price(db, ticker, float(row[1]), on=day.isoformat(), rate_cache=rate_cache)
+    if price is None:
+        return None
+    return {"price": price, "local": float(row[1]), "currency": None, "stale": False}
 
 
 def _quote_is_stale(db: Session, ticker: str, *, provider_stale: bool = False) -> bool:
@@ -695,8 +724,12 @@ def recompute_baseline_value(db: Session, portfolio_id: str, *, commit: bool = T
     return baseline
 
 
-def get_holdings(db: Session, portfolio_id: str) -> list[dict[str, Any]]:
-    """Return paper holdings enriched with current market values."""
+def get_holdings(db: Session, portfolio_id: str, as_of: date | None = None) -> list[dict[str, Any]]:
+    """Return paper holdings enriched with current market values.
+
+    With ``as_of`` a finished day (before today, UTC) each holding is valued at that day's stored close; otherwise,
+    or when there is none, at the latest quote.
+    """
     holdings = (
         db.query(PaperHolding)
         .filter(PaperHolding.portfolio_id == portfolio_id)
@@ -714,7 +747,11 @@ def get_holdings(db: Session, portfolio_id: str) -> list[dict[str, Any]]:
 
     rate_cache: dict[str, dict[str, float] | None] = {}
     for h in holdings:
-        quote = paper_quote_eur(db, h.ticker, rate_cache=rate_cache) if h.ticker else {"price": None}
+        quote: dict[str, Any] = {"price": None}
+        if h.ticker and as_of is not None and as_of < now_utc().date():
+            quote = paper_close_eur(db, h.ticker, as_of, rate_cache=rate_cache) or {"price": None}
+        if h.ticker and not quote.get("price"):
+            quote = paper_quote_eur(db, h.ticker, rate_cache=rate_cache)
         current_price: float | None = quote.get("price")
         has_price = current_price is not None and current_price > 0
         # A stale quote still values the holding, but it is not "priced".
@@ -1076,7 +1113,7 @@ def snapshot_paper_portfolio(
     except Exception as exc:  # noqa: BLE001 - a missing dividend must not cost the snapshot
         logger.warning("credit_dividends failed for %s: %s", portfolio_id, exc)
     cash_balance = _current_cash_balance(portfolio, db)
-    holdings = get_holdings(db, portfolio_id)
+    holdings = get_holdings(db, portfolio_id, as_of=as_of)
     securities_value = sum(Decimal(str(h.get("market_value", 0))) for h in holdings)
     total_value = cash_balance + securities_value
     baseline = _baseline_value(db, portfolio)
