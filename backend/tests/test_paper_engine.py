@@ -237,3 +237,28 @@ def test_reset_endpoint_needs_confirmation_and_ownership():
     assert body["seeded_from_real_book"] is False and body["baseline_value"] == 100000.0
     archives = client.get(f"/api/paper-portfolio/{mine_id}/archives").json()
     assert len(archives) == 1 and archives[0]["reason"] == "reset"
+
+
+def test_a_finished_days_snapshot_is_valued_at_that_days_stored_close_not_the_quote_cache():
+    import pytest
+    from conftest import _memory_db as full_db  # the one with the bar_prices table
+    from sqlalchemy import text
+
+    db = full_db()
+    p = _portfolio(db, _user(db).id, cash="0")
+    _listing(db, "ENI.MI", "EUR")
+    db.add(PaperHolding(portfolio_id=p.id, ticker="ENI.MI", name="ENI", quantity=Decimal("100"),
+                        avg_buy_price=Decimal("20")))
+    db.commit()
+    day = datetime.now(UTC).date() - timedelta(days=1)
+    db.execute(text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, provider) "
+                    "VALUES ('ENI.MI', :ts, 24, 25, 24, 24.51, 0, 'yfinance')"),
+               {"ts": datetime(day.year, day.month, day.day, tzinfo=UTC)})
+    db.commit()
+    quote = {"price": 24.87, "currency": "EUR", "stale": False}  # the intraday cache that ran 1.5 % high
+    with patch("app.decision.paper_portfolio.market_quote", return_value=quote), \
+            patch("app.decision.paper_portfolio.credit_dividends", return_value=[]):
+        past = snapshot_paper_portfolio(db, p.id, as_of=day)
+        today = snapshot_paper_portfolio(db, p.id)
+    assert past["securities_value"] == pytest.approx(2451.0)  # 100 x the 24.51 close
+    assert today["securities_value"] == pytest.approx(2487.0)  # today's snapshot still uses the live quote
