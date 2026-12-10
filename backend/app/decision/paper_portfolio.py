@@ -93,10 +93,11 @@ def paper_close_eur(
     from sqlalchemy import text
 
     from app.foundation.eur_prices import eur_price
+    from app.foundation.providers.utils import canonical_symbol
 
     row = db.execute(
         text("SELECT ts, close FROM bar_prices WHERE symbol = :s AND ts < :end ORDER BY ts DESC LIMIT 1"),
-        {"s": ticker.upper(), "end": datetime.combine(as_of + timedelta(days=1), datetime.min.time(), tzinfo=UTC)},
+        {"s": canonical_symbol(ticker), "end": datetime.combine(as_of + timedelta(days=1), datetime.min.time(), tzinfo=UTC)},
     ).first()
     if row is None or not row[1] or float(row[1]) <= 0:
         return None

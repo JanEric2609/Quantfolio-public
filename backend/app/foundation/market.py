@@ -210,7 +210,11 @@ def _history_rows(
     if recently_missed(db, ticker)[0]:
         return [_price_to_dict(row, stale=True) for row in cached]
 
-    live_result = build_provider_registry(db).get_history(provider_symbol or ticker, days=days)
+    registry = build_provider_registry(db)
+    live_result = registry.get_history(ticker, days=days)
+    if not live_result.get("ok") and provider_symbol and provider_symbol != ticker:
+        # The bare symbol is what most providers read; EOD wants the "AAPL.US" spelling the caller used.
+        live_result = registry.get_history(provider_symbol, days=days)
     live = live_result.get("data") if live_result.get("ok") else None
     if not live:
         _live_history_misses[ticker] = datetime.now(UTC)
