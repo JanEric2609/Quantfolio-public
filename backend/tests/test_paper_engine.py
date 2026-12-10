@@ -262,3 +262,44 @@ def test_a_finished_days_snapshot_is_valued_at_that_days_stored_close_not_the_qu
         today = snapshot_paper_portfolio(db, p.id)
     assert past["securities_value"] == pytest.approx(2451.0)  # 100 x the 24.51 close
     assert today["securities_value"] == pytest.approx(2487.0)  # today's snapshot still uses the live quote
+
+
+def _lagging_bar_db(day):
+    from conftest import _memory_db as full_db
+    from sqlalchemy import text
+
+    db = full_db()
+    p = _portfolio(db, _user(db).id, cash="0")
+    _listing(db, "ENI.MI", "EUR")
+    db.add(PaperHolding(portfolio_id=p.id, ticker="ENI.MI", name="ENI", quantity=Decimal("100"),
+                        avg_buy_price=Decimal("20")))
+    old = day - timedelta(days=4)  # the newest bar lags the snapshot day by 4 days
+    db.execute(text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, provider) "
+                    "VALUES ('ENI.MI', :ts, 24, 25, 24, 24.51, 0, 'yfinance')"),
+               {"ts": datetime(old.year, old.month, old.day, tzinfo=UTC)})
+    db.commit()
+    return db, p
+
+
+def test_a_lagging_close_gives_way_to_a_current_quote():
+    import pytest
+
+    day = datetime.now(UTC).date() - timedelta(days=1)
+    db, p = _lagging_bar_db(day)
+    quote = {"price": 24.87, "currency": "EUR", "stale": False}
+    with patch("app.decision.paper_portfolio.market_quote", return_value=quote), \
+            patch("app.decision.paper_portfolio.credit_dividends", return_value=[]):
+        past = snapshot_paper_portfolio(db, p.id, as_of=day)
+    assert past["securities_value"] == pytest.approx(2487.0)
+
+
+def test_a_lagging_close_is_kept_when_the_quote_is_no_better():
+    import pytest
+
+    day = datetime.now(UTC).date() - timedelta(days=1)
+    db, p = _lagging_bar_db(day)
+    quote = {"price": 24.87, "currency": "EUR", "stale": True}
+    with patch("app.decision.paper_portfolio.market_quote", return_value=quote), \
+            patch("app.decision.paper_portfolio.credit_dividends", return_value=[]):
+        past = snapshot_paper_portfolio(db, p.id, as_of=day)
+    assert past["securities_value"] == pytest.approx(2451.0)

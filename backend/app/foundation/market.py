@@ -136,8 +136,11 @@ def history(
     """OHLCV history for ``ticker`` as :func:`_history_rows` returns it, capped at ``history_as_of`` when set."""
     if not (ticker or "").strip():
         return []  # no symbol: never ask the provider chain for ""
+    # Bars and the cache sit under the bare symbol; the providers get the spelling the caller used (EOD wants
+    # "AAPL.US", so stripping it for them would break the fallback when yfinance is down).
+    provider_symbol = (ticker or "").strip().upper()
     ticker = canonical_symbol(ticker)
-    rows = _history_rows(db, ticker, days=days, allow_live=allow_live)
+    rows = _history_rows(db, ticker, days=days, allow_live=allow_live, provider_symbol=provider_symbol)
     cap = history_as_of.get()
     if cap is None:
         return rows
@@ -145,7 +148,7 @@ def history(
 
 
 def _history_rows(
-    db: Session, ticker: str, days: int = 365, allow_live: bool = True
+    db: Session, ticker: str, days: int = 365, allow_live: bool = True, provider_symbol: str | None = None
 ) -> list[dict[str, Any]]:
     """Return cached/live OHLCV history for ``ticker``.
 
@@ -207,7 +210,11 @@ def _history_rows(
     if recently_missed(db, ticker)[0]:
         return [_price_to_dict(row, stale=True) for row in cached]
 
-    live_result = build_provider_registry(db).get_history(ticker, days=days)
+    registry = build_provider_registry(db)
+    live_result = registry.get_history(ticker, days=days)
+    if not live_result.get("ok") and provider_symbol and provider_symbol != ticker:
+        # The bare symbol is what most providers read; EOD wants the "AAPL.US" spelling the caller used.
+        live_result = registry.get_history(provider_symbol, days=days)
     live = live_result.get("data") if live_result.get("ok") else None
     if not live:
         _live_history_misses[ticker] = datetime.now(UTC)

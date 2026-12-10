@@ -93,10 +93,11 @@ def paper_close_eur(
     from sqlalchemy import text
 
     from app.foundation.eur_prices import eur_price
+    from app.foundation.providers.utils import canonical_symbol
 
     row = db.execute(
         text("SELECT ts, close FROM bar_prices WHERE symbol = :s AND ts < :end ORDER BY ts DESC LIMIT 1"),
-        {"s": ticker.upper(), "end": datetime.combine(as_of + timedelta(days=1), datetime.min.time(), tzinfo=UTC)},
+        {"s": canonical_symbol(ticker), "end": datetime.combine(as_of + timedelta(days=1), datetime.min.time(), tzinfo=UTC)},
     ).first()
     if row is None or not row[1] or float(row[1]) <= 0:
         return None
@@ -107,7 +108,8 @@ def paper_close_eur(
     price = eur_price(db, ticker, float(row[1]), on=day.isoformat(), rate_cache=rate_cache)
     if price is None:
         return None
-    return {"price": price, "local": float(row[1]), "currency": None, "stale": False}
+    # A bar more than 3 days before as_of (a weekend is 3) lags: flag it so the caller can prefer a current quote.
+    return {"price": price, "local": float(row[1]), "currency": None, "stale": (as_of - day).days > 3}
 
 
 def _quote_is_stale(db: Session, ticker: str, *, provider_stale: bool = False) -> bool:
@@ -750,8 +752,11 @@ def get_holdings(db: Session, portfolio_id: str, as_of: date | None = None) -> l
         quote: dict[str, Any] = {"price": None}
         if h.ticker and as_of is not None and as_of < now_utc().date():
             quote = paper_close_eur(db, h.ticker, as_of, rate_cache=rate_cache) or {"price": None}
-        if h.ticker and not quote.get("price"):
-            quote = paper_quote_eur(db, h.ticker, rate_cache=rate_cache)
+        if h.ticker and (not quote.get("price") or quote.get("stale")):
+            # No close, or a lagging one: the quote cache, unless it is no better than the close we have.
+            live = paper_quote_eur(db, h.ticker, rate_cache=rate_cache)
+            if not quote.get("price") or (live.get("price") and not live.get("stale")):
+                quote = live
         current_price: float | None = quote.get("price")
         has_price = current_price is not None and current_price > 0
         # A stale quote still values the holding, but it is not "priced".
