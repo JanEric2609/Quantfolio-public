@@ -5,8 +5,8 @@ Three views of the same securities, each summing to 1 with an explicit "Not clas
 * **Currency**: the index look-through of a mapped fund (``etf_currency``), the hedge currency of a hedged class, else
   the listing currency.
 * **Country**: the country weights of the index a mapped fund tracks; a direct stock by its own country.
-* **Sector**: the GICS sector weights of the index (``IndexUniverseMember``, today MSCI World from the SPDR file); a
-  direct stock by its own sector. A fund on an index we hold no members for stays "Not classified": no sector is guessed.
+
+  direct stock by its own sector. The other tracked indices (ACWI, EM, Europe ...) use the sector weights stored from their holdings file; a fund on an index with neither stays "Not classified": no sector is guessed.
 
 Weights are shares of the securities' value (cash is not a security). ``covered`` is the classified share, so a book that
 is mostly unmapped says so instead of looking diversified. Reads positions only through ``live_positions``.
@@ -29,7 +29,7 @@ from app.foundation.etf_currency import (
     holding_currency_exposure,
 )
 from app.foundation.live_positions import asset_type_for, combined_positions
-from app.foundation.models.entities import IndexUniverseMember
+from app.foundation.models.entities import IndexCurrencyWeights, IndexUniverseMember
 
 UNCLASSIFIED = "Not classified"
 TOP = 12
@@ -44,7 +44,13 @@ def index_sector_weights(db: Session, index_key: str) -> dict[str, float] | None
         if sector and weight:
             sums[sector] += float(weight)
     total = sum(sums.values())
-    return {k: v / total for k, v in sums.items()} if total > 0 else None
+    if total > 0:
+        return {k: v / total for k, v in sums.items()}
+    # No stored members: the sector weights the holdings-file refresh keeps for every tracked index (ACWI, EM, Europe ...).
+    row = db.get(IndexCurrencyWeights, key)
+    stored = row.sector_weights_json if row is not None else None
+    total = sum(stored.values()) if stored else 0.0
+    return {k: float(v) / total for k, v in stored.items()} if stored and total > 0 else None
 
 
 def _member(db: Session, isin: str) -> IndexUniverseMember | None:

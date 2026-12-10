@@ -157,6 +157,8 @@ class SleeveState:
     # Proposed only past the drift band; the proceeds go to the other sleeves.
     sale_eur: float = 0.0
     reinvest_eur: float = 0.0
+    # What a full rebalance to target would sell here and this plan does not (the new money closes the gap).
+    avoided_sale_eur: float = 0.0
 
 
 @dataclass
@@ -945,6 +947,17 @@ def _etf_suggestions(
         return None
 
 
+def avoided_sales(held: float, target_pct: float, total_after: float, sold: float, unlocked: bool) -> float:
+    """What a full rebalance to target would sell from a line that this plan leaves alone (F2).
+
+    Only for unlocked lines with a target: a locked line is never sold in any plan. Under EUR 1 is noise.
+    """
+    if not unlocked or target_pct <= 0:
+        return 0.0
+    naive = max(0.0, held - target_pct / 100.0 * total_after)
+    return max(0.0, naive - sold) if naive - sold >= 1.0 else 0.0
+
+
 def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None) -> dict[str, Any]:
     """Compute this month's plan for *user_id*. Read-only."""
     now = now or datetime.now(UTC)
@@ -1064,6 +1077,7 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
             positions=sorted(positions[k], key=lambda p: -p["value_eur"]),
             sale_eur=_round_eur(sales.get(k, 0.0)),
             reinvest_eur=_round_eur(reinvest[k]),
+            avoided_sale_eur=_round_eur(avoided_sales(current[k], targets[k], total_after, sales.get(k, 0.0), unlocked[k])),
         ))
 
     satellite_broker = evidence.get("satellite_broker") or "dkb"

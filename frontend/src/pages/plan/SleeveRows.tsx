@@ -55,6 +55,11 @@ export function SleeveRow({ sleeve, lookThrough, fund }: { sleeve: PlanSleeve; l
       {(sleeve.reinvest_eur ?? 0) > 0 && (
         <p className="text-sm text-text-primary">+{formatCurrency(sleeve.reinvest_eur ?? 0, "EUR")} from the sale</p>
       )}
+      {(sleeve.avoided_sale_eur ?? 0) > 0 && (
+        <p className="text-sm text-success">
+          {formatCurrency(sleeve.avoided_sale_eur ?? 0, "EUR")} not sold: this month's money closes the gap instead.
+        </p>
+      )}
       {sleeve.status && <p className="text-sm text-text-secondary">{sleeve.status}</p>}
       {(fund || lookThrough || positions.length > 0 || !sleeve.unlocked) && (
         <details className="group">

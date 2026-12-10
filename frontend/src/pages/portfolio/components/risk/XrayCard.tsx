@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../../lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../../components/ui/card";
@@ -60,7 +61,10 @@ export function XrayCard() {
             </div>
             <p className="text-xs text-text-muted">
               Shares of your securities, cash left out. Funds are read through the index they track; "Not classified" is the part we hold no
-              data for, not a guess.
+              data for, not a guess.{" "}
+              Too concentrated? New money goes to the most underweight sleeve first, so no sale is needed:{" "}
+              <Link to="/plan" className="text-accent hover:underline">This month</Link>,{" "}
+              <Link to="/portfolio/drift" className="text-accent hover:underline">Targets and drift</Link>.
             </p>
           </div>
         )}

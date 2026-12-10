@@ -47,6 +47,7 @@ def seed(db, username: str, password: str) -> int:
         depot = DkbAccount(user_id=user.id, type="depot", balance=DEMO_CASH)
         db.add(depot)
         db.flush()
+    depot.balance = DEMO_CASH  # a re-seed resets the cash too
     db.query(DkbPosition).filter(DkbPosition.account_id == depot.id).delete()
     for isin, ticker, name, qty, price in DEMO_POSITIONS:
         q, p = Decimal(qty), Decimal(price)

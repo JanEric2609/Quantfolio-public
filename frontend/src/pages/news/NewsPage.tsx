@@ -1,7 +1,7 @@
 import { formatDateTime } from "../../lib/format";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { api, type NewsItem, type NewsRefreshResult, type RssFeedResponse } from "../../lib/api";
 import { PageHeader } from "../../components/composed/PageHeader";
@@ -89,8 +89,12 @@ export function NewsPage() {
     <div className="space-y-6">
       <PageHeader
         title="News"
+        subtitle="Headlines on your holdings and watchlist."
         actions={
           <div className="flex items-center gap-3">
+            <Link to="/trust/verdict" className="hidden text-xs text-text-secondary hover:text-accent hover:underline sm:inline">
+              How headlines moved prices
+            </Link>
             {refreshResult && (
               <div className="hidden sm:flex items-center gap-2 text-xs">
                 <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-success">

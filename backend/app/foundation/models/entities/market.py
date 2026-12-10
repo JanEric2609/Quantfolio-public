@@ -62,6 +62,8 @@ class IndexCurrencyWeights(Base):
     #: Country -> weight from the same holdings file (the ETF page's
     #: geographic breakdown); null for rows refreshed before 0120.
     country_weights_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    #: Sector -> weight from the same file ("Sector Classification"); null until the next refresh (0167).
+    sector_weights_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     as_of: Mapped[date] = mapped_column(Date)
     source: Mapped[str] = mapped_column(String(200))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

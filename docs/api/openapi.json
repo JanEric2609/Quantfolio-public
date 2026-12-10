@@ -8450,6 +8450,11 @@
             "title": "After Pct",
             "type": "number"
           },
+          "avoided_sale_eur": {
+            "default": 0.0,
+            "title": "Avoided Sale Eur",
+            "type": "number"
+          },
           "contribution_eur": {
             "title": "Contribution Eur",
             "type": "number"

@@ -396,6 +396,7 @@ class SpdrHoldings:
     currencies: dict[str, float]
     countries: dict[str, float] | None
     as_of: date | None
+    sectors: dict[str, float] | None = None
 
 
 def parse_spdr_holdings(content: bytes) -> tuple[dict[str, float], date | None]:
@@ -429,6 +430,8 @@ def parse_spdr_file(content: bytes) -> SpdrHoldings:
     currencies: dict[str, float] = defaultdict(float)
     countries: dict[str, float] = defaultdict(float)
     country_column = columns.get("Trade Country Name")
+    sector_column = columns.get("Sector Classification")
+    sectors: dict[str, float] = defaultdict(float)
     for row in rows[header_index + 1:]:
         try:
             weight = float(row.get(columns["Percent of Fund"]) or "")
@@ -437,6 +440,9 @@ def parse_spdr_file(content: bytes) -> SpdrHoldings:
         currencies[(row.get(columns["Currency"]) or "").strip().upper() or "OTHER"] += weight
         if country_column is not None:
             countries[(row.get(country_column) or "").strip() or "Other"] += weight
+        sector = (row.get(sector_column) or "").strip() if sector_column is not None else ""
+        if sector and sector != "None":
+            sectors[sector] += weight
     total = sum(currencies.values())
     if total <= 0:
         raise ValueError("holdings file has no weights")
@@ -444,7 +450,14 @@ def parse_spdr_file(content: bytes) -> SpdrHoldings:
         currencies={k: v / total for k, v in currencies.items()},
         countries={k: v / total for k, v in countries.items()} if country_column is not None else None,
         as_of=as_of,
+        sectors=_normalised(sectors),
     )
+
+
+def _normalised(weights: dict[str, float]) -> dict[str, float] | None:
+    """Weights scaled to sum to 1, or None when nothing was classified."""
+    total = sum(weights.values())
+    return {k: v / total for k, v in weights.items()} if total > 0 else None
 
 
 def _download(code: str) -> bytes:
@@ -486,6 +499,8 @@ def refresh_index_currency_weights(
                 row.country_weights_json = {
                     k: round(v, 6) for k, v in sorted(parsed.countries.items(), key=lambda kv: -kv[1])
                 }
+            if parsed.sectors is not None:
+                row.sector_weights_json = {k: round(v, 6) for k, v in sorted(parsed.sectors.items(), key=lambda kv: -kv[1])}
             row.as_of = parsed.as_of or datetime.now(UTC).date()
             row.source = f"SPDR holdings {code}"
             row.fetched_at = datetime.now(UTC)

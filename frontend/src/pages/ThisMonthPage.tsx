@@ -141,7 +141,10 @@ export function ThisMonthPage() {
         <Card data-testid="month-plan-vs-target">
           <CardHeader>
             <CardTitle className="text-base">Your plan vs target</CardTitle>
-            <CardDescription>Bar: today&apos;s share. Tick: target. Faint band: cap.</CardDescription>
+            <CardDescription>
+              Bar: today&apos;s share. Tick: target. Faint band: cap.{" "}
+              <Link to="/portfolio/risk" className="text-accent hover:underline">What the book is exposed to</Link>
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">
