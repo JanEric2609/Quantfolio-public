@@ -162,7 +162,7 @@ export const appChildren: RouteObject[] = [
     { path: "invoices", ...lazyNamed(() => import("../pages/money/InvoicesTab"), "InvoicesTab"), handle: { title: "Budget \u2014 Invoices" } },
   ] },
   // Quant Lab has no PageHeader, so the shell supplies its h1 (see useRouteMeta).
-  { path: "quantlab", ...lazyNamed(() => import("../pages/quantlab/QuantLabLayout"), "QuantLabLayout"), handle: { noPageHeader: true }, children: [
+  { path: "quantlab", ...lazyNamed(() => import("../pages/quantlab/QuantLabLayout"), "QuantLabLayout"), handle: { title: "Quant Lab" }, children: [
     { index: true, element: <Navigate to="risk" replace /> },
     { path: "overview", ...lazyNamed(() => import("../pages/quantlab/views/OverviewView"), "OverviewView"), handle: { title: "Quant Lab \u2014 Overview" } },
     { path: "risk", ...lazyNamed(() => import("../pages/quantlab/views/RiskView"), "RiskView"), handle: { title: "Quant Lab \u2014 Risk" } },

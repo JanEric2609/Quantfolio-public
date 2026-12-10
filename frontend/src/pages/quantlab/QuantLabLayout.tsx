@@ -10,10 +10,10 @@ export function QuantLabLayout() {
   }, [navigate]);
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-6">
       <QuantLabHeader onRefresh={handleRefresh} />
       {/* A div, not <main>: AppShell already provides the page's main landmark. */}
-      <div className="min-w-0 overflow-y-auto p-4">
+      <div className="min-w-0">
         <Outlet />
       </div>
     </div>

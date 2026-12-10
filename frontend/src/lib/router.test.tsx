@@ -132,11 +132,11 @@ describe("route table", () => {
     expect(SETTINGS_PAGES.length).toBeGreaterThan(0);
   });
 
-  it("flags the pages without a PageHeader so the shell can supply their h1", async () => {
+  it("lets pages with their own PageHeader skip the shell h1", async () => {
     const { appChildren } = await import("./router");
     const flagged = (path: string) =>
       (appChildren.find((route) => route.path === path)?.handle as { noPageHeader?: boolean } | undefined)?.noPageHeader;
-    expect(flagged("quantlab")).toBe(true);
+    expect(flagged("quantlab")).toBeUndefined(); // Quant Lab renders its own PageHeader now
     expect(flagged("plan")).toBeUndefined();
   });
 
