@@ -1780,6 +1780,32 @@ export interface TrustScanChecks {
     corr_with_vol: number | null;
   };
   etf_rules?: TrustEtfRules | null;
+  regime_rule?: TrustRegimeRule | null;
+}
+
+export interface TrustRegimeSide {
+  days_flagged: number;
+  flips_per_year: number | null;
+  overlay_max_drawdown: number | null;
+  overlay_ann_vol: number | null;
+}
+
+export interface TrustRegimeBlock {
+  days: number;
+  rule?: TrustRegimeSide;
+  model?: TrustRegimeSide;
+  agreement?: number;
+  buy_hold?: { max_drawdown: number | null; ann_vol: number | null };
+}
+
+export interface TrustRegimeRule {
+  status: "ok" | "collecting" | "not_enough_data";
+  start: string;
+  rule_flagged_now?: boolean | null;
+  model_flagged_now?: boolean | null;
+  common_days?: number;
+  common?: TrustRegimeBlock;
+  forward?: TrustRegimeBlock;
 }
 
 export interface TrustEtfRuleStats {
