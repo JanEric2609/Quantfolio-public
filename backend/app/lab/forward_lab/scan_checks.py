@@ -25,6 +25,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import NewsToneScore
+from app.lab.forward_lab import etf_rules
 
 KEY = "forward_lab_scan_checks_json"
 MIN_NAMES = 30
@@ -198,6 +199,7 @@ def compute(db: Session, panel: pd.DataFrame, real: pd.DataFrame, bench: pd.Seri
     return {
         "news_follow": news_follow_check(tones, panel),
         "dispersion": dispersion_check(panel, real, bench.ffill(), start),
+        "etf_rules": etf_rules.compute(db, bench.ffill()),
         "computed_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 

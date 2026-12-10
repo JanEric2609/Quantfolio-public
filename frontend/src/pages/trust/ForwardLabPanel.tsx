@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import type { TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
+import type { TrustEtfRules, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
@@ -71,6 +71,43 @@ function ScanChecks({ checks }: { checks: TrustScanChecks }) {
   );
 }
 
+const ETF_RULE_LABELS: Record<string, string> = {
+  buy_hold: "Buy and hold",
+  sma10: "10-month average switch",
+  volmom: "Momentum, volatility-scaled",
+  volctl: "Volatility control",
+};
+const pct1 = (v: number | null | undefined) => (v == null ? "—" : `${formatNumber(v * 100, { digits: 1 })} %`);
+
+function EtfRules({ rules }: { rules: TrustEtfRules }) {
+  if (rules.status !== "ok" || !rules.history || !rules.forward) {
+    return (
+      <p className="border-t border-border pt-2 text-xs text-text-secondary" data-testid="forward-lab-etf-rules">
+        Slow ETF rules: waiting for enough price history.
+      </p>
+    );
+  }
+  const names = Object.keys(ETF_RULE_LABELS);
+  return (
+    <div className="space-y-1 border-t border-border pt-2" data-testid="forward-lab-etf-rules">
+      <p className="text-sm font-medium text-text-primary">Slow ETF rules, judged on the worst fall, not on return</p>
+      <ul className="space-y-0.5 text-xs text-text-secondary">
+        {names.map((n) => (
+          <li key={n}>
+            {ETF_RULE_LABELS[n]}: worst fall {pct1(rules.history?.[n]?.max_drawdown)}, volatility{" "}
+            {pct1(rules.history?.[n]?.ann_vol)} (history); since {fmtDay(rules.start)}:{" "}
+            {rules.forward?.[n]?.days ?? 0} days, worst fall {pct1(rules.forward?.[n]?.max_drawdown)}
+            {rules.weights_now?.[n] != null ? ` · in the ETF now: ${pct1(rules.weights_now[n])}` : ""}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-text-muted">
+        Shadow only. Switches at month end, 5 bp per trade{rules.cash_leg === "none_zero_percent" ? ", cash earns 0 % (money-market ETF has no prices yet)" : ""}.
+      </p>
+    </div>
+  );
+}
+
 function Panel({ data }: { data: TrustForwardLab }) {
   const signals = data.signals ?? [];
   const k = signals.length;
@@ -89,6 +126,7 @@ function Panel({ data }: { data: TrustForwardLab }) {
         ))}
       </ul>
       {data.checks && <ScanChecks checks={data.checks} />}
+      {data.checks?.etf_rules && <EtfRules rules={data.checks.etf_rules} />}
       <p className="text-xs text-text-muted">{data.note}</p>
     </div>
   );

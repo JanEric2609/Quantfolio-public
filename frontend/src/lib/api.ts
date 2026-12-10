@@ -1779,6 +1779,23 @@ export interface TrustScanChecks {
     forward: { dispersion: TrustScanIc; realised_vol_baseline: TrustScanIc };
     corr_with_vol: number | null;
   };
+  etf_rules?: TrustEtfRules | null;
+}
+
+export interface TrustEtfRuleStats {
+  days: number;
+  total_return: number | null;
+  ann_vol: number | null;
+  max_drawdown: number | null;
+}
+
+export interface TrustEtfRules {
+  status: "ok" | "not_enough_history";
+  start: string;
+  cash_leg?: "priced" | "none_zero_percent";
+  history?: Record<string, TrustEtfRuleStats>;
+  forward?: Record<string, TrustEtfRuleStats>;
+  weights_now?: Record<string, number | null>;
 }
 
 export interface TrustSelectionTest {
