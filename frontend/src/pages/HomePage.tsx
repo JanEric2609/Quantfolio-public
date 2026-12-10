@@ -20,11 +20,13 @@ import { CHART_RANGES } from "../lib/chartRange";
 import { Skeleton } from "../components/ui/skeleton";
 import { useNotifications, usePendingRecommendations } from "../hooks/useDecideItems";
 import { api, getMonthlyPlan, getSettings, type WealthSummary } from "../lib/api";
-import { formatCurrency, formatMonth, formatSignedDelta } from "../lib/format";
+import { formatCurrency, formatDate, formatMonth, formatSignedDelta } from "../lib/format";
 import { timeAgo } from "../lib/relativeTime";
 import { useAttention } from "./settings/lib/schema";
 import { useBookPerformance } from "./quantlab/hooks/useBookPerformance";
 import type { BookXray } from "./portfolio/components/risk/XrayCard";
+import { useDividendCalendar } from "./portfolio/components/DividendCard";
+import { useTradeJournal } from "./portfolio/components/TradeJournalCard";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -327,6 +329,10 @@ function TodayBrief() {
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
   const xray = useQuery({ queryKey: ["portfolio", "xray"], queryFn: () => api<BookXray>("/api/portfolio/xray"), staleTime: 3600_000 });
   const exposure = topExposure(xray.data);
+  const dividends = useDividendCalendar();
+  const journal = useTradeJournal();
+  const nextDividend = dividends.data?.next ?? null;
+  const unnoted = journal.data?.pending ?? 0;
   const avoided = (plan.data?.sleeves ?? []).reduce((sum, s) => sum + (s.avoided_sale_eur ?? 0), 0);
   const move = dayMove(perf.data?.available ? perf.data.series : undefined);
   const problems = (attention.data?.items ?? []).filter((i) => i.severity !== "info");
@@ -336,6 +342,7 @@ function TodayBrief() {
   if (problems.length > 0) next = { text: `Fix: ${problems[0].title}`, to: problems[0].href || "/settings" };
   else if (waiting > 0) next = { text: `${waiting} recommendation${waiting === 1 ? "" : "s"} to decide`, to: "/decide" };
   else if (plan.data && !plan.data.no_change) next = { text: plan.data.headline, to: "/plan" };
+  else if (unnoted > 0) next = { text: `${unnoted} recent trade${unnoted === 1 ? "" : "s"} without a note: write the why`, to: "/portfolio/activity" };
   const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading;
   if (!move && !next && !settled) return null;
 
@@ -368,6 +375,11 @@ function TodayBrief() {
         )}
         {avoided >= 1 && (
           <div className="text-xs text-text-secondary">This month's money avoids selling {formatCurrency(avoided, "EUR")}.</div>
+        )}
+        {nextDividend && nextDividend.amount_eur !== null && (
+          <Link to="/portfolio/activity" className="block text-xs text-text-secondary hover:text-accent hover:underline">
+            Next dividend: {nextDividend.ticker} about {formatCurrency(nextDividend.amount_eur, "EUR")}, ex {formatDate(nextDividend.ex_date)}
+          </Link>
         )}
         {exposure && (
           <Link to="/portfolio/risk" className="text-xs text-text-secondary hover:text-accent hover:underline">

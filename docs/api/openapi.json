@@ -6364,6 +6364,24 @@
         "title": "JobSummary",
         "type": "object"
       },
+      "JournalNoteIn": {
+        "properties": {
+          "horizon_months": {
+            "default": 12,
+            "title": "Horizon Months",
+            "type": "integer"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "why"
+        ],
+        "title": "JournalNoteIn",
+        "type": "object"
+      },
       "JurisdictionOut": {
         "properties": {
           "code": {
@@ -29888,6 +29906,30 @@
         ]
       }
     },
+    "/api/portfolio/dividends": {
+      "get": {
+        "description": "Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home).",
+        "operationId": "dividends_api_portfolio_dividends_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dividends Api Portfolio Dividends Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Dividends",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/holdings": {
       "get": {
         "operationId": "list_holdings_api_portfolio_holdings_get",
@@ -30083,6 +30125,85 @@
         ]
       }
     },
+    "/api/portfolio/journal": {
+      "get": {
+        "description": "Recent real trades with the owner's one-line why and how each has done against MSCI World (Portfolio > Activity).",
+        "operationId": "trade_journal_api_portfolio_journal_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Trade Journal Api Portfolio Journal Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Trade Journal",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/api/portfolio/journal/{activity_id}": {
+      "put": {
+        "description": "Write or replace the one-line why of one of your own trades.",
+        "operationId": "put_journal_note_api_portfolio_journal__activity_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "activity_id",
+            "required": true,
+            "schema": {
+              "title": "Activity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalNoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Put Journal Note Api Portfolio Journal  Activity Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Journal Note",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/performance": {
       "get": {
         "operationId": "performance_api_portfolio_performance_get",
@@ -30101,6 +30222,76 @@
           }
         },
         "summary": "Performance",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/api/portfolio/position-share": {
+      "get": {
+        "description": "Whether the real book holds an instrument, and its share of the securities (the chip on an asset page).",
+        "operationId": "position_share_endpoint_api_portfolio_position_share_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ticker",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticker"
+            }
+          },
+          {
+            "in": "query",
+            "name": "isin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 12,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Isin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Position Share Endpoint Api Portfolio Position Share Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Position Share Endpoint",
         "tags": [
           "portfolio"
         ]

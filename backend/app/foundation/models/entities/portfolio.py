@@ -219,3 +219,20 @@ class ActivityLedgerEntry(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
     )
+
+
+class TradeJournalEntry(Base):
+    """One line of why for a real trade, and how long the owner means to hold it (roadmap F4).
+
+    Scored later against MSCI World over the same dates; nothing here places or changes an order.
+    """
+
+    __tablename__ = "trade_journal_entries"
+    __table_args__ = (UniqueConstraint("user_id", "activity_id", name="uq_trade_journal_user_activity"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    activity_id: Mapped[str] = mapped_column(ForeignKey("activity_ledger_entries.id", ondelete="CASCADE"), index=True)
+    why: Mapped[str] = mapped_column(String(300))
+    horizon_months: Mapped[int] = mapped_column(Integer, default=12)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

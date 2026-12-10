@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
@@ -170,6 +171,54 @@ def xray(user: User = Depends(current_user), db: Session = Depends(get_db)) -> d
     from app.foundation.xray import book_xray
 
     return book_xray(db, user.id)
+
+
+@router.get("/dividends")
+def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""
+    from app.foundation.dividend_calendar import dividend_calendar
+
+    return dividend_calendar(db, user.id)
+
+
+@router.get("/position-share")
+def position_share_endpoint(
+    ticker: str | None = Query(None, max_length=32), isin: str | None = Query(None, max_length=12),
+    user: User = Depends(current_user), db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Whether the real book holds an instrument, and its share of the securities (the chip on an asset page)."""
+    from app.foundation.position_share import position_share
+
+    return position_share(db, user.id, ticker=ticker, isin=isin)
+
+
+class JournalNoteIn(BaseModel):
+    why: str
+    horizon_months: int = 12
+
+
+@router.get("/journal")
+def trade_journal(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Recent real trades with the owner's one-line why and how each has done against MSCI World (Portfolio > Activity)."""
+    from app.foundation.trade_journal import journal
+
+    return journal(db, user.id)
+
+
+@router.put("/journal/{activity_id}")
+def put_journal_note(
+    activity_id: str, body: JournalNoteIn, user: User = Depends(current_user), db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Write or replace the one-line why of one of your own trades."""
+    from app.foundation.trade_journal import set_note
+
+    try:
+        row = set_note(db, user.id, activity_id, body.why, body.horizon_months)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="No such trade.") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"activity_id": row.activity_id, "why": row.why, "horizon_months": row.horizon_months}
 
 
 @router.get("/snapshots")
