@@ -309,7 +309,6 @@ function dayMove(series: Array<{ unit_value: number; benchmark: number | null }>
   return { book, bench };
 }
 
-/** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
 /** The largest currency and sector in the X-ray, as one short phrase; empty when the X-ray has nothing classified. */
 function topExposure(x: BookXray | undefined): string | null {
   if (!x?.available) return null;
@@ -320,6 +319,7 @@ function topExposure(x: BookXray | undefined): string | null {
   return parts.length ? parts.join(", ") : null;
 }
 
+/** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
 function TodayBrief() {
   const perf = useBookPerformance();
   const attention = useAttention();

@@ -10,12 +10,14 @@ from __future__ import annotations
 import json
 import statistics
 import time
+import weakref
 from collections import defaultdict
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import Fundamental
+from app.foundation.providers.utils import canonical_symbol
 
 MIN_PEERS = 8
 #: A multiple within this band around the median is "in line with" it.
@@ -23,7 +25,7 @@ BAND_LOW, BAND_HIGH = 0.8, 1.25
 MULTIPLES = ("pe_ratio", "forward_pe", "ev_ebitda", "pb_ratio")
 _TTL_S = 6 * 3600
 
-_cache: dict[int, tuple[float, dict[tuple[str, str], dict[str, list[tuple[str, float]]]]]] = {}
+_cache: dict[int, tuple[float, dict[tuple[str, str], dict[str, list[tuple[str, float]]]], weakref.ref]] = {}
 
 
 @dataclass(frozen=True)
@@ -35,9 +37,11 @@ class PeerMedian:
 
 
 def _load(db: Session) -> dict[tuple[str, str], dict[str, list[tuple[str, float]]]]:
-    key = id(db.get_bind())
+    # id() alone can be reused once an engine is freed, so the entry also holds a weak reference to its engine.
+    bind = db.get_bind()
+    key = id(bind)
     hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < _TTL_S:
+    if hit and hit[2]() is bind and time.monotonic() - hit[0] < _TTL_S:
         return hit[1]
     groups: dict[tuple[str, str], dict[str, list[tuple[str, float]]]] = defaultdict(lambda: defaultdict(list))
     for ticker, raw in db.query(Fundamental.ticker, Fundamental.data_json).all():
@@ -54,7 +58,7 @@ def _load(db: Session) -> dict[tuple[str, str], dict[str, list[tuple[str, float]
                 if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1000:
                     groups[(level, name)][m].append((ticker, float(v)))
     out = {k: dict(v) for k, v in groups.items()}
-    _cache[key] = (time.monotonic(), out)
+    _cache[key] = (time.monotonic(), out, weakref.ref(bind))
     return out
 
 
@@ -70,7 +74,7 @@ def peer_medians(db: Session, ticker: str, sector: str | None, industry: str | N
         for level, name in (("industry", industry), ("sector", sector)):
             if not name:
                 continue
-            vals = [v for t, v in data.get((level, name), {}).get(m, []) if t != ticker]
+            vals = [v for t, v in data.get((level, name), {}).get(m, []) if canonical_symbol(t) != canonical_symbol(ticker)]
             if len(vals) >= MIN_PEERS:
                 out[m] = PeerMedian(round(statistics.median(vals), 1), len(vals), level, name)
                 break
