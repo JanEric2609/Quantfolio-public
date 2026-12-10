@@ -71,6 +71,12 @@ describe("HomePage", () => {
           { date: "2026-11-30", total_value: 12345.67, cash_value: 0, security_value: 0, currency: "EUR" },
         ];
       }
+      if (path === "/api/quant/portfolio/real/performance") {
+        return { available: true, currency: "EUR", estimate: true, series: [
+          { date: "2026-12-08", unit_value: 100, value: 12000, net_flow: 0, benchmark: 100 },
+          { date: "2026-12-09", unit_value: 101, value: 12120, net_flow: 0, benchmark: 100.5 },
+        ] };
+      }
       if (path === "/api/portfolio/advisor/pending") return { items: PENDING, total: 1, research_count: 0 };
       throw new Error(`unexpected ${path}`);
     });
@@ -115,6 +121,15 @@ describe("HomePage", () => {
     expect(within(strip).queryByRole("button", { name: "Bull" })).not.toBeInTheDocument();
     expect(screen.queryByText("Regime")).not.toBeInTheDocument();
     expect(screen.queryByText("Alerts")).not.toBeInTheDocument();
+  });
+
+  it("shows the day move against MSCI World and the next action", async () => {
+    renderHome();
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(await within(today).findByText("+1,00 %")).toBeInTheDocument();
+    expect(within(today).getByText(/MSCI World \+0,50 %, you ahead by 0,50 points/)).toBeInTheDocument();
+    expect(within(today).getByRole("link", { name: /Fix: DKB sync is failing/ })).toHaveAttribute("href", "/settings/bank");
   });
 
   it("offers a sync button only for a broker that is stale, never synced or failing", async () => {
