@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { MORE_VIEW_GROUPS, PRIMARY_VIEWS, QuantLabHeader } from "./QuantLabHeader";
-
-vi.mock("../hooks/useRegimeWeights", () => ({ useRegimeWeights: () => ({ data: undefined }) }));
 
 function renderAt(path: string) {
   const router = createMemoryRouter([
