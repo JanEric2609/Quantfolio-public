@@ -109,15 +109,14 @@ def evaluate(risk: pd.Series, cash: pd.Series | None, start: date) -> dict[str, 
     for rule in RULES:
         series[rule], weights[rule] = rule_returns(rule, risk, cash)
     series["buy_hold"] = risk.pct_change().dropna()
-    first = max(s.index[0] for s in series.values() if len(s))
-    stamp = pd.Series([date.fromisoformat(str(d)) for d in risk.index], index=risk.index)
-    fwd = set(stamp[stamp >= start].index)
+    first = max(str(s.index[0]) for s in series.values() if len(s))
+    fwd = {str(d) for d in risk.index if date.fromisoformat(str(d)) >= start}
     out: dict[str, Any] = {"history": {}, "forward": {}, "weights_now": weights}
     for name, s in series.items():
-        hist = s[s.index >= first]
+        hist: pd.Series = s.loc[[i for i in s.index if str(i) >= first]]
         out["history"][name] = _stats(hist)
-        out["forward"][name] = _stats(hist[[i in fwd for i in hist.index]])
-    out["history_from"] = str(first)
+        out["forward"][name] = _stats(hist.loc[[i for i in hist.index if str(i) in fwd]])
+    out["history_from"] = first
     return out
 
 
