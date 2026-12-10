@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import type { TrustEtfRules, TrustRegimeRule, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
+import type { TrustEtfRules, TrustNewsReaction, TrustRegimeRule, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
@@ -131,6 +131,30 @@ function RegimeRule({ r }: { r: TrustRegimeRule }) {
   );
 }
 
+function NewsReaction({ r }: { r: TrustNewsReaction }) {
+  const rows = Object.entries(r.by_event_type ?? {});
+  return (
+    <div className="space-y-1 border-t border-border pt-2" data-testid="forward-lab-news-reaction">
+      <p className="text-sm font-medium text-text-primary">Price move after each kind of news</p>
+      {rows.length === 0 ? (
+        <p className="text-xs text-text-secondary">
+          Collecting: {r.items_with_event_type} wire items have an event type, {r.items_complete} have three sessions of prices.
+        </p>
+      ) : (
+        <ul className="space-y-0.5 text-xs text-text-secondary">
+          {rows.map(([ev, x]) => (
+            <li key={ev}>
+              {ev}: {x.n} items{x.enough ? "" : " (too few to read)"}; move beyond the benchmark, day 0 {pct1(x.abs_day0)}, day 1{" "}
+              {pct1(x.abs_day1)}, day 2 {pct1(x.abs_day2)}.
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-[11px] text-text-muted">Ranks alert importance, not a trading signal. Read from mid-March.</p>
+    </div>
+  );
+}
+
 function Panel({ data }: { data: TrustForwardLab }) {
   const signals = data.signals ?? [];
   const k = signals.length;
@@ -151,6 +175,7 @@ function Panel({ data }: { data: TrustForwardLab }) {
       {data.checks && <ScanChecks checks={data.checks} />}
       {data.checks?.etf_rules && <EtfRules rules={data.checks.etf_rules} />}
       {data.checks?.regime_rule && <RegimeRule r={data.checks.regime_rule} />}
+      {data.checks?.news_reaction && <NewsReaction r={data.checks.news_reaction} />}
       <p className="text-xs text-text-muted">{data.note}</p>
     </div>
   );
