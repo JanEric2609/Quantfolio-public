@@ -30,12 +30,16 @@ MAX_WHY = 300
 HORIZONS = (3, 6, 12, 24, 60)
 
 
-def _return(closes: dict[str, float], start: date) -> float | None:
-    days = sorted(d for d in closes if d >= start.isoformat())
+def _window_returns(a: dict[str, float], b: dict[str, float], start: date) -> tuple[float, float] | None:
+    """Both series' returns over one shared window: first and last date on or after ``start`` that
+    both have. Returns None when that window has fewer than two dates, so no half-scored row shows."""
+    days = sorted(d for d in a.keys() & b.keys() if d >= start.isoformat())
     if len(days) < 2:
         return None
-    first, last = closes[days[0]], closes[days[-1]]
-    return last / first - 1.0 if first > 0 else None
+    first, last = days[0], days[-1]
+    if a[first] <= 0 or b[first] <= 0:
+        return None
+    return a[last] / a[first] - 1.0, b[last] / b[first] - 1.0
 
 
 def set_note(db: Session, user_id: str, activity_id: str, why: str, horizon_months: int) -> TradeJournalEntry:
@@ -98,8 +102,8 @@ def journal(db: Session, user_id: str, *, today: date | None = None) -> dict[str
         if note is not None:
             symbol = ticker_of.get((t.isin or "").upper()) or t.symbol
             try:
-                r = _return(closes(symbol), t.date) if symbol else None
-                b = _return(closes(bench), t.date)
+                both = _window_returns(closes(symbol), closes(bench), t.date) if symbol else None
+                r, b = both if both else (None, None)
             except Exception as exc:  # noqa: BLE001 - a price miss leaves the score empty, not the page
                 logger.warning("trade journal: scoring %s failed: %s", t.id, exc)
                 r = b = None

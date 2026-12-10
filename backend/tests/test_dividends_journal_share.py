@@ -118,3 +118,22 @@ def test_position_share_finds_a_held_instrument_by_ticker_or_isin():
     assert by_ticker["held"] and by_ticker["value_eur"] == 1000.0 and by_ticker["share"] == 0.1
     assert position_share(db, user.id, isin="IE00B4L5Y983")["share"] == 0.9
     assert position_share(db, user.id, ticker="NOPE")["held"] is False
+
+
+def test_journal_scores_one_shared_window_and_nothing_when_a_series_is_stale(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    buy = _trade(db, user, "buy", 100)
+    start, stop = (TODAY - timedelta(days=100)).isoformat(), (TODAY - timedelta(days=90)).isoformat()
+    bench = {start: 100.0, stop: 101.0, TODAY.isoformat(): 130.0}
+    monkeypatch.setattr(tj, "benchmark_ticker", lambda _db: "EUNL.DE")
+    tj.set_note(db, user.id, buy.id, "momentum", 3)
+    # instrument series stops 90 days ago: both legs are scored to that date, not the benchmark's last close
+    series = {"SAP.DE": {start: 100.0, stop: 110.0}, "EUNL.DE": bench}
+    monkeypatch.setattr(tj, "eur_closes", lambda _db, symbol, **_k: series[symbol])
+    row = tj.journal(db, user.id, today=TODAY)["entries"][0]
+    assert row["return_pct"] == 10.0 and row["benchmark_pct"] == 1.0
+    # a single shared date leaves the row unscored
+    series["SAP.DE"] = {start: 100.0}
+    row = tj.journal(db, user.id, today=TODAY)["entries"][0]
+    assert row["return_pct"] is None and row["excess_pct"] is None
