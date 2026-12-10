@@ -72,7 +72,7 @@ def compare(bench: pd.Series, vix: pd.Series, labels: dict[str, str], start: dat
     """Rule vs model over the days both flags exist, plus the same for the days from ``start``."""
     rule = rule_flags(bench, vix)
     model = pd.Series({d: lab == BEAR for d, lab in labels.items()}).reindex(rule.index).dropna().astype(bool)
-    days = [d for d in model.index if d in rule.index]
+    days = [str(d) for d in model.index if d in rule.index]
     out: dict[str, Any] = {"rule_flagged_now": bool(rule.iloc[-1]) if len(rule) else None,
                            "model_flagged_now": bool(model.iloc[-1]) if len(model) else None}
     if len(days) < MIN_DAYS:
