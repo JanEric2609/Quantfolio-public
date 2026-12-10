@@ -103,6 +103,16 @@ def split_exchange_suffix(symbol: str) -> tuple[str, str | None]:
     return symbol, None
 
 
+def canonical_symbol(symbol: str) -> str:
+    """The symbol bars are stored under: Yahoo has no ".US" market suffix, so ``PG.US`` is the bare ``PG``.
+
+    The stock page asked for ``PG.US`` while the 1,891 bars of Procter & Gamble sit under ``PG``, so its 1Y chart
+    drew one point (the quote cache's) on 2026-12-10.
+    """
+    sym = (symbol or "").strip().upper()
+    return sym[:-3] if sym.endswith(".US") and len(sym) > 3 else sym
+
+
 def is_us_listing(symbol: str) -> bool:
     """True when the symbol carries no known non-US exchange suffix.
 

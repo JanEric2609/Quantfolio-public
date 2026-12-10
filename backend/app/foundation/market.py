@@ -15,6 +15,7 @@ from app.foundation.fundamentals_context import (  # noqa: F401 - has_fundamenta
     has_fundamentals_content,
 )
 from app.foundation.providers.registry import build_provider_registry
+from app.foundation.providers.utils import canonical_symbol
 from app.foundation.settings import get_public_settings
 
 
@@ -135,6 +136,7 @@ def history(
     """OHLCV history for ``ticker`` as :func:`_history_rows` returns it, capped at ``history_as_of`` when set."""
     if not (ticker or "").strip():
         return []  # no symbol: never ask the provider chain for ""
+    ticker = canonical_symbol(ticker)
     rows = _history_rows(db, ticker, days=days, allow_live=allow_live)
     cap = history_as_of.get()
     if cap is None:

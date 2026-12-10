@@ -1409,6 +1409,12 @@ def stage_sentiment_fundamentals(
                 result["provider_sector"], result["provider_industry"] = result["sector"], result["industry"]
                 result["sector"] = y_sector or result["sector"]
                 result["industry"] = y_industry
+        elif result["sector"] is None and result["industry"] is not None:
+            # Finnhub gives an industry and no sector (all 633 stored records, PG on 2026-12-10): without a sector
+            # there is no peer group to judge the multiples against. The provider's industry is kept.
+            y_sector, _y_industry = _yfinance_classification(symbol)
+            if y_sector:
+                result["sector"] = y_sector
         rg, rg_concern = _sane_revenue_growth(
             symbol, rg, sector=result["sector"], industry=result["industry"],
             source=str(fund_result.get("source") or ""),

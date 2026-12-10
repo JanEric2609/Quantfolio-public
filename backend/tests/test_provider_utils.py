@@ -165,3 +165,29 @@ def test_rate_limiter_expires_old_timestamps():
         assert limiter.acquire() is not None
         assert limiter.acquire() is None
         assert limiter.acquire() is not None  # old timestamps trimmed
+
+
+def test_a_us_suffix_is_the_bare_symbol_the_bars_are_stored_under():
+    from app.foundation.providers.utils import canonical_symbol
+
+    assert canonical_symbol("PG.US") == "PG" and canonical_symbol("pg.us") == "PG"
+    assert canonical_symbol("SAP.DE") == "SAP.DE" and canonical_symbol("BRK-B") == "BRK-B"
+    assert canonical_symbol("") == "" and canonical_symbol(".US") == ".US"
+
+
+def test_the_history_of_a_us_suffixed_symbol_is_read_from_the_bare_symbol():
+    from datetime import UTC, datetime, timedelta
+
+    from conftest import _memory_db
+    from sqlalchemy import text
+
+    from app.foundation import market
+
+    db = _memory_db()
+    for i in range(3):
+        ts = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=i + 1)
+        db.execute(text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, provider) "
+                        "VALUES ('PG', :ts, 170, 175, 169, 174, 1000, 'yfinance')"), {"ts": ts})
+    db.commit()
+    rows = market.history(db, "PG.US", days=30, allow_live=False)
+    assert len(rows) == 3
