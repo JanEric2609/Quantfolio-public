@@ -2,7 +2,9 @@
 
 Fails when a tracked text file contains something that identifies the owner or
 their setup: a personal e-mail address, a Windows/Linux home path, an IBKR paper
-account id, a Telegram bot token or an SSH host alias. Example/placeholder
+account id or a Telegram bot token. Personal patterns (your own names, hosts,
+account ids) go in the git-ignored `backend/scripts/privacy_local_patterns.txt`,
+one regex per line; the script reads it when present. Example/placeholder
 values in tests and docs (RFC 5737/example.com style) are not flagged.
 
     python scripts/check_public_privacy.py
@@ -24,7 +26,6 @@ PATTERNS: dict[str, re.Pattern[str]] = {
     "home path": re.compile(r"C:\\Users\\[^\\\s]+|/home/(?!user\b|runner\b|app\b)[a-z][\w-]*/", re.I),
     "IBKR account id": re.compile(r"\bDU[RK]?\d{6,8}\b"),
     "Telegram bot token": re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
-    "SSH host alias": re.compile(r"quantfolio-proxmox"),
 }
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".pdf", ".lock", ".gz", ".zip"}
 PLACEHOLDERS = ("DU1234567", "DU7654321", "DU0000000", "DU7777777")
@@ -37,7 +38,16 @@ def tracked_files() -> list[Path]:
     return [ROOT / p for p in out.splitlines()]
 
 
+def load_local_patterns() -> None:
+    f = Path(__file__).with_name("privacy_local_patterns.txt")
+    if f.is_file():
+        for raw in f.read_text(encoding="utf-8").splitlines():
+            if raw.strip() and not raw.startswith("#"):
+                PATTERNS[f"local: {raw.strip()[:3]}…"] = re.compile(raw.strip(), re.I)
+
+
 def main() -> int:
+    load_local_patterns()
     hits: list[str] = []
     for path in tracked_files():
         if path.relative_to(ROOT).as_posix().startswith(SKIP_DIRS):
