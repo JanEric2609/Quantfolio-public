@@ -5,8 +5,9 @@ Three views of the same securities, each summing to 1 with an explicit "Not clas
 * **Currency**: the index look-through of a mapped fund (``etf_currency``), the hedge currency of a hedged class, else
   the listing currency.
 * **Country**: the country weights of the index a mapped fund tracks; a direct stock by its own country.
-
-  direct stock by its own sector. The other tracked indices (ACWI, EM, Europe ...) use the sector weights stored from their holdings file; a fund on an index with neither stays "Not classified": no sector is guessed.
+* **Sector**: the GICS sector weights of the index (``IndexUniverseMember``, today MSCI World from the SPDR file), else the
+  sector weights stored from the holdings file of each tracked index (ACWI, EM, Europe ...); a direct stock by its own
+  sector. A fund on an index with neither stays "Not classified": no sector is guessed.
 
 Weights are shares of the securities' value (cash is not a security). ``covered`` is the classified share, so a book that
 is mostly unmapped says so instead of looking diversified. Reads positions only through ``live_positions``.
@@ -36,7 +37,7 @@ TOP = 12
 
 
 def index_sector_weights(db: Session, index_key: str) -> dict[str, float] | None:
-    """Sector weights (summing to 1) of an index whose members are stored, else None."""
+    """Sector weights (summing to 1) of an index: from its stored members, else from its stored holdings-file weights, else None."""
     key = PROXY_INDEX.get(index_key, index_key)
     rows = db.query(IndexUniverseMember.sector, IndexUniverseMember.weight).filter(IndexUniverseMember.index_key == key).all()
     sums: dict[str, float] = defaultdict(float)
