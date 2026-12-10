@@ -1,7 +1,7 @@
 """List API operations that no frontend source file calls.
 
 "Wire every backend feature to a screen" (AGENTS.md): a new endpoint that no page
-calls is unfinished. This is a report, not a gate. It reads docs/api/openapi.json
+calls is unfinished. By default this is a report; `--check` makes it a gate against a ledger. It reads docs/api/openapi.json
 and looks for each operation in frontend/src (tests excluded).
 
 Matching rules (a text heuristic, so read the list as "probably unwired"):
@@ -17,6 +17,7 @@ Matching rules (a text heuristic, so read the list as "probably unwired"):
 
     python scripts/report_endpoints_without_screen.py            # list
     python scripts/report_endpoints_without_screen.py --count    # screens missing, one number
+    python scripts/report_endpoints_without_screen.py --check    # gate: ledger may only shrink
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "docs" / "api" / "openapi.json"
 SRC = ROOT / "frontend" / "src"
 METHODS = ("get", "post", "put", "patch", "delete")
+LEDGER = Path(__file__).with_name("endpoints_without_screen_ledger.json")
 NOT_A_SCREEN = ("/health", "/healthz", "/health/ready", "/api/telegram/webhook")
 _METHOD = re.compile(r"""method:\s*["'`](GET|POST|PUT|PATCH|DELETE)["'`]""", re.I)
 
@@ -90,7 +92,24 @@ def uncalled() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     return screens, infra
 
 
+def check() -> int:
+    """Gate: a new operation without a screen fails; a wired one must leave the ledger."""
+    screens, _ = uncalled()
+    now = {f"{m} {p}" for m, p in screens}
+    ledger = set(json.loads(LEDGER.read_text()))
+    new, wired = sorted(now - ledger), sorted(ledger - now)
+    for op in new:
+        print(f"NEW without a screen (wire it, or remove the endpoint): {op}")
+    for op in wired:
+        print(f"now wired, delete from {LEDGER.name}: {op}")
+    if not (new or wired):
+        print(f"ok: {len(now)} operations without a screen, none new")
+    return 1 if (new or wired) else 0
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(check())
     screens, infra = uncalled()
     if "--count" in sys.argv:
         print(len(screens))

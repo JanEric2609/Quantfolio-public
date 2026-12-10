@@ -34,3 +34,8 @@ def test_literal_id_and_interpolation_count():
 def test_longer_path_does_not_match_short_one():
     text = 'api("/api/market/providers/health")'
     assert report.called_methods("/health", text, set()) == set()
+
+
+def test_endpoint_screen_ledger_only_shrinks():
+    """A new endpoint no page calls fails here (AGENTS.md: wire every backend feature)."""
+    assert report.check() == 0

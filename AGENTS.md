@@ -262,6 +262,7 @@ PYRIGHT_PYTHON_FORCE_VERSION=1.1.414 .venv/bin/pyright app/   # type-check (CI's
 .venv/bin/python scripts/check_no_new_cycles.py   # import-cycle golden ledger
 .venv/bin/python scripts/check_broad_excepts.py   # broad `except Exception` ledger (decision, lab, worker): may only shrink, no silent ones
 .venv/bin/python scripts/check_duplicate_kernels.py   # shared-kernel ledger: a function named like a kernel (max_drawdown, sharpe_ratio, rsi ...) outside its owner, or an inline sqrt(252): may only shrink
+.venv/bin/python scripts/report_endpoints_without_screen.py --check   # endpoint-to-screen ledger: a new operation no page calls fails; wired ones must leave the ledger
 .venv/bin/python scripts/check_public_privacy.py   # privacy sweep: personal e-mail, home path, IBKR account id, bot token, plus your own regexes from the git-ignored scripts/privacy_local_patterns.txt
 DATABASE_URL="sqlite:////tmp/mig.db" .venv/bin/alembic upgrade head   # migration dry-run
 DATABASE_URL="sqlite:///:memory:" .venv/bin/python scripts/export_openapi.py   && git diff --exit-code docs/api/openapi.json                       # API contract gate
