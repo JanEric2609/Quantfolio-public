@@ -6,6 +6,7 @@ New here? Start with the [README](../README.md) for what Quantfolio is and how t
 
 | Document | What it covers |
 |---|---|
+| [demo.md](demo.md) | Demo mode: a throwaway database with an invented book, no accounts needed |
 | [scalable.md](scalable.md) | Scalable Capital: the read-only `sc` CLI integration, its wrapper and guard, sync, tax events |
 | [tax-cockpit.md](tax-cockpit.md) | German capital-gains estimates: FIFO lots, Teilfreistellung, Vorabpauschale, allowances, per-bank status |
 | [quant-lab.md](quant-lab.md) | Quant Lab: holdings, risk, optimisation, wealth projection, backtests |

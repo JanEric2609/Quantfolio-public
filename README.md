@@ -92,6 +92,8 @@ The first account you register becomes the admin. It needs the one-time setup to
 
 Market data works out of the box through yfinance. The LLM features need an OpenAI-compatible endpoint (llama.cpp locally, or a cloud key in the Control Center); DKB needs your online-banking login; Scalable needs the `sc` CLI on the server. Each degrades on its own when missing.
 
+Want to look around without connecting anything? [docs/demo.md](docs/demo.md) seeds a throwaway database with an invented book.
+
 ## Tests and checks
 
 ```bash
