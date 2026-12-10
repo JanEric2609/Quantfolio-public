@@ -23,6 +23,7 @@ import { api, getMonthlyPlan, getSettings, type WealthSummary } from "../lib/api
 import { formatCurrency, formatMonth, formatSignedDelta } from "../lib/format";
 import { timeAgo } from "../lib/relativeTime";
 import { useAttention } from "./settings/lib/schema";
+import { useBookPerformance } from "./quantlab/hooks/useBookPerformance";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -295,6 +296,67 @@ function ThisMonthCard() {
   );
 }
 
+const pct2 = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(2).replace(".", ",")} %`;
+
+/** Day-over-day move of the book's unit value (flows removed) against the benchmark, from the last two series points. */
+function dayMove(series: Array<{ unit_value: number; benchmark: number | null }> | undefined) {
+  if (!series || series.length < 2) return null;
+  const [a, b] = series.slice(-2);
+  if (!(a.unit_value > 0)) return null;
+  const book = b.unit_value / a.unit_value - 1;
+  const bench = a.benchmark && b.benchmark && a.benchmark > 0 ? b.benchmark / a.benchmark - 1 : null;
+  return { book, bench };
+}
+
+/** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
+function TodayBrief() {
+  const perf = useBookPerformance();
+  const attention = useAttention();
+  const pending = usePendingRecommendations();
+  const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
+  const move = dayMove(perf.data?.available ? perf.data.series : undefined);
+  const problems = (attention.data?.items ?? []).filter((i) => i.severity !== "info");
+  const waiting = pending.data?.total ?? 0;
+
+  let next: { text: string; to: string } | null = null;
+  if (problems.length > 0) next = { text: `Fix: ${problems[0].title}`, to: problems[0].href || "/settings" };
+  else if (waiting > 0) next = { text: `${waiting} recommendation${waiting === 1 ? "" : "s"} to decide`, to: "/decide" };
+  else if (plan.data && !plan.data.no_change) next = { text: plan.data.headline, to: "/plan" };
+  const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading;
+  if (!move && !next && !settled) return null;
+
+  return (
+    <section aria-label="Today" className="flex flex-col gap-3 rounded-2xl bg-surface p-5 md:flex-row md:items-center md:justify-between">
+      <div className="min-w-0">
+        <div className="text-sm text-text-secondary">Since the last close</div>
+        {move ? (
+          <div className="flex flex-wrap items-baseline gap-x-3 text-lg font-semibold tabular-nums text-text-primary">
+            <span>{pct2(move.book)}</span>
+            {move.bench !== null && (
+              <span className="text-sm font-normal text-text-secondary">
+                MSCI World {pct2(move.bench)}, you {move.book - move.bench >= 0 ? "ahead" : "behind"} by{" "}
+                {Math.abs((move.book - move.bench) * 100).toFixed(2).replace(".", ",")} points
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="text-sm text-text-muted">No day move yet: the book needs two priced days.</div>
+        )}
+      </div>
+      <div className="min-w-0 md:text-right">
+        <div className="text-sm text-text-secondary">Next</div>
+        {next ? (
+          <Link to={next.to} className="inline-flex items-center gap-1 text-base font-medium text-accent hover:underline">
+            {next.text} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <div className="text-base font-medium text-text-primary">Nothing to do today.</div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /**
  * Home: a calm glance. What your money is worth, whether the data is fresh,
  * what to do this month. Problems and decisions appear only when there are some.
@@ -314,6 +376,7 @@ export function HomePage() {
           </div>
         }
       />
+      <TodayBrief />
       <StatusStrip />
       <CrashGuardBanner />
       <ThisMonthCard />
