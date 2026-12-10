@@ -28,7 +28,7 @@ from app.foundation.etf_currency import (
     etf_country_weights,
     holding_currency_exposure,
 )
-from app.foundation.live_positions import combined_positions
+from app.foundation.live_positions import asset_type_for, combined_positions
 from app.foundation.models.entities import IndexUniverseMember
 
 UNCLASSIFIED = "Not classified"
@@ -81,7 +81,15 @@ def book_xray(db: Session, user_id: str) -> dict[str, Any]:
     for p in positions:
         v = float(p.value)
         target = index_of.get(p.isin.upper()) if p.isin else None
-        is_fund = target is not None or (p.security_type or "").lower() in ("etf", "fund")
+        asset = find_asset(db, isin=p.isin, symbol=p.ticker, symbol_fallback=False) if p.isin else None
+        kind = asset_type_for(p.security_type) or (asset.asset_type if asset else None)
+        if kind == "derivative":
+            # A warrant is not long stock exposure (ADR 0026): its value stays unclassified in every view.
+            cur[UNCLASSIFIED] += v
+            ctry[UNCLASSIFIED] += v
+            sect[UNCLASSIFIED] += v
+            continue
+        is_fund = target is not None or kind in ("etf", "fund")
         listing = resolve_currency(db, p.ticker) if p.ticker else "EUR"
         exposure = holding_currency_exposure(
             db, isin=p.isin, asset_type="etf" if is_fund else "stock", listing_currency=listing)
@@ -102,7 +110,6 @@ def book_xray(db: Session, user_id: str) -> dict[str, Any]:
                 sect[UNCLASSIFIED] += v
         else:
             member = _member(db, p.isin) if p.isin else None
-            asset = find_asset(db, isin=p.isin, symbol=p.ticker, symbol_fallback=False) if p.isin else None
             country = (member.country if member else None) or (asset.country if asset else None)
             sector = (member.sector if member else None) or (asset.sector if asset else None)
             ctry[country or UNCLASSIFIED] += v

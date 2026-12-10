@@ -71,3 +71,18 @@ def test_empty_book_is_unavailable():
     user = _user(db)
     out = book_xray(db, user.id)
     assert out["available"] is False and out["sector_view"] is None
+
+
+def test_unmapped_fund_and_warrant_are_not_read_as_stocks():
+    from app.foundation.models.entities import Asset
+
+    db = _memory_db()
+    _members(db)
+    user = _user(db)
+    db.add(Asset(isin="IE00AAAAAAA1", symbol="THEM", name="Thematic ETF", asset_type="etf", country="IE", sector="Tech"))
+    db.add(Asset(isin="DE000WARRANT", symbol="WAR", name="Warrant", asset_type="derivative", country="DE", sector="Tech"))
+    _depot(db, user, [("IE00AAAAAAA1", "THEM", "500"), ("DE000WARRANT", "WAR", "500")])
+    out = book_xray(db, user.id)
+    assert out["country_view"]["covered"] == 0
+    assert out["sector_view"]["covered"] == 0
+    assert out["country_view"]["rows"] == [{"name": UNCLASSIFIED, "weight": 1.0}]
