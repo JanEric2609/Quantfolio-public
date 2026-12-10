@@ -1657,6 +1657,8 @@ def stage_momentum_quality(
         "high_52w_ratio": round(high_52w_ratio, 4) if high_52w_ratio is not None else None,
         **jump,
         "fx_basis": fx_basis,
+        # Date of the newest close the scores rest on: EU names can lag a US run by a session (roadmap G2).
+        "last_close": str(df["date"].iloc[-1])[:10],
         "bad_prints_dropped": bad_prints,
         "concerns": concerns,
     }

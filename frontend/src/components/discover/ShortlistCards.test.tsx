@@ -53,6 +53,22 @@ describe("ShortlistCards", () => {
   });
 });
 
+describe("ShortlistCards price freshness (roadmap G2)", () => {
+  it("dates a name whose prices stop before the freshest name on the list, and only that one", () => {
+    render(
+      <ShortlistCards
+        candidates={[
+          candidate("MU", 0.6, { scores: { composite: 0.5, last_close: "2026-12-09" } }),
+          candidate("SAP", 0.5, { scores: { composite: 0.5, last_close: "2026-12-08" } }),
+        ]}
+        onOpenDossier={() => {}}
+      />,
+    );
+    expect(screen.getAllByText(/^Prices to /)).toHaveLength(1);
+    expect(screen.getByText("Prices to 8 Dec")).toBeInTheDocument();
+  });
+});
+
 describe("ShortlistCards pool rank (ADR 0018 §6)", () => {
   const base = {
     id: "c1", symbol: "AAPL", isin: null, name: "Apple", source: "screen_index", status: "shortlisted",

@@ -145,12 +145,29 @@ function BrokerBadges({ tradeable }: { tradeable: Record<string, unknown> | null
   );
 }
 
+/** The newest "last_close" date among the cards; a name whose prices stop earlier is shown with its date. */
+function closeDate(value: unknown): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+function staleClose(value: unknown, newest: string | null): boolean {
+  const d = closeDate(value);
+  return d !== null && newest !== null && d < newest;
+}
+
+function formatClose(value: unknown): string {
+  const d = closeDate(value);
+  return d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) : "";
+}
+
 export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCardsProps) {
   // Best first: the API returns a run's candidates by symbol, which put
   // AMD ahead of every stronger name.
   const shortlisted = candidates
     .filter((c) => c.status === "shortlisted")
     .sort((a, b) => cardScore(b) - cardScore(a));
+
+  const newestClose = shortlisted.map((c) => closeDate(c.scores?.last_close)).filter((d): d is string => d !== null).sort().pop() ?? null;
 
   if (shortlisted.length === 0) {
     return (
@@ -236,6 +253,12 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
                 )}
 
                 <BrokerBadges tradeable={candidate.tradeable} />
+
+                {staleClose(candidate.scores?.last_close, newestClose) && (
+                  <Badge variant="outline" className="w-fit text-xs" title="This name's newest price is from an earlier session than the freshest name on this list.">
+                    Prices to {formatClose(candidate.scores?.last_close)}
+                  </Badge>
+                )}
 
                 <ConcernBadges concerns={parseConcerns(candidate.scores)} />
 

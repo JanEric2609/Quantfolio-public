@@ -156,6 +156,7 @@ def test_momentum_quality_breach_is_advisory_not_reject():
     assert scores is not None
     assert scores["momentum_12_1m"] < -0.20
     assert any("momentum" in c for c in scores["concerns"])
+    assert len(scores["last_close"]) == 10 and scores["last_close"][4] == "-"  # date of the newest close (G2)
 
 
 def test_momentum_quality_trailing_1m_annualized_return_tracks_recent_trend():
