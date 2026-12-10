@@ -955,6 +955,26 @@ def test_industry_cap_sees_yfinance_industry_when_finnhub_repeats_the_sector(mon
     assert [r["symbol"] for r in capped] == ["MTDR"]
 
 
+def test_an_industry_with_no_sector_gets_its_sector_from_yfinance(monkeypatch):
+    """PG on 2026-12-10: Finnhub 'Consumer products' and no sector, so no peer group for the multiples."""
+    from app.decision.discover import pipeline as pl
+
+    db = _memory_db()
+    monkeypatch.setattr(
+        "app.foundation.market.fundamentals",
+        lambda _db, _s: {"data": {"pe_ratio": 25.5, "industry": "Consumer products"}, "source": "fake"},
+    )
+    monkeypatch.setattr(pl, "_yfinance_classification", lambda _s: ("Consumer Defensive", "Household & Personal Products"))
+
+    class _Reg:
+        def get_analyst_estimates(self, symbol):
+            return {"ok": False}
+
+    monkeypatch.setattr(pl, "build_provider_registry", lambda _db: _Reg())
+    scores, _ = pl.stage_sentiment_fundamentals(db, "PG")
+    assert scores["sector"] == "Consumer Defensive" and scores["industry"] == "Consumer products"
+
+
 def test_holding_company_pe_is_skipped_and_two_quality_fails_exclude(monkeypatch):
     """WP2e: Investor AB's P/E is not scored; a stock failing two quality checks is excluded (D5)."""
     from app.decision.discover import pipeline as pl
