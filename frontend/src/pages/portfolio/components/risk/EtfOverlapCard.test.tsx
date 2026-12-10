@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { EtfOverlapCard } from "./EtfOverlapCard";
 
@@ -8,7 +9,7 @@ vi.mock("../../../../lib/api", () => ({ api: (...a: unknown[]) => apiMock(...a) 
 
 function renderCard() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><EtfOverlapCard /></QueryClientProvider>);
+  return render(<MemoryRouter><QueryClientProvider client={qc}><EtfOverlapCard /></QueryClientProvider></MemoryRouter>);
 }
 
 describe("EtfOverlapCard", () => {
@@ -24,6 +25,20 @@ describe("EtfOverlapCard", () => {
     expect(rows[0].textContent).toContain("CCC");
     expect(rows[0].textContent).toContain("64");
     expect(rows[0].textContent).toContain("3 shared");
+  });
+
+  it("draws the pairs as a grid and points to the targets when two ETFs mostly duplicate each other", async () => {
+    apiMock.mockResolvedValue({
+      details: [
+        { etf_a: "AAA", etf_b: "BBB", overlap: 0.12, common_holdings: [1] },
+        { etf_a: "AAA", etf_b: "CCC", overlap: 0.64, common_holdings: [1, 2, 3] },
+      ],
+    });
+    renderCard();
+    const grid = await screen.findByRole("table", { name: /overlap between each pair/i });
+    expect(grid.querySelectorAll('[role="cell"]')).toHaveLength(9);
+    expect(screen.getAllByText("64 %").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Targets and drift" })).toHaveAttribute("href", "/portfolio/drift");
   });
 
   it("says why when there is nothing to compare", async () => {

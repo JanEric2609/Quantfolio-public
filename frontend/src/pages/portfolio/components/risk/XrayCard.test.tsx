@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { XrayCard } from "./XrayCard";
 
@@ -14,10 +15,11 @@ describe("XrayCard", () => {
       country_view: { covered: 0.9, rows: [{ name: "United States", weight: 0.9 }, { name: "Not classified", weight: 0.1 }] },
       sector_view: { covered: 0.9, rows: [{ name: "Information Technology", weight: 0.9 }, { name: "Not classified", weight: 0.1 }] },
     });
-    render(<QueryClientProvider client={new QueryClient()}><XrayCard /></QueryClientProvider>);
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><XrayCard /></QueryClientProvider></MemoryRouter>);
     expect(await screen.findByRole("region", { name: "Sector" })).toBeInTheDocument();
     expect(screen.getAllByText("Not classified")).toHaveLength(2);
     expect(screen.getByText("Information Technology")).toBeInTheDocument();
     expect(apiMock).toHaveBeenCalledWith("/api/portfolio/xray");
+    expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute("href", "/plan");
   });
 });

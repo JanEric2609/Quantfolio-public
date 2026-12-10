@@ -241,3 +241,33 @@ def test_country_seeds_sum_to_one_and_name_known_indices():
     for key, weights in COUNTRY_SEED.items():
         assert key in SEED, key
         assert sum(weights.values()) == pytest.approx(1.0, abs=0.002), key
+
+
+SECTOR_FILE = _xlsx([
+    ["Fund Name:", "SPDR MSCI ACWI UCITS ETF"],
+    ["Holdings As Of:", "28-Sep-2026"],
+    [],
+    ["ISIN", "Security Name", "Currency", "Percent of Fund", "Sector Classification"],
+    ["US67066G1040", "NVIDIA", "USD", "60", "Information Technology"],
+    ["JP3633400001", "Toyota", "JPY", "10", "Consumer Discretionary"],
+    ["DE0007164600", "SAP", "EUR", "30", "Information Technology"],
+])
+
+
+def test_parse_spdr_file_reads_sector_weights_when_the_file_has_them():
+    from app.foundation.etf_currency import parse_spdr_file
+
+    parsed = parse_spdr_file(SECTOR_FILE)
+    assert parsed.sectors == {"Information Technology": pytest.approx(0.9), "Consumer Discretionary": pytest.approx(0.1)}
+    assert parse_spdr_file(SPDR_FILE).sectors is None  # a file without the column stays unclassified
+
+
+def test_refresh_stores_sector_weights_and_xray_reads_them_for_an_index_without_members():
+    from app.foundation.xray import index_sector_weights
+
+    db = _memory_db()
+    refresh_index_currency_weights(db, fetch=lambda code: SECTOR_FILE)
+    row = db.get(IndexCurrencyWeights, "msci_acwi")
+    assert row is not None and row.sector_weights_json["Information Technology"] == pytest.approx(0.9)
+    weights = index_sector_weights(db, "msci_acwi")
+    assert weights is not None and weights["Consumer Discretionary"] == pytest.approx(0.1)

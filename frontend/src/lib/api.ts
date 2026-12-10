@@ -3343,6 +3343,8 @@ export interface PlanSleeve {
   /** Sold past the drift band this month, and reinvested from other sleeves' sales. */
   sale_eur?: number;
   reinvest_eur?: number;
+  /** What a full rebalance to target would sell here that the plan does not: the new money closes the gap. */
+  avoided_sale_eur?: number;
 }
 
 export interface PlanAction {

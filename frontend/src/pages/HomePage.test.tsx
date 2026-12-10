@@ -77,6 +77,14 @@ describe("HomePage", () => {
           { date: "2026-12-09", unit_value: 101, value: 12120, net_flow: 0, benchmark: 100.5 },
         ] };
       }
+      if (path === "/api/portfolio/xray") {
+        return {
+          available: true, securities_value: 10000,
+          currency_view: { covered: 1, rows: [{ name: "USD", weight: 0.63 }, { name: "EUR", weight: 0.37 }] },
+          country_view: null,
+          sector_view: { covered: 0.9, rows: [{ name: "Information Technology", weight: 0.24 }, { name: "Not classified", weight: 0.1 }] },
+        };
+      }
       if (path === "/api/portfolio/advisor/pending") return { items: PENDING, total: 1, research_count: 0 };
       throw new Error(`unexpected ${path}`);
     });
@@ -130,6 +138,25 @@ describe("HomePage", () => {
     expect(await within(today).findByText("+1,00 %")).toBeInTheDocument();
     expect(within(today).getByText(/MSCI World \+0,50 %, you ahead by 0,50 points/)).toBeInTheDocument();
     expect(within(today).getByRole("link", { name: /Fix: DKB sync is failing/ })).toHaveAttribute("href", "/settings/bank");
+  });
+
+  it("names the biggest exposures and links to the X-ray", async () => {
+    renderHome();
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const link = await within(today).findByRole("link", { name: /Biggest exposures: USD 63 %, Information Technology 24 %/ });
+    expect(link).toHaveAttribute("href", "/portfolio/risk");
+  });
+
+  it("says how much selling this month's money avoids", async () => {
+    mocks.getMonthlyPlan.mockResolvedValue({
+      ...PLAN,
+      sleeves: [{ key: "core", avoided_sale_eur: 480 }],
+    } as unknown as MonthlyPlan);
+    renderHome();
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    expect(await within(today).findByText(/avoids selling/)).toHaveTextContent("480");
   });
 
   it("offers a sync button only for a broker that is stale, never synced or failing", async () => {

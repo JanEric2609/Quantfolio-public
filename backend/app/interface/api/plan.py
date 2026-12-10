@@ -42,6 +42,7 @@ class PlanSleeve(BaseModel):
     positions: list[PlanPosition]
     sale_eur: float = 0.0
     reinvest_eur: float = 0.0
+    avoided_sale_eur: float = 0.0
 
 
 class PlanAction(BaseModel):

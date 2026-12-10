@@ -24,6 +24,7 @@ import { formatCurrency, formatMonth, formatSignedDelta } from "../lib/format";
 import { timeAgo } from "../lib/relativeTime";
 import { useAttention } from "./settings/lib/schema";
 import { useBookPerformance } from "./quantlab/hooks/useBookPerformance";
+import type { BookXray } from "./portfolio/components/risk/XrayCard";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -309,11 +310,24 @@ function dayMove(series: Array<{ unit_value: number; benchmark: number | null }>
 }
 
 /** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
+/** The largest currency and sector in the X-ray, as one short phrase; empty when the X-ray has nothing classified. */
+function topExposure(x: BookXray | undefined): string | null {
+  if (!x?.available) return null;
+  const top = (v: BookXray["currency_view"]) => v?.rows.find((r) => r.name !== "Not classified" && r.name !== "Other");
+  const cur = top(x.currency_view);
+  const sec = top(x.sector_view);
+  const parts = [cur && `${cur.name} ${Math.round(cur.weight * 100)} %`, sec && `${sec.name} ${Math.round(sec.weight * 100)} %`].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
+
 function TodayBrief() {
   const perf = useBookPerformance();
   const attention = useAttention();
   const pending = usePendingRecommendations();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
+  const xray = useQuery({ queryKey: ["portfolio", "xray"], queryFn: () => api<BookXray>("/api/portfolio/xray"), staleTime: 3600_000 });
+  const exposure = topExposure(xray.data);
+  const avoided = (plan.data?.sleeves ?? []).reduce((sum, s) => sum + (s.avoided_sale_eur ?? 0), 0);
   const move = dayMove(perf.data?.available ? perf.data.series : undefined);
   const problems = (attention.data?.items ?? []).filter((i) => i.severity !== "info");
   const waiting = pending.data?.total ?? 0;
@@ -351,6 +365,14 @@ function TodayBrief() {
           </Link>
         ) : (
           <div className="text-base font-medium text-text-primary">Nothing to do today.</div>
+        )}
+        {avoided >= 1 && (
+          <div className="text-xs text-text-secondary">This month's money avoids selling {formatCurrency(avoided, "EUR")}.</div>
+        )}
+        {exposure && (
+          <Link to="/portfolio/risk" className="text-xs text-text-secondary hover:text-accent hover:underline">
+            Biggest exposures: {exposure}
+          </Link>
         )}
       </div>
     </section>
