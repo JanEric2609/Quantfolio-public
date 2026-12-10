@@ -129,6 +129,7 @@ from .performance import (
 )
 from .portfolio import (
     ActivityLedgerEntry as ActivityLedgerEntry,
+    TradeJournalEntry as TradeJournalEntry,
     Benchmark as Benchmark,
     BookPositionSnapshot as BookPositionSnapshot,
     ConnectedAccount as ConnectedAccount,

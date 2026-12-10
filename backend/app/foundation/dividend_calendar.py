@@ -1,0 +1,113 @@
+"""What dividends your holdings are likely to pay next, and what they paid in the last twelve months (roadmap F3).
+
+Method (the same one Getquin uses for its forecast, see the thread's research note): a dividend a provider has already
+listed with a future ex-date is **announced**; otherwise last year's payout is carried forward a year at the same
+per-share amount, **expected**. Amounts are per-share in the listing's currency, restated in EUR at today's rate and
+multiplied by the quantity held today. Accumulating funds pay nothing out, so they never appear. Received dividends come
+from the tax ledger, which both brokers' syncs fill, so the figure matches what the tax cockpit knows.
+
+An estimate: a company can cut, skip or move a dividend, and a position bought or sold since last year changes the sum.
+"""
+from __future__ import annotations
+
+import logging
+import time
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.foundation import market
+from app.foundation.eur_prices import eur_price
+from app.foundation.live_positions import combined_positions
+from app.foundation.models.entities import TaxLedgerEvent
+
+logger = logging.getLogger(__name__)
+
+HORIZON_DAYS = 120
+_CACHE_TTL_S = 6 * 3600
+_cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+
+
+def clear_cache() -> None:
+    _cache.clear()
+
+
+def _history(db: Session, ticker: str, start: date) -> list[dict[str, Any]]:
+    hit = _cache.get(ticker)
+    if hit and time.monotonic() - hit[0] < _CACHE_TTL_S:
+        return hit[1]
+    try:
+        rows = market.dividend_history(db, ticker, start)
+    except Exception as exc:  # noqa: BLE001 - one provider miss must not hide the other positions
+        logger.warning("dividend calendar: history for %s failed: %s", ticker, exc)
+        rows = []
+    _cache[ticker] = (time.monotonic(), rows)
+    return rows
+
+
+def _day(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def upcoming_for(history: list[dict[str, Any]], today: date, horizon_days: int = HORIZON_DAYS) -> list[tuple[date, float, str]]:
+    """``[(ex_date, amount per share, "announced" | "expected")]`` inside the horizon, soonest first."""
+    end = today + timedelta(days=horizon_days)
+    announced: list[tuple[date, float, str]] = []
+    past: list[tuple[date, float]] = []
+    for row in history:
+        ex, amount = _day(row.get("ex_date")), row.get("amount")
+        if ex is None or not amount or float(amount) <= 0:
+            continue
+        if ex >= today:
+            if ex <= end:
+                announced.append((ex, float(amount), "announced"))
+        else:
+            past.append((ex, float(amount)))
+    out = list(announced)
+    for ex, amount in past:
+        nxt = ex + timedelta(days=365)
+        if not today <= nxt <= end:
+            continue
+        # An announced payout near the same date replaces the projection of last year's.
+        if any(abs((a[0] - nxt).days) <= 30 for a in announced):
+            continue
+        out.append((nxt, amount, "expected"))
+    return sorted(out)
+
+
+def received_last_12m(db: Session, user_id: str, today: date) -> float:
+    rows = (
+        db.query(TaxLedgerEvent.gross_eur)
+        .filter(TaxLedgerEvent.user_id == user_id, TaxLedgerEvent.event_type == "dividend",
+                TaxLedgerEvent.event_date > today - timedelta(days=365), TaxLedgerEvent.event_date <= today)
+        .all()
+    )
+    return float(sum((Decimal(r[0] or 0) for r in rows), Decimal(0)))
+
+
+def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -> dict[str, Any]:
+    today = today or date.today()
+    items: list[dict[str, Any]] = []
+    for p in combined_positions(db, user_id, include_unreconciled=True):
+        if not p.ticker or p.quantity <= 0:
+            continue
+        for ex, per_share, status in upcoming_for(_history(db, p.ticker, today - timedelta(days=400)), today):
+            per_share_eur = eur_price(db, p.ticker, per_share, on=today.isoformat())
+            items.append({
+                "ticker": p.ticker, "name": p.name, "ex_date": ex.isoformat(), "status": status,
+                "per_share": round(per_share, 4), "quantity": float(p.quantity),
+                "amount_eur": round(per_share_eur * float(p.quantity), 2) if per_share_eur is not None else None,
+            })
+    items.sort(key=lambda i: i["ex_date"])
+    return {
+        "estimate": True, "not_tax_advice": True, "currency": "EUR", "horizon_days": HORIZON_DAYS,
+        "received_12m_eur": round(received_last_12m(db, user_id, today), 2),
+        "upcoming": items,
+        "upcoming_total_eur": round(sum(i["amount_eur"] or 0.0 for i in items), 2),
+        "next": items[0] if items else None,
+    }

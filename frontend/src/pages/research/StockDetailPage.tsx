@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { mergeHeadlines } from "./mergeHeadlines";
 import { CHART_RANGES, sliceChartRange, type ChartRangeKey } from "./chartRange";
 import { PageHeader } from "../../components/composed/PageHeader";
+import { InBookChip } from "../../components/portfolio/InBookChip";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -294,6 +295,7 @@ export function StockDetailPage() {
           </div>
         )}
         {typeof quote?.currency === "string" && <span className="text-sm text-text-muted mb-1">{quote.currency}</span>}
+        <span className="mb-1"><InBookChip ticker={tk} /></span>
         {!ctx.isLoading && price != null && (
           <span className="text-xs text-text-muted mb-1" data-testid="price-time">
             {quote?.as_of ? `Quote ${timeAgo(String(quote.as_of))}` : "Quote"}

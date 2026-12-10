@@ -77,6 +77,11 @@ describe("HomePage", () => {
           { date: "2026-12-09", unit_value: 101, value: 12120, net_flow: 0, benchmark: 100.5 },
         ] };
       }
+      if (path === "/api/portfolio/dividends") {
+        return { received_12m_eur: 50, horizon_days: 120, upcoming_total_eur: 20, upcoming: [],
+          next: { ticker: "SAP.DE", name: "SAP", ex_date: "2026-12-20", status: "expected", per_share: 2, quantity: 10, amount_eur: 20 } };
+      }
+      if (path === "/api/portfolio/journal") return { benchmark: "EUNL.DE", pending: 0, horizons: [12], entries: [] };
       if (path === "/api/portfolio/xray") {
         return {
           available: true, securities_value: 10000,
@@ -146,6 +151,14 @@ describe("HomePage", () => {
     const today = await screen.findByRole("region", { name: "Today" });
     const link = await within(today).findByRole("link", { name: /Biggest exposures: USD 63 %, Information Technology 24 %/ });
     expect(link).toHaveAttribute("href", "/portfolio/risk");
+  });
+
+  it("names the next dividend and links to the calendar", async () => {
+    renderHome();
+
+    const today = await screen.findByRole("region", { name: "Today" });
+    const link = await within(today).findByRole("link", { name: /Next dividend: SAP\.DE about/ });
+    expect(link).toHaveAttribute("href", "/portfolio/activity");
   });
 
   it("says how much selling this month's money avoids", async () => {

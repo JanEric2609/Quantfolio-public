@@ -1,0 +1,120 @@
+"""F3 dividend calendar, F4 trade journal, and the position-share chip (roadmap 2026-12-09)."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.foundation import dividend_calendar as dc
+from app.foundation import trade_journal as tj
+from app.foundation.core.db import Base
+from app.foundation.models.entities import ActivityLedgerEntry, DkbAccount, DkbPosition, User
+from app.foundation.position_share import position_share
+
+TODAY = date(2026, 12, 10)
+
+
+def _memory_db():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    return sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+
+
+def _user_with_depot(db, positions):
+    user = User(id=str(uuid4()), username=f"u_{uuid4().hex[:8]}", password_hash="x")
+    db.add(user)
+    db.flush()
+    depot = DkbAccount(user_id=user.id, type="depot", balance=Decimal(0))
+    db.add(depot)
+    db.flush()
+    for isin, ticker, qty, price in positions:
+        db.add(DkbPosition(account_id=depot.id, isin=isin, ticker=ticker, name=ticker, quantity=Decimal(qty),
+                           avg_buy_price=Decimal(price), current_price=Decimal(price),
+                           current_value=Decimal(qty) * Decimal(price)))
+    db.flush()
+    return user
+
+
+def test_last_years_payout_is_carried_forward_and_an_announced_one_wins():
+    hist = [{"ex_date": "2025-12-20", "amount": 1.0}, {"ex_date": "2025-03-10", "amount": 0.9}]
+    out = dc.upcoming_for(hist, TODAY)
+    assert out == [(date(2026, 12, 20), 1.0, "expected")]  # March is outside the 120-day window
+    announced = hist + [{"ex_date": "2026-12-22", "amount": 1.1}]
+    assert dc.upcoming_for(announced, TODAY) == [(date(2026, 12, 22), 1.1, "announced")]
+
+
+def test_calendar_multiplies_by_quantity_and_skips_funds_that_pay_nothing(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230"), ("IE00B4L5Y983", "EUNL.DE", "100", "100")])
+    dc.clear_cache()
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, ticker, start: (
+        [{"ex_date": "2025-12-20", "amount": 2.0}] if ticker == "SAP.DE" else []))
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["estimate"] is True and out["not_tax_advice"] is True
+    assert [i["ticker"] for i in out["upcoming"]] == ["SAP.DE"]
+    assert out["upcoming"][0]["amount_eur"] == 20.0 and out["upcoming_total_eur"] == 20.0
+    assert out["next"]["status"] == "expected"
+
+
+def _trade(db, user, side="buy", days_ago=3, isin="DE0007164600"):
+    row = ActivityLedgerEntry(user_id=user.id, source="manual", dedupe_hash=uuid4().hex, activity_type=side,
+                              date=TODAY - timedelta(days=days_ago), amount=Decimal(100), description="SAP", isin=isin,
+                              symbol="SAP.DE")
+    db.add(row)
+    db.flush()
+    return row
+
+
+def test_journal_asks_for_a_note_on_recent_trades_and_stores_one(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    trade = _trade(db, user)
+    monkeypatch.setattr(tj, "eur_closes", lambda *_a, **_k: {})
+    assert tj.journal(db, user.id, today=TODAY)["pending"] == 1
+    tj.set_note(db, user.id, trade.id, "  cheap vs peers   and a clean balance sheet ", 12)
+    out = tj.journal(db, user.id, today=TODAY)
+    assert out["pending"] == 0
+    assert out["entries"][0]["why"] == "cheap vs peers and a clean balance sheet" and out["entries"][0]["running"] is True
+
+
+def test_journal_scores_against_the_benchmark_and_flips_the_sign_for_a_sell(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    buy, sell = _trade(db, user, "buy", 100), _trade(db, user, "sell", 100)
+    start = (TODAY - timedelta(days=100)).isoformat()
+    series = {"SAP.DE": {start: 100.0, TODAY.isoformat(): 120.0}, "EUNL.DE": {start: 100.0, TODAY.isoformat(): 110.0}}
+    monkeypatch.setattr(tj, "eur_closes", lambda _db, symbol, **_k: series[symbol])
+    monkeypatch.setattr(tj, "benchmark_ticker", lambda _db: "EUNL.DE")
+    tj.set_note(db, user.id, buy.id, "momentum", 3)
+    tj.set_note(db, user.id, sell.id, "trim", 3)
+    rows = {r["side"]: r for r in tj.journal(db, user.id, today=TODAY)["entries"]}
+    assert rows["buy"]["return_pct"] == 20.0 and rows["buy"]["benchmark_pct"] == 10.0 and rows["buy"]["excess_pct"] == 10.0
+    assert rows["sell"]["excess_pct"] == -10.0 and rows["buy"]["running"] is False
+
+
+def test_journal_refuses_an_empty_note_a_bad_horizon_and_someone_elses_trade():
+    db = _memory_db()
+    user = _user_with_depot(db, [])
+    other = _user_with_depot(db, [])
+    trade = _trade(db, user)
+    with pytest.raises(ValueError):
+        tj.set_note(db, user.id, trade.id, "   ", 12)
+    with pytest.raises(ValueError):
+        tj.set_note(db, user.id, trade.id, "why", 7)
+    with pytest.raises(LookupError):
+        tj.set_note(db, other.id, trade.id, "why", 12)
+
+
+def test_position_share_finds_a_held_instrument_by_ticker_or_isin():
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "100"), ("IE00B4L5Y983", "EUNL.DE", "90", "100")])
+    by_ticker = position_share(db, user.id, ticker="sap.de")
+    assert by_ticker["held"] and by_ticker["value_eur"] == 1000.0 and by_ticker["share"] == 0.1
+    assert position_share(db, user.id, isin="IE00B4L5Y983")["share"] == 0.9
+    assert position_share(db, user.id, ticker="NOPE")["held"] is False
