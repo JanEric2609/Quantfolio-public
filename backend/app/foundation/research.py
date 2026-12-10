@@ -390,6 +390,14 @@ def _unadjusted_range(ticker: str) -> dict[str, Any] | None:
     return _RANGE_MEMO[key]
 
 
+def _peer_medians(db: Session, ticker: str, fund: dict[str, Any] | None) -> dict[str, Any]:
+    from app.foundation.sector_medians import peer_medians
+
+    if not fund:
+        return {}
+    return peer_medians(db, ticker, fund.get("sector"), fund.get("industry"))
+
+
 def build_context(db: Session, ticker: str, user_id: str) -> dict[str, Any]:
     """Gather all data dimensions into one dict for the LLM prompt."""
     q = quote(db, ticker)
@@ -403,6 +411,7 @@ def build_context(db: Session, ticker: str, user_id: str) -> dict[str, Any]:
         "price_history": price_history,
         "technicals": price_technicals(price_history, range_52w=_unadjusted_range(ticker)),
         "fundamentals": fund,
+        "peer_medians": _peer_medians(db, ticker, fund),
         "recent_news": news,
         "news_coverage": news_coverage,
         "recommendations": _existing_recommendations(db, ticker),
