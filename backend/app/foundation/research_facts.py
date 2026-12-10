@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from collections.abc import Sequence
 from typing import Any
 
+from app.foundation.sector_medians import versus
 from app.foundation.fundamentals_context import (
     NET_DEBT_EBITDA_OK,
     book_ratios_unreliable_in,
@@ -34,7 +35,7 @@ from app.foundation.fundamentals_context import (
 #: Sections the model writes; every other section is code.
 MODEL_SECTIONS = ("Executive Summary", "Sentiment", "Risk Factors", "Conclusion")
 
-# Fixed thresholds behind the judgement labels (no sector-peer percentile is stored).
+# Fixed thresholds behind the judgement labels; multiples are judged against the stored sector median (sector_medians).
 RSI_OVERBOUGHT, RSI_OVERSOLD = 70.0, 30.0
 VOL_LOW, VOL_HIGH = 15.0, 30.0
 DRAWDOWN_DEEP = 30.0
@@ -49,6 +50,7 @@ class Fact:
     period: str  # "last close", "12 months", "latest half-year against a year earlier" ...
     source: str  # "daily closes" | "provider"
     label: str | None = None  # judgement word, computed here
+    peer: str | None = None  # how it compares with the sector or industry median, written by code
 
 
 def _num(value: Any) -> float | None:
@@ -67,10 +69,11 @@ def build_fact_table(context: dict[str, Any]) -> list[Fact]:
     facts: list[Fact] = []
     t = context.get("technicals") or {}
 
-    def add(key: str, value: Any, text: str, unit: str, period: str, source: str, label: str | None = None) -> None:
+    def add(key: str, value: Any, text: str, unit: str, period: str, source: str, label: str | None = None,
+            peer: str | None = None) -> None:
         v = _num(value)
         if v is not None:
-            facts.append(Fact(key, v, text, unit, period, source, label))
+            facts.append(Fact(key, v, text, unit, period, source, label, peer))
 
     for key, name, period in (("return_1m_pct", "return_1m", "1 month"), ("return_3m_pct", "return_3m", "3 months"),
                               ("return_6m_pct", "return_6m", "6 months"), ("return_12m_pct", "return_12m", "12 months")):
@@ -111,10 +114,16 @@ def build_fact_table(context: dict[str, Any]) -> list[Fact]:
             pct = fcf * 100 if abs(fcf) <= 1 else fcf
             add("fcf_yield", pct, f"{pct:.1f} %", "%", "provider cash flow over market cap", "provider",
                 "provider estimate, not the company's own free cash flow")
+        peers = context.get("peer_medians") or {}
         for key, name in (("pe_ratio", "pe"), ("forward_pe", "forward_pe"), ("ev_ebitda", "ev_ebitda"), ("pb_ratio", "pb")):
             v = _num(f.get(key))
             if v is not None:
-                add(name, v, f"{v:.1f}", "", "trailing" if key == "pe_ratio" else "provider", "provider")  # no label: no peer set
+                pm = peers.get(key)
+                where = None
+                if pm is not None and v > 0:
+                    where = (f"{versus(v, pm)} the {pm.group} median of {pm.median:.1f} "
+                             f"({pm.name}, {pm.n} peers in the stored universe)")
+                add(name, v, f"{v:.1f}", "", "trailing" if key == "pe_ratio" else "provider", "provider", peer=where)
         if not book_ratios_unreliable_in(f):
             for key, name in (("roe", "roe"),):
                 v = _num(f.get(key))
@@ -149,9 +158,9 @@ def technical_text(facts: list[Fact]) -> str | None:
 def fundamentals_text(facts: list[Fact]) -> str | None:
     k = _by_key(facts)
     parts: list[str] = []
-    for key, name in (("revenue_growth", "Revenue"), ("earnings_growth", "Earnings")):
+    for key, name, verb in (("revenue_growth", "Revenue", "is"), ("earnings_growth", "Earnings", "are")):
         if key in k:
-            parts.append(f"{name} are {k[key].label} ({k[key].text}) {k[key].period}.")
+            parts.append(f"{name} {verb} {k[key].label} ({k[key].text}) {k[key].period}.")
     if "net_debt_ebitda" in k:
         x = k["net_debt_ebitda"]
         parts.append(f"Net debt is {x.text} EBITDA ({x.label}; {x.period}).")
@@ -160,7 +169,9 @@ def fundamentals_text(facts: list[Fact]) -> str | None:
         parts.append(f"The provider's free-cash-flow yield is {x.text} ({x.label}).")
     for key, name in (("pe", "trailing P/E"), ("forward_pe", "forward P/E"), ("ev_ebitda", "EV/EBITDA"), ("pb", "price/book")):
         if key in k:
-            parts.append(f"The {name} is {k[key].text} (no sector comparison is stored, so it is not judged).")
+            x = k[key]
+            note = x.peer or "too few sector peers are stored to compare it, so it is not judged"
+            parts.append(f"The {name} is {x.text} ({note}).")
     return " ".join(parts) or None
 
 
