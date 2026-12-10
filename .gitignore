@@ -49,3 +49,4 @@ backend/chart-error-page.html
 
 # Long-history datasets (JST Macrohistory is CC BY-NC-SA: never commit or export)
 data/long_history/
+backend/scripts/privacy_local_patterns.txt
