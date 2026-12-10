@@ -54,8 +54,15 @@ def recently_missed(db: Any, symbol: str, *, now: datetime | None = None) -> tup
         return False, None
     wait = RETRY_LATE if row.misses >= MANY_DAYS else RETRY_SOON
     if now - _aware(row.last_miss) < wait:
-        return True, row.message
+        return True, _readable(symbol, row.message)
     return False, None
+
+
+def _readable(symbol: str, message: str | None) -> str | None:
+    """Misses recorded before 2026-12-01 hold yfinance's bare KeyError for a symbol Yahoo does not list."""
+    if message and "exchangeTimezoneName" in message:
+        return f"Yahoo has no listing for {symbol.upper()} (unknown or delisted ticker)."
+    return message
 
 
 def record_miss(db: Any, symbol: str, message: str | None = None, *, now: datetime | None = None) -> None:
