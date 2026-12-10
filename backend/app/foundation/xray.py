@@ -66,7 +66,7 @@ def _table(acc: dict[str, float], total: float) -> dict[str, Any]:
 
 def book_xray(db: Session, user_id: str) -> dict[str, Any]:
     positions = [p for p in combined_positions(db, user_id, include_unreconciled=True) if p.value > 0]
-    total = float(sum((p.value for p in positions), Decimal("0")))
+    total = float(sum((p.value for p in positions), Decimal(0)))
     out: dict[str, Any] = {
         "available": total > 0, "currency": "EUR", "securities_value": round(total, 2),
         "estimate": True, "not_tax_advice": True,
