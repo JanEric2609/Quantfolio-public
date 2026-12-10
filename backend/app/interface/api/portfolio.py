@@ -164,6 +164,14 @@ def wealth(user: User = Depends(current_user), db: Session = Depends(get_db)) ->
     return wealth_summary(db, user.id)
 
 
+@router.get("/xray")
+def xray(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Currency, country and sector exposure of the real book with funds opened up (shown on Portfolio > Risk)."""
+    from app.foundation.xray import book_xray
+
+    return book_xray(db, user.id)
+
+
 @router.get("/snapshots")
 def snapshots(days: DaysQuery = 30, user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     """Return the user's recent daily wealth snapshots for portfolio charts."""

@@ -30658,6 +30658,30 @@
         ]
       }
     },
+    "/api/portfolio/xray": {
+      "get": {
+        "description": "Currency, country and sector exposure of the real book with funds opened up (shown on Portfolio > Risk).",
+        "operationId": "xray_api_portfolio_xray_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Xray Api Portfolio Xray Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Xray",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/quant/backtest/run": {
       "post": {
         "description": "Run the rule, record it as a trial and return the three lines with DSR, PBO and a verdict.",
