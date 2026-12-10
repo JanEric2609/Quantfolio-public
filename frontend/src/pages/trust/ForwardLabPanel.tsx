@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import type { TrustEtfRules, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
+import type { TrustEtfRules, TrustRegimeRule, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
@@ -108,6 +108,29 @@ function EtfRules({ rules }: { rules: TrustEtfRules }) {
   );
 }
 
+function RegimeRule({ r }: { r: TrustRegimeRule }) {
+  const c = r.common;
+  const flag = (v: boolean | null | undefined) => (v == null ? "—" : v ? "bear" : "not bear");
+  return (
+    <div className="space-y-1 border-t border-border pt-2" data-testid="forward-lab-regime-rule">
+      <p className="text-sm font-medium text-text-primary">Plain rule against the regime model</p>
+      {r.status !== "ok" || !c || !c.rule || !c.model ? (
+        <p className="text-xs text-text-secondary">
+          Collecting: {r.common_days ?? 0} days where both exist (needs 60). Rule: VIX above 25 or the MSCI World ETF 10 % below its high.
+        </p>
+      ) : (
+        <p className="text-xs text-text-secondary">
+          Today: rule says {flag(r.rule_flagged_now)}, model says {flag(r.model_flagged_now)}. Over {c.days} days they agree{" "}
+          {pct1(c.agreement)}. Flips a year: rule {formatNumber(c.rule.flips_per_year ?? 0, { digits: 1 })}, model{" "}
+          {formatNumber(c.model.flips_per_year ?? 0, { digits: 1 })}. Half in cash when flagged, worst fall: rule{" "}
+          {pct1(c.rule.overlay_max_drawdown)}, model {pct1(c.model.overlay_max_drawdown)}, buy and hold {pct1(c.buy_hold?.max_drawdown)}.
+        </p>
+      )}
+      <p className="text-[11px] text-text-muted">Shadow only. The regime chip is unchanged.</p>
+    </div>
+  );
+}
+
 function Panel({ data }: { data: TrustForwardLab }) {
   const signals = data.signals ?? [];
   const k = signals.length;
@@ -127,6 +150,7 @@ function Panel({ data }: { data: TrustForwardLab }) {
       </ul>
       {data.checks && <ScanChecks checks={data.checks} />}
       {data.checks?.etf_rules && <EtfRules rules={data.checks.etf_rules} />}
+      {data.checks?.regime_rule && <RegimeRule r={data.checks.regime_rule} />}
       <p className="text-xs text-text-muted">{data.note}</p>
     </div>
   );
