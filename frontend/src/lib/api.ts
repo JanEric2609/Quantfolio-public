@@ -1781,6 +1781,7 @@ export interface TrustScanChecks {
   };
   etf_rules?: TrustEtfRules | null;
   regime_rule?: TrustRegimeRule | null;
+  news_reaction?: TrustNewsReaction | null;
 }
 
 export interface TrustRegimeSide {
@@ -1796,6 +1797,23 @@ export interface TrustRegimeBlock {
   model?: TrustRegimeSide;
   agreement?: number;
   buy_hold?: { max_drawdown: number | null; ann_vol: number | null };
+}
+
+export interface TrustNewsReactionRow {
+  n: number;
+  enough: boolean;
+  abs_day0: number;
+  abs_day1: number;
+  abs_day2: number;
+  direction_agrees_day1?: number | null;
+  n_rated_direction: number;
+}
+
+export interface TrustNewsReaction {
+  items_with_event_type: number;
+  items_complete: number;
+  by_event_type: Record<string, TrustNewsReactionRow>;
+  reading: string;
 }
 
 export interface TrustRegimeRule {
