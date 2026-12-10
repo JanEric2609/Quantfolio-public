@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 _BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CACHE_PATH = os.path.join(_BACKEND_ROOT, ".cache", "etf_universe", "etf_listings.json")
 TTL_DAYS = 30
+#: A fund with no listing found is asked again sooner: a new listing or a better filter may find one.
+UNRESOLVED_TTL_DAYS = 7
 #: Yahoo suffixes in order of preference for a EUR investor.
 VENUE_ORDER = (".DE", ".F", ".AS", ".PA", ".MI", ".SW", ".L")
 
@@ -49,7 +51,21 @@ def _yahoo_search_isin(isin: str) -> list[str]:
         quotes = yf.Search(isin, max_results=10).quotes or []
     except Exception:  # noqa: BLE001 - search is a fallback; the guess stands without it
         return []
-    return [str(q["symbol"]) for q in quotes if q.get("symbol") and q.get("quoteType") == "ETF"]
+    return fund_symbols(quotes)
+
+
+def fund_symbols(quotes: list[dict[str, Any]]) -> list[str]:
+    """The exchange listings among Yahoo's search hits.
+
+    Yahoo files some exchange-traded UCITS ETFs as MUTUALFUND (UIGB.AS on Amsterdam, 2026-12-10), so a fund type
+    counts when its symbol carries a real venue suffix; the Luxembourg "<ISIN>-USD.LU" pages are NAV rows, not
+    listings, and match no suffix in VENUE_ORDER.
+    """
+    return [
+        str(q["symbol"]) for q in quotes
+        if q.get("symbol") and q.get("quoteType") in ("ETF", "MUTUALFUND")
+        and str(q["symbol"]).upper().endswith(VENUE_ORDER)
+    ]
 
 
 def pick_listing(guess: str, isin: str, *, has_bars: HasBars, search: SearchIsin) -> tuple[str, str]:
@@ -106,7 +122,8 @@ def resolve_listings(
     todo: list[tuple[str, str]] = []
     for guess, isin in funds:
         hit = cache.get(isin)
-        if isinstance(hit, dict) and hit.get("guess") == guess and now - float(hit.get("at", 0)) < TTL_DAYS * 86400:
+        ttl = UNRESOLVED_TTL_DAYS if isinstance(hit, dict) and hit.get("how") == "unresolved" else TTL_DAYS
+        if isinstance(hit, dict) and hit.get("guess") == guess and now - float(hit.get("at", 0)) < ttl * 86400:
             out[isin] = str(hit["symbol"])
         else:
             todo.append((guess, isin))
