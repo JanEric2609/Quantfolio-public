@@ -1147,6 +1147,8 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
     valued those holdings at the day before: the 10 Dec 2026 snapshots ran EUR 15 to 130 off. This overwrites only
     yesterday's rows, each at that day's own close. Never raises: the midnight rows stand if it fails.
     """
+    from sqlalchemy.exc import SQLAlchemyError
+
     from app.decision.paper_portfolio import snapshot_paper_portfolio
     from app.foundation.core.db import SessionLocal
     from app.foundation.models.entities import PaperPortfolio
@@ -1160,7 +1162,8 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
             try:
                 snapshot_paper_portfolio(db, pid, as_of=yesterday)
                 done += 1
-            except Exception as exc:  # noqa: BLE001 - one book never stops the rest
+            except (SQLAlchemyError, ValueError, ArithmeticError, LookupError, TypeError, OSError) as exc:
+                # one book never stops the rest
                 logger.warning("paper snapshot refresh failed for %s: %s", pid, exc)
                 failed += 1
                 db.rollback()
