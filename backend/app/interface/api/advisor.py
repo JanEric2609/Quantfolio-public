@@ -303,7 +303,9 @@ def evolution_status(
                 "text": lesson.lesson_text,
                 "tags": lesson.tags_json or {},
                 "rank": lesson.rank,
-                "active": lesson.active,
+                # A lesson that cites no track-record group is never shown to the model (see
+                # ``reflection.get_active_lessons``), so it is not listed as in use here either.
+                "active": bool(lesson.active and (lesson.tags_json or {}).get("stat")),
                 "created_at": lesson.created_at.isoformat() if lesson.created_at else None,
             }
             for lesson in lessons

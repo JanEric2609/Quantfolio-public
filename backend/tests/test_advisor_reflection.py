@@ -401,3 +401,17 @@ def test_review_tool_results_are_clipped_and_a_400_names_its_reason():
             review._post_completion("http://x", {"model": "m"}, None, httpx.Timeout(1.0), {}, None)
     finally:
         httpx.post = original
+
+
+def test_the_lessons_feed_lists_a_lesson_without_cited_evidence_as_not_in_use():
+    from app.interface.api.advisor import evolution_status
+
+    db = _memory_db()
+    user = _user(db)
+    strat = _strategy(db, user)
+    for text, tags in (("old free-text lesson", {"signals": ["buy"]}), ("checked lesson", {"stat": "buys", "verdict": "working", "n": 30})):
+        db.add(StrategyLesson(user_id=user.id, strategy_id=strat.id, lesson_text=text, tags_json=tags, rank=1.0, active=True))
+    db.commit()
+    out = {row["text"]: row for row in evolution_status(db=db, user=user)["lessons"]}
+    assert out["old free-text lesson"]["active"] is False
+    assert out["checked lesson"]["active"] is True and out["checked lesson"]["strategy_role"] == "champion"
