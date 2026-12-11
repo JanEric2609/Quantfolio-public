@@ -295,7 +295,7 @@ export function EvolutionTab() {
               {data.lessons.some((l) => !l.active) && (
                 <details className="mt-3 text-xs text-text-muted">
                   <summary className="cursor-pointer">
-                    Retired lessons ({data.lessons.filter((l) => !l.active).length}): replaced by a newer lesson, aged out, or from before the last reset
+                    Retired lessons ({data.lessons.filter((l) => !l.active).length}): replaced by a newer lesson, aged out, from before the last reset, or without cited evidence
                   </summary>
                   <ul className="mt-2 space-y-2">
                     {data.lessons.filter((l) => !l.active).map((lesson) => <LessonItem key={lesson.id} lesson={lesson} />)}

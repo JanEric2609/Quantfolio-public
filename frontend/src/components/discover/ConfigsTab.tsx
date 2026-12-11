@@ -857,7 +857,7 @@ export function ConfigsTab() {
                       isActivating={activatingId === cfg.id}
                       onSync={() => handleSync(cfg.id)}
                       isSyncing={syncingId === cfg.id}
-                      sameAs={rows.find((o) => o.id !== cfg.id && o.version_label === cfg.version_label)?.status}
+                      sameAs={rows.find((o) => o.id !== cfg.id && o.version_label === cfg.version_label && (o.status === "active" || o.status === "champion"))?.status}
                     />
                   ))}
                 </>

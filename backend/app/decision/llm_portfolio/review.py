@@ -853,6 +853,7 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 timeout_s=120.0,
                 json_schema=_MANDATE_RESPONSE_SCHEMA,
                 sampling=STRUCTURED_JSON_SAMPLING,
+                max_tokens=_REVIEW_COMPLETION_TOKENS,
             )
             parsed, _how = parse_structured_completion(raw, array_key="key_risks")
             if parsed and "decision" in parsed:
