@@ -134,7 +134,10 @@ def _send_telegram(db: Session, user_id: str, nudge: Nudge) -> bool:
     if account is None:
         logger.info("Telegram notification skipped: user %s has no linked Telegram account", user_id)
         return False
-    return send_telegram_message(db, account.chat_id, _format_nudge_message(nudge))
+    delivered = send_telegram_message(db, account.chat_id, _format_nudge_message(nudge))
+    if delivered:
+        alert_budget.record(db, str(nudge.source)[:32])
+    return delivered
 
 
 def _format_nudge_message(nudge: Nudge) -> str:

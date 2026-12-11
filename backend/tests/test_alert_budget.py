@@ -71,3 +71,22 @@ def test_the_daily_reminder_and_the_mandate_digest_count_when_delivered(monkeypa
     monkeypatch.setattr(tb, "send_telegram_message", lambda *_a, **_k: True)
     worker.send_telegram_daily_reminders(db)
     assert [r.source for r in db.query(AlertLog).all()] == ["reminder"]
+
+
+def test_a_delivered_nudge_such_as_an_envelope_threshold_counts_under_its_source(monkeypatch):
+    from app.foundation.models.entities import Nudge
+
+    db = _memory_db()
+    user = User(username="n", password_hash="x", role="admin")
+    db.add(user)
+    db.commit()
+
+    class Acc:
+        chat_id = "1"
+
+    import app.foundation.telegram_bot as tb
+    monkeypatch.setattr(tb, "get_linked_account", lambda _db, _uid: Acc())
+    monkeypatch.setattr(tb, "send_telegram_message", lambda *_a, **_k: True)
+    nudge = Nudge(user_id=user.id, source="budget_threshold", payload_json='{"category_name": "Food", "label": "80 %"}')
+    assert notify._send_telegram(db, user.id, nudge) is True
+    assert [r.source for r in db.query(AlertLog).all()] == ["budget_threshold"]
