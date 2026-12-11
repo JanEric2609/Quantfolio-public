@@ -165,7 +165,10 @@ def _score_candidate(
     except (json.JSONDecodeError, TypeError):
         formula = ""
 
-    category = infer_category(factor.name, formula)
+    # An LLM-written name is free text and must not steer the score (a name
+    # with "momentum" in it would earn the momentum multiplier). Only the
+    # validated formula classifies an LLM factor; seed factors keep their name.
+    category = infer_category("" if factor.source == "llm" else factor.name, formula)
     affinity = regime_affinity(category, regime_label, crisis)
     base = base_quality(ic, icir)
 
