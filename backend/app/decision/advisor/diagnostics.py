@@ -1255,10 +1255,11 @@ def _check_learning(
             label="Learning loop",
             status=OK,
             detail=(
-                f"No active lesson ({len(lessons)} written so far, retired, superseded or decayed). "
-                f"A lesson is kept only when it rests on at least {MIN_LESSON_N} resolved trades "
-                "since the sleeve's last reset with a hit rate clearly away from 50 %, and matches "
-                "the computed numbers. Until then the model still sees its computed track record "
+                f"No active lesson ({len(lessons)} written so far, retired or refuted). "
+                f"A forecast lesson needs at least {MIN_LESSON_N} resolved calls on 8 or more tickers "
+                "with a result clearly away from the benchmark after correcting for six tests; a process "
+                "lesson needs a quarter of recent calls dropped by the executor. Until then the model still "
+                "sees its computed track record "
                 "and calibration every cycle."
             ),
             data=data,

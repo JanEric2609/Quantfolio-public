@@ -192,61 +192,6 @@ def next_resolution_at(db: Session, portfolio_id: str) -> str | None:
     return min(future).isoformat()
 
 
-def _recent_decisions_payload(db: Session, user_id: str, portfolio_id: str) -> list[dict[str, Any]]:
-    """Resolved predictions for a sleeve, shaped for reflection."""
-    query = db.query(DiscoveryPrediction).filter(
-        DiscoveryPrediction.user_id == user_id,
-        DiscoveryPrediction.portfolio_id == portfolio_id,
-        DiscoveryPrediction.outcome_status == "resolved",
-    )
-    # Only the current paper run: trades from before a reset belong to a book
-    # that no longer exists (2026-11-09 audit: lessons drew on them).
-    portfolio = db.get(PaperPortfolio, portfolio_id)
-    if portfolio is not None and portfolio.inception_at is not None:
-        query = query.filter(DiscoveryPrediction.predicted_at >= portfolio.inception_at)
-    rows = query.order_by(DiscoveryPrediction.predicted_at.desc()).limit(50).all()
-    from app.foundation.models.entities import DiscoverCandidate
-    from app.foundation.instrument_taxonomy import classify_instrument
-
-    # The candidate's own name (e.g. "Xtrackers II EUR Overnight Rate Swap
-    # UCITS ETF") is what money-market detection keys off — DiscoveryPrediction
-    # itself doesn't store it, but the DiscoverCandidate row from the same
-    # run does. Batched by (run_id, symbol) rather than a live per-symbol
-    # lookup so this stays a single extra query regardless of decision count.
-    run_symbol_pairs = {(r.run_id, r.symbol) for r in rows}
-    names_by_run_symbol: dict[tuple[str, str], str | None] = {}
-    if run_symbol_pairs:
-        run_ids = {run_id for run_id, _ in run_symbol_pairs}
-        cand_rows = (
-            db.query(DiscoverCandidate.run_id, DiscoverCandidate.symbol, DiscoverCandidate.name)
-            .filter(DiscoverCandidate.run_id.in_(run_ids))
-            .all()
-        )
-        names_by_run_symbol = {(run_id, symbol): name for run_id, symbol, name in cand_rows}
-
-    return [
-        {
-            "ticker": r.symbol,
-            # Grounds the reflection LLM's "sectors" tag in an actual
-            # classification instead of leaving it to invent one — without
-            # this, a candidate with no sector data at all (e.g. a
-            # money-market ETF) gets a fabricated sector label (prod
-            # incident: XEON.DE tagged "technology" in a persisted
-            # strategy_lessons row, replayed into future decision prompts).
-            "instrument_type": classify_instrument(
-                r.symbol, name=names_by_run_symbol.get((r.run_id, r.symbol))
-            ),
-            "direction": r.direction,
-            "confidence_raw": r.conviction,
-            "confidence_calibrated": r.conviction_calibrated,
-            "expected_return": r.expected_return,
-            "realised_return": r.realised_return,
-            "thesis": r.thesis,
-        }
-        for r in rows
-    ]
-
-
 def _open_evolution_run(
     db: Session, champion: AdvisorStrategy, challenger: AdvisorStrategy
 ) -> CompetitionRun:
@@ -504,17 +449,12 @@ def run_evolution_round(
         retire_strategy(db, challenger, reason=f"retired: {paired.reason}")
         new_challenger_id = spawn_challenger(db, user_id).id
 
-    # Reflection (A2): each sleeve distils lessons from its own track record.
+    # Reflection (A2): one pass over the lineage's resolved calls and the executor's record. It does
+    # not depend on either strategy's own scorecard: that one scores a strategy only on calls made
+    # since it was created, which stays empty for weeks after a promotion or a spawn.
     lessons_created = 0
     if reflect:
-        for strat, card in ((champion, champ_card), (challenger, chall_card)):
-            if card is None or not card.n_resolved or strat.portfolio_id is None:
-                continue
-            decisions = _recent_decisions_payload(db, user_id, strat.portfolio_id)
-            if decisions:
-                lessons_created += len(
-                    reflect_on_cycle(db, strat, card, decisions, llm_call=llm_call)
-                )
+        lessons_created = len(reflect_on_cycle(db, champion, champ_card))
 
     db.commit()
     summary = {

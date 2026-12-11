@@ -650,9 +650,11 @@ _CALIBRATION_NOTE = (
 def _lessons_section(lessons: list[str]) -> str:
     lines = "\n".join(f"- {lesson}" for lesson in lessons)
     return (
-        "\n\nLessons from your own scored trades (each checked against the "
-        "numbers; [group, n = trades it rests on, verdict]). Apply them where a "
-        "candidate falls in that group; they do not override the risk envelope:\n"
+        "\n\nLessons measured from your own resolved calls and from what the executor "
+        "dropped. [forecast] lessons are tested against EUNL.DE and say whether they "
+        "held on calls made since; [process] lessons are plain counts of orders that "
+        "could not be placed. Apply them where a candidate falls in that group; they "
+        "do not override the risk envelope:\n"
         f"{lines}"
     )
 

@@ -283,8 +283,9 @@ export function EvolutionTab() {
           </h3>
           {data.lessons.length === 0 ? (
             <p className="text-sm text-text-muted">
-              No lessons yet — after each scored cycle the LLM distils what worked and what
-              hurt into lessons it reads before the next trade.
+              No lesson yet. A lesson appears only when at least 20 resolved calls on 8 or more tickers
+              clearly beat or trail EUNL.DE, or when a quarter of recent orders were dropped by the executor.
+              Each one is re-checked on calls made after it was adopted.
             </p>
           ) : (
             <>
@@ -310,8 +311,13 @@ export function EvolutionTab() {
 }
 
 const VERDICT_LABEL: Record<string, string> = { working: "working", not_working: "not working" };
+const GROUP_LABEL: Record<string, string> = {
+  buys: "buy calls", sells: "sell calls", high_confidence: "60%+ confidence", low_confidence: "under 60% confidence",
+  equities: "single stocks", funds: "funds", process_ticket: "minimum order", process_cash: "no cash",
+  process_sell_cap: "sell cap", process_turnover: "turnover cap",
+};
 
-/** One reflection lesson with the evidence it cites: the group, its trade count and the verdict. */
+/** One lesson with the evidence it rests on: the group, the number of calls, and whether later calls confirmed it. */
 function LessonItem({ lesson }: { lesson: EvolutionLesson }) {
   const { stat, verdict, n } = lesson.tags;
   return (
@@ -319,11 +325,18 @@ function LessonItem({ lesson }: { lesson: EvolutionLesson }) {
       <p className={lesson.active ? "" : "opacity-60"}>{lesson.text}</p>
       <div className="mt-1 flex flex-wrap items-center gap-1">
         {stat ? (
-          <Badge variant={verdict === "working" ? "success" : "warning"} className="text-[10px]">
-            {stat.replace(/_/g, " ")} · {n ?? "?"} trades · {VERDICT_LABEL[verdict ?? ""] ?? "unrated"}
+          <Badge variant={lesson.tags.kind === "process" ? "secondary" : verdict === "working" ? "success" : "warning"} className="text-[10px]">
+            {GROUP_LABEL[stat] ?? stat.replace(/_/g, " ")} · {n ?? "?"} calls
+            {lesson.tags.kind === "process" ? ` · ${lesson.tags.skipped ?? "?"} dropped` : ` · ${VERDICT_LABEL[verdict ?? ""] ?? "unrated"}`}
           </Badge>
         ) : (
           <Badge variant="secondary" className="text-[10px]">no cited evidence</Badge>
+        )}
+        {lesson.tags.kind === "forecast" && lesson.tags.status && (
+          <Badge variant={lesson.tags.status === "confirmed" ? "success" : "outline"} className="text-[10px]">
+            {lesson.tags.status === "pending" ? "not yet checked on later calls" : lesson.tags.status}
+            {lesson.tags.n_after ? ` (${lesson.tags.n_after} later calls)` : ""}
+          </Badge>
         )}
         {lesson.strategy_role && <Badge variant="outline" className="text-[10px]">{lesson.strategy_role}</Badge>}
         {(lesson.tags.signals ?? []).map((s) => (

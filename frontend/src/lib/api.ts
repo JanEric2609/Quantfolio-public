@@ -3612,7 +3612,7 @@ export interface EvolutionLesson {
   strategy_id: string;
   strategy_role?: string | null;
   text: string;
-  tags: { signals?: string[]; regime?: string; sectors?: string[]; stat?: string; verdict?: string; n?: number };
+  tags: { signals?: string[]; regime?: string; sectors?: string[]; stat?: string; kind?: "forecast" | "process"; verdict?: string; n?: number; k?: number; skipped?: number; status?: string; n_after?: number };
   rank: number;
   active: boolean;
   created_at: string | null;

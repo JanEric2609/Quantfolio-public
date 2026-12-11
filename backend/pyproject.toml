@@ -241,7 +241,6 @@ ignore_imports = [
     "app.decision.discover.orchestrator -> app.foundation.jobs",
     # advisor <-> discover <-> graduation <-> llm_portfolio <-> paper_portfolio
     "app.decision.advisor.llm_decision -> app.decision.llm_portfolio.review",
-    "app.decision.advisor.reflection -> app.decision.llm_portfolio.review",
     "app.decision.advisor.diagnostics -> app.decision.llm_portfolio.review",
     # Council-wiring consolidation: evolution's champion/challenger rounds run
     # the real Multi-Agent Council through the llm_portfolio facade
@@ -387,7 +386,6 @@ allow_indirect_imports = true
 ignore_imports = [
     "app.decision.advisor.diagnostics -> app.decision.llm_portfolio.review",
     "app.decision.advisor.llm_decision -> app.decision.llm_portfolio.review",
-    "app.decision.advisor.reflection -> app.decision.llm_portfolio.review",
     "app.decision.discover.dossier_writer -> app.decision.llm_portfolio.review",
 ]
 
