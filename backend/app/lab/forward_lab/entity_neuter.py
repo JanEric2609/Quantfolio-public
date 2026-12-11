@@ -42,7 +42,7 @@ def compare(rows: list[dict[str, Any]]) -> dict[str, Any]:
     Only rows where both ratings are up or down count. Reports how often each rating had the sign of the move, an
     exact coin-flip p for each, and how often the two ratings disagreed (the pairs that carry the comparison).
     """
-    both = [r for r in rows if r.get("named") in ("up", "down") and r.get("neutered") in ("up", "down") and r.get("move")]
+    both = [r for r in rows if r.get("named") in ("up", "down") and r.get("neutered") in ("up", "down") and r.get("move") is not None]
     n = len(both)
     named_hits = sum((r["move"] > 0) == (r["named"] == "up") for r in both)
     blind_hits = sum((r["move"] > 0) == (r["neutered"] == "up") for r in both)

@@ -32,3 +32,8 @@ def test_compare_counts_only_rows_with_both_ratings_and_pairs_the_disagreements(
     out = en.compare(rows)
     assert out["n"] == 3 and out["named_hit_rate"] == 1.0 and abs(out["neutered_hit_rate"] - 1 / 3) < 1e-9
     assert out["disagreements"] == 2 and out["named_right_when_they_disagree"] == 2 and out["estimate"] is True
+
+
+def test_a_flat_day_is_kept_not_dropped_as_falsy():
+    out = en.compare([{"move": 0.0, "named": "up", "neutered": "down"}])
+    assert out["n"] == 1 and out["disagreements"] == 1

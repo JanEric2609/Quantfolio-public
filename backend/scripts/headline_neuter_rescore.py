@@ -21,7 +21,8 @@ async def _main(since: date, limit: int, out: str | None) -> None:
     from app.lab.forward_lab import entity_neuter, news_reaction, service
 
     with SessionLocal() as db:
-        items = [i for i in db.query(NewsWireItem).filter(NewsWireItem.direction.in_(("up", "down")),
+        items = [i for i in db.query(NewsWireItem).filter(NewsWireItem.direction.in_(("up", "down")), NewsWireItem.source != "sec_8k",
+                                                         NewsWireItem.about_symbols.isnot(False),
                                                          NewsWireItem.published_at.isnot(None),
                                                          NewsWireItem.received_at >= datetime.combine(since, datetime.min.time()))
                  .order_by(NewsWireItem.received_at).all() if len([s for s in (i.symbols or "").split(",") if s]) == 1]
