@@ -114,6 +114,19 @@ verify_database() {
   die "Unsupported DATABASE_URL scheme for verification: ${database_url}"
 }
 
+# What the deploy left behind (roadmap I1): printed now, and one Telegram line 15 minutes later once the jobs have
+# run. Never fails the update: the report only tells.
+deploy_report() {
+  log "Deploy report (the worker needs a minute to publish its first heartbeat)"
+  sleep 45
+  as_app_user env "DATABASE_URL=${DATABASE_URL}" "${APP_DIR}/backend/.venv/bin/python" -m app.foundation.deploy_report \
+    --since "${DEPLOY_STARTED}" || true
+  systemd-run --quiet --on-active=15min --unit="quantfolio-deploy-report-$(date +%s)" --uid="${APP_USER}" \
+    -p EnvironmentFile="${ENV_FILE}" -p WorkingDirectory="${APP_DIR}/backend" \
+    "${APP_DIR}/backend/.venv/bin/python" -m app.foundation.deploy_report --since "${DEPLOY_STARTED}" --notify \
+    || log "Could not schedule the 15-minute deploy report (non-fatal)"
+}
+
 # The units in the repo carry the proxy-header flags (--proxy-headers/--forwarded-allow-ips),
 # the bind address and the sandboxing; a unit installed once and never refreshed would keep
 # running without them. Same approach as update-llm.sh: copy a changed unit, keep the old one.
@@ -154,6 +167,8 @@ if [[ "${DATABASE_URL}" == postgresql* ]]; then
   require_command pg_dump
   require_command psql
 fi
+
+DEPLOY_STARTED="$(date -u +%Y-%m-%dT%H:%M:%S+00:00)"
 
 log "Checking working tree"
 if ! as_app_user git -C "${APP_DIR}" diff --quiet || ! as_app_user git -C "${APP_DIR}" diff --cached --quiet; then
@@ -232,6 +247,7 @@ max_attempts=10
 while [[ $attempt -lt $max_attempts ]]; do
   if curl -fsS "${HEALTH_URL}" >/dev/null 2>&1; then
     log "Health check passed"
+    deploy_report
     printf '\nBackend update completed successfully.\n'
     exit 0
   fi
