@@ -130,16 +130,33 @@ def ecb_eur_per_unit(currency: str, on: date) -> float | None:
     return None
 
 
+def market_eur_per_unit(db: Session, currency: str, on: date) -> tuple[float | None, int | None]:
+    """``(EUR per unit, age in days)`` from stored FX bars, carried at most ``MAX_FX_CARRY_DAYS``; ``(None, None)`` if none."""
+    from app.foundation.eur_prices import MAX_FX_CARRY_DAYS, eur_per_unit_by_date
+
+    days = max(40, (date.today() - on).days + 40)
+    rates = eur_per_unit_by_date(db, currency.upper(), days=days) or {}
+    for back in range(MAX_FX_CARRY_DAYS + 1):
+        value = rates.get((on - timedelta(days=back)).isoformat())
+        if value:
+            return value, back
+    return None, None
+
+
 def eur_per_unit(db: Session, currency: str, on: date) -> tuple[float | None, str]:
     """``(EUR per unit, source)``: the ECB reference rate, else the market rate from stored FX bars.
 
     Kept for existing callers; ``app.foundation.fx.rate`` also says how old the rate is and refuses the market
     fallback for tax reads.
     """
-    from app.foundation.fx import rate
-
-    quote = rate(db, currency, on, "valuation")
-    return quote.value, quote.source
+    ccy = currency.upper()
+    if ccy == "EUR":
+        return 1.0, "identity"
+    rate = ecb_eur_per_unit(ccy, on)
+    if rate is not None:
+        return rate, "ecb"
+    value, _age = market_eur_per_unit(db, ccy, on)
+    return (value, "market") if value is not None else (None, "none")
 
 
 def clear_cache() -> None:

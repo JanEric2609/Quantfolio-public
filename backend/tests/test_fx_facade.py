@@ -31,9 +31,7 @@ def test_a_weekend_carries_the_friday_fixing_and_says_it_is_two_days_old(monkeyp
 
 def test_a_tax_read_never_falls_back_to_the_market_rate(monkeypatch):
     _fixings(monkeypatch, {})
-    import app.foundation.eur_prices as ep
-
-    monkeypatch.setattr(ep, "eur_per_unit_by_date", lambda *_a, **_k: {FRI.isoformat(): 0.9})
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda *_a, **_k: (0.9, 0))
     db = _memory_db()
     assert fx.rate(db, "USD", FRI, "tax").source == "none"
     q = fx.rate(db, "USD", FRI, "valuation")
@@ -42,13 +40,20 @@ def test_a_tax_read_never_falls_back_to_the_market_rate(monkeypatch):
 
 def test_nothing_known_is_none_not_zero(monkeypatch):
     _fixings(monkeypatch, {})
-    import app.foundation.eur_prices as ep
-
-    monkeypatch.setattr(ep, "eur_per_unit_by_date", lambda *_a, **_k: {})
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda *_a, **_k: (None, None))
     q = fx.rate(_memory_db(), "USD", FRI)
     assert q.value is None and not q.ok and q.age_days is None
 
 
-def test_the_old_helper_still_answers_through_the_facade(monkeypatch):
-    _fixings(monkeypatch, {FRI: 0.85})
+def test_the_old_helper_answers_with_the_ecb_fixing(monkeypatch):
+    monkeypatch.setattr(ecb_fx, "ecb_eur_per_unit", lambda *_a: 0.85)
     assert ecb_fx.eur_per_unit(_memory_db(), "USD", FRI) == (0.85, "ecb")
+
+
+def test_the_old_helper_falls_back_to_the_market_rate_when_the_ecb_has_none(monkeypatch):
+    monkeypatch.setattr(ecb_fx, "ecb_eur_per_unit", lambda *_a: None)
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda *_a: (0.9, 1))
+    assert ecb_fx.eur_per_unit(_memory_db(), "USD", FRI) == (0.9, "market")
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda *_a: (None, None))
+    assert ecb_fx.eur_per_unit(_memory_db(), "USD", FRI) == (None, "none")
+    assert ecb_fx.eur_per_unit(_memory_db(), "EUR", FRI) == (1.0, "identity")

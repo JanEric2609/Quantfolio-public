@@ -41,12 +41,7 @@ def rate(db: Session, ccy: str, on: date, purpose: Purpose = "valuation") -> FxQ
             return FxQuote(value, "ecb", back, day)
     if purpose == "tax":
         return FxQuote(None, "none", None, None)
-    from app.foundation.eur_prices import MAX_FX_CARRY_DAYS, eur_per_unit_by_date
-
-    rates = eur_per_unit_by_date(db, ccy, days=max(40, (date.today() - on).days + 40)) or {}
-    for back in range(MAX_FX_CARRY_DAYS + 1):
-        day = on - timedelta(days=back)
-        value = rates.get(day.isoformat())
-        if value:
-            return FxQuote(value, "market", back, day)
+    value, age = ecb_fx.market_eur_per_unit(db, ccy, on)
+    if value is not None and age is not None:
+        return FxQuote(value, "market", age, on - timedelta(days=age))
     return FxQuote(None, "none", None, None)
