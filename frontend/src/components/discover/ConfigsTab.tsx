@@ -197,12 +197,15 @@ function ConfigRow({
   isActivating,
   onSync,
   isSyncing,
+  sameAs,
 }: {
   config: ConfigResponse;
   onActivate: () => void;
   isActivating: boolean;
   onSync: () => void;
   isSyncing: boolean;
+  /** Status of another row with the identical settings (same version label), if any. */
+  sameAs?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -219,7 +222,10 @@ function ConfigRow({
             <ChevronRight className="w-4 h-4 text-text-muted" />
           )}
         </TableCell>
-        <TableCell className="font-medium">{config.version_label}</TableCell>
+        <TableCell className="font-medium">
+          {config.version_label}
+          {sameAs && <span className="block text-[11px] font-normal text-text-muted">same settings as the {sameAs}</span>}
+        </TableCell>
         <TableCell>
           <Badge variant="secondary" className="text-xs">
             {typeLabel(config.config_type)}
@@ -851,6 +857,7 @@ export function ConfigsTab() {
                       isActivating={activatingId === cfg.id}
                       onSync={() => handleSync(cfg.id)}
                       isSyncing={syncingId === cfg.id}
+                      sameAs={rows.find((o) => o.id !== cfg.id && o.version_label === cfg.version_label && (o.status === "active" || o.status === "champion"))?.status}
                     />
                   ))}
                 </>

@@ -39,6 +39,20 @@ logger = logging.getLogger(__name__)
 # Raised for headroom; the remaining-turns reminder injected into each loop
 # message is what actually gets the model to commit before running out.
 _MAX_TOOL_CALLS = 8
+# Completion budget of one review turn, and the most characters of one tool result put back in the
+# prompt (a full fundamentals record is tens of thousands of characters; eight of them overflow the
+# model's context window).
+_REVIEW_COMPLETION_TOKENS = 2048
+_MAX_TOOL_RESULT_CHARS = 3000
+
+
+def _clip_tool_result(result: Any) -> str:
+    text = json.dumps(result, default=str)
+    if len(text) <= _MAX_TOOL_RESULT_CHARS:
+        return text
+    return text[:_MAX_TOOL_RESULT_CHARS] + f' … [cut: {len(text) - _MAX_TOOL_RESULT_CHARS} more characters]'
+
+
 _MAX_JSON_RETRIES = 2
 
 # Completion budget for a prose caller. Structured-JSON callers should size
@@ -332,7 +346,14 @@ def _post_completion(
         unconstrained = {k: v for k, v in payload.items() if k != "response_format"}
         response = httpx.post(f"{base_url}/chat/completions", json=unconstrained, timeout=timeout, **auth_kwargs)
 
-    response.raise_for_status()
+    if response.status_code >= 400:
+        # ``raise_for_status`` alone says only "400 Bad Request"; the server's body says why (for
+        # llama.cpp usually "the request exceeds the available context size"), and that is
+        # what the journal row should show (Mandate A review of 2026-12-08).
+        raise httpx.HTTPStatusError(
+            f"HTTP {response.status_code}: {response.text[:240].strip()}",
+            request=getattr(response, "request", None) or httpx.Request("POST", "local-llm"), response=response,
+        )
     data = response.json()
     choice = data["choices"][0]
     message = choice.get("message") or {}
@@ -669,6 +690,10 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 timeout_s=120.0,
                 json_schema=_MANDATE_RESPONSE_SCHEMA,
                 sampling=STRUCTURED_JSON_SAMPLING,
+                # A decision or a tool call is a few hundred tokens. Without a bound the
+                # request asked for 8192 on top of the prompt, and with ``--no-context-shift``
+                # a long tool transcript then fails as a 400 (context size exceeded).
+                max_tokens=_REVIEW_COMPLETION_TOKENS,
                 telemetry=telemetry,
             )
         except Exception as exc:
@@ -744,7 +769,7 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 {
                     "role": "user",
                     "content": (
-                        f"Tool result for {tool_name}: {json.dumps(result, default=str)}"
+                        f"Tool result for {tool_name}: {_clip_tool_result(result)}"
                         f"{budget_note}"
                     ),
                 }
@@ -828,6 +853,7 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 timeout_s=120.0,
                 json_schema=_MANDATE_RESPONSE_SCHEMA,
                 sampling=STRUCTURED_JSON_SAMPLING,
+                max_tokens=_REVIEW_COMPLETION_TOKENS,
             )
             parsed, _how = parse_structured_completion(raw, array_key="key_risks")
             if parsed and "decision" in parsed:

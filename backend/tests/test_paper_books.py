@@ -66,3 +66,16 @@ def test_a_snapshot_day_without_a_close_uses_the_last_close_not_too_early(monkey
     monkeypatch.setattr(paper_books, "passive_benchmark", lambda *_a, **_k: {
         "available": True, "series": {(start + timedelta(days=i)).isoformat(): 1000 + 2 * i for i in range(31)}})
     assert paper_books.book_curve(db, p)["word"] == "Too early"
+
+
+def test_a_retired_sleeve_is_not_listed_next_to_the_live_books(monkeypatch):
+    db = _memory_db()
+    user, p = _book(db, 10, [1000, 1010], None)
+    old = PaperPortfolio(user_id=user.id, name="Old challenger", initial_cash=Decimal(1000), baseline_value=Decimal(1000),
+                         inception_at=p.inception_at, mandate="advisor-challenger", managed_by="retired")
+    db.add(old)
+    db.commit()
+    monkeypatch.setattr(paper_books, "passive_benchmark", lambda *_a, **_k: {"available": False, "series": {}})
+    out = paper_books.books_overview(db, user.id)
+    assert [b["name"] for b in out["books"]] == ["Sleeve"]
+    assert out["retired_hidden"] == 1

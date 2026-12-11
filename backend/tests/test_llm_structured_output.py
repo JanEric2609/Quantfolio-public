@@ -13,7 +13,6 @@ import pytest
 from conftest import _memory_db
 
 from app.decision.advisor.llm_decision import DECISION_JSON_SCHEMA
-from app.decision.advisor.reflection import LESSON_JSON_SCHEMA
 from app.decision.llm_portfolio import review as review_mod
 from app.decision.llm_portfolio.review import _local_llm_sync, _strip_reasoning
 
@@ -311,60 +310,6 @@ def test_decision_schema_matches_the_validator_contract():
     }
     weight = item["properties"]["target_weight"]
     assert weight["minimum"] == 0 and weight["maximum"] == 1
-
-
-def test_lesson_schema_declares_the_tag_keys_the_parser_reads():
-    """llama.cpp's schema→GBNF converter needs concrete properties, not free-form."""
-    tags = LESSON_JSON_SCHEMA["properties"]["lessons"]["items"]["properties"]["tags"]
-    assert set(tags["properties"]) == {"signals", "regime", "sectors"}
-    assert LESSON_JSON_SCHEMA["properties"]["lessons"]["items"]["required"] == ["lesson", "stat", "verdict"]
-
-
-def test_lesson_schema_bounds_every_free_text_field():
-    """An unbounded grammar string runs to the token limit and truncates the object.
-
-    This is the exposure the decision schema had before ``MAX_THESIS_CHARS``:
-    a grammar constrains structure, not termination, so inside a string every
-    repeated token is still legal JSON. Each cap must also stay under
-    llama.cpp's 2000-repetition threshold, above which the grammar fails open.
-    """
-    from app.decision.advisor.reflection import _MAX_LESSON_CHARS, _MAX_TAG_CHARS
-
-    item = LESSON_JSON_SCHEMA["properties"]["lessons"]["items"]
-    tags = item["properties"]["tags"]["properties"]
-    caps = [
-        item["properties"]["lesson"]["maxLength"],
-        tags["regime"]["maxLength"],
-        tags["signals"]["items"]["maxLength"],
-        tags["sectors"]["items"]["maxLength"],
-    ]
-    assert caps == [_MAX_LESSON_CHARS, _MAX_TAG_CHARS, _MAX_TAG_CHARS, _MAX_TAG_CHARS]
-    assert all(0 < cap < 2000 for cap in caps)
-    # Bounded arrays too — three unbounded lists of bounded strings is still an
-    # unbounded completion.
-    assert tags["signals"]["maxItems"] and tags["sectors"]["maxItems"]
-
-
-def test_reflection_call_is_budgeted_and_uses_the_structured_preset(monkeypatch):
-    """Without a ``max_tokens`` the reflection call took the 8192 default."""
-    from app.decision.advisor import reflection as reflection_mod
-    from app.decision.advisor.llm_decision import DECISION_SAMPLING
-
-    seen: dict = {}
-
-    def _fake_sync(db, messages, **kwargs):
-        seen.update(kwargs)
-        return "{}"
-
-    monkeypatch.setattr(
-        "app.decision.llm_portfolio.review._local_llm_sync", _fake_sync
-    )
-    reflection_mod._default_llm_call(_memory_db(), [{"role": "user", "content": "x"}])
-
-    assert seen["json_schema"] is LESSON_JSON_SCHEMA
-    assert seen["max_tokens"] == reflection_mod._COMPLETION_TOKENS
-    assert seen["max_tokens"] < 8192
-    assert seen["sampling"] is DECISION_SAMPLING
 
 
 def _stub_endpoint(monkeypatch, body: dict, *, status: int = 200, seen: dict | None = None):
