@@ -303,3 +303,34 @@ def test_a_lagging_close_is_kept_when_the_quote_is_no_better():
             patch("app.decision.paper_portfolio.credit_dividends", return_value=[]):
         past = snapshot_paper_portfolio(db, p.id, as_of=day)
     assert past["securities_value"] == pytest.approx(2451.0)
+
+
+def test_the_morning_refresh_overwrites_only_yesterdays_snapshot_at_its_close(monkeypatch):
+    import pytest
+    from conftest import _memory_db as full_db
+    from sqlalchemy import text
+
+    from app import worker
+    from app.foundation.models.entities import PaperSnapshot
+
+    db = full_db()
+    p = _portfolio(db, _user(db).id, cash="0")
+    _listing(db, "ENI.MI", "EUR")
+    db.add(PaperHolding(portfolio_id=p.id, ticker="ENI.MI", name="ENI", quantity=Decimal("100"),
+                        avg_buy_price=Decimal("20")))
+    yesterday = datetime.now(UTC).date() - timedelta(days=1)
+    for d, close in ((yesterday - timedelta(days=1), 24.0), (yesterday, 24.51)):
+        db.execute(text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, provider) "
+                        "VALUES ('ENI.MI', :ts, 24, 25, 24, :c, 0, 'yfinance')"),
+                   {"ts": datetime(d.year, d.month, d.day, tzinfo=UTC), "c": close})
+    # the midnight run saw only the day before's close
+    db.add(PaperSnapshot(portfolio_id=p.id, date=yesterday, total_value=Decimal("2400"), cash_balance=Decimal("0"),
+                         securities_value=Decimal("2400")))
+    db.commit()
+    monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: db)
+    monkeypatch.setattr(db, "close", lambda: None)
+    with patch("app.decision.paper_portfolio.credit_dividends", return_value=[]):
+        out = worker.refresh_yesterdays_paper_snapshots()
+    row = db.query(PaperSnapshot).filter(PaperSnapshot.portfolio_id == p.id).one()
+    assert out == {"refreshed": 1, "failed": 0}
+    assert float(row.securities_value) == pytest.approx(2451.0)
