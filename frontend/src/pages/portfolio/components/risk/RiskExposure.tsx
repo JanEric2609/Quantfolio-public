@@ -120,8 +120,8 @@ export function AssetTypeCard({ risk }: { risk: RiskAssessment }) {
       <CardContent>
         {slices.length > 0 ? (
           <div className="flex flex-col items-center">
-            <DonutChart slices={slices} height={260} innerRadius={60} ariaLabel="Asset type shares" />
-            <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-xs" aria-label="Asset type shares">
+            <DonutChart className="w-full" showLegend={false} slices={slices} height={220} innerRadius={55} ariaLabel="Asset type shares" />
+            <ul className="mt-2 grid w-full grid-cols-2 gap-x-6 gap-y-1 text-xs" aria-label="Asset type shares">
               {slices.map((s) => (
                 <li key={s.name} className="flex justify-between gap-3">
                   <span className="truncate text-text-secondary">{s.name}</span>

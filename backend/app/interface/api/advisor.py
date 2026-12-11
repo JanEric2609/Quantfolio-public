@@ -268,6 +268,10 @@ def evolution_status(
         .limit(30)
         .all()
     )
+    roles = {
+        sid: role
+        for sid, role in db.query(AdvisorStrategy.id, AdvisorStrategy.role).filter(AdvisorStrategy.user_id == user.id)
+    }
     promotions = (
         db.query(AdvisorStrategy)
         .filter(AdvisorStrategy.user_id == user.id, AdvisorStrategy.promoted_at.isnot(None))
@@ -295,6 +299,7 @@ def evolution_status(
             {
                 "id": lesson.id,
                 "strategy_id": lesson.strategy_id,
+                "strategy_role": roles.get(lesson.strategy_id),
                 "text": lesson.lesson_text,
                 "tags": lesson.tags_json or {},
                 "rank": lesson.rank,

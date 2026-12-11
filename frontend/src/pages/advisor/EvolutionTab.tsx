@@ -6,7 +6,7 @@ import { Card } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Disclosure } from "../../components/composed/Disclosure";
-import { api, type EvolutionPairedTest, type EvolutionStatus, type EvolutionStrategy } from "../../lib/api";
+import { api, type EvolutionLesson, type EvolutionPairedTest, type EvolutionStatus, type EvolutionStrategy } from "../../lib/api";
 import { formatDate, formatNumber } from "../../lib/format";
 import { formatMetricNumber, formatMetricPercent } from "../../components/composed/MetricTile";
 
@@ -287,30 +287,54 @@ export function EvolutionTab() {
               hurt into lessons it reads before the next trade.
             </p>
           ) : (
-            <ul className="space-y-2">
-              {data.lessons.map((lesson) => (
-                <li key={lesson.id} className="rounded-md border border-border p-2.5 text-xs">
-                  <p className={lesson.active ? "" : "opacity-50 line-through"}>{lesson.text}</p>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {(lesson.tags.signals ?? []).map((s) => (
-                      <Badge key={s} variant="secondary" className="text-[10px]">{s}</Badge>
-                    ))}
-                    {lesson.tags.regime && (
-                      <Badge variant="outline" className="text-[10px]">{lesson.tags.regime}</Badge>
-                    )}
-                    {(lesson.tags.sectors ?? []).map((s) => (
-                      <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
-                    ))}
-                    <span className="ml-auto text-text-muted tabular-nums">
-                      rank {formatNumber(lesson.rank, { digits: 2 })}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-2">
+                {data.lessons.filter((l) => l.active).map((lesson) => <LessonItem key={lesson.id} lesson={lesson} />)}
+              </ul>
+              {data.lessons.some((l) => !l.active) && (
+                <details className="mt-3 text-xs text-text-muted">
+                  <summary className="cursor-pointer">
+                    Retired lessons ({data.lessons.filter((l) => !l.active).length}): replaced by a newer lesson, aged out, or from before the last reset
+                  </summary>
+                  <ul className="mt-2 space-y-2">
+                    {data.lessons.filter((l) => !l.active).map((lesson) => <LessonItem key={lesson.id} lesson={lesson} />)}
+                  </ul>
+                </details>
+              )}
+            </>
           )}
         </Card>
       </div>
     </div>
+  );
+}
+
+const VERDICT_LABEL: Record<string, string> = { working: "working", not_working: "not working" };
+
+/** One reflection lesson with the evidence it cites: the group, its trade count and the verdict. */
+function LessonItem({ lesson }: { lesson: EvolutionLesson }) {
+  const { stat, verdict, n } = lesson.tags;
+  return (
+    <li className="rounded-md border border-border p-2.5 text-xs">
+      <p className={lesson.active ? "" : "opacity-60"}>{lesson.text}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        {stat ? (
+          <Badge variant={verdict === "working" ? "success" : "warning"} className="text-[10px]">
+            {stat.replace(/_/g, " ")} · {n ?? "?"} trades · {VERDICT_LABEL[verdict ?? ""] ?? "unrated"}
+          </Badge>
+        ) : (
+          <Badge variant="secondary" className="text-[10px]">no cited evidence</Badge>
+        )}
+        {lesson.strategy_role && <Badge variant="outline" className="text-[10px]">{lesson.strategy_role}</Badge>}
+        {(lesson.tags.signals ?? []).map((s) => (
+          <Badge key={s} variant="secondary" className="text-[10px]">{s}</Badge>
+        ))}
+        {lesson.tags.regime && <Badge variant="outline" className="text-[10px]">{lesson.tags.regime}</Badge>}
+        {(lesson.tags.sectors ?? []).map((s) => (
+          <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
+        ))}
+        <span className="ml-auto text-text-muted tabular-nums">rank {formatNumber(lesson.rank, { digits: 2 })}</span>
+      </div>
+    </li>
   );
 }

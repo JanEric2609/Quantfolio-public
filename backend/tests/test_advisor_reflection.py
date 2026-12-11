@@ -213,7 +213,9 @@ def test_lessons_cap_and_decay():
                 for j in range(3)
             ]
         })
-        reflect_on_cycle(db, strat, card, [], llm_call=lambda *_a, _r=response: _r, stats=_stats())
+        reflect_on_cycle(db, strat, card, [], llm_call=lambda *_a, _r=response: _r,
+                         # distinct group sizes: groups of the same size are the same trades
+                         stats=_stats(**{k: _group(n=24 + i) for i, k in enumerate(losing)}))
     db.commit()
 
     active = (
@@ -349,3 +351,53 @@ def test_track_record_counts_only_the_current_run():
     # Brier of stated confidence vs hit: ((0.7-0)^2 + (0.7-1)^2 + (0.55-0)^2) / 3
     assert abs(groups["all"]["brier"] - round((0.49 + 0.09 + 0.3025) / 3, 3)) < 1e-9
     assert stats["since"] == start.date().isoformat()
+
+
+def test_lesson_giving_a_reason_is_rejected():
+    item = {"lesson": "Skip buys because rates rose", "stat": "all", "verdict": "not_working"}
+    assert "reason" in (lesson_rejection(item, _stats()) or "")
+
+
+def test_a_second_lesson_on_the_same_trades_is_not_kept():
+    from app.decision.advisor.reflection import duplicate_reason
+
+    stats = _stats(all=_group(n=24), equities=_group(n=24))
+    kept = [{"lesson": "Size smaller on all calls", "stat": "all", "verdict": "not_working", "n": 24}]
+    item = {"lesson": "Skip equity calls", "stat": "equities", "verdict": "not_working"}
+    assert "already covered" in (duplicate_reason(item, stats, kept) or "")
+    # different trades, different words: kept
+    stats = _stats(all=_group(n=24), equities=_group(n=30))
+    assert duplicate_reason(item, stats, kept) is None
+
+
+def test_the_same_sentence_in_other_words_is_a_duplicate():
+    from app.decision.advisor.reflection import duplicate_reason
+
+    stats = _stats(all=_group(n=24), equities=_group(n=30))
+    kept = [{"lesson": "Size smaller on equity calls made with high stated confidence", "stat": "all",
+             "verdict": "not_working", "n": 24}]
+    item = {"lesson": "Size smaller on equity calls made with high stated confidence now",
+            "stat": "equities", "verdict": "not_working"}
+    assert "repeats" in (duplicate_reason(item, stats, kept) or "")
+
+
+def test_review_tool_results_are_clipped_and_a_400_names_its_reason():
+    import httpx
+    import pytest
+
+    from app.decision.llm_portfolio import review
+
+    clipped = review._clip_tool_result({"blob": "x" * 20000})
+    assert len(clipped) < review._MAX_TOOL_RESULT_CHARS + 100 and "cut" in clipped
+    assert review._clip_tool_result({"a": 1}) == '{"a": 1}'
+
+    def fake_post(url, json=None, timeout=None, **_kw):
+        return httpx.Response(400, text="request (9000 tokens) exceeds the available context size", request=httpx.Request("POST", url))
+
+    original = httpx.post
+    httpx.post = fake_post
+    try:
+        with pytest.raises(httpx.HTTPStatusError, match="exceeds the available context size"):
+            review._post_completion("http://x", {"model": "m"}, None, httpx.Timeout(1.0), {}, None)
+    finally:
+        httpx.post = original

@@ -3610,8 +3610,9 @@ export interface EvolutionStrategy {
 export interface EvolutionLesson {
   id: string;
   strategy_id: string;
+  strategy_role?: string | null;
   text: string;
-  tags: { signals?: string[]; regime?: string; sectors?: string[] };
+  tags: { signals?: string[]; regime?: string; sectors?: string[]; stat?: string; verdict?: string; n?: number };
   rank: number;
   active: boolean;
   created_at: string | null;

@@ -9,6 +9,8 @@ export interface DonutChartProps extends Omit<EChartProps, "option"> {
   innerRadius?: number;
   /** Largest slices shown on their own; the rest become one "Other (n)" slice. */
   maxSlices?: number;
+  /** Draw the chart's own legend beside the ring (default). Off: the ring is centred and the caller lists the values. */
+  showLegend?: boolean;
 }
 
 /** The largest ``maxSlices`` slices, the rest summed into "Other (n)". */
@@ -20,7 +22,7 @@ export function groupSlices(slices: DonutSlice[], maxSlices: number): DonutSlice
   return [...head, { name: `Other (${tail.length})`, value: tail.reduce((sum, s) => sum + s.value, 0) }];
 }
 
-export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, ...rest }: DonutChartProps) {
+export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend = true, ...rest }: DonutChartProps) {
   const data = groupSlices(slices, maxSlices);
   const total = data.reduce((sum, s) => sum + s.value, 0) || 1;
   const pct = (v: number) => `${formatNumber((v / total) * 100, { digits: v / total < 0.01 ? 1 : 0 })} %`;
@@ -30,17 +32,17 @@ export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, ...rest }:
       const { name, value } = p as { name: string; value: number };
       return `${name}: ${pct(value)}`;
     } },
-    legend: {
+    legend: showLegend ? {
       type: "scroll" as const,
       orient: "vertical" as const,
       right: 0,
       top: "middle",
       width: "45%",
       formatter: (name: string) => `${name}  ${pct(byName.get(name) ?? 0)}`,
-    },
+    } : { show: false },
     series: [{
       type: "pie" as const,
-      center: ["28%", "50%"],
+      center: [showLegend ? "28%" : "50%", "50%"],
       radius: [`${innerRadius}%`, "75%"],
       avoidLabelOverlap: true,
       itemStyle: { borderRadius: 4 },

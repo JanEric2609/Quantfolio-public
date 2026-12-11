@@ -425,15 +425,25 @@ def build_context(db: Session, ticker: str, user_id: str) -> dict[str, Any]:
 # Report cache layer
 # ---------------------------------------------------------------------------
 
+# A report written before this instant used an older template or older facts (sector medians, wording
+# fixes) and is not served from the cache, so a deploy that changes the report shows up on the next
+# view instead of after the 24 h TTL. Raise it whenever the report text or its inputs change.
+REPORT_BUILD_SINCE = datetime(2026, 12, 11, tzinfo=UTC)
+
+
 def get_cached_report(db: Session, ticker: str, user_id: str) -> StockResearchReport | None:
-    """Return a non-expired cached report or None."""
+    """Return a non-expired cached report from the current build, or None."""
     row = (
         db.query(StockResearchReport)
         .filter(StockResearchReport.ticker == ticker, StockResearchReport.user_id == user_id)
         .order_by(StockResearchReport.generated_at.desc())
         .first()
     )
-    if row and row.expires_at > datetime.now(UTC):
+    if row is None:
+        return None
+    generated = row.generated_at if row.generated_at.tzinfo else row.generated_at.replace(tzinfo=UTC)
+    expires = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=UTC)
+    if expires > datetime.now(UTC) and generated >= REPORT_BUILD_SINCE:
         return row
     return None
 

@@ -107,6 +107,13 @@ _SYSTEM_PROMPT = (
     "rate is clearly away from 50%; with mixed or thin evidence write no lesson — an empty list is a valid answer. Any "
     "percentage you quote must be that group's own number. Lessons that break "
     "these rules are discarded.\n"
+    "Write each lesson as an instruction for the next decision: say what to do "
+    "differently (skip, size smaller, raise or lower stated confidence) and for "
+    "which kind of call, using the group's own words. Do not explain WHY it "
+    "worked or failed (no 'because', 'due to', 'driven by'): the numbers show "
+    "that it did, not why. Do not name single tickers, headlines or events. "
+    "When two groups tell the same story (their n is the same or nearly so), "
+    "write one lesson on the narrower group, not one per group.\n"
     "Each decision includes instrument_type ('equity', 'etf', or "
     "'money_market'). The 'sectors' tag is for equity sector attribution "
     "ONLY: populate it only when every decision it draws on has "
@@ -316,6 +323,43 @@ def track_record_stats(db: Session, user_id: str, portfolio_id: str | None) -> d
     }
 
 
+# A cause is something the track record cannot show: it records that a group beat or
+# lagged the benchmark, never why.
+_CAUSAL_RE = re.compile(r"\b(because|due to|driven by|caused by|as a result of|thanks to|owing to)\b", re.IGNORECASE)
+_DUPLICATE_JACCARD = 0.7
+_WORD_RE = re.compile(r"[a-z0-9']+")
+
+
+def _words(text: str) -> set[str]:
+    return set(_WORD_RE.findall(text.lower()))
+
+
+def _near_duplicate(a: str, b: str) -> bool:
+    """Same sentence in other words: most of the words are shared."""
+    wa, wb = _words(a), _words(b)
+    if not wa or not wb:
+        return False
+    return len(wa & wb) / len(wa | wb) >= _DUPLICATE_JACCARD
+
+
+def duplicate_reason(item: dict[str, Any], stats: dict[str, Any], others: list[dict[str, Any]]) -> str | None:
+    """Why ``item`` repeats a lesson already kept (``others``: ``lesson``, ``stat``, ``verdict``, ``n``).
+
+    The groups overlap (``all`` contains ``buys`` contains ``high_confidence``), so one fact can
+    come back as three lessons. Two lessons with the same verdict on groups of the same size
+    rest on the same trades; two with near-identical wording say the same thing.
+    """
+    n = int(((stats.get("groups") or {}).get(item.get("stat")) or {}).get("n") or 0)
+    for other in others:
+        if other.get("stat") == item.get("stat"):
+            continue  # a newer lesson on the same group replaces the older one
+        if other.get("verdict") == item.get("verdict") and int(other.get("n") or 0) == n:
+            return f"{item.get('stat')} has the same {n} trades as {other.get('stat')}, already covered"
+        if _near_duplicate(str(item.get("lesson", "")), str(other.get("lesson", ""))):
+            return f"repeats the lesson on {other.get('stat')}"
+    return None
+
+
 _PERCENT_RE = re.compile(r"(-?\d+(?:[.,]\d+)?)\s*(?:%|percent|pp\b)", re.IGNORECASE)
 _FRACTION_RE = re.compile(r"(?<![\d.])(0[.,]\d{1,3})(?![\d%])")
 
@@ -348,6 +392,8 @@ def lesson_rejection(item: dict[str, Any], stats: dict[str, Any]) -> str | None:
 
     # Every number the lesson quotes must be one of the numbers it rests on.
     text = str(item.get("lesson", ""))
+    if _CAUSAL_RE.search(text):
+        return "gives a reason the track record cannot show (it records what happened, not why)"
     allowed_pct = [float(hit) * 100, float(excess)]
     # A percentage that happens to equal the stated confidence must not pass
     # as a hit rate ("70% of buys gained" when confidence averaged 0.70 and
@@ -552,12 +598,25 @@ def reflect_on_cycle(
             logger.warning("reflection: unusable LLM response after retries — no lessons persisted")
         return []
 
-    # Keep only lessons the numbers back, at most one per group.
+    # Keep only lessons the numbers back, at most one per group, none repeating another.
+    groups_now = stats.get("groups") or {}
+    kept: list[dict[str, Any]] = [
+        {"lesson": row.lesson_text, "stat": (row.tags_json or {}).get("stat"),
+         "verdict": (row.tags_json or {}).get("verdict"), "n": (row.tags_json or {}).get("n")}
+        for row in db.query(StrategyLesson)
+        .filter(StrategyLesson.strategy_id == strategy.id, StrategyLesson.active.is_(True))
+        .all()
+    ]
     accepted: list[dict[str, Any]] = []
     for item in items:
         reason = lesson_rejection(item, stats)
         if reason is None and any(a["stat"] == item["stat"] for a in accepted):
             reason = f"second lesson on {item['stat']} in one batch"
+        if reason is None:
+            batch = [
+                {**a, "n": (groups_now.get(a["stat"]) or {}).get("n")} for a in accepted
+            ]
+            reason = duplicate_reason(item, stats, kept + batch)
         if reason is not None:
             logger.info("reflection: discarded lesson %r — %s", item["lesson"][:80], reason)
             continue

@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.decision.paper_portfolio import get_snapshots, inception_date, passive_benchmark
+from app.decision.paper_portfolio import RETIRED, get_snapshots, inception_date, passive_benchmark
 from app.foundation.models.entities import PaperPortfolio
 
 MIN_DAYS = 30
@@ -70,4 +70,10 @@ def book_curve(db: Session, portfolio: PaperPortfolio) -> dict[str, Any]:
 
 def books_overview(db: Session, user_id: str) -> dict[str, Any]:
     portfolios = db.query(PaperPortfolio).filter(PaperPortfolio.user_id == user_id).order_by(PaperPortfolio.created_at).all()
-    return {"estimate": True, "min_days": MIN_DAYS, "books": [book_curve(db, p) for p in portfolios]}
+    # A retired sleeve (a replaced challenger, the old shared sleeve) is frozen and kept only in
+    # ``paper_portfolio_archives``; listing it next to the live books read as a duplicate.
+    live = [p for p in portfolios if p.managed_by != RETIRED]
+    return {
+        "estimate": True, "min_days": MIN_DAYS, "books": [book_curve(db, p) for p in live],
+        "retired_hidden": len(portfolios) - len(live),
+    }

@@ -94,3 +94,27 @@ def test_strategy_graveyard_model_is_additive():
         db.add(entry)
         db.commit()
         assert db.query(StrategyGraveyardEntry).count() == 1
+
+
+def test_a_report_from_before_the_current_build_is_not_served_from_the_cache():
+    from datetime import UTC, datetime, timedelta
+
+    from conftest import _memory_db
+
+    from app.foundation import research
+    from app.foundation.models.entities import StockResearchReport, User
+
+    db = _memory_db()
+    user = User(username="r", password_hash="x")
+    db.add(user)
+    db.commit()
+    old = research.REPORT_BUILD_SINCE - timedelta(hours=1)
+    db.add(StockResearchReport(ticker="BLK", user_id=user.id, report_json="old", executive_summary="",
+                               generated_at=old, expires_at=datetime.now(UTC) + timedelta(hours=20)))
+    db.commit()
+    assert research.get_cached_report(db, "BLK", user.id) is None
+    fresh = datetime.now(UTC)
+    db.add(StockResearchReport(ticker="BLK", user_id=user.id, report_json="new", executive_summary="",
+                               generated_at=fresh, expires_at=fresh + timedelta(hours=24)))
+    db.commit()
+    assert research.get_cached_report(db, "BLK", user.id).report_json == "new"

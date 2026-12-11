@@ -17,7 +17,7 @@ export interface BookCurve {
   word: string;
   series: { date: string; book: number; benchmark: number | null }[];
 }
-export interface BooksOverview { min_days: number; books: BookCurve[] }
+export interface BooksOverview { min_days: number; books: BookCurve[]; retired_hidden?: number }
 
 function path(values: (number | null)[], lo: number, hi: number, w: number, h: number): string {
   const span = hi - lo || 1;
@@ -67,6 +67,9 @@ export function BookCurves() {
           </Card>
         ))}
       </div>
+      {(q.data?.retired_hidden ?? 0) > 0 && (
+        <p className="text-[11px] text-text-muted">{q.data?.retired_hidden} retired book(s) are not listed; their final runs are kept in the archive.</p>
+      )}
     </section>
   );
 }
