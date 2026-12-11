@@ -28597,6 +28597,30 @@
         ]
       }
     },
+    "/api/paper-portfolio/books": {
+      "get": {
+        "description": "Every paper portfolio as a value curve against MSCI World, indexed to 100 (Paper books page).",
+        "operationId": "paper_books_api_paper_portfolio_books_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Paper Books Api Paper Portfolio Books Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Paper Books",
+        "tags": [
+          "paper-portfolio"
+        ]
+      }
+    },
     "/api/paper-portfolio/holdings": {
       "get": {
         "operationId": "list_holdings_api_paper_portfolio_holdings_get",

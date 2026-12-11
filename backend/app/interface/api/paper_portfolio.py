@@ -210,6 +210,15 @@ def list_archives(portfolio_id: str, user: User = Depends(current_user), db: Ses
     return out
 
 
+@router.get("/books")
+@safe_endpoint
+def paper_books(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Every paper portfolio as a value curve against MSCI World, indexed to 100 (Paper books page)."""
+    from app.decision.paper_books import books_overview
+
+    return books_overview(db, user.id)
+
+
 @router.get("/{portfolio_id}/performance")
 @safe_endpoint
 def paper_performance(portfolio_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
