@@ -707,6 +707,10 @@ _reg(CatalogEntry("smtp", "notes_alerts", "Password",
 # Engine tuning › Discover & decision loop
 # ===========================================================================
 
+_reg(CatalogEntry("paper_fill_spread_enabled", "discover", "Paper fills pay half the spread",
+    "A paper buy fills a little above the quote and a sell a little below (5 basis points for funds, 10 for stocks, "
+    "the table every cost estimate shares), as a real order would. Trades booked before 12 Dec 2026 filled at the quote.",
+    input_type="boolean", section="Paper trading"))
 _reg(CatalogEntry("decision_loop_mode", "discover", "Real-money guidance",
     "While no strategy clears the graduation gate, guidance stays on the passive core ETF. "
     "A manual switch on top of the statistical gate.",

@@ -1266,6 +1266,22 @@ def backfill_holding_isins(db: Session, *, allow_network: bool = True) -> int:
     return filled
 
 
+def fill_spread_bps(db: Session, ticker: str, isin: str | None = None) -> float:
+    """Half the bid-ask spread a paper fill pays, in basis points: 0 when the setting is off.
+
+    The one table every cost estimate reads (``broker_fees.HALF_SPREAD_BPS``): 5 bp for a fund of any kind,
+    10 bp for a stock. A buy fills that much above the quote, a sell that much below (roadmap C3, owner decision
+    of 11 Dec 2026).
+    """
+    from app.foundation.broker_fees import HALF_SPREAD_BPS
+    from app.foundation.settings import get_public_settings
+
+    if not get_public_settings(db).get("paper_fill_spread_enabled", True):
+        return 0.0
+    kind = resolve_paper_asset_type(db, ticker, isin=isin).lower()
+    return HALF_SPREAD_BPS["etf" if any(k in kind for k in ("etf", "fund", "bond", "money_market")) else "stock"]
+
+
 def execute_trade(
     db: Session,
     portfolio_id: str,
@@ -1277,11 +1293,14 @@ def execute_trade(
     rationale: str | None = None,
     fee: float = 0.0,
     isin: str | None = None,
+    spread_bps: float | None = None,
 ) -> dict[str, Any]:
     """Execute a simulated buy or sell trade in the paper portfolio.
 
     ``price`` is per unit **in EUR** (see :func:`paper_quote_eur`); the book
-    holds EUR only.
+    holds EUR only. The fill is that quote moved by half the spread (:func:`fill_spread_bps`; pass
+    ``spread_bps=0`` for a fill at the quote); a buy that the cash covers only without the spread is shrunk to
+    what the cash pays for.
 
     Args:
         fee: Commission for this order. A buy must cover ``value + fee`` in
@@ -1305,21 +1324,25 @@ def execute_trade(
         raise ValueError("price must be positive")
     if fee < 0:
         raise ValueError("fee must not be negative")
-    qty = Decimal(str(quantity))
-    trade_price = Decimal(str(price))
-    value = qty * trade_price
-    trade_fee_amount = Decimal(str(fee))
-    traded_isin: str | None = None
-    traded_type: str | None = None
-    sold_avg_cost: Decimal | None = None
-
     if isin is None:
-        # Audit 2026-11-15, 2.6: the advisor booked trades without an ISIN, so
-        # the UCITS gate and withholding lookups skipped its holdings. A stored
-        # ISIN for the ticker is used; no network call here.
+        # Audit 2026-11-15, 2.6: the advisor booked trades without an ISIN, so the UCITS gate and withholding
+        # lookups skipped its holdings. A stored ISIN for the ticker is used; no network call here.
         from app.foundation.asset_lookup import local_isin_for_ticker
 
         isin = local_isin_for_ticker(db, ticker)
+    spread = fill_spread_bps(db, ticker, isin) if spread_bps is None else float(spread_bps)
+    side_sign = Decimal(1) if side == "buy" else Decimal(-1)
+    trade_price = Decimal(str(price)) * (Decimal(1) + side_sign * Decimal(str(spread)) / Decimal(10_000))
+    qty = Decimal(str(quantity))
+    trade_fee_amount = Decimal(str(fee))
+    if side == "buy" and spread > 0:
+        cash_now = _current_cash_balance(portfolio, db)
+        if qty * trade_price + trade_fee_amount > cash_now >= qty * Decimal(str(price)) + trade_fee_amount:
+            qty = ((cash_now - trade_fee_amount) / trade_price).quantize(Decimal("0.00000001"), rounding="ROUND_DOWN")
+    value = qty * trade_price
+    traded_isin: str | None = None
+    traded_type: str | None = None
+    sold_avg_cost: Decimal | None = None
 
     if side == "buy":
         cash = _current_cash_balance(portfolio, db)
@@ -1389,6 +1412,7 @@ def execute_trade(
         price=trade_price,
         value=value,
         fee=trade_fee_amount,
+        spread_bps=spread or None,
         confidence=confidence,
         rationale=rationale,
     )
