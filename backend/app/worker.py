@@ -1158,7 +1158,13 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
     db = SessionLocal()
     try:
         yesterday = now_utc().date() - timedelta(days=1)
-        for (pid,) in db.query(PaperPortfolio.id).all():
+        try:
+            pids = [pid for (pid,) in db.query(PaperPortfolio.id).all()]
+        except SQLAlchemyError as exc:  # no paper tables (a test database) or the database is down: nothing to do
+            logger.warning("paper snapshot refresh: could not list the books: %s", exc)
+            db.rollback()
+            return {"refreshed": 0, "failed": 0}
+        for pid in pids:
             try:
                 snapshot_paper_portfolio(db, pid, as_of=yesterday)
                 done += 1
