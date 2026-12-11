@@ -31,7 +31,7 @@ A number that appears on two pages must come from one function. Before this work
 
 - FX: `ecb_fx` (dated ECB rate for tax and ledger conversions), `fx_rates` (dated valuation), `eur_prices` (EUR series and benchmark) and `fx_cvt` (live spot) already layer by purpose and do not compete. The open FX issue is data, not code (an empty `fx_rates` table in production).
 - Option pricing: the one real duplicate (the European Black-Scholes benchmark in `quant_mc/greeks.py` against the live pricer in `derivatives.py`) is folded into the dividend-aware pricing work.
-- Paper fills: a paper trade pays the broker fee but not the half-spread; the spread is only measured afterwards by `trade_check`. Moving it into the fill changes paper results, so it needs its own before/after numbers.
+- Paper fills (since 11 Dec 2026): a paper trade pays the broker fee and half the spread (`decision/paper_portfolio.fill_spread_bps`, the `broker_fees.HALF_SPREAD_BPS` table; setting `paper_fill_spread_enabled`). `trade_check` still measures excess return close to close, so the spread is not counted twice. Trades before that day have `spread_bps` NULL; `scripts/paper_spread_impact.py` gives the before/after numbers.
 
 ## Other changes of 2026-11-30
 
