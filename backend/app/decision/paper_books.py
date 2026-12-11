@@ -29,8 +29,8 @@ def book_curve(db: Session, portfolio: PaperPortfolio) -> dict[str, Any]:
     baseline = float(portfolio.baseline_value or 0)
     snaps = get_snapshots(db, portfolio.id, days=3650) if baseline > 0 else []
     start = inception_date(portfolio)
-    bench = passive_benchmark(db, portfolio, baseline, series=True) if baseline > 0 else {"available": False}
-    bench_series = bench.pop("series", {}) if bench.get("available") else {}
+    bench: dict[str, Any] = dict(passive_benchmark(db, portfolio, baseline, series=True)) if baseline > 0 else {}
+    bench_series: dict[str, float] = bench.get("series") or {} if bench.get("available") else {}
     points = [
         {"date": s.date.isoformat(), "book": round(float(s.total_value) / baseline * 100.0, 2),
          "benchmark": round(bench_series[s.date.isoformat()] / baseline * 100.0, 2) if s.date.isoformat() in bench_series else None}
