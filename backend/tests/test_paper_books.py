@@ -49,5 +49,20 @@ def test_a_book_without_a_benchmark_still_lists_with_no_gap(monkeypatch):
     user, _ = _book(db, 50, [1000, 1100], None)
     monkeypatch.setattr(paper_books, "passive_benchmark", lambda *_a, **_k: {"available": False})
     out = paper_books.books_overview(db, user.id)["books"][0]
-    assert out["excess_pts"] is None and out["word"] == "Too early" and out["book_index"] == 110.0
+    assert out["excess_pts"] is None and out["word"] == "No benchmark" and out["book_index"] == 110.0
     assert date.fromisoformat(out["start"])
+
+
+def test_a_snapshot_day_without_a_close_uses_the_last_close_not_too_early(monkeypatch):
+    db = _memory_db()
+    user, p = _book(db, 45, [1000 + i for i in range(40)], None)
+    start = p.inception_at.date()
+    # closes stop on day 36: the last snapshots (days 37..39, a weekend or holiday) have none of their own
+    monkeypatch.setattr(paper_books, "passive_benchmark", lambda *_a, **_k: {
+        "available": True, "series": {(start + timedelta(days=i)).isoformat(): 1000 + 2 * i for i in range(37)}})
+    out = paper_books.book_curve(db, p)
+    assert out["word"] == "Behind MSCI World" and out["benchmark_index"] == 107.2
+    # beyond the carry limit (5 days) the gap is unknown again
+    monkeypatch.setattr(paper_books, "passive_benchmark", lambda *_a, **_k: {
+        "available": True, "series": {(start + timedelta(days=i)).isoformat(): 1000 + 2 * i for i in range(31)}})
+    assert paper_books.book_curve(db, p)["word"] == "Too early"

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "../ui/badge";
 import { Card } from "../ui/card";
@@ -68,9 +67,6 @@ export function BookCurves() {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-text-muted">
-        Ahead or behind is not evidence. What a book has earned is decided on <Link className="underline" to="/evidence">Evidence</Link>.
-      </p>
     </section>
   );
 }
