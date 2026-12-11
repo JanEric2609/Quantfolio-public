@@ -13,7 +13,7 @@ LOCK_TIMEOUT = "60s"
 
 
 def prepare_connection(connection: Connection) -> None:
-    """Postgres only: fail fast behind an open transaction instead of queueing, then end the autobegun transaction.
+    """Postgres only: fail fast behind an open transaction instead of queueing, then end the transaction it autobegan.
 
     The setting is session-level, so it survives the commit; alembic starts and commits its own transaction after.
     """
@@ -21,5 +21,9 @@ def prepare_connection(connection: Connection) -> None:
         return
     # Fail fast instead of queueing behind an open transaction (which would also block every query that arrives
     # after the ALTER TABLE); a failed deploy is retried, a silent 24-minute wait is not.
+    # A caller that handed over a connection inside its own transaction (the live-Postgres migration test) owns
+    # that transaction: it is not ours to end.
+    ours = not connection.in_transaction()
     connection.exec_driver_sql(f"SET lock_timeout = '{LOCK_TIMEOUT}'")
-    connection.commit()
+    if ours:
+        connection.commit()

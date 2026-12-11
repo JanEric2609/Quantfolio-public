@@ -14,10 +14,20 @@ from app.foundation.core.migration_session import prepare_connection
 def test_postgres_sets_the_lock_timeout_then_ends_the_transaction_it_opened():
     conn = MagicMock()
     conn.dialect.name = "postgresql"
+    conn.in_transaction.return_value = False
     prepare_connection(conn)
-    names = [c[0] for c in conn.method_calls]
+    names = [c[0] for c in conn.method_calls if c[0] != "in_transaction"]
     assert names == ["exec_driver_sql", "commit"]  # the statement first, the commit after it
     assert "lock_timeout" in conn.exec_driver_sql.call_args[0][0]
+
+
+def test_a_transaction_the_caller_opened_is_not_ended():
+    conn = MagicMock()
+    conn.dialect.name = "postgresql"
+    conn.in_transaction.return_value = True  # e.g. engine.begin() around command.upgrade in the live-Postgres test
+    prepare_connection(conn)
+    conn.exec_driver_sql.assert_called_once()
+    conn.commit.assert_not_called()
 
 
 def test_other_databases_are_left_alone():
