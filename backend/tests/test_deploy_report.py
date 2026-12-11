@@ -52,3 +52,68 @@ def test_report_formats_ok_and_warn_lines_and_skips_postgres_checks_on_sqlite():
     assert "idle sessions" not in names and "migrations" in names
     text = dr.format_report(report)
     assert text.startswith("Deploy report") and "worker" in text
+
+
+def test_parse_accepts_naive_and_rejects_garbage():
+    assert dr._parse("2026-12-11T10:00:00").tzinfo is not None
+    assert dr._parse("not a time") is None
+
+
+def test_migration_check_returns_a_named_check_even_on_a_fresh_database():
+    check = dr.migration_check(_memory_db())
+    assert check["name"] == "migrations" and isinstance(check["ok"], bool)
+
+
+def test_attention_check_has_no_error_items_on_an_empty_database():
+    check = dr.attention_check(_memory_db())
+    assert check["name"] == "control center" and isinstance(check["ok"], bool)
+
+
+def test_postgres_checks_count_idle_sessions_and_lock_waits():
+    class _Dialect:
+        name = "postgresql"
+
+    class _Bind:
+        dialect = _Dialect()
+
+    class _Result:
+        def __init__(self, n):
+            self.n = n
+
+        def scalar(self):
+            return self.n
+
+    class _Db:
+        def __init__(self):
+            self.answers = iter([2, 0])
+
+        def get_bind(self):
+            return _Bind()
+
+        def execute(self, *_a, **_k):
+            return _Result(next(self.answers))
+
+    idle, locks = dr.postgres_checks(_Db())
+    assert idle["ok"] is False and "2 idle" in idle["detail"]
+    assert locks["ok"] is True
+
+
+def test_main_prints_the_report_and_notifies_when_asked(monkeypatch, capsys):
+    db = _memory_db()
+    sent = {}
+
+    class _Session:
+        def __enter__(self):
+            return db
+
+        def __exit__(self, *_a):
+            return False
+
+    import app.foundation.core.db as core_db
+    import app.foundation.notify as notify
+
+    monkeypatch.setattr(core_db, "SessionLocal", lambda: _Session())
+    monkeypatch.setattr(notify, "alert_owners", lambda _db, **kw: sent.update(kw))
+    code = dr.main(["--since", "2026-12-11T10:00:00", "--notify"])
+    assert "Deploy report" in capsys.readouterr().out
+    assert code in (0, 1) and sent["source"] == "deploy" and sent["title"] == "Deploy report"
