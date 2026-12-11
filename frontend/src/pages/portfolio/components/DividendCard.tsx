@@ -20,6 +20,24 @@ export interface DividendCalendar {
   upcoming_total_eur: number;
   next: DividendItem | null;
   horizon_days: number;
+  monthly?: { month: string; announced_eur: number; expected_eur: number }[];
+  unreadable?: string[];
+}
+
+/** Twelve months of expected and announced payouts as plain bars (no chart library needed for one series). */
+function MonthlyBars({ monthly }: { monthly: NonNullable<DividendCalendar["monthly"]> }) {
+  const top = Math.max(1, ...monthly.map((m) => m.announced_eur + m.expected_eur));
+  return (
+    <div className="flex h-16 items-end gap-1" role="img" aria-label="Dividends by month, next twelve months" data-testid="dividend-months">
+      {monthly.map((m) => (
+        <div key={m.month} className="flex min-w-0 flex-1 flex-col justify-end" title={`${m.month}: ${formatCurrency(m.announced_eur + m.expected_eur, "EUR")}`}>
+          <div className="rounded-t-sm bg-border" style={{ height: `${(m.expected_eur / top) * 100}%` }} />
+          <div className="bg-accent" style={{ height: `${(m.announced_eur / top) * 100}%` }} />
+          <span className="mt-0.5 truncate text-center text-[10px] text-text-muted">{m.month.slice(5)}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function useDividendCalendar() {
@@ -45,6 +63,12 @@ export function DividendCard() {
             <p className="text-sm text-text-primary">
               Received in the last 12 months: <span className="font-mono tabular-nums">{formatCurrency(d.received_12m_eur, "EUR")}</span>
             </p>
+            {d.unreadable && d.unreadable.length > 0 && (
+              <p role="status" className="text-xs text-text-muted">
+                Could not read dividends for {d.unreadable.join(", ")}; they are missing below, not zero.
+              </p>
+            )}
+            {d.monthly && d.monthly.length > 0 && <MonthlyBars monthly={d.monthly} />}
             {d.upcoming.length === 0 ? (
               <p className="text-xs text-text-muted">
                 Nothing expected in the next {d.horizon_days} days. Accumulating funds pay no dividend out.

@@ -52,7 +52,7 @@ def test_calendar_multiplies_by_quantity_and_skips_funds_that_pay_nothing(monkey
     db = _memory_db()
     user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230"), ("IE00B4L5Y983", "EUNL.DE", "100", "100")])
     dc.clear_cache()
-    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, ticker, start: (
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, ticker, start, **_k: (
         [{"ex_date": "2025-12-20", "amount": 2.0}] if ticker == "SAP.DE" else []))
     monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
     out = dc.dividend_calendar(db, user.id, today=TODAY)
@@ -137,3 +137,58 @@ def test_journal_scores_one_shared_window_and_nothing_when_a_series_is_stale(mon
     series["SAP.DE"] = {start: 100.0}
     row = tj.journal(db, user.id, today=TODAY)["entries"][0]
     assert row["return_pct"] is None and row["excess_pct"] is None
+
+
+def test_a_failed_provider_read_is_reported_not_cached_as_nothing(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+
+    def boom(_db, _ticker, _start, **_k):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(dc.market, "dividend_history", boom)
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == ["SAP.DE"] and out["upcoming"] == []
+    # the next request reads again and recovers: nothing was cached for the failure
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, _t, _s, **_k: [{"ex_date": "2025-12-20", "amount": 2.0}])
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == [] and out["upcoming_total_eur"] == 20.0
+
+
+def test_monthly_chart_covers_a_year_and_splits_announced_from_expected(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, _t, _s, **_k: [
+        {"ex_date": "2026-07-10", "amount": 1.0}, {"ex_date": "2026-12-22", "amount": 2.0}])
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    months = {m["month"]: m for m in out["monthly"]}
+    assert months["2026-12"]["announced_eur"] == 20.0 and months["2027-07"]["expected_eur"] == 10.0
+    assert [i["ex_date"][:7] for i in out["upcoming"]] == ["2026-12"]  # the list stays at 120 days
+
+
+def test_a_provider_answering_not_ok_is_unreadable_not_a_payer_of_nothing(monkeypatch):
+    """The production chain never raises: yfinance turns a timeout or throttle into ok=False."""
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+
+    class Registry:
+        def __init__(self, ok):
+            self.ok = ok
+
+        def get_dividends(self, _ticker, _start):
+            return {"ok": self.ok, "data": [{"ex_date": "2025-12-20", "amount": 2.0}] if self.ok else []}
+
+    monkeypatch.setattr(dc.market, "build_provider_registry", lambda _db: Registry(False))
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    assert dc.dividend_calendar(db, user.id, today=TODAY)["unreadable"] == ["SAP.DE"]
+    monkeypatch.setattr(dc.market, "build_provider_registry", lambda _db: Registry(True))
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == [] and out["upcoming_total_eur"] == 20.0
+    # the plain reader keeps reading a failure as nothing, for its other callers
+    monkeypatch.setattr(dc.market, "build_provider_registry", lambda _db: Registry(False))
+    assert dc.market.dividend_history(db, "SAP.DE", TODAY) == []

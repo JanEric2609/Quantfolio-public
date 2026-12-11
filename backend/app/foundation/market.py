@@ -114,14 +114,23 @@ def _resolve_quote_currency(db: Session, ticker: str) -> str:
     return resolve_quote_currency(db, ticker)
 
 
-def dividend_history(db: Session, ticker: str, start: date) -> list[dict[str, Any]]:
+class DividendReadError(RuntimeError):
+    """No provider could be read (as opposed to a provider that knows the instrument pays nothing)."""
+
+
+def dividend_history(db: Session, ticker: str, start: date, *, strict: bool = False) -> list[dict[str, Any]]:
     """Cash distributions per share, in the listing's currency, with ex-date on or after ``start``.
 
     ``[{"ex_date": "YYYY-MM-DD", "amount": float}]``; empty when no provider
-    knows (an accumulating fund has none).
+    knows (an accumulating fund has none). With ``strict`` a failed read raises :class:`DividendReadError`
+    instead of reading as "pays nothing", for a caller that must tell the two apart (the dividend calendar).
     """
     result = build_provider_registry(db).get_dividends(ticker.upper(), start.isoformat())
-    return list(result.get("data") or []) if result.get("ok") else []
+    if result.get("ok"):
+        return list(result.get("data") or [])
+    if strict:
+        raise DividendReadError(str(result.get("message") or "dividend read failed"))
+    return []
 
 
 #: When set (an ISO date), :func:`history` drops bars dated after it. The Discover stage cache sets it

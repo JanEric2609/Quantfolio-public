@@ -28,4 +28,14 @@ describe("DividendCard", () => {
     renderCard();
     expect(await screen.findByText(/Accumulating funds pay no dividend out/)).toBeInTheDocument();
   });
+
+  it("draws the twelve-month bars and names holdings it could not read", async () => {
+    apiMock.mockResolvedValue({
+      received_12m_eur: 0, horizon_days: 120, upcoming_total_eur: 0, upcoming: [], next: null,
+      monthly: [{ month: "2027-03", announced_eur: 0, expected_eur: 10 }], unreadable: ["SAP.DE"],
+    });
+    renderCard();
+    expect(await screen.findByTestId("dividend-months")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Could not read dividends for SAP.DE");
+  });
 });

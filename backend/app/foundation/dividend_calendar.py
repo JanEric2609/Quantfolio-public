@@ -26,6 +26,8 @@ from app.foundation.models.entities import TaxLedgerEvent
 logger = logging.getLogger(__name__)
 
 HORIZON_DAYS = 120
+CHART_DAYS = 365
+READ_BUDGET_S = 25.0  # all provider reads of one request together; the rest are reported as unreadable
 _CACHE_TTL_S = 6 * 3600
 _cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 
@@ -34,15 +36,18 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-def _history(db: Session, ticker: str, start: date) -> list[dict[str, Any]]:
+def _history(db: Session, ticker: str, start: date, deadline: float) -> list[dict[str, Any]] | None:
+    """The ticker's dividend history, or None when it could not be read (never cached: a blip must not hide payers)."""
     hit = _cache.get(ticker)
     if hit and time.monotonic() - hit[0] < _CACHE_TTL_S:
         return hit[1]
+    if time.monotonic() > deadline:
+        return None
     try:
-        rows = market.dividend_history(db, ticker, start)
+        rows = market.dividend_history(db, ticker, start, strict=True)
     except Exception as exc:  # noqa: BLE001 - one provider miss must not hide the other positions
         logger.warning("dividend calendar: history for %s failed: %s", ticker, exc)
-        rows = []
+        return None
     _cache[ticker] = (time.monotonic(), rows)
     return rows
 
@@ -92,11 +97,17 @@ def received_last_12m(db: Session, user_id: str, today: date) -> float:
 
 def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -> dict[str, Any]:
     today = today or date.today()
+    deadline = time.monotonic() + READ_BUDGET_S
     items: list[dict[str, Any]] = []
+    unreadable: list[str] = []
     for p in combined_positions(db, user_id, include_unreconciled=True):
         if not p.ticker or p.quantity <= 0:
             continue
-        for ex, per_share, status in upcoming_for(_history(db, p.ticker, today - timedelta(days=400)), today):
+        history = _history(db, p.ticker, today - timedelta(days=400), deadline)
+        if history is None:
+            unreadable.append(p.ticker)
+            continue
+        for ex, per_share, status in upcoming_for(history, today, CHART_DAYS):
             per_share_eur = eur_price(db, p.ticker, per_share, on=today.isoformat())
             items.append({
                 "ticker": p.ticker, "name": p.name, "ex_date": ex.isoformat(), "status": status,
@@ -104,10 +115,19 @@ def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -
                 "amount_eur": round(per_share_eur * float(p.quantity), 2) if per_share_eur is not None else None,
             })
     items.sort(key=lambda i: i["ex_date"])
+    soon_end = (today + timedelta(days=HORIZON_DAYS)).isoformat()
+    soon = [i for i in items if i["ex_date"] <= soon_end]
+    months: dict[str, dict[str, float]] = {}
+    for i in items:
+        m = months.setdefault(i["ex_date"][:7], {"announced_eur": 0.0, "expected_eur": 0.0})
+        m[f"{i['status']}_eur"] += i["amount_eur"] or 0.0
     return {
         "estimate": True, "not_tax_advice": True, "currency": "EUR", "horizon_days": HORIZON_DAYS,
         "received_12m_eur": round(received_last_12m(db, user_id, today), 2),
-        "upcoming": items,
-        "upcoming_total_eur": round(sum(i["amount_eur"] or 0.0 for i in items), 2),
-        "next": items[0] if items else None,
+        "upcoming": soon,
+        "upcoming_total_eur": round(sum(i["amount_eur"] or 0.0 for i in soon), 2),
+        "next": soon[0] if soon else None,
+        "monthly": [{"month": k, "announced_eur": round(v["announced_eur"], 2), "expected_eur": round(v["expected_eur"], 2)}
+                    for k, v in sorted(months.items())],
+        "unreadable": unreadable,
     }
