@@ -5,6 +5,7 @@ from sqlalchemy import Connection, engine_from_config, pool
 
 from app.foundation.core.config import get_settings
 from app.foundation.core.db import Base
+from app.foundation.core.migration_session import prepare_connection
 from app.foundation.models import entities  # noqa: F401
 
 config = context.config
@@ -35,10 +36,7 @@ def run_migrations_offline() -> None:
 
 def _run_on(connection: Connection) -> None:
     is_sqlite = connection.dialect.name == "sqlite"
-    if connection.dialect.name == "postgresql":
-        # Fail fast instead of queueing behind an open transaction (which would also block every query
-        # that arrives after the ALTER TABLE); a failed deploy is retried, a silent 24-minute wait is not.
-        connection.exec_driver_sql("SET lock_timeout = '60s'")
+    prepare_connection(connection)  # ends any transaction it opens, so alembic owns (and commits) the next one
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
