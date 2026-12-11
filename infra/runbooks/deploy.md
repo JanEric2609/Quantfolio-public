@@ -424,3 +424,7 @@ pct exec 113 journalctl -u caddy -f
 **Last updated:** 2026-05-24  
 **Phase:** 9  
 **Status:** Ready for deployment
+
+## After an update: the deploy report
+
+`update-app.sh` ends with `python -m app.foundation.deploy_report`: the database is at the migration head, the worker restarted and beat, no session idles in a transaction, no lock request waits, no new app error, no error item in the Control Center. It prints once after a 45 s wait for the worker heartbeat, and schedules the same check 15 minutes later with a one-line Telegram message to the admins. Run it by hand with `--since <ISO time>`. It only reports; it never fails an update.
