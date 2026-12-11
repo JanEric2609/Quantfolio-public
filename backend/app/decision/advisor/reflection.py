@@ -478,11 +478,12 @@ def reflect_on_cycle(
     rows = lineage_predictions(db, user_id)
     findings = {f.key: f for f in [*forecast_findings(rows), *process_findings(db, user_id, now=now)]}
 
-    active = {
-        (row.tags_json or {}).get("stat"): row
+    active: dict[str, StrategyLesson] = {
+        str((row.tags_json or {}).get("stat")): row
         for row in db.query(StrategyLesson)
         .filter(StrategyLesson.user_id == user_id, StrategyLesson.active.is_(True))
         .order_by(StrategyLesson.created_at)
+        if (row.tags_json or {}).get("stat")
     }
     created: list[StrategyLesson] = []
     for key, old in active.items():

@@ -352,7 +352,7 @@ def _post_completion(
         # what the journal row should show (Mandate A review of 2026-12-08).
         raise httpx.HTTPStatusError(
             f"HTTP {response.status_code}: {response.text[:240].strip()}",
-            request=getattr(response, "request", None), response=response,
+            request=getattr(response, "request", None) or httpx.Request("POST", "local-llm"), response=response,
         )
     data = response.json()
     choice = data["choices"][0]
