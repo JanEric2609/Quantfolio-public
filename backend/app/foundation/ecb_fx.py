@@ -131,22 +131,15 @@ def ecb_eur_per_unit(currency: str, on: date) -> float | None:
 
 
 def eur_per_unit(db: Session, currency: str, on: date) -> tuple[float | None, str]:
-    """``(EUR per unit, source)``: the ECB reference rate, else the market rate from stored FX bars."""
-    ccy = currency.upper()
-    if ccy == "EUR":
-        return 1.0, "identity"
-    rate = ecb_eur_per_unit(ccy, on)
-    if rate is not None:
-        return rate, "ecb"
-    from app.foundation.eur_prices import MAX_FX_CARRY_DAYS, eur_per_unit_by_date
+    """``(EUR per unit, source)``: the ECB reference rate, else the market rate from stored FX bars.
 
-    days = max(40, (date.today() - on).days + 40)
-    rates = eur_per_unit_by_date(db, ccy, days=days) or {}
-    for back in range(MAX_FX_CARRY_DAYS + 1):
-        value = rates.get((on - timedelta(days=back)).isoformat())
-        if value:
-            return value, "market"
-    return None, "none"
+    Kept for existing callers; ``app.foundation.fx.rate`` also says how old the rate is and refuses the market
+    fallback for tax reads.
+    """
+    from app.foundation.fx import rate
+
+    quote = rate(db, currency, on, "valuation")
+    return quote.value, quote.source
 
 
 def clear_cache() -> None:
