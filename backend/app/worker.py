@@ -1140,6 +1140,45 @@ def _utc_hour() -> int:
     return datetime.now(UTC).hour
 
 
+def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
+    """Take yesterday's paper snapshots again, now that the day's closes are in.
+
+    The 00:00 UTC run cannot see the European closes of the day that just ended (ingested the next morning), so it
+    valued those holdings at the day before: the 10 Dec 2026 snapshots ran EUR 15 to 130 off. This overwrites only
+    yesterday's rows, each at that day's own close. Never raises: the midnight rows stand if it fails.
+    """
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.decision.paper_portfolio import snapshot_paper_portfolio
+    from app.foundation.core.db import SessionLocal
+    from app.foundation.models.entities import PaperPortfolio
+    from app.foundation.models.entities._core import now_utc
+
+    done = failed = 0
+    db = SessionLocal()
+    try:
+        yesterday = now_utc().date() - timedelta(days=1)
+        try:
+            pids = [pid for (pid,) in db.query(PaperPortfolio.id).all()]
+        except SQLAlchemyError as exc:  # no paper tables (a test database) or the database is down: nothing to do
+            logger.warning("paper snapshot refresh: could not list the books: %s", exc)
+            db.rollback()
+            return {"refreshed": 0, "failed": 0}
+        for pid in pids:
+            try:
+                snapshot_paper_portfolio(db, pid, as_of=yesterday)
+                done += 1
+            except (SQLAlchemyError, ValueError, ArithmeticError, LookupError, TypeError, OSError) as exc:
+                # one book never stops the rest
+                logger.warning("paper snapshot refresh failed for %s: %s", pid, exc)
+                failed += 1
+                db.rollback()
+    finally:
+        db.close()
+    logger.info("paper snapshot refresh: %d refreshed, %d failed", done, failed)
+    return {"refreshed": done, "failed": failed}
+
+
 def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
     """Register the morning catch-up of bar series behind their exchange (check-in 2026-11-19).
 
@@ -1163,6 +1202,8 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
         # quarter behind. An earlier run that caught some up is a provider publishing late, not a fault:
         # 2026-12-02 yfinance had 12-01 for 87 of ~600 Xetra series at 06:40 and ~330 more per hour.
         last_run = _utc_hour() >= 12
+        if last_run:  # the day's last catch-up has run: yesterday's closes are as complete as they will get
+            report["snapshot_refresh"] = refresh_yesterdays_paper_snapshots()
         # A run that stopped on a miss streak (provider_slow) moved nothing because the provider has not published
         # yet, not because anything broke: 2026-12-03 and 12-04 flagged 07:40 and 08:40 degraded with ~830 behind,
         # all clear by 09:40. It does not count as "moved nothing"; the 12:40 rule still flags a day that never cleared.

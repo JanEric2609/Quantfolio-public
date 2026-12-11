@@ -15,6 +15,8 @@ def _capture_inner(monkeypatch, report, hour):
     monkeypatch.setattr(bc, "retry_split_quarantines", lambda db: {})
     monkeypatch.setattr(worker, "SessionLocal", lambda: _memory_db())
     monkeypatch.setattr(worker, "_utc_hour", lambda: hour)
+    if not hasattr(worker.refresh_yesterdays_paper_snapshots, "calls"):  # not already stubbed by the test
+        monkeypatch.setattr(worker, "refresh_yesterdays_paper_snapshots", lambda: {"refreshed": 0, "failed": 0})
     worker.register_bar_catch_up_job(None)
     return seen["fn"]
 
@@ -45,3 +47,17 @@ def test_an_adr_maps_to_its_trading_212_us_symbol(monkeypatch):
 
     monkeypatch.setattr(yfinance, "Ticker", lambda isin: type("T", (), {"info": {}})())
     assert isin_resolver._try_resolve_isin("US8740391003", db) == "TSM"
+
+
+def test_the_last_catch_up_of_the_day_takes_yesterdays_paper_snapshots_again(monkeypatch):
+    calls: list[int] = []
+    def stub():
+        calls.append(1)
+        return {"refreshed": 6, "failed": 0}
+
+    stub.calls = calls  # type: ignore[attr-defined]
+    monkeypatch.setattr(worker, "refresh_yesterdays_paper_snapshots", stub)
+    ok = {"tried": 100, "caught_up": 80, "still_lagging": 20}
+    assert _capture_inner(monkeypatch, ok, 8)()["status"] == "ok" and calls == []   # an early run does not
+    result = _capture_inner(monkeypatch, ok, 12)()
+    assert calls == [1] and result["snapshot_refresh"] == {"refreshed": 6, "failed": 0}
