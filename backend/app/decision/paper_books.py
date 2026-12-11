@@ -7,6 +7,8 @@ behind. Whether a book has earned anything is decided by the ladder and the e-pr
 """
 from __future__ import annotations
 
+from bisect import bisect_right
+from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -16,6 +18,7 @@ from app.foundation.models.entities import PaperPortfolio
 
 MIN_DAYS = 30
 MAX_POINTS = 90
+MAX_CARRY_DAYS = 5
 
 
 def _thin(points: list[dict[str, Any]], limit: int = MAX_POINTS) -> list[dict[str, Any]]:
@@ -31,15 +34,29 @@ def book_curve(db: Session, portfolio: PaperPortfolio) -> dict[str, Any]:
     start = inception_date(portfolio)
     bench: dict[str, Any] = dict(passive_benchmark(db, portfolio, baseline, series=True)) if baseline > 0 else {}
     bench_series: dict[str, float] = bench.get("series") or {} if bench.get("available") else {}
-    points = [
-        {"date": s.date.isoformat(), "book": round(float(s.total_value) / baseline * 100.0, 2),
-         "benchmark": round(bench_series[s.date.isoformat()] / baseline * 100.0, 2) if s.date.isoformat() in bench_series else None}
-        for s in snaps if s.date >= start
-    ]
+    # Snapshots exist for every calendar day, closes only for trading days: carry the last close forward.
+    closes = sorted((date.fromisoformat(k), float(v)) for k, v in bench_series.items())
+    close_days = [d for d, _ in closes]
+
+    def _carried(day: date) -> float | None:
+        i = bisect_right(close_days, day) - 1
+        if i < 0 or (day - close_days[i]).days > MAX_CARRY_DAYS:
+            return None
+        return closes[i][1]
+
+    points = []
+    for s in snaps:
+        if s.date < start:
+            continue
+        carried = _carried(s.date)
+        points.append({"date": s.date.isoformat(), "book": round(float(s.total_value) / baseline * 100.0, 2),
+                       "benchmark": round(carried / baseline * 100.0, 2) if carried is not None else None})
     last = points[-1] if points else None
     days = (snaps[-1].date - start).days if snaps and snaps[-1].date >= start else 0
     excess = round(last["book"] - last["benchmark"], 2) if last and last["benchmark"] is not None else None
-    if excess is None or days < MIN_DAYS:
+    if excess is None:
+        word = "No benchmark" if not closes else "Too early"
+    elif days < MIN_DAYS:
         word = "Too early"
     else:
         word = "Ahead of MSCI World" if excess >= 0 else "Behind MSCI World"
