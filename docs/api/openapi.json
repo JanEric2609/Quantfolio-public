@@ -28481,6 +28481,30 @@
         ]
       }
     },
+    "/api/notifications/alert-budget": {
+      "get": {
+        "description": "Telegram alerts sent since Monday by source, against the weekly budget (Settings > Status).",
+        "operationId": "alert_budget_week_api_notifications_alert_budget_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Alert Budget Week Api Notifications Alert Budget Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Alert Budget Week",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/notifications/read-all": {
       "post": {
         "operationId": "mark_all_read_api_notifications_read_all_post",

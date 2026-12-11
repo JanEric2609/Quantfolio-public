@@ -524,7 +524,7 @@ async def ingest(db: Session, user_id: str, item: news_wire.WireItem, watch: dic
         # In a thread: the Bot API call blocks up to 10 s, and the stream's event loop must keep answering
         # Alpaca's pings meanwhile. Nothing else uses this session while the coroutine waits for it.
         text = format_alert(item, why, rating, now, share)
-        await asyncio.to_thread(lambda: telegram.alert(db, user_id, text, preview=False))
+        await asyncio.to_thread(lambda: telegram.alert(db, user_id, text, preview=False, source="news"))
     return row.alert
 
 

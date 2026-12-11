@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.foundation import alert_budget
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import Notification, User
 from app.foundation.auth import current_user
@@ -31,6 +32,12 @@ def _to_dict(row: Notification) -> dict[str, Any]:
         "read_at": row.read_at.isoformat() if row.read_at else None,
         "created_at": row.created_at.isoformat() if row.created_at else None,
     }
+
+
+@router.get("/alert-budget")
+def alert_budget_week(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
+    """Telegram alerts sent since Monday by source, against the weekly budget (Settings > Status)."""
+    return alert_budget.weekly(db)
 
 
 @router.get("/")

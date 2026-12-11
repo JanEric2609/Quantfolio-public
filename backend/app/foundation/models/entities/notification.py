@@ -25,3 +25,17 @@ class Notification(Base):
     href: Mapped[str | None] = mapped_column(String(512))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class AlertLog(Base):
+    """One Telegram alert that left the installation (roadmap N1): its source and time, nothing of the text.
+
+    Counted per week against ``alert_weekly_budget`` so the owner can see how much the system pushes.
+    """
+
+    __tablename__ = "alert_log"
+    __table_args__ = (Index("ix_alert_log_created", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
+    source: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

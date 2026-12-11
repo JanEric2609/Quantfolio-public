@@ -185,6 +185,7 @@ DEFAULT_PUBLIC_SETTINGS: dict[str, Any] = {
     # How the Telegram bot receives messages: "polling" (the worker long-polls
     # getUpdates; no public URL needed) or "webhook" (Telegram calls the API).
     "telegram_mode": "polling",
+    "alert_weekly_budget": 25,
     # Investor profile (Discover / LLM Portfolio).
     # The monthly amount is ``monthly_contribution_eur`` (one number for the
     # plan and the LLM portfolio context; migration 0121 dropped the old
