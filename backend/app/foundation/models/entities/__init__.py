@@ -106,6 +106,7 @@ from .market import (
 )
 from .mc import McPathSample as McPathSample, McRun as McRun
 from .news import NewsItem as NewsItem, UserNewsRelevance as UserNewsRelevance
+from .notification import AlertLog as AlertLog
 from .notification import Notification as Notification
 from .nudge import Nudge as Nudge
 from .paper_portfolio import (

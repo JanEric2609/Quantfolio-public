@@ -144,6 +144,7 @@ def attention_items(db: Session, *, today: date | None = None) -> list[dict[str,
     _disk_items(items)
     _error_items(db, now, items)
     _telegram_items(db, items)
+    _alert_budget_items(db, now, items)
     _derivative_items(db, clock, items)
     _desk_items(db, now, items)
 
@@ -895,6 +896,20 @@ def _telegram_items(db: Session, items: list[AttentionItem]) -> None:
             "A bot token is saved, but no admin has linked a chat, so alerts only reach the bell. "
             "Generate a pairing code and send '/start CODE' to the bot.",
             _page("notes_alerts", "telegram"), "Link",
+        ))
+
+
+def _alert_budget_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
+    from app.foundation import alert_budget
+
+    week = alert_budget.weekly(db, now=now)
+    if week["over_budget"]:
+        top = ", ".join(f"{k} {v}" for k, v in list(week["by_source"].items())[:3])
+        items.append(AttentionItem(
+            "alerts-over-budget", "info", "Many Telegram alerts this week",
+            f"{week['total']} sent since Monday against a budget of {week['budget']} ({top}). Frequent pushes make "
+            "people trade more; trim the noisiest source or raise the budget on purpose.",
+            _page("notes_alerts", "telegram"), "Open alert settings",
         ))
 
 

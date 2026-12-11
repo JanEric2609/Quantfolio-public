@@ -1135,7 +1135,10 @@ def run_mandate_review(db: Session, user_id: str, mandate: str) -> dict[str, Any
                 trade_created,
                 decision_status,
             )
-            send_telegram_message(db, account.chat_id, digest)
+            if send_telegram_message(db, account.chat_id, digest):
+                from app.foundation import alert_budget
+
+                alert_budget.record(db, "mandate")
     except Exception as exc:
         logger.warning("Telegram digest failed for mandate %s: %s", mandate, exc)
 

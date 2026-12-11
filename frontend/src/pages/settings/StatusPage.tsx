@@ -57,6 +57,7 @@ export function StatusPage() {
           {[
             ["self-check", "Self-check"],
             ["errors", "Errors"],
+            ["alerts", "Alerts this week"],
             ["jobs", "Worker & jobs"],
             ["providers", "Data providers"],
             ["ai", "AI models"],
@@ -74,6 +75,7 @@ export function StatusPage() {
       </header>
       <SelfCheckSection />
       <ErrorsSection />
+      <AlertsSection />
       <JobsSection />
       <ProvidersSection />
       <AiSection />
@@ -195,6 +197,39 @@ function ErrorsSection() {
           </Table>
         </div>
       ) : null}
+    </Section>
+  );
+}
+
+export interface AlertBudget {
+  week_start: string;
+  total: number;
+  budget: number;
+  over_budget: boolean;
+  by_source: Record<string, number>;
+}
+
+function AlertsSection() {
+  const q = useQuery<AlertBudget>({ queryKey: ["alert-budget"], queryFn: () => api<AlertBudget>("/api/notifications/alert-budget") });
+  const d = q.data;
+  return (
+    <Section id="alerts" title="Alerts this week" description="Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.">
+      {q.isError ? <p className="text-sm text-danger">Could not load the alert count.</p> : null}
+      {d ? (
+        <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="alert-budget">
+          <p>
+            <span className={cn("font-mono tabular-nums", d.over_budget && "text-warning")}>{d.total}</span> of {d.budget} allowed
+            {Object.keys(d.by_source).length > 0 ? (
+              <span className="text-text-muted"> ({Object.entries(d.by_source).map(([k, v]) => `${k} ${v}`).join(", ")})</span>
+            ) : null}
+          </p>
+          <p className="text-xs text-text-muted">
+            <Link to="/settings/notes-alerts" className="text-accent hover:underline">Change the weekly budget</Link>
+          </p>
+        </div>
+      ) : (
+        <Skeleton className="h-16 w-full rounded-md" />
+      )}
     </Section>
   );
 }

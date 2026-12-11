@@ -12,6 +12,7 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
+from app.foundation import alert_budget
 from app.foundation.models.entities import Notification, Nudge, User
 
 logger = logging.getLogger(__name__)
@@ -133,7 +134,10 @@ def _send_telegram(db: Session, user_id: str, nudge: Nudge) -> bool:
     if account is None:
         logger.info("Telegram notification skipped: user %s has no linked Telegram account", user_id)
         return False
-    return send_telegram_message(db, account.chat_id, _format_nudge_message(nudge))
+    delivered = send_telegram_message(db, account.chat_id, _format_nudge_message(nudge))
+    if delivered:
+        alert_budget.record(db, str(nudge.source)[:32])
+    return delivered
 
 
 def _format_nudge_message(nudge: Nudge) -> str:
@@ -232,7 +236,10 @@ def alert_owners(
         if telegram_text:
             account = db.query(TelegramAccount).filter(TelegramAccount.user_id == admin.id).first()
             if account is not None and account.chat_id:
-                sent = send_telegram_message(db, str(account.chat_id), telegram_text) or sent
+                delivered = send_telegram_message(db, str(account.chat_id), telegram_text)
+                if delivered:
+                    alert_budget.record(db, source)
+                sent = delivered or sent
         if bell:
             create_notification(db, admin.id, source, title, body=body, severity=severity, href=href)
     return sent
@@ -261,5 +268,7 @@ def alert_user(
         account = get_linked_account(db, user_id)
         if account is not None and account.chat_id:
             sent = send_telegram_message(db, str(account.chat_id), telegram_text)
+            if sent:
+                alert_budget.record(db, source)
     create_notification(db, user_id, source, title, body=body, severity=severity, href=href)
     return sent

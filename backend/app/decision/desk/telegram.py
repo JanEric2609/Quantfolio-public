@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.foundation import telegram_bot, telegram_updates
+from app.foundation import alert_budget, telegram_bot, telegram_updates
 from app.foundation.models.entities import DeskCfdJournal, DeskPosition, User
 from app.foundation.scalable import market
 from app.foundation.scalable import service as scalable_service
@@ -399,17 +399,22 @@ def register_desk_telegram() -> None:
 
 
 def alert(db: Session, user_id: str, text: str, markup: dict[str, Any] | None = None,
-          *, preview: bool = True) -> bool:
+          *, preview: bool = True, source: str = "desk") -> bool:
     """A desk message to the owner's linked chat, if any (``preview=False``: no link preview card).
-    ``True`` when it reached the chat; ``False`` when no chat is linked or the send failed."""
+    ``True`` when it reached the chat; ``False`` when no chat is linked or the send failed. Counted against the
+    weekly alert budget under ``source``."""
     account = telegram_bot.get_linked_account(db, user_id)
     if account is None:
         return False
     if not preview:
-        return bool(telegram_bot.send_telegram_message(db, account.chat_id, text, markup, preview=False))
-    if markup:
-        return bool(telegram_bot.send_telegram_message(db, account.chat_id, text, markup))
-    return bool(telegram_bot.send_telegram_message(db, account.chat_id, text))
+        sent = bool(telegram_bot.send_telegram_message(db, account.chat_id, text, markup, preview=False))
+    elif markup:
+        sent = bool(telegram_bot.send_telegram_message(db, account.chat_id, text, markup))
+    else:
+        sent = bool(telegram_bot.send_telegram_message(db, account.chat_id, text))
+    if sent:
+        alert_budget.record(db, source)
+    return sent
 
 
 def alert_with_id(db: Session, user_id: str, text: str, markup: dict[str, Any] | None = None) -> int | None:
@@ -417,7 +422,10 @@ def alert_with_id(db: Session, user_id: str, text: str, markup: dict[str, Any] |
     account = telegram_bot.get_linked_account(db, user_id)
     if account is None:
         return None
-    return telegram_bot.send_telegram_message_id(db, account.chat_id, text, markup)
+    message_id = telegram_bot.send_telegram_message_id(db, account.chat_id, text, markup)
+    if message_id is not None:
+        alert_budget.record(db, "desk")
+    return message_id
 
 
 def edit_alert(db: Session, user_id: str, message_id: int, text: str, markup: dict[str, Any] | None = None) -> bool:
