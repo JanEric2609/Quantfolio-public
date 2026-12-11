@@ -790,6 +790,7 @@ def send_telegram_daily_reminders(db: Any) -> dict[str, int]:
     from datetime import date
 
     from app.foundation.models.entities import Expense, TelegramAccount
+    from app.foundation import alert_budget
     from app.foundation.telegram_bot import send_telegram_message
 
     today = date.today()
@@ -803,9 +804,10 @@ def send_telegram_daily_reminders(db: Any) -> dict[str, int]:
         )
         if has_entry_today:
             continue
-        send_telegram_message(
+        if send_telegram_message(
             db, account.chat_id, "No spending logged today. Send an amount + description to log one, or ignore this if there was nothing to log."
-        )
+        ):
+            alert_budget.record(db, "reminder")
         reminded += 1
     return {"reminded": reminded}
 

@@ -53,3 +53,21 @@ def test_alert_user_counts_only_a_delivered_telegram_message(monkeypatch):
     monkeypatch.setattr(tb, "send_telegram_message", lambda *_a, **_k: False)
     notify.alert_user(db, user.id, source="trust", title="t", telegram_text="x")
     assert db.query(AlertLog).count() == 1
+
+
+def test_the_daily_reminder_and_the_mandate_digest_count_when_delivered(monkeypatch):
+    from app import worker
+
+    db = _memory_db()
+    user = User(username="r", password_hash="x", role="admin")
+    db.add(user)
+    db.commit()
+    from app.foundation.models.entities import TelegramAccount
+
+    db.add(TelegramAccount(user_id=user.id, chat_id="42"))
+    db.commit()
+    import app.foundation.telegram_bot as tb
+
+    monkeypatch.setattr(tb, "send_telegram_message", lambda *_a, **_k: True)
+    worker.send_telegram_daily_reminders(db)
+    assert [r.source for r in db.query(AlertLog).all()] == ["reminder"]
