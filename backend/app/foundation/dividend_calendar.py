@@ -44,7 +44,7 @@ def _history(db: Session, ticker: str, start: date, deadline: float) -> list[dic
     if time.monotonic() > deadline:
         return None
     try:
-        rows = market.dividend_history(db, ticker, start)
+        rows = market.dividend_history(db, ticker, start, strict=True)
     except Exception as exc:  # noqa: BLE001 - one provider miss must not hide the other positions
         logger.warning("dividend calendar: history for %s failed: %s", ticker, exc)
         return None
