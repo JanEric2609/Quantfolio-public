@@ -640,7 +640,7 @@ def _record_attempt(
 _CALIBRATION_NOTE = (
     "\nYour `confidence` is scored with the Brier score against whether the "
     "trade beats EUNL.DE over 21 trading days. `your_track_record` (when "
-    "present) shows how your past calls since the sleeve's last reset actually "
+    "present) shows how your past calls across the advisor's whole lineage actually "
     "did: `calibration.bins` gives, per stated-confidence band, how often those "
     "calls won. If a band won less often than you stated, state lower "
     "confidence for similar calls now; 0.5 means no edge."

@@ -313,3 +313,20 @@ def test_one_weak_spot_is_one_lesson_not_three_overlapping_ones():
     _calls(db, user, sleeve, 60, _noise(1, 0.02, -0.04), direction="buy", conf=0.7)
     findings = forecast_findings(lineage_predictions(db, user.id))
     assert len(findings) == 1
+
+
+def test_a_refuted_lesson_is_not_re_adopted_while_the_pooled_aggregate_still_clears():
+    db = _memory_db()
+    user = _user(db)
+    sleeve = _sleeve(db, user)
+    strat = _strategy(db, user, sleeve)
+    _calls(db, user, sleeve, 80, _noise(1, 0.02, -0.05), days_ago=40)
+    reflect_on_cycle(db, strat, now=NOW - timedelta(days=20))
+    _calls(db, user, sleeve, 12, 0.10, days_ago=5, symbol_prefix="L")
+    for _ in range(2):  # the same cycle and the next one
+        reflect_on_cycle(db, strat, now=NOW)
+        db.commit()
+        living = db.query(StrategyLesson).filter(StrategyLesson.active.is_(True)).all()
+        assert not [r for r in living if r.tags_json.get("stat") == "buys"]
+    refuted = [r for r in db.query(StrategyLesson).all() if r.tags_json.get("status") == "refuted"]
+    assert refuted

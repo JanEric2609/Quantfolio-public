@@ -1248,7 +1248,7 @@ def _check_learning(
             remedy="Restore trade flow so predictions resolve; reflection and evolution follow from that.",
         )
     if not active:
-        from app.decision.advisor.reflection import MIN_LESSON_N
+        from app.decision.advisor.reflection import MIN_LESSON_N, MIN_SYMBOLS
 
         return Check(
             key="learning",
@@ -1256,7 +1256,7 @@ def _check_learning(
             status=OK,
             detail=(
                 f"No active lesson ({len(lessons)} written so far, retired or refuted). "
-                f"A forecast lesson needs at least {MIN_LESSON_N} resolved calls on 8 or more tickers "
+                f"A forecast lesson needs at least {MIN_LESSON_N} resolved calls on {MIN_SYMBOLS} or more tickers "
                 "with a result clearly away from the benchmark after correcting for six tests; a process "
                 "lesson needs a quarter of recent calls dropped by the executor. Until then the model still "
                 "sees its computed track record "

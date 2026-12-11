@@ -454,7 +454,7 @@ def run_evolution_round(
     # since it was created, which stays empty for weeks after a promotion or a spawn.
     lessons_created = 0
     if reflect:
-        lessons_created = len(reflect_on_cycle(db, champion, champ_card))
+        lessons_created = len(reflect_on_cycle(db, challenger if promoted_id else champion, champ_card))
 
     db.commit()
     summary = {

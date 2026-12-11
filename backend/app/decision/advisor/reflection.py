@@ -508,11 +508,22 @@ def reflect_on_cycle(
             old.active = False
             tags.update(forward)
             old.tags_json = tags
+            findings.pop(key, None)  # the same pooled aggregate must not re-create it in this call
             continue
         old.lesson_text = found.text
         old.rank = found.rank
         old.tags_json = {**found.tags, "adopted_at": tags.get("adopted_at") or old.created_at.isoformat(), **forward}
         del findings[key]
+    # A refuted lesson stays retired until the pooled evidence has grown by a full minimum sample:
+    # the aggregate alone is what the later calls just contradicted.
+    for old_row in db.query(StrategyLesson).filter(StrategyLesson.user_id == user_id, StrategyLesson.active.is_(False)):
+        t = old_row.tags_json or {}
+        blocked = findings.get(str(t.get("stat")))
+        if (
+            t.get("status") == "refuted" and blocked is not None and blocked.verdict == t.get("verdict")
+            and int(blocked.tags.get("n") or 0) < int(t.get("n") or 0) + MIN_LESSON_N
+        ):
+            findings.pop(str(t.get("stat")), None)
     # A finding in a family that already has a living lesson on another question would contradict it
     # only if the verdicts differ; families are one-per-finding by construction, so just add.
     for key, found in findings.items():
