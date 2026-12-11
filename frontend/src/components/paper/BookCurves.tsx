@@ -1,0 +1,76 @@
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Badge } from "../ui/badge";
+import { Card } from "../ui/card";
+import { api } from "../../lib/api";
+import { formatDate } from "../../lib/format";
+
+export interface BookCurve {
+  id: string;
+  name: string;
+  mandate: string;
+  managed_by: string;
+  start: string;
+  days: number;
+  book_index: number | null;
+  benchmark_index: number | null;
+  excess_pts: number | null;
+  word: string;
+  series: { date: string; book: number; benchmark: number | null }[];
+}
+export interface BooksOverview { min_days: number; books: BookCurve[] }
+
+function path(values: (number | null)[], lo: number, hi: number, w: number, h: number): string {
+  const span = hi - lo || 1;
+  return values
+    .map((v, i) => (v === null ? null : `${(i / Math.max(1, values.length - 1)) * w},${h - ((v - lo) / span) * h}`))
+    .filter((p): p is string => p !== null)
+    .join(" ");
+}
+
+/** The book's value and MSCI World's, both indexed to 100 at the start of the run. */
+export function CurveSpark({ series }: { series: BookCurve["series"] }) {
+  if (series.length < 2) return <p className="py-6 text-center text-xs text-text-muted">Not enough days yet.</p>;
+  const all = series.flatMap((s) => (s.benchmark === null ? [s.book] : [s.book, s.benchmark]));
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  return (
+    <svg viewBox="0 0 200 60" className="h-16 w-full" role="img" aria-label="Value of the book and of MSCI World, indexed to 100" preserveAspectRatio="none">
+      <polyline fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
+        points={path(series.map((s) => s.benchmark), lo, hi, 200, 60)} />
+      <polyline fill="none" className="text-accent" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"
+        points={path(series.map((s) => s.book), lo, hi, 200, 60)} />
+    </svg>
+  );
+}
+
+/** Every paper portfolio against the same start in MSCI World. A plain word, not a verdict: evidence is on its own page. */
+export function BookCurves() {
+  const q = useQuery({ queryKey: ["paper-books-curves"], queryFn: () => api<BooksOverview>("/api/paper-portfolio/books"), retry: false });
+  const books = q.data?.books ?? [];
+  if (q.isLoading || books.length === 0) return null;
+  return (
+    <section aria-label="Paper portfolios against MSCI World" className="space-y-3">
+      <h2 className="text-sm font-medium text-text-secondary">Paper portfolios against MSCI World</h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="book-curves">
+        {books.map((b) => (
+          <Card key={b.id} className="space-y-2 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-sm font-semibold text-text-primary">{b.name}</span>
+              <Badge variant={b.word.startsWith("Ahead") ? "success" : b.word.startsWith("Behind") ? "warning" : "secondary"} className="text-[10px]">{b.word}</Badge>
+            </div>
+            <CurveSpark series={b.series} />
+            <p className="text-xs text-text-secondary">
+              {b.excess_pts === null ? "No benchmark yet" : `${b.excess_pts >= 0 ? "+" : ""}${b.excess_pts.toFixed(1)} pts vs MSCI World`}
+              {" · "}since {formatDate(b.start)} ({b.days} days)
+            </p>
+            {b.days < (q.data?.min_days ?? 30) && <p className="text-[11px] text-text-muted">Under {q.data?.min_days ?? 30} days: too short to say anything.</p>}
+          </Card>
+        ))}
+      </div>
+      <p className="text-xs text-text-muted">
+        Ahead or behind is not evidence. What a book has earned is decided on <Link className="underline" to="/evidence">Evidence</Link>.
+      </p>
+    </section>
+  );
+}
