@@ -188,6 +188,16 @@ def _no_live_justetf(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _paper_fills_at_the_quote(monkeypatch):
+    """Paper fills pay half the spread in production (roadmap C3); the older tests assert exact cash and prices, so
+    they fill at the quote. A test of the spread passes ``spread_bps`` or reads ``fill_spread_bps`` from its own
+    import, taken before this patch."""
+    from app.decision import paper_portfolio
+
+    monkeypatch.setattr(paper_portfolio, "fill_spread_bps", lambda *_a, **_k: 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _no_live_analyst_estimates(monkeypatch):
     """Keep Discover's estimate stage off Yahoo: without a fresh IBES row it
     falls back to a live EPS-trend fetch. A test that needs one passes

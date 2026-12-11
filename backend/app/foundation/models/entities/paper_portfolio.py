@@ -113,6 +113,9 @@ class PaperTrade(Base):
     value: Mapped[Decimal] = mapped_column(Numeric(20, 2))
     # Commission charged on this order. A buy costs value+fee in cash, a sell
     # returns value-fee, so cash stays reconstructible from the trade log.
+    # Half the bid-ask spread the fill price already includes (buy above the quote, sell below), in basis points.
+    # NULL on trades booked before 12 Dec 2026, which filled at the quote.
+    spread_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
     fee: Mapped[Decimal] = mapped_column(
         Numeric(20, 2), default=Decimal("0"), server_default=sa_text("0")
     )
