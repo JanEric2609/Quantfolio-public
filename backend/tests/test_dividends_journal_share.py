@@ -137,3 +137,34 @@ def test_journal_scores_one_shared_window_and_nothing_when_a_series_is_stale(mon
     series["SAP.DE"] = {start: 100.0}
     row = tj.journal(db, user.id, today=TODAY)["entries"][0]
     assert row["return_pct"] is None and row["excess_pct"] is None
+
+
+def test_a_failed_provider_read_is_reported_not_cached_as_nothing(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+
+    def boom(_db, _ticker, _start):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(dc.market, "dividend_history", boom)
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == ["SAP.DE"] and out["upcoming"] == []
+    # the next request reads again and recovers: nothing was cached for the failure
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, _t, _s: [{"ex_date": "2025-12-20", "amount": 2.0}])
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == [] and out["upcoming_total_eur"] == 20.0
+
+
+def test_monthly_chart_covers_a_year_and_splits_announced_from_expected(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, _t, _s: [
+        {"ex_date": "2026-07-10", "amount": 1.0}, {"ex_date": "2026-12-22", "amount": 2.0}])
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    months = {m["month"]: m for m in out["monthly"]}
+    assert months["2026-12"]["announced_eur"] == 20.0 and months["2027-07"]["expected_eur"] == 10.0
+    assert [i["ex_date"][:7] for i in out["upcoming"]] == ["2026-12"]  # the list stays at 120 days
