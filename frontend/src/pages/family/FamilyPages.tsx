@@ -1,0 +1,272 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import { formatCurrency, formatDate, formatPercent } from "../../lib/format";
+import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Input } from "../../components/ui/input";
+import { HoldingForm } from "./HoldingForm";
+import { SectionPicker } from "./SectionPicker";
+import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
+
+function Loading() {
+  const { t } = useT();
+  return <p className="text-text-secondary">{t("loading")}</p>;
+}
+
+function Title({ children }: { children: React.ReactNode }) {
+  return <h1 className="font-display text-2xl font-semibold sm:text-3xl">{children}</h1>;
+}
+
+const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", other: "typeOther" };
+
+export function FamilyOverview() {
+  const { t } = useT();
+  const wealth = useWealth();
+  const holdings = useFamilyHoldings();
+  if (wealth.isLoading || holdings.isLoading) return <Loading />;
+  if (wealth.isError || !wealth.data) return <p role="alert">{t("failed")}</p>;
+  const total = wealth.data.total_value;
+  const invested = investedAmount(holdings.data ?? []);
+  const gain = total - invested;
+  const empty = (wealth.data.positions ?? []).length === 0;
+  return (
+    <>
+      <Title>{t("navOverview")}</Title>
+      {empty ? (
+        <Card>
+          <CardContent className="space-y-4 p-6">
+            <p>{t("emptyHoldings")}</p>
+            <Button asChild>
+              <Link to="/family/holdings">{t("addFirst")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card>
+              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("totalValue")}</CardTitle></CardHeader>
+              <CardContent>
+                <p className="text-3xl font-semibold tabular-nums">{formatCurrency(total)}</p>
+                <p className="mt-1 text-sm text-text-secondary">{t("totalValueHelp")}</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("invested")}</CardTitle></CardHeader>
+              <CardContent><p className="text-3xl font-semibold tabular-nums">{formatCurrency(invested)}</p></CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("gain")}</CardTitle></CardHeader>
+              <CardContent>
+                <p className={`text-3xl font-semibold tabular-nums ${gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
+                <p className="mt-1 text-sm text-text-secondary">{t("gainHelp")}</p>
+              </CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader><CardTitle>{t("split")}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {shareByType(wealth.data.positions).map((row) => (
+                <div key={row.type}>
+                  <div className="flex justify-between text-sm">
+                    <span>{TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
+                    <span className="tabular-nums">{formatPercent(row.share, { digits: 0 })} · {formatCurrency(row.value)}</span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-surface-2">
+                    <div className="h-2 rounded-full bg-accent" style={{ width: `${Math.round(row.share * 100)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </>
+      )}
+      <p className="text-sm text-text-secondary">{t("priceNote")}</p>
+    </>
+  );
+}
+
+export function FamilyHoldings() {
+  const { t } = useT();
+  const wealth = useWealth();
+  const queryClient = useQueryClient();
+  const remove = async (id: string) => {
+    await api(`/api/portfolio/holdings/${id}`, { method: "DELETE" });
+    await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
+    await queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
+  };
+  return (
+    <>
+      <Title>{t("navHoldings")}</Title>
+      {wealth.isLoading ? <Loading /> : (wealth.data?.positions ?? []).length === 0 ? (
+        <p className="text-text-secondary">{t("emptyHoldings")}</p>
+      ) : (
+        <Card>
+          <CardContent className="divide-y divide-border p-0">
+            {wealth.data?.positions.map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{p.name ?? p.symbol}</p>
+                  <p className="text-sm text-text-secondary">{t("colQty")}: {p.quantity}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="tabular-nums">{formatCurrency(p.current_value)}</span>
+                  <Button variant="ghost" size="sm" onClick={() => void remove(p.id)}>{t("remove")}</Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardHeader><CardTitle>{t("add")}</CardTitle></CardHeader>
+        <CardContent><HoldingForm /></CardContent>
+      </Card>
+    </>
+  );
+}
+
+export function FamilyDividends() {
+  const { t } = useT();
+  const { data, isLoading, isError } = useDividends();
+  if (isLoading) return <Loading />;
+  if (isError || !data) return <p role="alert">{t("failed")}</p>;
+  const received = data.received_12m_eur ?? data.received_last_12m_eur ?? null;
+  return (
+    <>
+      <Title>{t("navDividends")}</Title>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("nextPayout")}</CardTitle></CardHeader>
+          <CardContent>
+            {data.next ? (
+              <>
+                <p className="text-2xl font-semibold tabular-nums">{formatCurrency(data.next.amount_eur)}</p>
+                <p className="text-sm text-text-secondary">{data.next.name ?? data.next.ticker} · {formatDate(data.next.ex_date)}</p>
+              </>
+            ) : (
+              <p className="text-text-secondary">{t("noPayouts")}</p>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("receivedYear")}</CardTitle></CardHeader>
+          <CardContent><p className="text-2xl font-semibold tabular-nums">{formatCurrency(received)}</p></CardContent>
+        </Card>
+      </div>
+      {data.upcoming.length > 0 && (
+        <Card>
+          <CardContent className="divide-y divide-border p-0">
+            {data.upcoming.map((p) => (
+              <div key={`${p.ticker}-${p.ex_date}`} className="flex justify-between px-4 py-3">
+                <span>{p.name ?? p.ticker}</span>
+                <span className="tabular-nums">{formatDate(p.ex_date)} · {formatCurrency(p.amount_eur)}</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      <p className="text-sm text-text-secondary">{t("estimateNote")}</p>
+    </>
+  );
+}
+
+export function FamilyWatchlist() {
+  const { t } = useT();
+  const { data, isLoading } = useWatchlist();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [ticker, setTicker] = useState("");
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["family-watchlist"] });
+  const add = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    await api("/api/portfolio/watchlist", { method: "POST", body: JSON.stringify({ name: name.trim(), ticker: ticker.trim() || null }) });
+    setName("");
+    setTicker("");
+    await refresh();
+  };
+  const remove = async (id: string) => {
+    await api(`/api/portfolio/watchlist/${id}`, { method: "DELETE" });
+    await refresh();
+  };
+  return (
+    <>
+      <Title>{t("navWatchlist")}</Title>
+      {isLoading ? <Loading /> : (data ?? []).length === 0 ? <p className="text-text-secondary">{t("watchEmpty")}</p> : (
+        <Card>
+          <CardContent className="divide-y divide-border p-0">
+            {data?.map((w) => (
+              <div key={w.id} className="flex items-center justify-between px-4 py-3">
+                <span>{w.name}{w.ticker ? ` (${w.ticker})` : ""}</span>
+                <Button variant="ghost" size="sm" onClick={() => void remove(w.id)}>{t("remove")}</Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      <form onSubmit={add} className="flex flex-wrap gap-3">
+        <Input aria-label={t("fName")} className="max-w-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("fNameHint")} />
+        <Input aria-label={t("fTicker")} className="max-w-xs" value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder={t("fTickerHint")} />
+        <Button type="submit" disabled={!name.trim()}>{t("add")}</Button>
+      </form>
+    </>
+  );
+}
+
+const GLOSSARY: [TextKey, TextKey][] = [
+  ["gEtfT", "gEtfD"], ["gDivT", "gDivD"], ["gRiskT", "gRiskD"], ["gSpreadT", "gSpreadD"], ["gGainT", "gGainD"],
+];
+
+export function FamilyLearn() {
+  const { t } = useT();
+  return (
+    <>
+      <Title>{t("navLearn")}</Title>
+      <p className="text-text-secondary">{t("learnIntro")}</p>
+      <div className="space-y-4">
+        {GLOSSARY.map(([title, body]) => (
+          <Card key={title}>
+            <CardHeader><CardTitle>{t(title)}</CardTitle></CardHeader>
+            <CardContent className="text-base leading-relaxed">{t(body)}</CardContent>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function FamilySettings() {
+  const { t, lang } = useT();
+  const { data } = useMe();
+  const save = useSavePreferences();
+  const [saved, setSaved] = useState(false);
+  if (!data) return <Loading />;
+  const apply = async (patch: Parameters<typeof save>[0]) => {
+    await save(patch);
+    setSaved(true);
+  };
+  return (
+    <>
+      <Title>{t("navSettings")}</Title>
+      <Card>
+        <CardHeader><CardTitle>{t("language")}</CardTitle></CardHeader>
+        <CardContent className="flex gap-3">
+          {(["de", "en"] as const).map((l) => (
+            <Button key={l} variant={lang === l ? "default" : "outline"} onClick={() => void apply({ language: l })}>
+              {l === "de" ? "Deutsch" : "English"}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>
+        <CardContent><SectionPicker value={data.preferences.sections} onChange={(sections) => void apply({ sections })} /></CardContent>
+      </Card>
+      {saved && <p role="status" className="text-sm text-success">{t("saved")}</p>}
+    </>
+  );
+}

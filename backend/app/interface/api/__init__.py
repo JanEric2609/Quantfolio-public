@@ -17,6 +17,7 @@ from app.interface.api import (
     email,
     errors,
     etf,
+    family,
     evidence,
     finagent,
     graduation,
@@ -51,6 +52,7 @@ routers = [
     # core paths incl. /target-allocation; portfolio_advisor.router owns
     # /api/portfolio/advisor/* as a documented sibling sub-namespace.
     health.router,
+    family.router,
     setup.router,
     auth.router,
     settings.router,

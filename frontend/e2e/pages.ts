@@ -75,5 +75,6 @@ export const SMOKE_PAGES: string[] = [
   "/imports",
   "/settings",
   "/settings/status",
+  "/settings/family",
   ...SETTINGS_PAGES.map((page) => `/settings/${page}`),
 ];

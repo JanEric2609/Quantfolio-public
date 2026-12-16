@@ -4747,3 +4747,12 @@ export const getSignals = () => api<SignalsDto>("/api/desk/signals");
 /** The owner's own record of a manual Trading 212 trade. Never an order. */
 export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>
   api<CfdJournalRow>(`/api/desk/cfd/${positionId}/journal`, { method: "POST", body: JSON.stringify(body) });
+
+export type FamilyPreferences = {
+  language: "de" | "en";
+  ui_mode: "simple" | "full";
+  sections: string[];
+  onboarded: boolean;
+};
+export type MeResponse = { username: string; role: string; preferences: FamilyPreferences };
+export type FamilyAccount = { id: string; username: string; language: string; onboarded: boolean };

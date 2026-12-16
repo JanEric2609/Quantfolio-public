@@ -50,6 +50,13 @@ export function OverviewPage() {
       </section>
 
       <AreaTiles />
+
+      <p className="text-sm text-text-secondary">
+        Set up an account for family with a simple view?{" "}
+        <Link to="/settings/family" className="text-accent hover:underline">
+          Family accounts
+        </Link>
+      </p>
     </div>
   );
 }

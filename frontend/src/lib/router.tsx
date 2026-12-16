@@ -189,6 +189,7 @@ export const appChildren: RouteObject[] = [
   { path: "settings", ...lazyNamed(() => import("../pages/settings/SettingsLayout"), "SettingsLayout"), handle: { title: "Control Center" }, children: [
     { index: true, ...lazyNamed(() => import("../pages/settings/OverviewPage"), "OverviewPage") },
     { path: "status", ...lazyNamed(() => import("../pages/settings/StatusPage"), "StatusPage"), handle: { title: "Control Center \u2014 Status" } },
+    { path: "family", ...lazyNamed(() => import("../pages/settings/FamilyAccountsPage"), "FamilyAccountsPage"), handle: { title: "Control Center \u2014 Family accounts" } },
     { path: ":page", ...lazyNamed(() => import("../pages/settings/SettingsPage"), "SettingsPage") },
   ]},
   { path: "budget", element: <Navigate to="/money/overview" replace /> },
@@ -202,7 +203,26 @@ export const appChildren: RouteObject[] = [
   { path: "inbox", element: <Navigate to="/" replace /> },
 ];
 
+// The simple interface for family accounts. Outside AppShell on purpose: it makes none of the
+// owner's requests (settings, attention list, news), which a family account may not call.
+const familyRoutes: RouteObject = {
+  path: "/family",
+  ...lazyNamed(() => import("../pages/family/FamilyShell"), "FamilyShell"),
+  errorElement: <RouteErrorBoundary />,
+  handle: { title: "Family" },
+  children: [
+    { index: true, ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyOverview"), handle: { title: "Overview" } },
+    { path: "welcome", ...lazyNamed(() => import("../pages/family/FamilyWizard"), "FamilyWizard"), handle: { title: "Welcome" } },
+    { path: "holdings", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyHoldings"), handle: { title: "Investments" } },
+    { path: "dividends", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyDividends"), handle: { title: "Payouts" } },
+    { path: "watchlist", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyWatchlist"), handle: { title: "Watchlist" } },
+    { path: "learn", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyLearn"), handle: { title: "Explained" } },
+    { path: "settings", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilySettings"), handle: { title: "Settings" } },
+  ],
+};
+
 export const routes: RouteObject[] = [
+  familyRoutes,
   { path: "/login", element: <LoginPage />, errorElement: <RouteErrorBoundary /> },
   { path: "/setup", element: <SetupWizard />, errorElement: <RouteErrorBoundary /> },
   // The pathless child catches page errors inside the shell, so a crashing page

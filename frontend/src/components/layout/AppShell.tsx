@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useUiStore } from "../../lib/store";
 import { useGlobalHotkeys } from "../../lib/hotkeys";
-import { api, type AuthMeResponse } from "../../lib/api";
+import { api, type AuthMeResponse, type MeResponse } from "../../lib/api";
 
 const MAIN_ID = "main-content";
 
@@ -56,7 +56,16 @@ export function AppShell() {
     retry: false,
   });
 
-  if (isLoading) {
+  // A family account has its own simple interface; it may not call the owner's endpoints.
+  // A failed lookup counts as "owner": the owner's screens behave exactly as before.
+  const role = useQuery({
+    queryKey: ["family-me"],
+    queryFn: () => api<MeResponse>("/api/me"),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  if (isLoading || role.isLoading) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">
         <span className="text-text-secondary text-sm">Loading...</span>
@@ -66,6 +75,10 @@ export function AppShell() {
 
   if (isError) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (role.data?.role === "family") {
+    return <Navigate to="/family" replace />;
   }
 
   return (

@@ -5,12 +5,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "../ui/tooltip";
 import { AppShell } from "./AppShell";
 
-function renderShell(children: RouteObject[], initialEntry: string) {
-  const router = createMemoryRouter([{ path: "/", element: <AppShell />, children }], { initialEntries: [initialEntry] });
+function renderShell(children: RouteObject[], initialEntry: string, role = "admin") {
+  const router = createMemoryRouter(
+    [{ path: "/", element: <AppShell />, children }, { path: "/family", element: <p>FAMILY-HOME</p> }],
+    { initialEntries: [initialEntry] },
+  );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // AppShell gates rendering on the ["me"] auth query; seed it so the gate passes
   // (there is no API server in this unit test) and the matched route renders.
   queryClient.setQueryData(["me"], { session: { user_id: "u1", username: "test", generate_summary: false } });
+  queryClient.setQueryData(["family-me"], { username: "test", role, preferences: { language: "en", ui_mode: "full", sections: [], onboarded: true } });
   render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -34,6 +38,12 @@ describe("AppShell", () => {
     expect(document.title).toBe("X-TITLE · Quantfolio");
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
+  it("sends a family account to its own simple interface", () => {
+    renderShell([{ path: "x", element: <div>X-CONTENT</div> }], "/x", "family");
+    expect(screen.getByText("FAMILY-HOME")).toBeInTheDocument();
+    expect(screen.queryByText("X-CONTENT")).not.toBeInTheDocument();
   });
 
   it("never renders a heading of its own for a page that brings a PageHeader", () => {

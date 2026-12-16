@@ -48,3 +48,20 @@ class PasswordResetToken(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class UserPreference(Base):
+    """Per-user display choices: language, simple or full interface, visible sections.
+
+    One row per user, created on first save. A user without a row gets the
+    defaults in ``foundation/family.py`` (the owner keeps the full interface).
+    """
+
+    __tablename__ = "user_preferences"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    ui_mode: Mapped[str] = mapped_column(String(8), default="full")
+    sections_json: Mapped[str | None] = mapped_column(Text)
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
