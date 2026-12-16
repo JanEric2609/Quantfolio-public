@@ -1,0 +1,153 @@
+"""Family mode: extra accounts with a simple interface, kept apart from the owner's data.
+
+The owner (role ``admin``) creates family accounts (role ``family``). A family
+account has its own portfolio, watchlist and preferences (every table is keyed
+by ``user_id``) and can reach only the endpoints in ``FAMILY_ALLOWED``. The list
+is fail-closed: a new endpoint is invisible to family accounts until it is added
+here, so the owner's brokers, desk, settings and research never open up by accident.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.foundation.core.security import hash_password
+from app.foundation.models.entities import Portfolio, User, UserPreference
+
+FAMILY_ROLE = "family"
+LANGUAGES = ("de", "en")
+UI_MODES = ("simple", "full")
+
+#: Sections a family user can switch on or off, in display order. ``overview`` is always on.
+SECTIONS = ("overview", "holdings", "dividends", "watchlist", "learn")
+DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "learn")
+
+#: (method set, path regex) pairs a family account may call. Everything else is a 403.
+_P = r"^/api/portfolio"
+FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
+    (frozenset(methods), re.compile(pattern))
+    for methods, pattern in (
+        (("GET", "POST"), r"^/api/auth/(me|logout|status)$"),
+        (("PUT",), r"^/api/me/preferences$"),
+        (("GET",), r"^/api/me$"),
+        (("GET", "POST"), _P + r"/holdings$"),
+        (("PUT", "DELETE"), _P + r"/holdings/[^/]+$"),
+        (("GET",), _P + r"/(performance|wealth|dividends|allocation|snapshots|benchmarks)$"),
+        (("GET", "POST"), _P + r"/watchlist$"),
+        (("DELETE",), _P + r"/watchlist/[^/]+$"),
+        (("GET",), r"^/api/market/(quote|history)/[^/]+$"),
+    )
+)
+
+
+def is_allowed(method: str, path: str) -> bool:
+    return any(method.upper() in methods and rx.match(path) for methods, rx in FAMILY_ALLOWED)
+
+
+def default_preferences(user: User) -> dict:
+    family = user.role == FAMILY_ROLE
+    return {
+        "language": "en",
+        "ui_mode": "simple" if family else "full",
+        "sections": list(DEFAULT_SECTIONS) if family else list(SECTIONS),
+        "onboarded": not family,
+    }
+
+
+def get_preferences(db: Session, user: User) -> dict:
+    out = default_preferences(user)
+    row = db.get(UserPreference, user.id)
+    if row is None:
+        return out
+    out["language"] = row.language if row.language in LANGUAGES else out["language"]
+    out["ui_mode"] = row.ui_mode if row.ui_mode in UI_MODES else out["ui_mode"]
+    if row.sections_json:
+        try:
+            out["sections"] = _clean_sections(json.loads(row.sections_json))
+        except ValueError:
+            pass
+    out["onboarded"] = row.onboarded_at is not None or user.role != FAMILY_ROLE
+    return out
+
+
+def _clean_sections(raw: object) -> list[str]:
+    wanted = {s for s in raw if isinstance(s, str)} if isinstance(raw, list) else set()
+    wanted.add("overview")
+    return [s for s in SECTIONS if s in wanted]
+
+
+def save_preferences(
+    db: Session,
+    user: User,
+    *,
+    language: str | None = None,
+    ui_mode: str | None = None,
+    sections: list[str] | None = None,
+    onboarded: bool | None = None,
+) -> dict:
+    if language is not None and language not in LANGUAGES:
+        raise HTTPException(status_code=422, detail="Unknown language")
+    if ui_mode is not None and ui_mode not in UI_MODES:
+        raise HTTPException(status_code=422, detail="Unknown interface mode")
+    if user.role == FAMILY_ROLE and ui_mode == "full":
+        raise HTTPException(status_code=403, detail="Family accounts use the simple interface")
+    row = db.get(UserPreference, user.id)
+    if row is None:
+        current = default_preferences(user)
+        row = UserPreference(
+            user_id=user.id, language=current["language"], ui_mode=current["ui_mode"], sections_json=None
+        )
+        db.add(row)
+    if language is not None:
+        row.language = language
+    if ui_mode is not None:
+        row.ui_mode = ui_mode
+    if sections is not None:
+        row.sections_json = json.dumps(_clean_sections(sections))
+    if onboarded:
+        row.onboarded_at = row.onboarded_at or datetime.now(timezone.utc)
+    db.commit()
+    return get_preferences(db, user)
+
+
+def create_family_user(db: Session, username: str, password: str, language: str = "de") -> User:
+    if language not in LANGUAGES:
+        raise HTTPException(status_code=422, detail="Unknown language")
+    username = username.strip()
+    if db.query(User).filter(User.username == username).first() is not None:
+        raise HTTPException(status_code=409, detail="Username already taken")
+    user = User(username=username, password_hash=hash_password(password), role=FAMILY_ROLE)
+    db.add(user)
+    db.flush()
+    db.add(Portfolio(user_id=user.id, name="Main Portfolio", currency="EUR"))
+    db.add(UserPreference(user_id=user.id, language=language, ui_mode="simple"))
+    db.commit()
+    return user
+
+
+def family_users(db: Session) -> list[User]:
+    return db.query(User).filter(User.role == FAMILY_ROLE).order_by(User.created_at).all()
+
+
+def reset_family_password(db: Session, user_id: str, password: str) -> None:
+    user = _family_user(db, user_id)
+    user.password_hash = hash_password(password)
+    user.session_version = (user.session_version or 0) + 1
+    db.commit()
+
+
+def delete_family_user(db: Session, user_id: str) -> None:
+    user = _family_user(db, user_id)
+    db.delete(user)
+    db.commit()
+
+
+def _family_user(db: Session, user_id: str) -> User:
+    user = db.get(User, user_id)
+    if user is None or user.role != FAMILY_ROLE:
+        raise HTTPException(status_code=404, detail="Family account not found")
+    return user

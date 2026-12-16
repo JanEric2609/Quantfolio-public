@@ -1,0 +1,103 @@
+import { useEffect } from "react";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Eye, Home, LogOut, Settings, Wallet } from "lucide-react";
+import { api } from "../../lib/api";
+import { clearApiCache } from "../../lib/pwa";
+import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
+import { cn } from "../../lib/utils";
+
+const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
+  { id: "overview", to: "/family", key: "navOverview", icon: Home },
+  { id: "holdings", to: "/family/holdings", key: "navHoldings", icon: Wallet },
+  { id: "dividends", to: "/family/dividends", key: "navDividends", icon: Wallet },
+  { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
+  { id: "learn", to: "/family/learn", key: "navLearn", icon: BookOpen },
+];
+
+/** Simple interface for family accounts: few sections, big text, German or English. */
+export function FamilyShell() {
+  const { data, isLoading, isError } = useMe();
+  const { t, lang } = useT();
+  const save = useSavePreferences();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = t("appName");
+  }, [t]);
+
+  if (isLoading) return <div className="flex min-h-dvh items-center justify-center text-text-secondary">{t("loading")}</div>;
+  if (isError || !data) return <Navigate to="/login" replace />;
+  // The owner has the full interface; only family accounts live here.
+  if (data.role !== "family") return <Navigate to="/" replace />;
+  if (!data.preferences.onboarded && pathname !== "/family/welcome") return <Navigate to="/family/welcome" replace />;
+
+  const shown = NAV.filter((n) => data.preferences.sections.includes(n.id));
+  const logout = async () => {
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch {
+      /* the cookie is cleared on the next 401 anyway */
+    }
+    await clearApiCache();
+    queryClient.clear();
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <div className="min-h-dvh bg-bg text-text-primary">
+      <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
+          <span className="font-display text-lg font-semibold">{t("appName")}</span>
+          <nav aria-label="Main" className="hidden flex-1 gap-1 md:flex">
+            {shown.map((n) => (
+              <NavLink
+                key={n.id}
+                to={n.to}
+                end={n.to === "/family"}
+                className={({ isActive }) =>
+                  cn("rounded-md px-3 py-2 text-base", isActive ? "bg-surface-2 font-medium" : "text-text-secondary hover:text-text-primary")
+                }
+              >
+                {t(n.key)}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              className="rounded-md border border-border px-2 py-1 text-sm"
+              aria-label={t("language")}
+              onClick={() => void save({ language: lang === "de" ? "en" : "de" })}
+            >
+              {lang === "de" ? "EN" : "DE"}
+            </button>
+            <NavLink to="/family/settings" aria-label={t("navSettings")} className="rounded-md p-2 text-text-secondary hover:text-text-primary">
+              <Settings className="h-5 w-5" />
+            </NavLink>
+            <button type="button" aria-label={t("logout")} onClick={() => void logout()} className="rounded-md p-2 text-text-secondary hover:text-text-primary">
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+          {shown.map((n) => (
+            <NavLink
+              key={n.id}
+              to={n.to}
+              end={n.to === "/family"}
+              className={({ isActive }) => cn("whitespace-nowrap rounded-md px-3 py-1.5 text-sm", isActive ? "bg-surface-2 font-medium" : "text-text-secondary")}
+            >
+              {t(n.key)}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-base">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

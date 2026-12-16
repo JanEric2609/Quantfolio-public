@@ -1,0 +1,138 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, type FamilyPreferences, type MeResponse } from "./api";
+
+export type Lang = "de" | "en";
+
+/** Plain-language texts of the family interface. German first: some users read only German. */
+const TEXT = {
+  appName: { de: "Mein Vermögen", en: "My wealth" },
+  navOverview: { de: "Übersicht", en: "Overview" },
+  navHoldings: { de: "Meine Anlagen", en: "My investments" },
+  navDividends: { de: "Ausschüttungen", en: "Payouts" },
+  navWatchlist: { de: "Merkliste", en: "Watchlist" },
+  navLearn: { de: "Erklärt", en: "Explained" },
+  navSettings: { de: "Einstellungen", en: "Settings" },
+  logout: { de: "Abmelden", en: "Sign out" },
+  loading: { de: "Lädt …", en: "Loading …" },
+  failed: { de: "Das hat nicht geklappt. Bitte später erneut versuchen.", en: "That did not work. Please try again later." },
+  save: { de: "Speichern", en: "Save" },
+  add: { de: "Hinzufügen", en: "Add" },
+  remove: { de: "Entfernen", en: "Remove" },
+  cancel: { de: "Abbrechen", en: "Cancel" },
+  next: { de: "Weiter", en: "Next" },
+  back: { de: "Zurück", en: "Back" },
+  finish: { de: "Fertig", en: "Done" },
+  // wizard
+  wizWelcome: { de: "Willkommen", en: "Welcome" },
+  wizWelcomeText: {
+    de: "In wenigen Schritten richten wir Ihre Übersicht ein. Sie können alles später ändern.",
+    en: "We will set up your overview in a few steps. You can change everything later.",
+  },
+  wizLanguage: { de: "Welche Sprache möchten Sie?", en: "Which language do you prefer?" },
+  wizSections: { de: "Was möchten Sie sehen?", en: "What would you like to see?" },
+  wizSectionsText: { de: "Wählen Sie, was angezeigt wird. Die Übersicht ist immer dabei.", en: "Choose what is shown. The overview is always included." },
+  wizFirst: { de: "Ihre erste Anlage", en: "Your first investment" },
+  wizFirstText: {
+    de: "Tragen Sie eine Anlage ein, die Sie besitzen. Das können Sie auch später tun.",
+    en: "Enter something you own. You can also do this later.",
+  },
+  skip: { de: "Später", en: "Later" },
+  // sections
+  secOverview: { de: "Übersicht", en: "Overview" },
+  secHoldings: { de: "Meine Anlagen", en: "My investments" },
+  secDividends: { de: "Ausschüttungen (Dividenden)", en: "Payouts (dividends)" },
+  secWatchlist: { de: "Merkliste", en: "Watchlist" },
+  secLearn: { de: "Erklärt in einfachen Worten", en: "Explained in plain words" },
+  secOverviewHelp: { de: "Wie viel ist alles zusammen wert?", en: "What is everything worth together?" },
+  secHoldingsHelp: { de: "Was besitze ich und was ist es wert?", en: "What do I own and what is it worth?" },
+  secDividendsHelp: { de: "Wann und wie viel Geld wird ausgezahlt?", en: "When and how much money is paid out?" },
+  secWatchlistHelp: { de: "Anlagen, die ich im Auge behalten möchte.", en: "Investments I want to keep an eye on." },
+  secLearnHelp: { de: "Fachwörter verständlich erklärt.", en: "Technical words made easy." },
+  // overview
+  totalValue: { de: "Gesamtwert", en: "Total value" },
+  totalValueHelp: { de: "Alles, was Sie hier eingetragen haben, zum aktuellen Kurs.", en: "Everything you entered here, at the current price." },
+  invested: { de: "Eingezahlt", en: "Paid in" },
+  gain: { de: "Gewinn oder Verlust", en: "Gain or loss" },
+  gainHelp: { de: "Unterschied zwischen heutigem Wert und dem, was Sie bezahlt haben.", en: "Difference between today's value and what you paid." },
+  split: { de: "Wie das Geld verteilt ist", en: "How the money is split" },
+  emptyHoldings: { de: "Noch nichts eingetragen.", en: "Nothing entered yet." },
+  addFirst: { de: "Erste Anlage eintragen", en: "Enter your first investment" },
+  priceNote: { de: "Kurse können verzögert sein. Dies ist keine Anlageberatung.", en: "Prices may be delayed. This is not investment advice." },
+  // holdings
+  fName: { de: "Name", en: "Name" },
+  fNameHint: { de: "z. B. Welt-ETF", en: "e.g. World ETF" },
+  fTicker: { de: "Kürzel (Ticker)", en: "Symbol (ticker)" },
+  fTickerHint: { de: "z. B. IWDA.AS", en: "e.g. IWDA.AS" },
+  fQuantity: { de: "Anzahl", en: "Quantity" },
+  fPrice: { de: "Kaufkurs pro Stück (€)", en: "Purchase price per unit (€)" },
+  fType: { de: "Art", en: "Type" },
+  typeStock: { de: "Aktie", en: "Stock" },
+  typeEtf: { de: "ETF (Fonds)", en: "ETF (fund)" },
+  typeOther: { de: "Sonstiges", en: "Other" },
+  colValue: { de: "Wert", en: "Value" },
+  colQty: { de: "Anzahl", en: "Quantity" },
+  // dividends
+  nextPayout: { de: "Nächste Auszahlung", en: "Next payout" },
+  receivedYear: { de: "Im letzten Jahr erhalten", en: "Received in the last year" },
+  noPayouts: { de: "Keine Auszahlungen in Sicht.", en: "No payouts in sight." },
+  estimateNote: { de: "Schätzung, keine Steuerberatung.", en: "An estimate, not tax advice." },
+  // watchlist
+  watchEmpty: { de: "Die Merkliste ist leer.", en: "The watchlist is empty." },
+  // settings
+  language: { de: "Sprache", en: "Language" },
+  sectionsTitle: { de: "Angezeigte Bereiche", en: "Sections shown" },
+  saved: { de: "Gespeichert", en: "Saved" },
+  // learn
+  learnIntro: { de: "Kurz und ohne Fachchinesisch.", en: "Short and without jargon." },
+  gEtfT: { de: "Was ist ein ETF?", en: "What is an ETF?" },
+  gEtfD: {
+    de: "Ein ETF ist ein Korb mit vielen Aktien auf einmal, zum Beispiel aus der ganzen Welt. Wer einen Anteil kauft, verteilt sein Geld automatisch auf viele Firmen. Das senkt das Risiko.",
+    en: "An ETF is a basket holding many shares at once, for example from all over the world. Buying one share of it spreads your money over many companies automatically, which lowers risk.",
+  },
+  gDivT: { de: "Was ist eine Dividende?", en: "What is a dividend?" },
+  gDivD: {
+    de: "Manche Firmen zahlen einen Teil ihres Gewinns an die Besitzer aus. Das nennt man Dividende. Manche ETFs zahlen aus, andere legen das Geld selbst wieder an.",
+    en: "Some companies pay part of their profit to their owners. That is a dividend. Some ETFs pay it out, others reinvest it for you.",
+  },
+  gRiskT: { de: "Kann der Wert fallen?", en: "Can the value fall?" },
+  gRiskD: {
+    de: "Ja. Kurse schwanken, manchmal um ein Fünftel oder mehr. Wer lange Zeit mitbringt und nicht in Panik verkauft, hat historisch meist gut abgeschnitten. Garantien gibt es nicht.",
+    en: "Yes. Prices swing, sometimes by a fifth or more. People with a long horizon who do not sell in panic have historically done well, but there are no guarantees.",
+  },
+  gSpreadT: { de: "Warum nicht alles in eine Firma?", en: "Why not put everything into one company?" },
+  gSpreadD: {
+    de: "Geht diese eine Firma schlecht, ist viel Geld weg. Streut man auf viele Firmen und Länder, trifft ein einzelner Ausfall weniger.",
+    en: "If that one company does badly, a lot of money is gone. Spread over many companies and countries, a single failure hurts less.",
+  },
+  gGainT: { de: "Gewinn ist nicht gleich Gewinn", en: "A gain is not yet a gain" },
+  gGainD: {
+    de: "Ein Plus auf dem Bildschirm ist erst echt, wenn man verkauft. Bei Verkauf kann Steuer anfallen. Die App rechnet nur grob und ersetzt keine Steuerberatung.",
+    en: "A plus on screen only becomes real when you sell. Tax may apply then. The app only estimates and does not replace tax advice.",
+  },
+} as const;
+
+export type TextKey = keyof typeof TEXT;
+
+export function translate(lang: Lang, key: TextKey): string {
+  return TEXT[key][lang];
+}
+
+/** The signed-in user's role and preferences (one request, cached). */
+export function useMe() {
+  return useQuery({ queryKey: ["family-me"], queryFn: () => api<MeResponse>("/api/me"), retry: false, staleTime: 60_000 });
+}
+
+export function useT(): { t: (key: TextKey) => string; lang: Lang } {
+  const { data } = useMe();
+  const lang: Lang = data?.preferences.language === "de" ? "de" : "en";
+  return { t: (key) => translate(lang, key), lang };
+}
+
+export function useSavePreferences() {
+  const queryClient = useQueryClient();
+  return async (patch: Partial<FamilyPreferences>) => {
+    const next = await api<FamilyPreferences>("/api/me/preferences", { method: "PUT", body: JSON.stringify(patch) });
+    queryClient.setQueryData<MeResponse>(["family-me"], (old) => (old ? { ...old, preferences: next } : old));
+    return next;
+  };
+}

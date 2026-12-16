@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.foundation.core.config import get_settings
 from app.foundation.core.db import get_db
 from app.foundation.core.security import create_token, decode_token, hash_password, verify_password
+from app.foundation.family import FAMILY_ROLE, is_allowed
 from app.foundation.models.entities import PasskeyCredential, PasswordResetToken, Portfolio, User
 from app.foundation.schemas import AuthSession
 from app.foundation.setup_token import discard_setup_token, verify_setup_token
@@ -384,6 +385,19 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if int(payload.get("session_version", -1)) != (user.session_version or 0):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
     return user
+
+
+def family_guard(request: Request, db: Session = Depends(get_db)) -> None:
+    """App-wide gate: a family account reaches only the endpoints listed in ``foundation/family.py``.
+
+    Fails closed. The owner's and every other role's requests pass untouched, so the
+    existing single-user setup behaves exactly as before.
+    """
+    if not request.cookies.get(COOKIE_NAME):
+        return
+    user = current_user_optional(request, db)
+    if user is not None and user.role == FAMILY_ROLE and not is_allowed(request.method, request.url.path):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not available for this account")
 
 
 def passkey_count(db: Session) -> int:

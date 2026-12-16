@@ -140,6 +140,7 @@ export const EXTRA_PAGES: ExtraPage[] = [
   { to: "/money/subscriptions", label: "Subscriptions", icon: Repeat },
   { to: "/money/invoices", label: "Invoices", icon: FileText },
   { to: "/research/library", label: "Research library", icon: Library },
+  { to: "/settings/family", label: "Family accounts", icon: Settings, keywords: ["parents", "users", "simple", "invite"] },
   { to: "/settings/status", label: "System status", icon: Settings, keywords: ["worker", "jobs", "health"] },
 ];
 
