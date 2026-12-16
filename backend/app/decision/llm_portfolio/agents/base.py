@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import date
 from typing import Any
 
 import httpx
@@ -39,6 +40,8 @@ def _json_default(obj: Any) -> Any:
     Prefers Pydantic v2 ``model_dump()``, falls back to ``dict()``,
     and uses ``str()`` only as a last resort with a warning.
     """
+    if isinstance(obj, date):  # datetime included
+        return obj.isoformat()
     if isinstance(obj, BaseModel):
         return obj.model_dump()
     if hasattr(obj, "model_dump") and callable(obj.model_dump):

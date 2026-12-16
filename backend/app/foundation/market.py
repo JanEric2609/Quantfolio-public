@@ -560,7 +560,7 @@ def _upsert_price(
     if not _is_valid_close(item.get("close")):
         return
     row = (
-        db.query(PriceCache)
+        db.query(PriceCache.currency)
         .filter(PriceCache.ticker == ticker, PriceCache.date == item["date"])
         .one_or_none()
     )
@@ -572,26 +572,45 @@ def _upsert_price(
     if row is None:
         from app.foundation.data_backbone.listing_currency import resolve_quote_currency
 
-        row = PriceCache(
-            ticker=ticker,
-            date=item["date"],
-            close=item["close"],
-            # A history row without a currency used to be stored as "EUR"
-            # (AAPL, SHEL.L): resolve it like every other reader does.
-            currency=reported or resolve_quote_currency(db, ticker),
-        )
-        db.add(row)
-    row.open = item.get("open")
-    row.high = item.get("high")
-    row.low = item.get("low")
-    row.close = item["close"]
-    row.volume = item.get("volume")
-    row.source = item.get("source", "unknown")
-    row.currency = reported or row.currency
-    row.fetched_at = datetime.now(UTC)
-    row.stale = False
+        # A history row without a currency used to be stored as "EUR"
+        # (AAPL, SHEL.L): resolve it like every other reader does.
+        currency = reported or resolve_quote_currency(db, ticker)
+    else:
+        currency = reported or row.currency
+    _write_price_rows(db, [{
+        "ticker": ticker,
+        "date": _as_date(item["date"]) or item["date"],
+        "open": item.get("open"),
+        "high": item.get("high"),
+        "low": item.get("low"),
+        "close": item["close"],
+        "volume": item.get("volume"),
+        "source": item.get("source", "unknown"),
+        "currency": currency,
+        "fetched_at": datetime.now(UTC),
+        "stale": False,
+    }])
     if commit:
         db.commit()
+
+
+def _write_price_rows(db: Session, rows: list[dict[str, Any]]) -> None:
+    """Insert or update ``price_cache`` rows in one statement, oldest date first.
+
+    Two requests reading the same ticker at once both saw a date as new, and the loser failed on
+    ``uq_price_cache_ticker_date`` or deadlocked (three API errors, week of 2026-12-09). The conflict clause
+    makes the second writer update, and the date order makes both lock the rows in the same order.
+    """
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:
+        from sqlalchemy.dialects.sqlite import insert  # type: ignore[assignment]
+    stmt = insert(PriceCache)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["ticker", "date"],
+        set_={key: stmt.excluded[key] for key in rows[0] if key not in ("ticker", "date")},
+    )
+    db.execute(stmt, sorted(rows, key=lambda r: str(r["date"])))
 
 
 def _as_date(value: Any) -> date | None:
@@ -615,9 +634,7 @@ def _upsert_prices(
 
     The per-bar form issued one SELECT per bar (~1,250 for a 5-year symbol) plus
     a currency lookup per new row. This issues one SELECT for the stored rows of
-    the date range, one bulk INSERT for new dates and one bulk UPDATE for known
-    ones, and resolves the quote currency once. Plain ORM bulk statements keep it
-    dialect-agnostic (SQLite and PostgreSQL).
+    the date range and one bulk upsert, and resolves the quote currency once.
 
     The stored result matches the sequential loop: invalid closes are skipped,
     a repeated date keeps its last item, and a known date keeps its stored
@@ -625,13 +642,8 @@ def _upsert_prices(
     record_currency=False)`` it does not touch the listing currency; ``history``
     records the provider-reported one itself. Returns the number of rows written.
 
-    *ticker* must already be upper-cased (``history`` does that). Two writers
-    racing on the same ticker can still both see a date as new and the loser's
-    INSERT violates ``uq_price_cache_ticker_date`` — the same failure the
-    per-bar loop had; the error propagates to the caller.
+    *ticker* must already be upper-cased (``history`` does that).
     """
-    from sqlalchemy import insert, update
-
     by_date: dict[date, dict[str, Any]] = {}
     for item in items:
         if not _is_valid_close(item.get("close")):
@@ -674,26 +686,18 @@ def _upsert_prices(
             "stale": False,
         }
 
-    stored = {
-        row.date: (row.id, row.currency)
-        for row in db.query(PriceCache.id, PriceCache.date, PriceCache.currency).filter(
+    stored: dict[date, str | None] = {
+        row.date: row.currency
+        for row in db.query(PriceCache.date, PriceCache.currency).filter(
             PriceCache.ticker == ticker,
             PriceCache.date >= min(by_date),
             PriceCache.date <= max(by_date),
         )
     }
-    inserts: list[dict[str, Any]] = []
-    updates: list[dict[str, Any]] = []
-    for bar_date, item in by_date.items():
-        known = stored.get(bar_date)
-        if known is None:
-            inserts.append({"ticker": ticker, "date": bar_date, **_row(item, None)})
-        else:
-            updates.append({"id": known[0], **_row(item, known[1])})
-    if inserts:
-        db.execute(insert(PriceCache), inserts)
-    if updates:
-        db.execute(update(PriceCache), updates)
+    _write_price_rows(db, [
+        {"ticker": ticker, "date": bar_date, **_row(item, stored.get(bar_date))}
+        for bar_date, item in by_date.items()
+    ])
     if commit:
         db.commit()
     return len(by_date)

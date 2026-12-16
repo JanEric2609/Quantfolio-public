@@ -17,6 +17,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import httpx
 from sqlalchemy.orm import Session
 
 from app.foundation.providers.alpaca_provider import AlpacaProvider, DataUnavailable
@@ -116,7 +117,8 @@ def collect(db: Session, provider: AlpacaProvider, symbols: list[str], now: date
         except DataUnavailable:
             stopped = "options_not_entitled"
             break
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, httpx.HTTPError) as exc:
+            # httpx's timeouts are not OSErrors: one slow chain failed the whole nightly job on 2026-12-15.
             if "HTTP 429" in str(exc):
                 stopped = "rate_limited"
                 logger.info("option smirk: rate limited after %d name(s); stopping tonight's scan", len(scores))

@@ -243,7 +243,22 @@ class OpenBBProvider(MarketDataProvider):
         return {"available": available, "unavailable": unavailable, "errors": errors}
 
     def get_quote(self, symbol: str) -> dict[str, Any]:
-        return self._request("quote", symbol=symbol)
+        result = self._request("quote", symbol=symbol)
+        if not result.get("ok"):
+            return result
+        # OpenBB answers with a list of rows even for one symbol; every quote reader expects one dict with a
+        # date (the list reached ``market.quote`` and left CGB.DE valued at cost, 2026-12-16).
+        rows = result.get("data")
+        row = rows[0] if isinstance(rows, list) and rows else rows
+        if not isinstance(row, dict) or row.get("close") is None:
+            return provider_result(self.name, ok=False, error=f"no quote for {symbol}")
+        stamp = str(row.get("date") or row.get("last_timestamp") or "")[:10]
+        try:
+            day = date.fromisoformat(stamp)
+        except ValueError:
+            day = datetime.now(UTC).date()
+        result["data"] = {**row, "date": day, "source": self.name}
+        return result
 
     def get_history(
         self,
@@ -429,6 +444,9 @@ class OpenBBProvider(MarketDataProvider):
                                 params=provider_params,
                             )
                             response.raise_for_status()
+                            if response.status_code == 204:  # OpenBB: nothing found, with an empty body
+                                errors.append(f"{provider_name}: no results")
+                                continue
                             raw = response.json()
                         # Unwrap OBBject envelope: {"results": [...], "provider": ..., "warnings": [...]}
                         data = raw.get("results", raw) if isinstance(raw, dict) else raw
@@ -462,6 +480,8 @@ class OpenBBProvider(MarketDataProvider):
             with httpx.Client(timeout=8) as client:
                 response = client.get(f"{self.api_url}{endpoint_map[capability]}", params=api_params)
                 response.raise_for_status()
+                if response.status_code == 204:
+                    return provider_result(self.name, ok=False, error="no results")
                 raw = response.json()
 
             # --- Unwrap OBBject envelope -------------------------------------------
