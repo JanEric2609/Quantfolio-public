@@ -1,0 +1,10 @@
+[Unit]
+Description=Every 30 seconds: look for a queued in-app update request
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

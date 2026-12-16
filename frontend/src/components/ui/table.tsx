@@ -35,13 +35,13 @@ TableRow.displayName = "TableRow";
 
 export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
-    <th ref={ref} className={cn("h-12 px-4 text-left align-middle font-medium text-text-secondary", className)} {...props} />
+    <th ref={ref} className={cn("h-[calc(var(--row-pad-y,1rem)*2+1rem)] px-[var(--row-pad-x,1rem)] text-left align-middle font-medium text-text-secondary", className)} {...props} />
   ),
 );
 TableHead.displayName = "TableHead";
 
 export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => <td ref={ref} className={cn("p-4 align-middle", className)} {...props} />,
+  ({ className, ...props }, ref) => <td ref={ref} className={cn("px-[var(--row-pad-x,1rem)] py-[var(--row-pad-y,1rem)] align-middle", className)} {...props} />,
 );
 TableCell.displayName = "TableCell";
 

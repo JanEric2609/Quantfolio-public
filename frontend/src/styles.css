@@ -107,8 +107,8 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
-[data-density="comfortable"] { --row-pad-y: 0.875rem; --row-pad-x: 1.25rem; }
-[data-density="compact"]     { --row-pad-y: 0.5rem;  --row-pad-x: 0.875rem; }
+[data-density="comfortable"] { --row-pad-y: 1rem; --row-pad-x: 1rem; }
+[data-density="compact"]     { --row-pad-y: 0.375rem; --row-pad-x: 0.75rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { MaintenancePanel } from "./components/MaintenancePanel";
 import { AuditPanel } from "./components/AuditPanel";
+import { UpdaterPanel } from "./components/UpdaterPanel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
@@ -98,6 +99,9 @@ export function StatusPage() {
       </Section>
       <Section id="maintenance" title="Data jobs" description="Run a data refresh by hand when a price or macro series looks stale.">
         <MaintenancePanel />
+      </Section>
+      <Section id="updates" title="Updates" description="Check or run the deploy from here (admin only).">
+        <UpdaterPanel />
       </Section>
       <Section id="audit" title="Audit log" description="The latest recorded events: syncs, setting changes, trades.">
         <AuditPanel />

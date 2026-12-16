@@ -1,0 +1,7 @@
+[Unit]
+Description=In-app updater: run a queued quantfolio-update request (ADR 0030)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/quantfolio-updater-agent
+TimeoutStartSec=3600
