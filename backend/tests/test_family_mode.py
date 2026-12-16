@@ -93,3 +93,10 @@ def test_admin_manages_only_family_accounts(env):
     assert [x["username"] for x in oc.get("/api/family/users").json()] == []
     with pytest.raises(Exception):
         family.create_family_user(db, "owner", "whatever-123")
+
+
+def test_blank_username_is_rejected(env):
+    db, owner = env
+    oc = _client(db, owner)
+    r = oc.post("/api/family/users", json={"username": "   ", "password": "long-password-1"})
+    assert r.status_code == 422

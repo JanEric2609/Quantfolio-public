@@ -118,6 +118,8 @@ def create_family_user(db: Session, username: str, password: str, language: str 
     if language not in LANGUAGES:
         raise HTTPException(status_code=422, detail="Unknown language")
     username = username.strip()
+    if len(username) < 2:
+        raise HTTPException(status_code=422, detail="Username is too short")
     if db.query(User).filter(User.username == username).first() is not None:
         raise HTTPException(status_code=409, detail="Username already taken")
     user = User(username=username, password_hash=hash_password(password), role=FAMILY_ROLE)
