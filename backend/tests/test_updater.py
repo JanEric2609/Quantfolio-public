@@ -52,6 +52,7 @@ def test_not_installed(monkeypatch, tmp_path):
 
 def test_non_admin_refused(monkeypatch, tmp_path):
     monkeypatch.setenv("QUANTFOLIO_UPDATER_DIR", str(tmp_path))
+    (tmp_path / "inbox").mkdir()
     db = _memory_db()
     c = _client(db, role="user")
     try:
@@ -65,13 +66,14 @@ def test_run_writes_request_audits_and_blocks_second(monkeypatch, tmp_path):
     from app.foundation.models.entities import AuditLog
 
     monkeypatch.setenv("QUANTFOLIO_UPDATER_DIR", str(tmp_path))
+    (tmp_path / "inbox").mkdir()
     db = _memory_db()
     c = _client(db)
     try:
         assert c.post("/api/admin/updater/run", json={"mode": "rm -rf /"}).status_code == 422
         r = c.post("/api/admin/updater/run", json={"mode": "update"})
         assert r.status_code == 202 and r.json()["state"] == "queued"
-        req = json.loads((tmp_path / "request.json").read_text())
+        req = json.loads((tmp_path / "inbox" / "request.json").read_text())
         assert req["mode"] == "update" and len(req["id"]) == 32
         assert c.post("/api/admin/updater/run", json={"mode": "check"}).status_code == 409
         assert db.query(AuditLog).filter_by(event_type="updater_requested").count() == 1
@@ -81,6 +83,7 @@ def test_run_writes_request_audits_and_blocks_second(monkeypatch, tmp_path):
 
 def test_state_reads_status_and_stale_running(monkeypatch, tmp_path):
     monkeypatch.setenv("QUANTFOLIO_UPDATER_DIR", str(tmp_path))
+    (tmp_path / "inbox").mkdir()
     now = datetime.now(UTC)
     (tmp_path / "status.json").write_text(json.dumps({"state": "running", "started_at": now.isoformat()}))
     assert app_updater.current_state()["busy"] is True
@@ -91,7 +94,7 @@ def test_state_reads_status_and_stale_running(monkeypatch, tmp_path):
     assert app_updater.current_state()["state"] == "failed"
     (tmp_path / "status.json").write_text("not json")
     assert app_updater.current_state()["status"] is None
-    (tmp_path / "request.json").write_text(json.dumps({"requested_at": (now - timedelta(hours=1)).isoformat()}))
+    (tmp_path / "inbox" / "request.json").write_text(json.dumps({"requested_at": (now - timedelta(hours=1)).isoformat()}))
     assert app_updater.current_state()["busy"] is False
     import pytest
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# status.json lives in $DIR (root-owned, app cannot write there); the app can only write $DIR/inbox,
+# so a planted symlink can never redirect the root-side pct push.
 # Host-side half of the in-app updater (ADR 0030). Runs as root on the Proxmox host
 # from quantfolio-updater.timer. Reads ONE request file from the app LXC, accepts
 # only the modes below, runs `quantfolio-update --check` first and the real update
@@ -7,7 +9,6 @@ set -uo pipefail
 
 APP_CTID="${APP_CTID:-111}"
 DIR="${UPDATER_DIR:-/var/lib/quantfolio/updater}"
-APP_USER="${APP_USER:-quantfolio}"
 STATE="/var/lib/quantfolio-updater-agent"
 LOG="${STATE}/last.log"
 MIN_GAP_S=300   # at most one real update per 5 minutes
@@ -18,9 +19,9 @@ exec 9>"${STATE}/lock"
 flock -n 9 || exit 0   # another run in progress: never two deploys at once
 
 pct status "$APP_CTID" 2>/dev/null | grep -q "status: running" || exit 0
-raw="$(pct exec "$APP_CTID" -- sh -c "test -f '$DIR/request.json' && head -c 4096 '$DIR/request.json'" 2>/dev/null)" || exit 0
+raw="$(pct exec "$APP_CTID" -- sh -c "test -f '$DIR/inbox/request.json' && timeout 5 head -c 4096 '$DIR/inbox/request.json'" 2>/dev/null)" || exit 0
 [[ -n "$raw" ]] || exit 0
-pct exec "$APP_CTID" -- rm -f "$DIR/request.json"   # consume first: a crash never replays a deploy
+pct exec "$APP_CTID" -- rm -f "$DIR/inbox/request.json"   # consume first: a crash never replays a deploy
 
 parsed="$(printf '%s' "$raw" | python3 -c '
 import json,re,sys,datetime
@@ -46,7 +47,7 @@ except OSError: tail=""
 print(json.dumps({"id":rid,"state":state,"mode":mode,"message":msg,"started_at":started,
   "finished_at":None if state=="running" else now,"log_tail":tail}))
 PY
-  pct push "$APP_CTID" "$tmp" "$DIR/status.json" --user "$APP_USER" --perms 0640 >/dev/null 2>&1
+  pct push "$APP_CTID" "$tmp" "$DIR/status.json" --perms 0644 >/dev/null 2>&1
   rm -f "$tmp"
 }
 

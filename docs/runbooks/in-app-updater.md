@@ -10,7 +10,8 @@ pct pull 111 /opt/quantfolio/infra/systemd/quantfolio-updater.timer /etc/systemd
 chmod 0750 /usr/local/sbin/quantfolio-updater-agent
 
 # 2. create the hand-off folder inside the app container
-pct exec 111 -- install -d -o quantfolio -g quantfolio -m 0750 /var/lib/quantfolio/updater
+pct exec 111 -- install -d -o root -g root -m 0755 /var/lib/quantfolio/updater
+pct exec 111 -- install -d -o quantfolio -g quantfolio -m 0750 /var/lib/quantfolio/updater/inbox
 
 # 3. start the timer
 systemctl daemon-reload

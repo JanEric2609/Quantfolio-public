@@ -56,9 +56,9 @@ def _parse(ts: Any) -> datetime | None:
 def current_state() -> dict[str, Any]:
     """What the screen shows: configured?, pending request, last status."""
     base = updater_dir()
-    if not base.is_dir():
+    if not (base / "inbox").is_dir():
         return {"configured": False, "state": "not_installed", "busy": False, "status": None, "pending": None}
-    pending = _read(base / "request.json")
+    pending = _read(base / "inbox" / "request.json")
     status = _read(base / "status.json")
     state = "idle"
     busy = False
@@ -94,7 +94,8 @@ def request_run(mode: str, user_id: str) -> dict[str, Any]:
         raise UpdaterBusy
     req = {"id": uuid.uuid4().hex, "mode": mode, "requested_at": _now().isoformat(), "requested_by": user_id}
     base = updater_dir()
-    tmp = base / f".request.{req['id']}.tmp"
+    inbox = base / "inbox"  # the only app-writable place; status.json stays in the root-owned parent
+    tmp = inbox / f".request.{req['id']}.tmp"
     tmp.write_text(json.dumps(req), encoding="utf-8")
-    os.replace(tmp, base / "request.json")
+    os.replace(tmp, inbox / "request.json")
     return req
