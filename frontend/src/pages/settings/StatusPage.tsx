@@ -66,6 +66,7 @@ export function StatusPage() {
             ["dkb", "Bank & broker sync"],
             ["coverage", "Price coverage"],
             ["maintenance", "Data jobs"],
+            ["updates", "Updates"],
             ["audit", "Audit log"],
           ].map(([id, label]) => (
             <a key={id} href={`#${id}`} className="text-accent hover:underline">

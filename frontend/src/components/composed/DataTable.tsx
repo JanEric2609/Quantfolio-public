@@ -70,7 +70,9 @@ export function DataTable<T>({
   const [filter, setFilter] = useState("");
 
   const effectiveDensity = propDensity === "auto" ? (document.documentElement.dataset.density as "comfortable" | "compact") ?? "comfortable" : propDensity;
-  const padY = effectiveDensity === "compact" ? "py-1.5" : "py-2.5";
+  // Without an explicit density the cells follow the header toggle through the --row-pad vars (no re-render needed).
+  const padY = propDensity === undefined ? "py-[calc(var(--row-pad-y,1rem)*0.625)]" : effectiveDensity === "compact" ? "py-1.5" : "py-2.5";
+  const padX = "px-[var(--row-pad-x,1rem)]";
 
   const table = useReactTable({
     data,
@@ -180,7 +182,7 @@ export function DataTable<T>({
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
-                  <th key={h.id} className={cn("px-4 py-2 text-left font-medium text-text-secondary", stickyHeader && "bg-surface")}>
+                  <th key={h.id} className={cn("px-[var(--row-pad-x,1rem)] py-[calc(var(--row-pad-y,1rem)*0.5)] text-left font-medium text-text-secondary", stickyHeader && "bg-surface")}>
                     {h.isPlaceholder ? null : (
                       <button type="button" className="inline-flex min-h-11 items-center gap-1 sm:min-h-0" onClick={h.column.getToggleSortingHandler()}>
                         {flexRender(h.column.columnDef.header, h.getContext())}
@@ -211,7 +213,7 @@ export function DataTable<T>({
                 >
                   {row.getVisibleCells().map((cell) => (
                     // Phones scroll the table sideways instead of truncating every cell to nothing.
-                    <td key={cell.id} className={cn("px-4 whitespace-nowrap sm:max-w-0 sm:truncate", padY)}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                    <td key={cell.id} className={cn(padX, "whitespace-nowrap sm:max-w-0 sm:truncate", padY)}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                   ))}
                 </tr>
               ))
