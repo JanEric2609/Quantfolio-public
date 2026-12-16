@@ -19878,6 +19878,71 @@
         ],
         "title": "DossierResponse",
         "type": "object"
+      },
+      "UpdaterRunRequest": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "check",
+              "update",
+              "update_llm"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "UpdaterRunRequest",
+        "type": "object"
+      },
+      "UpdaterState": {
+        "properties": {
+          "busy": {
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "configured",
+          "state",
+          "busy"
+        ],
+        "title": "UpdaterState",
+        "type": "object"
       }
     }
   },
@@ -36357,6 +36422,68 @@
           }
         },
         "summary": "Healthz"
+      }
+    },
+    "/api/admin/updater": {
+      "get": {
+        "operationId": "get_updater_api_admin_updater_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdaterState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Updater",
+        "tags": [
+          "updater"
+        ]
+      }
+    },
+    "/api/admin/updater/run": {
+      "post": {
+        "operationId": "run_updater_api_admin_updater_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdaterRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdaterState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Updater",
+        "tags": [
+          "updater"
+        ]
       }
     }
   }

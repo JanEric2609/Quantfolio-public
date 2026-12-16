@@ -1,5 +1,6 @@
 from app.interface.api import (
     admin_repair,
+    updater,
     advisor,
     ai,
     alphacrafter,
@@ -93,4 +94,5 @@ routers = [
     plan.router,
     telegram.router,
     admin_repair.router,
+    updater.router,
 ]

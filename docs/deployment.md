@@ -549,3 +549,7 @@ npm run dev
 For the backend, use an in-memory SQLite database (tests) or a local PostgreSQL instance (full features). Use `.env.example` or `.env` in the repo root with `APP_ENV=development`.
 
 **This setup is for development only and does not reflect the production multi-node architecture.**
+
+### In-app updater
+
+Settings > Status > Updates runs the same `quantfolio-update` through a host timer. Install once: `docs/runbooks/in-app-updater.md`; design: `docs/adr/0030-in-app-updater.md`.
