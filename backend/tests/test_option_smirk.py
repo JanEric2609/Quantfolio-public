@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 from unittest.mock import patch
 
+import httpx
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -153,3 +154,19 @@ def test_the_snapshot_quote_is_parsed():
     row = ap._parse_occ("AAPL261218P00250000", {"impliedVolatility": 0.3, "greeks": {"delta": -0.27},
                                                 "latestQuote": {"bp": 1.0, "ap": 1.2}})
     assert row["bid"] == 1.0 and row["ask"] == 1.2
+
+
+def test_collect_skips_a_name_that_times_out():
+    """httpx's timeout is not an OSError; on 2026-12-15 one failed the whole nightly job."""
+    db = _memory_db()
+    chain = [_row("put", -0.25, 0.3), _row("call", 0.5, 0.25)]
+
+    class P:
+        def option_chain(self, sym, a, b, before_request=None):
+            if sym == "SLOW":
+                raise httpx.ReadTimeout("The read operation timed out")
+            return chain
+
+    now = datetime(2026, 11, 24, 4, 30, tzinfo=UTC)
+    out = om.collect(db, P(), ["SLOW", "AAA"], now, bucket=om.TokenBucket(10_000))
+    assert out == {"names": 1, "asked": 2, "stopped": None}

@@ -361,8 +361,15 @@ def test_get_quote_normalises_last_price_to_close():
 
     assert result["ok"] is True
     data = result["data"]
-    assert isinstance(data, list)
-    assert data[0]["close"] == 185.5
+    assert data["close"] == 185.5  # one dict, not OpenBB's list: every quote reader calls .get on it
+    assert isinstance(data["date"], date)
+
+
+def test_quote_without_rows_is_not_ok():
+    provider = _make_provider()
+    with patch("app.foundation.providers.openbb_provider.httpx.Client") as mock_cls:
+        mock_cls.return_value = _mock_client({"results": []})
+        assert provider.get_quote("AAPL")["ok"] is False
 
 
 # ---------------------------------------------------------------------------

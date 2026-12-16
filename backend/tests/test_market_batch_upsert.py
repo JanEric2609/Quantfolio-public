@@ -152,12 +152,12 @@ def test_five_years_of_bars_cost_a_constant_number_of_statements():
     assert len(new) <= 6
     assert "MANY INSERT" in new
 
-    # Re-running over the same range updates in one executemany, still one SELECT.
+    # Re-running over the same range updates through the same upsert, still one SELECT.
     again_log = _count_statements(new_db)
     market._upsert_prices(new_db, "AAPL", _bars(1250, base=200.0))
     again = list(again_log)
     assert again.count("SELECT") <= 2
-    assert "MANY UPDATE" in again
+    assert "MANY INSERT" in again  # the same upsert statement does the update
     assert new_db.query(PriceCache).count() == 1250
     assert _stored(new_db)[0][4] == 200.5
 
@@ -209,3 +209,15 @@ def test_history_persists_live_bars_in_one_batch(monkeypatch):
     # The per-bar SELECT is gone: stored-date lookup is a single statement.
     price_cache_selects = [s for s in statements if s == "SELECT"]
     assert len(price_cache_selects) < 20
+
+
+def test_writing_a_date_twice_updates_instead_of_failing():
+    """Two requests for one ticker both saw the date as new; the loser hit uq_price_cache_ticker_date."""
+    db = _memory_db()
+    row = {"ticker": "AAPL", "date": date(2026, 12, 15), "open": None, "high": None, "low": None, "close": 1,
+           "volume": None, "source": "a", "currency": "USD", "fetched_at": datetime.now(UTC), "stale": False}
+    market._write_price_rows(db, [row])
+    market._write_price_rows(db, [{**row, "close": 2, "source": "b"}])
+    db.commit()
+    stored = db.query(PriceCache).one()
+    assert (float(stored.close), stored.source) == (2.0, "b")
