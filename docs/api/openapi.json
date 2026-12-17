@@ -31076,6 +31076,30 @@
         ]
       }
     },
+    "/api/portfolio/stress": {
+      "get": {
+        "description": "What known bad markets, a dollar move and a fall back to the money put in would do to the real book (Portfolio > Risk).",
+        "operationId": "stress_api_portfolio_stress_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Stress Api Portfolio Stress Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stress",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/target-allocation": {
       "get": {
         "operationId": "get_target_allocation_api_portfolio_target_allocation_get",
