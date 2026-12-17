@@ -1,0 +1,72 @@
+# Reading rules for the March 2027 look at the forward tests
+
+Written on 18 December 2026, **before** any result exists, so that the numbers cannot choose their own yardstick
+(roadmap item A9). It covers the three forward tests whose clocks started on 14 December 2026 (A1 slow ETF rules,
+A2 regime rule against the jump-model label) and 8 December 2026 (A5 news reaction table). The rules are
+frozen here; changing one afterwards is a new trial and has to say so.
+
+## Ground rules for all three
+
+1. **One look.** The analysis runs once, on or after 15 March 2027 (about 13 weeks), on every stored day and item up to
+   that date. No day or item is dropped for being inconvenient; a data gap is reported as a gap.
+2. **Constants stay put.** Every threshold in `etf_rules.py`, `regime_rule.py` and `news_reaction.py` is the one
+   registered on its start date. A change creates a new, separately counted test with its own start date.
+3. **"Too early" is a valid answer** and the default. Thirteen weeks cannot settle a slow rule, so each section says
+   what a window must contain before it can say anything else.
+4. **Nulls are published** with the same weight as hits, in the same table.
+5. **Nothing here feeds money.** A test that passes earns a longer, bigger forward test, never an order or a plan
+   weight (ADR 0029, the capital ladder).
+
+## A1. Slow ETF rules (`sma10`, `volmom`, `volctl` against buy-and-hold of the benchmark ETF)
+
+The question is the worst fall and volatility, not return. Each rule is compared with holding the same ETF.
+
+* **Stress needed.** The window counts as a test only if buy-and-hold had a peak-to-trough fall of **at least 5 %**
+  inside it. Otherwise the answer is "untestable: no stress in the window" and the clock simply keeps running. A rule
+  that avoided a fall that never happened proved nothing.
+* **Enough decisions.** Fewer than **12 month-end decisions** (a year of forward data) is "too early" for any
+  verdict on the rule itself. March 2027 will have about three, so March can only describe; the first real verdict is
+  due on the December 2027 look.
+* **When a verdict is allowed (December 2027 or later, stress seen):** a rule is *kept running* if its max drawdown
+  is smaller than buy-and-hold by at least **2 percentage points** and its return is no more than **3 percentage
+  points** below it after the 5 bp costs. It is *retired* if it is not better on drawdown, or if costs and lag cost
+  more than 3 points of return. Anything in between is *kept running, undecided*.
+* In March, report: days, month-end decisions, buy-and-hold fall, each rule's fall, volatility, return and turnover,
+  and say "too early" in the verdict column.
+
+## A2. Plain rule against the jump-model regime label
+
+The protocol is frozen in `regime_rule.py` (VIX above 25 or the benchmark more than 10 % below its 252-day high;
+50 % in the risk leg while flagged).
+
+* **Enough days.** At least **60 days in which both flags exist** (the module's `MIN_DAYS`), else "too early".
+* **Stress needed.** If neither flag is on for a single day, the answer is "untestable: no stress".
+* **The plain rule wins** if its overlay's worst fall is **no more than 1 percentage point worse** than the model's
+  overlay **and** it flipped **strictly fewer times**. Reading: the simpler, explainable rule is enough.
+* **The jump model wins** if its worst fall is **more than 1 percentage point better** than the plain rule's, whatever
+  the flips. The model then keeps the regime chip and the rule stays a shadow.
+* **Otherwise a tie**, which keeps the status quo (model drives the chip) and the rule keeps running.
+* Always report: days flagged by each, flips, share of days they agree, and the overlay falls and volatilities.
+
+## A5. News reaction table (mean absolute excess move after an event type)
+
+The table is a ranking of **alert importance**, not alpha: how large a move follows each kind of item. It uses the
+stored statistic, the mean absolute excess move over the benchmark on day 0, 1 and 2.
+
+* **Enough items.** An event type is read only with at least **30 items** (`MIN_ITEMS`). Smaller types are counts.
+* **Bigger than ordinary news.** An event type counts as *moving more than baseline* only if its day-1 mean absolute
+  move exceeds the mean over **all** items **and** a bootstrap of its items (10,000 resamples, 95 % interval) keeps the
+  lower bound above that baseline **after a Holm correction across all event types read**. Otherwise "no separation".
+* **Direction.** A rated direction "agrees" only if, with at least **30 rated items** and the same Holm correction,
+  the day-1 agreement share is above 50 % by a binomial test. The expected result is no agreement; that is reported
+  as a null.
+* **Use of the result.** A type that moves more than baseline may raise its alert rank (never its push level; the alert
+  budget stays). A type with no separation keeps its current rank. No type changes any trade, plan or rating.
+* **Look-ahead.** Only rows measured under the 17 December 2026 entry rule are used; rows are never re-measured with
+  hindsight.
+
+## What the March write-up must contain
+
+A table per test with the window, the counts that gate it, the result in plain words and one of
+`too early`, `untestable (no stress)`, `no separation`, `kept running`, `retired`, `plain rule wins`,
+`jump model wins` or `tie`. The January look at the same tests, if any, is a progress note and carries no verdict.
