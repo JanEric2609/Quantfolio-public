@@ -269,3 +269,15 @@ def test_book_performance_carries_the_simple_mix():
     assert perf["simple_mix_return"] == pytest.approx(0.10)
     assert perf["simple_mix_annualised"] is None  # under a year
     assert perf["series"][0]["simple_mix"] == 100.0
+
+
+def test_usd_rate_note_says_value_and_age(monkeypatch):
+    from datetime import date
+
+    from app.foundation import ecb_fx
+
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda _db, _ccy, _on: (0.85123, 2))
+    note = book_performance.usd_rate_note(None, date(2026, 12, 17))
+    assert note == {"eur_per_usd": 0.8512, "as_of": "2026-12-15", "age_days": 2}
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda _db, _ccy, _on: (None, None))
+    assert book_performance.usd_rate_note(None, date(2026, 12, 17)) is None
