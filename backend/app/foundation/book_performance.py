@@ -38,6 +38,42 @@ logger = logging.getLogger(__name__)
 # A price older than this many calendar days is not carried forward.
 MAX_PRICE_CARRY_DAYS = 5
 DAYS_PER_YEAR = 365.0
+#: The simple comparator (roadmap N6; Wallberg and Karolin 2026 found fixed weights hard to beat):
+#: equal weights in US stocks, bonds and gold, rebalanced daily, in EUR.
+SIMPLE_MIX = ("SPY", "AGG", "GLD")
+
+
+def simple_mix_index(days: list[str], lookups: list[Any]) -> list[float | None]:
+    """Equal-weight, daily-rebalanced index of the *lookups* on *days*, 100 at the first priced day.
+
+    ``None`` for every day when any asset has no price on the first day; a day on which
+    an asset has no price carries the index (no return) rather than dropping the asset.
+    """
+    if not days or not lookups:
+        return [None] * len(days)
+    first = [lk(days[0]) for lk in lookups]
+    if any(v is None or v <= 0 for v in first):
+        return [None] * len(days)
+    out: list[float | None] = [100.0]
+    gap = [False]
+    prev: list[float] = [float(v) for v in first if v is not None]
+    level = 100.0
+    for day in days[1:]:
+        now = [lk(day) for lk in lookups]
+        complete = all(n is not None for n in now)
+        if complete:
+            cur = [float(n) for n in now if n is not None]
+            level *= 1.0 + sum(c / p - 1.0 for c, p in zip(cur, prev, strict=True)) / len(cur)
+            prev = cur
+        gap.append(not complete)
+        out.append(round(level, 6))
+    # A gap is carried while a later day has every price again; one that runs to the end of the window would show
+    # an old level as today's, so those trailing days stay None (the benchmark does the same).
+    i = len(out) - 1
+    while i > 0 and gap[i]:
+        out[i] = None
+        i -= 1
+    return out
 
 
 def xirr(flows: list[tuple[date, float]]) -> float | None:
@@ -205,12 +241,19 @@ def compute_book_performance(
     bench_closes = eur_closes(db, bench_symbol, days=span_days, rate_cache=rate_cache)
     bench_at = _price_lookup(bench_closes)[1] if bench_closes else (lambda _day: None)
 
+    mix_lookups = []
+    for sym in SIMPLE_MIX:
+        closes = eur_closes(db, sym, days=span_days, rate_cache=rate_cache)
+        if closes:
+            mix_lookups.append(_price_lookup(closes)[1])
+    mix = simple_mix_index(days, mix_lookups) if len(mix_lookups) == len(SIMPLE_MIX) else [None] * len(days)
+
     unit = 100.0
     q_prev = held_on(days[0])
     v_prev, _ = value(q_prev, days[0])
     b0 = bench_at(days[0])
     series = [{"date": days[0], "unit_value": unit, "value": round(v_prev, 2), "net_flow": 0.0,
-               "benchmark": 100.0 if b0 else None}]
+               "benchmark": 100.0 if b0 else None, "simple_mix": mix[0]}]
     irr_flows: list[tuple[date, float]] = [(date.fromisoformat(days[0]), -v_prev)]
     contributions = 0.0
     gaps = 0
@@ -221,7 +264,7 @@ def compute_book_performance(
     # on its next priced day. It was dropped, and the IRR then read the units
     # as a gain (audit 2026-11-15, 2.26).
     pending_units: dict[str, float] = {}
-    for day in days[1:]:
+    for day_i, day in enumerate(days[1:], start=1):
         gross, _ = value(q_prev, day)
         div = dividends.get(day, 0.0)
         div_acc += div
@@ -255,6 +298,7 @@ def compute_book_performance(
         series.append({
             "date": day, "unit_value": round(unit, 6), "value": round(v_now, 2), "net_flow": round(flow, 2),
             "benchmark": round(100.0 * b / b0, 6) if (b and b0) else None,
+            "simple_mix": mix[day_i],
         })
         q_prev, v_prev = q_now, v_now
 
@@ -266,6 +310,8 @@ def compute_book_performance(
     twr = unit / 100.0 - 1.0
     bench_total = (series[-1]["benchmark"] / 100.0 - 1.0) if series[-1]["benchmark"] else None
     annualise = span >= DAYS_PER_YEAR
+    mix_last = series[-1]["simple_mix"]
+    mix_total = (mix_last / 100.0 - 1.0) if mix_last else None
     return {
         **base,
         "available": True,
@@ -282,6 +328,11 @@ def compute_book_performance(
         "benchmark_return": bench_total,
         "benchmark_annualised": (
             (1.0 + bench_total) ** (DAYS_PER_YEAR / span) - 1.0 if annualise and bench_total is not None else None
+        ),
+        "simple_mix": list(SIMPLE_MIX),
+        "simple_mix_return": mix_total,
+        "simple_mix_annualised": (
+            (1.0 + mix_total) ** (DAYS_PER_YEAR / span) - 1.0 if annualise and mix_total is not None and span > 0 else None
         ),
         "irr_annualised": irr if annualise else None,
         "irr_period": _period_rate(irr, span),

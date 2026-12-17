@@ -202,3 +202,70 @@ def test_one_missing_price_costs_one_day_not_two(monkeypatch):
         perf = book_performance.compute_book_performance(db, user.id, benchmark="BENCH")
     assert perf["twr"] == pytest.approx(0.05)       # 2,000 on day 1 -> 2,100 on day 3
     assert perf["days_without_full_prices"] == 1
+
+
+def test_simple_mix_is_an_equal_weight_daily_rebalanced_index():
+    days = ["2026-01-01", "2026-01-02", "2026-01-03"]
+    up = {d: v for d, v in zip(days, (100.0, 110.0, 110.0), strict=True)}   # +10 %, 0
+    flat = {d: 50.0 for d in days}
+    gold = {d: v for d, v in zip(days, (10.0, 10.0, 11.0), strict=True)}    # 0, +10 %
+    lookups = [book_performance._price_lookup(s)[1] for s in (up, flat, gold)]
+    out = book_performance.simple_mix_index(days, lookups)
+    assert out[0] == 100.0
+    assert out[1] == pytest.approx(100.0 * (1 + 0.10 / 3))
+    assert out[2] == pytest.approx(out[1] * (1 + 0.10 / 3))
+
+
+def test_simple_mix_needs_every_asset_on_day_one_and_carries_a_gap():
+    days = ["2026-01-01", "2026-01-02"]
+    ok = book_performance._price_lookup({"2026-01-01": 10.0, "2026-01-02": 11.0})[1]
+    late = book_performance._price_lookup({"2026-01-02": 5.0})[1]
+    assert book_performance.simple_mix_index(days, [ok, late]) == [None, None]
+    assert book_performance.simple_mix_index([], [ok]) == []
+    assert book_performance.simple_mix_index(days, []) == [None, None]
+    far = ["2026-01-01", "2026-02-15"]
+    ok2 = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-15": 11.0})[1]
+    stale = book_performance._price_lookup({"2026-01-01": 10.0})[1]
+    # no fresh price for one asset on the second day: the index carries, it does not drop the asset
+    assert book_performance.simple_mix_index(far, [ok2, stale]) == [100.0, None]  # a gap at the end is not today's level
+    mid = ["2026-01-01", "2026-02-15", "2026-02-16"]
+    ok3 = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-15": 10.0, "2026-02-16": 11.0})[1]
+    back = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-16": 11.0})[1]
+    assert book_performance.simple_mix_index(mid, [ok3, back]) == [100.0, 100.0, 110.0]  # carried, then both catch up
+
+
+def test_book_performance_uses_all_three_comparator_tickers():
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.commit()
+    _snap(db, user, 0, 10)
+    db.commit()
+    own = {_day(0): 100.0, _day(1): 100.0}
+    by_symbol = {
+        "SPY": {_day(0): 100.0, _day(1): 120.0},   # +20 %
+        "AGG": {_day(0): 100.0, _day(1): 100.0},   # 0
+        "GLD": {_day(0): 100.0, _day(1): 100.0},   # 0
+    }
+
+    def closes(_db, symbol, days=730, **kw):
+        return by_symbol.get(symbol, own)
+
+    with patch("app.foundation.eur_prices.eur_closes", side_effect=closes):
+        perf = book_performance.compute_book_performance(db, user.id, benchmark="BENCH")
+    assert perf["simple_mix_return"] == pytest.approx(0.20 / 3)  # all three tickers read; a wrong one would give 0 or 20 %
+
+
+def test_book_performance_carries_the_simple_mix():
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.commit()
+    _snap(db, user, 0, 10)
+    db.commit()
+    prices = {_day(0): 100.0, _day(1): 110.0, _day(2): 110.0}
+    perf = _run(db, user, prices, bench={_day(0): 50.0, _day(1): 55.0, _day(2): 55.0})
+    assert perf["simple_mix"] == ["SPY", "AGG", "GLD"]
+    assert perf["simple_mix_return"] == pytest.approx(0.10)
+    assert perf["simple_mix_annualised"] is None  # under a year
+    assert perf["series"][0]["simple_mix"] == 100.0

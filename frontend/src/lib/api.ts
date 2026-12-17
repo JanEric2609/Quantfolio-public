@@ -1099,7 +1099,7 @@ export interface BookPerformance {
   end?: string;
   days?: number;
   benchmark?: string;
-  series: Array<{ date: string; unit_value: number; value: number; net_flow: number; benchmark: number | null }>;
+  series: Array<{ date: string; unit_value: number; value: number; net_flow: number; benchmark: number | null; simple_mix?: number | null }>;
   value_start_eur?: number;
   value_end_eur?: number;
   net_contributions_eur?: number;
@@ -1109,6 +1109,10 @@ export interface BookPerformance {
   twr_annualised?: number | null;
   benchmark_return?: number | null;
   benchmark_annualised?: number | null;
+  /** Equal weights in SPY, AGG and GLD in EUR, rebalanced daily: the simple comparator (N6). */
+  simple_mix?: string[];
+  simple_mix_return?: number | null;
+  simple_mix_annualised?: number | null;
   irr_annualised?: number | null;
   irr_period?: number | null;
   unpriced?: string[];

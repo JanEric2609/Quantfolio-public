@@ -113,6 +113,9 @@ export function OverviewView() {
   const bench = series
     .filter((p) => p.benchmark != null)
     .map((p) => [p.date, p.benchmark as number] as [string, number]);
+  const mix = series
+    .filter((p) => p.simple_mix != null)
+    .map((p) => [p.date, p.simple_mix as number] as [string, number]);
   let peak = 0;
   const drawdown = series.map((p) => {
     peak = Math.max(peak, p.unit_value);
@@ -139,6 +142,13 @@ export function OverviewView() {
       value: pct(yearly ? perf?.benchmark_annualised : perf?.benchmark_return),
       hint: periodHint,
     },
+    ...(perf?.simple_mix_return != null
+      ? [{
+          label: "Simple mix (EUR)",
+          value: pct(yearly ? perf.simple_mix_annualised : perf.simple_mix_return),
+          hint: "a third each in US stocks, bonds and gold, the bar a plan should beat",
+        }]
+      : []),
     { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
     {
       label: "Money put in",
@@ -194,11 +204,12 @@ export function OverviewView() {
             <p className="py-8 text-center text-sm text-text-secondary">{perf.reason}</p>
           ) : (
             <LineChart
-              ariaLabel="Time-weighted unit value of the book against the benchmark"
+              ariaLabel="Time-weighted unit value of the book against the benchmark and the simple three-asset mix"
               className="h-72"
               series={[
                 { name: "Your book", data: unit },
                 ...(bench.length ? [{ name: `${perf?.benchmark ?? "Benchmark"} (EUR)`, data: bench, color: "#94a3b8" }] : []),
+                ...(mix.length ? [{ name: "Simple mix: SPY, AGG, GLD (EUR)", data: mix, color: "#d97706" }] : []),
               ]}
               yLog={logScale}
               yName={logScale ? "Unit value (log scale)" : "Unit value"}
