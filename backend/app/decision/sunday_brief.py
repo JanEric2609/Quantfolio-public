@@ -87,6 +87,7 @@ def build(db: Session, user_id: str) -> str:
         ("book", lambda: book_line(compute_book_performance(db, user_id))),
         ("paper", lambda: paper_line(books_overview(db, user_id))),
         ("dividends", lambda: dividend_line(dividend_calendar(db, user_id))),
+        ("alerts", lambda: f"Alerts this week: {(w := alert_budget.weekly(db))['total']} of {w['budget']}."),
     ]
     for name, read in readers:
         try:
@@ -97,8 +98,6 @@ def build(db: Session, user_id: str) -> str:
             continue
         if line:
             lines.append(line)
-    week = alert_budget.weekly(db)
-    lines.append(f"Alerts this week: {week['total']} of {week['budget']}.")
     lines.append("Nothing here needs a decision today. Open the app for the plan.")
     return "\n".join(lines)
 

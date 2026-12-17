@@ -106,3 +106,21 @@ def test_the_desk_digest_hour_calls_the_hook(monkeypatch):
     desk_jobs.set_weekly_brief_hook(None)
     monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: _memory_db())
     assert "brief" not in desk_jobs.register_desk_reconcile_job(scheduler)()
+
+
+def test_a_failing_brief_does_not_fail_the_reconcile_job(monkeypatch):
+    from app.decision.desk import jobs as desk_jobs
+
+    def boom(_db):
+        raise RuntimeError("telegram down")
+
+    monkeypatch.setattr(desk_jobs, "WEEKLY_BRIEF_HOOK", None)
+    desk_jobs.set_weekly_brief_hook(boom)
+    monkeypatch.setattr(desk_jobs, "digest_due", lambda now: True)
+    monkeypatch.setattr(desk_jobs, "send_weekly_digest", lambda db, now: {"sent": True})
+    monkeypatch.setattr(desk_jobs, "reconcile_external", lambda db: 0)
+    monkeypatch.setattr("app.decision.desk.news_digest.digest_due", lambda now: False)
+    monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: _memory_db())
+    monkeypatch.setattr(desk_jobs, "register_cron_job", lambda job_id, fn, **kw: fn)
+    out = desk_jobs.register_desk_reconcile_job(object())()
+    assert out["digest"] == {"sent": True} and out["brief"] == {"failed": "RuntimeError"}

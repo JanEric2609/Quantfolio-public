@@ -450,7 +450,12 @@ def register_desk_reconcile_job(scheduler: Any | None = None) -> str:
             if digest_due(now):  # the weekly digest rides this job (the worker's pool allows no further job)
                 out["digest"] = send_weekly_digest(db, now)
                 if WEEKLY_BRIEF_HOOK is not None:  # set by the worker: one calm week-in-five-lines message (I3)
-                    out["brief"] = WEEKLY_BRIEF_HOOK(db)
+                    try:
+                        out["brief"] = WEEKLY_BRIEF_HOOK(db)
+                    except (SQLAlchemyError, OSError, RuntimeError, ValueError) as exc:  # best effort: the digest above is sent
+                        db.rollback()
+                        logger.warning("weekly brief failed: %s", exc)
+                        out["brief"] = {"failed": type(exc).__name__}
             from . import news_digest
 
             if news_digest.digest_due(now):  # the morning holdings digest rides the same job
