@@ -821,7 +821,7 @@ def _check_trade_activity(
     )
 
 
-def _skip_remedy(dominant: str | None, trades: list[Any]) -> str | None:
+def _skip_remedy(dominant: str | None, trades: list[Any], today: date | None = None) -> str | None:
     """The remedy that fits the reason the latest cycle skipped most orders, or None for the generic one."""
     if not dominant:
         return None
@@ -829,16 +829,22 @@ def _skip_remedy(dominant: str | None, trades: list[Any]) -> str | None:
 
     reason = dominant.lower()
     if reason.startswith("sell cap exhausted"):
-        recent = [t.date for t in trades if t.date is not None]
-        horizon = ""
-        if recent:
-            oldest = min(recent)
-            oldest_day = oldest.date() if isinstance(oldest, datetime) else oldest
-            horizon = f" until about {(oldest_day + timedelta(days=CUMULATIVE_SELL_WINDOW_DAYS)).isoformat()}"
+        # Only trades still inside the window hold the cap: the oldest of those frees first. The oldest trade of
+        # all gave a date already past ("until about 2026-12-09" on 17 Dec).
+        today = today or now_utc().date()
+        days = [t.date.date() if isinstance(t.date, datetime) else t.date for t in trades if t.date is not None]
+        frees = [d + timedelta(days=CUMULATIVE_SELL_WINDOW_DAYS) for d in days]
+        ahead = [d for d in frees if d > today]
+        horizon = f" until about {min(ahead).isoformat()}" if ahead else ""
         return f"The sell cap (ADR 0013) blocks further sells{horizon}; no action needed."
     if reason.startswith("unfundable"):
         return "No cash until a sell clears; no action needed."
     return None  # target already met and the rest: the generic text stands
+
+
+#: A prediction matures at a time of day, but it is scored on that day's close, which arrives after the 02:00 UTC
+#: resolution job (and after a weekend on a Friday). Only rows older than this mean the job is behind.
+_RESOLUTION_GRACE = timedelta(days=4)
 
 
 def _check_prediction_ledger(db: Session, user_id: str, portfolio_ids: list[str], ref: datetime) -> Check:
@@ -862,7 +868,7 @@ def _check_prediction_ledger(db: Session, user_id: str, portfolio_ids: list[str]
     overdue = [
         r
         for r in pending
-        if (stamped := _aware(r.resolve_at)) is not None and stamped <= ref
+        if (stamped := _aware(r.resolve_at)) is not None and stamped <= ref - _RESOLUTION_GRACE
     ]
 
     data = {
@@ -974,7 +980,7 @@ def _pending_horizon(
     )
     stamps = _aware_all([resolve_at for resolve_at, _ in rows])
     future = [s for s in stamps if s > ref]
-    overdue = [s for s in stamps if s <= ref]
+    overdue = [s for s in stamps if s <= ref - _RESOLUTION_GRACE]
     next_resolve = min(future, default=None)
     return {
         "pending": len(rows),

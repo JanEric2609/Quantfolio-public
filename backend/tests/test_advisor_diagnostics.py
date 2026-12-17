@@ -1008,3 +1008,43 @@ def test_a_scorecard_waiting_for_daily_returns_is_pending_not_a_blocker() -> Non
     assert check["status"] == WARN and check["data"]["expected_on"]
     assert "scorecard" not in [b["key"] for b in report["blocking"]]
     assert any(p["key"] == "scorecard" and p["expected_on"] for p in report["pending"])
+
+
+def test_the_sell_cap_date_comes_from_trades_still_inside_the_window() -> None:
+    """2026-12-17: the oldest trade of all gave "until about 2026-12-09", a date already past."""
+    from types import SimpleNamespace
+
+    from app.decision.advisor.diagnostics import _skip_remedy
+
+    def trade(day: date) -> SimpleNamespace:
+        return SimpleNamespace(date=datetime(day.year, day.month, day.day, tzinfo=UTC))
+
+    reason = "sell cap exhausted (ADR 0013: bought or already sold within the last 28 days)"
+    today = date(2026, 12, 17)
+    remedy = _skip_remedy(reason, [trade(date(2026, 11, 11)), trade(date(2026, 11, 20)), trade(date(2026, 12, 10))], today)
+    assert remedy and "until about 2026-12-18" in remedy
+    old_only = _skip_remedy(reason, [trade(date(2026, 11, 11))], today)
+    assert old_only and "until about" not in old_only
+
+
+def test_a_prediction_that_matured_yesterday_is_not_the_job_falling_behind() -> None:
+    db = _memory_db()
+    user = _user(db)
+    champ, _ = _strategies(db, user)
+    _healthy_jobs(db)
+    db.add(
+        DiscoveryPrediction(
+            id=uuid4().hex, user_id=user.id, portfolio_id=champ.id,
+            symbol="AAA", run_id="r", conviction=0.6, horizon_days=21,
+            predicted_at=datetime.now(UTC) - timedelta(days=30),
+            resolve_at=datetime.now(UTC) - timedelta(days=1),
+            outcome_status="pending", price_at_prediction=100.0,
+        )
+    )
+    db.commit()
+
+    check = _check(run_advisor_diagnostics(db, user.id), "prediction_ledger")
+
+    assert check["data"]["overdue_pending"] == 0
+    assert "behind" not in check["detail"]
+
