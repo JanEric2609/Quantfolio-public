@@ -238,45 +238,6 @@ def get_research_extracts(
     return [ResearchExtractResponse(**entry) for entry in research_extract_freshness()]
 
 
-@router.get("/providers/health")
-def get_provider_health(
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> list[dict[str, Any]]:
-    """Get provider health history (latest events).
-
-    Returns:
-        List of recent health entries.
-    """
-    try:
-        from sqlalchemy import text
-
-        sql = text("""
-            SELECT provider, capability, ok, latency_ms, ts, message
-            FROM provider_health_history
-            ORDER BY ts DESC
-            LIMIT 100
-        """)
-
-        result = db.execute(sql)
-        rows = result.fetchall()
-
-        return [
-            {
-                "provider": row[0],
-                "capability": row[1],
-                "ok": row[2],
-                "latency_ms": row[3],
-                "timestamp": row[4],
-                "message": row[5],
-            }
-            for row in rows
-        ]
-    except Exception as e:
-        logger.error(f"Error fetching provider health: {e}")
-        raise HTTPException(status_code=500, detail="Error fetching provider health")
-
-
 @router.post("/macro/refresh")
 def refresh_macro_indicators(
     db: Session = Depends(get_db),

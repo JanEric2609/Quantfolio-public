@@ -316,7 +316,7 @@ def test_desk_status_hashes_only_new_events(monkeypatch):
     row.payload = "{}"
     db.commit()
     assert desk_chain.verify_chain_cached(db) == (False, 6)
-    assert api_ops.chain_status(db)["ok"] is False  # the explicit endpoint always re-hashes everything
+    assert desk_chain.verify_chain(db) == (False, 6)  # a full pass always re-hashes everything
 
 
 # -- 4. silent wrong answers -------------------------------------------------------------------

@@ -137,25 +137,6 @@ def ticker_news(
     return [_serialize_news_item(row) for row in rows]
 
 
-@router.get("/macro")
-@safe_endpoint
-def macro_news(
-    limit: int = Query(100, ge=1, le=1000),
-    offset: Annotated[int, Query(ge=0), ROWS_BOUND] = 0,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> list[dict[str, Any]]:
-    rows = (
-        db.query(NewsItem)
-        .filter(NewsItem.is_macro.is_(True))
-        .order_by(NewsItem.published_at.desc())
-        .limit(limit)
-        .offset(offset)
-        .all()
-    )
-    return [_serialize_news_item(row) for row in rows]
-
-
 @router.get("/rss")
 @safe_endpoint
 def rss_feeds(

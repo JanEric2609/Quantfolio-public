@@ -5,7 +5,7 @@ the limits, the ledger, the lifecycle and scorecard reads, the job registrars,
 the Telegram registration and the news wire's stream thread (worker only).
 """
 from .api_ops import (
-    DeskActionError, chain_status, close_position_api, desk_status, intraday_view, journal_action, list_events,
+    DeskActionError, close_position_api, desk_status, intraday_view, journal_action, list_events,
     list_news, list_positions, submit_idea,
     take_proposal,
 )
@@ -20,7 +20,7 @@ from .service import is_halted, halt_info, set_halt, health, owner_close, propos
 from .telegram import register_desk_telegram
 
 __all__ = [
-    "DeskActionError", "chain_status", "close_position_api", "desk_status", "list_events", "list_news",
+    "DeskActionError", "close_position_api", "desk_status", "list_events", "list_news",
     "list_positions", "intraday_view", "journal_action",
     "submit_idea", "take_proposal", "LIMITS", "PREREG_HASH", "append_event", "halt_info", "health", "is_halted", "owner_close", "propose",
     "register_desk", "register_desk_monitor_job", "signals_overview", "register_desk_reconcile_job", "set_weekly_brief_hook", "register_desk_telegram",

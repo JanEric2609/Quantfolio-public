@@ -24354,33 +24354,6 @@
         ]
       }
     },
-    "/api/data/providers/health": {
-      "get": {
-        "description": "Get provider health history (latest events).\n\nReturns:\n    List of recent health entries.",
-        "operationId": "get_provider_health_api_data_providers_health_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response Get Provider Health Api Data Providers Health Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Provider Health",
-        "tags": [
-          "data"
-        ]
-      }
-    },
     "/api/data/regime/current": {
       "get": {
         "description": "Return the latest regime snapshot (label, crisis flag, probs, timestamp).\n\nFlags the snapshot stale when its age exceeds regime_stale_ttl_hours so a\ndead pipeline cannot masquerade as live analysis. Returns an empty payload\n(label=None, crisis=False) when no snapshot exists.",
@@ -24683,29 +24656,6 @@
           }
         },
         "summary": "Post Cfd Journal",
-        "tags": [
-          "desk"
-        ]
-      }
-    },
-    "/api/desk/chain": {
-      "get": {
-        "operationId": "get_chain_api_desk_chain_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Chain Api Desk Chain Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Chain",
         "tags": [
           "desk"
         ]
@@ -28472,29 +28422,6 @@
         ]
       }
     },
-    "/api/market/providers/status": {
-      "get": {
-        "operationId": "providers_status_api_market_providers_status_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Providers Status Api Market Providers Status Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Providers Status",
-        "tags": [
-          "market"
-        ]
-      }
-    },
     "/api/market/providers/{provider}/test": {
       "post": {
         "operationId": "provider_test_api_market_providers__provider__test_post",
@@ -28889,67 +28816,6 @@
           }
         },
         "summary": "Test Feed",
-        "tags": [
-          "news"
-        ]
-      }
-    },
-    "/api/news/macro": {
-      "get": {
-        "operationId": "macro_news_api_news_macro_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 100,
-              "maximum": 1000,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response Macro News Api News Macro Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Macro News",
         "tags": [
           "news"
         ]
@@ -29371,54 +29237,6 @@
           }
         },
         "summary": "Trigger Snapshot",
-        "tags": [
-          "paper-portfolio"
-        ]
-      }
-    },
-    "/api/paper-portfolio/snapshots": {
-      "get": {
-        "operationId": "list_snapshots_api_paper_portfolio_snapshots_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "days",
-            "required": false,
-            "schema": {
-              "default": 365,
-              "title": "Days",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response List Snapshots Api Paper Portfolio Snapshots Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Snapshots",
         "tags": [
           "paper-portfolio"
         ]
@@ -30591,48 +30409,6 @@
         "summary": "Get Advisor Run",
         "tags": [
           "portfolio-advisor"
-        ]
-      }
-    },
-    "/api/portfolio/allocation": {
-      "get": {
-        "operationId": "allocation_api_portfolio_allocation_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Allocation Api Portfolio Allocation Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Allocation",
-        "tags": [
-          "portfolio"
-        ]
-      }
-    },
-    "/api/portfolio/benchmarks": {
-      "get": {
-        "operationId": "benchmarks_api_portfolio_benchmarks_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Benchmarks",
-        "tags": [
-          "portfolio"
         ]
       }
     },

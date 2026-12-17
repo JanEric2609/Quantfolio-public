@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from app.decision.desk import ledger, prereg
 from app.foundation import control_center
+from app.foundation.desk_chain import verify_chain
 from app.foundation.models.entities import DeskEvent, DeskPosition
 from app.foundation.scalable import service as scalable_service
 
@@ -49,7 +50,7 @@ def test_every_desk_route_is_admin_only(api):
     client, _db, _admin, guest, state = api
     state["user"] = guest
     for method, path in [("get", "/api/desk/status"), ("get", "/api/desk/positions"), ("get", "/api/desk/events"),
-                         ("get", "/api/desk/scorecard"), ("get", "/api/desk/chain"), ("get", "/api/desk/news"),
+                         ("get", "/api/desk/scorecard"), ("get", "/api/desk/news"),
                          ("post", "/api/desk/ideas"), ("post", "/api/desk/halt"), ("post", "/api/desk/resume"),
                          ("post", "/api/desk/positions/x/take"), ("post", "/api/desk/positions/x/close")]:
         resp = getattr(client, method)(path, **({"json": {"text": "DAX up", "nonce": "abcd"}} if method == "post" else {}))
@@ -114,20 +115,20 @@ def test_idea_then_confirm_fills_a_paper_position(api, monkeypatch):
     assert client.get("/api/desk/positions", params={"status": "bogus"}).status_code == 422
     closed = client.post(f"/api/desk/positions/{pid}/close").json()
     assert closed["closed"] is True and closed["position"]["exit_reason"] == "owner_close"
-    assert client.get("/api/desk/chain").json()["ok"] is True
+    assert client.get("/api/desk/status").json()["chain"]["ok"] is True
     card = client.get("/api/desk/scorecard").json()
     assert set(card["cells"]) == set(prereg.CELLS) and card["cells"]["owner_call:knockout"]["n"] == 0
 
 
-def test_chain_endpoint_detects_a_changed_row(api):
-    client, db, *_ = api
+def test_chain_check_detects_a_changed_row(api):
+    _client, db, *_ = api
     ledger.append_event(db, "error", "paper", {"a": 1}, now=NOW)
     db.commit()
-    assert client.get("/api/desk/chain").json() == {"ok": True, "first_bad_seq": None, "events": 1}
+    assert verify_chain(db) == (True, None)
     row = db.query(DeskEvent).one()
     row.payload = '{"a":2}'
     db.commit()
-    assert client.get("/api/desk/chain").json()["first_bad_seq"] == 1
+    assert verify_chain(db) == (False, 1)
 
 
 # --- Control Center ---------------------------------------------------------------

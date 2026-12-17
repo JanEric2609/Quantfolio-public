@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Benchmark, ConnectedAccount, Holding, PortfolioSnapshot, TargetAllocation, TransactionLog, WatchlistItem, User
+from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, ConnectedAccount, Holding, PortfolioSnapshot, TargetAllocation, TransactionLog, WatchlistItem, User
 from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, TransactionUpdate, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
@@ -296,13 +296,6 @@ def activity_ledger(user: User = Depends(current_user), db: Session = Depends(ge
         return []
 
 
-@router.get("/allocation")
-def allocation(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
-    portfolio = main_portfolio(db, user.id)
-    holdings = db.query(Holding).filter(Holding.portfolio_id == portfolio.id).all()
-    return {"by_asset_type": allocation_by_asset_type(holdings), "by_geography": {}, "by_sector": {}}
-
-
 @router.get("/watchlist", response_model=list[WatchlistOut])
 def list_watchlist(
     limit: int = Query(500, ge=1, le=2000),
@@ -412,19 +405,6 @@ def delete_transaction(transaction_id: str, db: Session = Depends(get_db), user:
     db.delete(row)
     db.commit()
     return {"message": "Transaction deleted"}
-
-
-@router.get("/benchmarks", response_model=None)
-def benchmarks(db: Session = Depends(get_db), _user: User = Depends(current_user)) -> list[Benchmark] | list[dict[str, str]]:
-    rows = db.query(Benchmark).all()
-    if rows:
-        return rows
-    return [
-        {"ticker": "SXR8.DE", "name": "S&P 500 UCITS proxy"},
-        {"ticker": "EXSA.DE", "name": "European equity benchmark proxy"},
-        {"ticker": "VWCE.DE", "name": "FTSE All-World UCITS proxy"},
-        {"ticker": "EUNA.DE", "name": "European bond benchmark proxy"},
-    ]
 
 
 @router.get("/tax/hints")
