@@ -214,7 +214,7 @@ def test_a_decimal_bound_violation_is_a_422_not_a_500(client):
     ("GET", "/api/performance/ledger?composite_id=x&offset=-1", None),
     # A Query(...) default used to drop the validator of an annotated type.
     ("GET", "/api/research/stock/SPY/sentiment?days=2814030", None),
-    ("GET", "/api/news/macro?offset=25149468742627696640", None),
+    ("GET", "/api/news?offset=25149468742627696640", None),
     ("POST", "/api/tax/vorabpauschale/estimate", {
         "isin": "IE00B4L5Y983", "tax_year": 2025, "fund_value_start_of_year_eur": 4.4e27,
         "fund_value_end_of_year_eur": 0.0,

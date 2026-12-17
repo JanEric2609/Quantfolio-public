@@ -23,7 +23,6 @@ from app.decision.paper_portfolio import (
     snapshot_paper_portfolio,
 )
 from app.foundation.models.entities import PaperPortfolio, PaperPortfolioArchive
-from app.interface.api.params import DaysQuery
 from app.foundation.schemas.bounds import MoneyFloat
 
 logger = logging.getLogger(__name__)
@@ -75,23 +74,6 @@ def list_trades(user: User = Depends(current_user), db: Session = Depends(get_db
             "rationale": t.rationale,
         }
         for t in trades
-    ]
-
-
-@router.get("/snapshots")
-@safe_endpoint
-def list_snapshots(days: DaysQuery = 365, user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    portfolio, _ = get_or_create_paper_portfolio(db, user.id)
-    snapshots = get_snapshots(db, portfolio.id, days=days)
-    return [
-        {
-            "date": s.date.isoformat(),
-            "total_value": float(s.total_value),
-            "cash_balance": float(s.cash_balance),
-            "securities_value": float(s.securities_value),
-            "total_return_pct": float(s.total_return_pct),
-        }
-        for s in snapshots
     ]
 
 

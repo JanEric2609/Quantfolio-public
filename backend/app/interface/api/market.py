@@ -40,12 +40,6 @@ def fundamentals(ticker: str, db: Session = Depends(get_db), _user: User = Depen
     return market_service.fundamentals(db, ticker)
 
 
-@router.get("/providers/status")
-@safe_endpoint
-def providers_status(db: Session = Depends(get_db), _user: User = Depends(current_user)) -> dict[str, Any]:
-    return {"providers": market_service.provider_status(db)}
-
-
 @router.get("/providers/health")
 @safe_endpoint
 def providers_health(db: Session = Depends(get_db), _user: User = Depends(current_user)) -> dict[str, Any]:

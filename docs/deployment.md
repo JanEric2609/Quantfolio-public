@@ -470,7 +470,7 @@ OPENBB_API_URL=http://127.0.0.1:6900
 Enable OpenBB in Settings after the service is reachable. Provider health:
 
 ```
-GET /api/market/providers/status
+GET /api/market/providers/health
 ```
 
 ### Research & Backtesting

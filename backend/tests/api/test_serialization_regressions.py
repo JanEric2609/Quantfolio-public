@@ -138,22 +138,3 @@ def test_news_list_returns_200_with_rows():
     assert len(resp.json()) == 1
 
 
-def test_news_macro_returns_200_with_rows():
-    client, maker, _user_id = _client()
-    db = maker()
-    db.add(
-        NewsItem(
-            title="ECB holds rates",
-            url="https://example.test/news/ecb",
-            source="example",
-            published_at=datetime.now(UTC),
-            is_macro=True,
-        )
-    )
-    db.commit()
-
-    resp = client.get("/api/news/macro")
-    assert resp.status_code == 200
-    rows = resp.json()
-    assert len(rows) == 1
-    assert rows[0]["is_macro"] is True

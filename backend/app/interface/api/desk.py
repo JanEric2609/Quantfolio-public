@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.decision.desk import (
     DeskActionError,
-    chain_status,
     close_position_api,
     desk_status,
     intraday_view,
@@ -97,11 +96,6 @@ def get_signals(user: User = Depends(require_admin), db: Session = Depends(get_d
     """The Signals page (ADR 0028): every cell of both registrations, the replay, the owner's real trades
     beside the paper ones, the open event positions and the bankroll."""
     return signals_overview(db, user.id)
-
-
-@router.get("/chain")
-def get_chain(user: User = Depends(require_admin), db: Session = Depends(get_db)) -> dict[str, Any]:
-    return chain_status(db)
 
 
 @router.get("/intraday")

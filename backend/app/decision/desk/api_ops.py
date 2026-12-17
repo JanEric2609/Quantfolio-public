@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.foundation.desk_chain import verify_chain, verify_chain_cached
+from app.foundation.desk_chain import verify_chain_cached
 from app.foundation.models.entities import DeskCfdJournal, DeskEvent, DeskPosition
 from app.foundation.settings import get_setting_row
 from app.foundation.scalable import market
@@ -101,11 +101,6 @@ def list_news(db: Session, limit: int = 50, sent_only: bool = False) -> list[dic
              "headline": r.headline, "symbols": [s for s in r.symbols.split(",") if s], "url": r.url,
              "relevance": r.relevance, "materiality": r.materiality, "direction": r.direction, "scope": r.scope,
              "rated_ms": r.rated_ms, "alert": r.alert} for r in rows]
-
-
-def chain_status(db: Session) -> dict[str, Any]:
-    ok, bad = verify_chain(db)
-    return {"ok": ok, "first_bad_seq": bad, "events": db.query(DeskEvent).count()}
 
 
 class DeskActionError(Exception):
