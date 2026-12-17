@@ -7,7 +7,7 @@ export const FACTS: Fact[] = [
   { value: "165k", label: "lines of Python" },
   { value: "46k", label: "lines of TypeScript" },
   { value: "5,700+", label: "automated tests" },
-  { value: "440", label: "API operations" },
+  { value: "420", label: "API operations" },
   { value: "30", label: "written design decisions (ADRs)" },
   { value: "11", label: "enforced architecture rules" },
 ];
