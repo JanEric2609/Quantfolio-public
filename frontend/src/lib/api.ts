@@ -4767,6 +4767,12 @@ export interface AlgoOverview {
   note: string;
 }
 export const getAlgoOverview = () => api<AlgoOverview>("/api/algo/overview");
+export interface PooledEvidence {
+  alpha: number; k: number; rejected: number; note: string;
+  rows: { key: string; family: string; name: string; e_value: number; rank: number; needed: number; rejected: boolean }[];
+  shrinkage: { k: number; grand_mean: number; factor: number; rows: { name: string; raw_daily: number; shrunk_daily: number }[] } | null;
+}
+export const getPooledEvidence = () => api<PooledEvidence>("/api/algo/pooled-evidence");
 export const getSignals = () => api<SignalsDto>("/api/desk/signals");
 /** The owner's own record of a manual Trading 212 trade. Never an order. */
 export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>

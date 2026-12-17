@@ -5,13 +5,15 @@ import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { Disclosure } from "../components/composed/Disclosure";
 import { PageHeader } from "../components/composed/PageHeader";
-import { getAlgoOverview, type AlgoOverview } from "../lib/api";
+import { getAlgoOverview, getPooledEvidence, type AlgoOverview, type PooledEvidence } from "../lib/api";
 
 export function AlgoPage() {
   const [data, setData] = useState<AlgoOverview | null>(null);
   const [error, setError] = useState(false);
+  const [pooled, setPooled] = useState<PooledEvidence | null>(null);
   useEffect(() => {
     getAlgoOverview().then(setData).catch(() => setError(true));
+    getPooledEvidence().then(setPooled).catch(() => setPooled(null));
   }, []);
 
   const maxYears = data ? Math.max(1, ...data.years_to_detect.map((r) => r.years)) : 1;
@@ -83,6 +85,33 @@ export function AlgoPage() {
               ))}
             </ul>
           </Disclosure>
+
+          {pooled && pooled.k > 0 && (
+            <Disclosure
+              title="All tests together (e-BH)"
+              summary={`${pooled.rejected} of ${pooled.k} pass at ${(pooled.alpha * 100).toFixed(0)} % false discoveries`}
+            >
+              <p className="mb-2 text-xs text-text-secondary">
+                Every skill test the app runs, judged as one family. The e-value each holds today counts; looking early does not hurt.
+              </p>
+              <ul className="space-y-1" data-testid="pooled-evidence">
+                {pooled.rows.map((r) => (
+                  <li key={r.key} className="flex flex-wrap justify-between gap-2 text-xs">
+                    <span className="text-text-primary">{r.name} <span className="text-text-muted">({r.family})</span></span>
+                    <span className="font-mono text-text-secondary">
+                      {r.e_value.toFixed(1)} of {r.needed.toFixed(0)} needed{r.rejected ? " · passes" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {pooled.shrinkage && (
+                <p className="mt-2 text-xs text-text-muted">
+                  Forward-lab effects shrink to {(pooled.shrinkage.factor * 100).toFixed(0)} % of their distance from the group mean (James-Stein).
+                  {pooled.shrinkage.factor === 0 ? " The spread is no bigger than noise." : ""}
+                </p>
+              )}
+            </Disclosure>
+          )}
 
           <Disclosure title="Looked at, not carded" summary="Quantpedia ideas that do not fit a small slow ETF sleeve">
             {data.not_carded.map((n) => (
