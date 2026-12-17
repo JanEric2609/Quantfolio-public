@@ -1113,6 +1113,8 @@ export interface BookPerformance {
   simple_mix?: string[];
   simple_mix_return?: number | null;
   simple_mix_annualised?: number | null;
+  /** The USD rate behind the EUR figures of US assets, and its age in days. */
+  fx_usd?: { eur_per_usd: number; as_of: string; age_days: number } | null;
   irr_annualised?: number | null;
   irr_period?: number | null;
   unpriced?: string[];

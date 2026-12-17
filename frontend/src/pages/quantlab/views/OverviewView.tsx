@@ -1,4 +1,5 @@
 import { formatCurrency, formatNumber } from "../../../lib/format";
+import { fxNote } from "./fxNote";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBackfillJob } from "../hooks/useBackfillJob";
@@ -146,7 +147,7 @@ export function OverviewView() {
       ? [{
           label: "Simple mix (EUR)",
           value: pct(yearly ? perf.simple_mix_annualised : perf.simple_mix_return),
-          hint: "a third each in US stocks, bonds and gold, the bar a plan should beat",
+          hint: `a third each in US stocks, bonds and gold, the bar a plan should beat${fxNote(perf.fx_usd)}`,
         }]
       : []),
     { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },

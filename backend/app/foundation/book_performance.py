@@ -43,6 +43,20 @@ DAYS_PER_YEAR = 365.0
 SIMPLE_MIX = ("SPY", "AGG", "GLD")
 
 
+def usd_rate_note(db: Session, today: date | None = None) -> dict[str, Any] | None:
+    """The USD rate behind the EUR figures of US assets (the simple mix): its value and how old it is (roadmap B4).
+
+    Read from the stored FX bars, the same source ``eur_closes`` converts with; no network. ``None`` without a rate.
+    """
+    from app.foundation import ecb_fx
+
+    day = today or date.today()
+    value, age = ecb_fx.market_eur_per_unit(db, "USD", day)
+    if value is None or age is None:
+        return None
+    return {"eur_per_usd": round(value, 4), "as_of": (day - timedelta(days=age)).isoformat(), "age_days": age}
+
+
 def simple_mix_index(days: list[str], lookups: list[Any]) -> list[float | None]:
     """Equal-weight, daily-rebalanced index of the *lookups* on *days*, 100 at the first priced day.
 
@@ -331,6 +345,7 @@ def compute_book_performance(
         ),
         "simple_mix": list(SIMPLE_MIX),
         "simple_mix_return": mix_total,
+        "fx_usd": usd_rate_note(db) if mix_total is not None else None,
         "simple_mix_annualised": (
             (1.0 + mix_total) ** (DAYS_PER_YEAR / span) - 1.0 if annualise and mix_total is not None and span > 0 else None
         ),
