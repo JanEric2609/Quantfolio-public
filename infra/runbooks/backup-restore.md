@@ -65,7 +65,9 @@ old database is renamed, not dropped, so this can be undone.
 # On the Proxmox host
 pct exec 111 -- bash /opt/quantfolio/infra/scripts/backup-db.sh     # keep what is there now
 pct pull 111 /opt/quantfolio/infra/scripts/restore-db.sh /root/restore-db.sh
-bash /root/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump   # builds quantfolio_restored
+# builds quantfolio_restored; if the live database is gone and the dump has no .timescaledb file,
+# put TS_VERSION=x.y.z (the version it was taken with) in front of the command
+bash /root/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
 pct exec 111 -- systemctl stop quantfolio-worker quantfolio-api
 pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio RENAME TO quantfolio_old'"
 pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio_restored RENAME TO quantfolio'"
@@ -75,7 +77,13 @@ pct exec 111 -- systemctl start quantfolio-api quantfolio-worker
 pct exec 110 -- su postgres -c "dropdb quantfolio_old"
 ```
 
-A rename is refused while anything is still connected to that database.
+A rename is refused while anything is still connected to that database. If the
+second rename fails, put the old database back and start the services again:
+
+```bash
+pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio_old RENAME TO quantfolio'"
+pct exec 111 -- systemctl start quantfolio-api quantfolio-worker
+```
 
 If the code on disk is newer than the dump's alembic revision, run
 `.venv/bin/alembic upgrade head` before starting the services.

@@ -33,6 +33,9 @@ WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 sql() { pct exec "${DB_CT}" -- su postgres -c "psql -X -At -q -v ON_ERROR_STOP=1 -d $1"; }
 
 pct exec "${APP_CT}" -- test -r "${DUMP}" || { echo "ERROR: no dump at ${DUMP} on LXC ${APP_CT}" >&2; exit 1; }
+# A corrupt dump must fail here, not after a half-filled database exists.
+pct exec "${APP_CT}" -- pg_restore --list "${DUMP}" >/dev/null \
+  || { echo "ERROR: ${DUMP} is not a readable pg_dump archive" >&2; exit 1; }
 [[ -z "$(echo "SELECT 1 FROM pg_database WHERE datname = '${TARGET}';" | sql postgres)" ]] \
   || { echo "ERROR: ${TARGET} already exists. Drop it first: su postgres -c 'dropdb ${TARGET}' on LXC ${DB_CT}" >&2; exit 1; }
 
