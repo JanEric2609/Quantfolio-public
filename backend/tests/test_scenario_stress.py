@@ -60,10 +60,17 @@ def test_book_stress_gathers_value_dollar_share_and_contributions():
             "currency_view": {"rows": [{"name": "USD", "weight": 0.5}], "covered": 1.0}}
     with patch("app.foundation.xray.book_xray", return_value=xray), \
          patch("app.foundation.book_performance.compute_book_performance",
-               return_value={"available": True, "net_contributions_eur": 8000.0}):
+               return_value={"available": True, "value_start_eur": 5000.0, "net_contributions_eur": 3000.0}):
         out = ss.book_stress(db, "u1")
     assert out["available"] and out["usd_share"] == 0.5
+    # 5 000 already held at the first snapshot plus 3 000 deposited later: 8 000 in, so a 20 % fall
+    assert out["reverse"]["contributions_eur"] == 8000.0
     assert out["reverse"]["fall_to_money_in"] == pytest.approx(0.2)
+    with patch("app.foundation.xray.book_xray", return_value=xray), \
+         patch("app.foundation.book_performance.compute_book_performance",
+               return_value={"available": True, "value_start_eur": 10000.0, "net_contributions_eur": 0.0}):
+        # an unchanged book: all of it was already there, so nothing to fall back to
+        assert ss.book_stress(db, "u1")["reverse"]["fall_to_money_in"] == 0.0
     assert out["estimate"] is True and out["not_tax_advice"] is True and out["note"]
     with patch("app.foundation.xray.book_xray", return_value=xray), \
          patch("app.foundation.book_performance.compute_book_performance", return_value={"available": False}):

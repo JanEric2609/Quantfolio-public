@@ -2,7 +2,7 @@
 
 Deliberately simple and labelled as such: one market shock applied to the value of the securities (funds and stocks;
 a warrant is excluded), the US-dollar leg of a euro move from the X-ray's currency view, and one reverse stress: the fall
-that takes the book back to the money put in. The shocks are rounded, hand-set peak-to-trough moves of a broad world stock
+that takes the book back to the money in since tracking began (its first snapshot's value plus later deposits). The shocks are rounded, hand-set peak-to-trough moves of a broad world stock
 index, not a model; the page says so. Nothing here forecasts.
 """
 from __future__ import annotations
@@ -61,7 +61,11 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
     if not xray.get("available"):
         return {**base, "available": False, "reason": "No synced positions yet."}
     perf = compute_book_performance(db, user_id)
-    contributions = perf.get("net_contributions_eur") if perf.get("available") else None
+    # Money in since tracking began: the first snapshot's value (what the book already held) plus every later flow.
+    contributions = (
+        float(perf.get("value_start_eur") or 0.0) + float(perf.get("net_contributions_eur") or 0.0)
+        if perf.get("available") else None
+    )
     out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions)
     return {
         **base, "available": True, **out,

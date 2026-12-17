@@ -54,8 +54,8 @@ export function HistoricStressCard() {
             {d.reverse ? (
               <p className="text-sm text-text-primary" data-testid="reverse-stress">
                 {d.reverse.already_below
-                  ? `The book is already below the ${eur(d.reverse.contributions_eur)} you put in.`
-                  : `A fall of ${formatPercent(d.reverse.fall_to_money_in)} would take the book back to the ${eur(d.reverse.contributions_eur)} you put in.`}
+                  ? `The book is already below the ${eur(d.reverse.contributions_eur)} it held or received since tracking began.`
+                  : `A fall of ${formatPercent(d.reverse.fall_to_money_in)} would take the book back to the ${eur(d.reverse.contributions_eur)} it held or received since tracking began.`}
               </p>
             ) : null}
             {d.note ? <p className="text-[11px] italic text-text-muted">{d.note}</p> : null}
