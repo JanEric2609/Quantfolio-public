@@ -3,6 +3,7 @@ import { api, type TradeCheckSummary } from "../../../lib/api";
 import { formatCurrency, formatDate } from "../../../lib/format";
 import { Table } from "../../../components/ui/table";
 
+const pct = (v?: number | null) => (v == null ? "–" : `${(v * 100).toFixed(0)} %`);
 const eur = (v?: number | null, digits = 0) => formatCurrency(v, "EUR", { digits });
 
 /**
@@ -66,6 +67,17 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
           which {eur(d.cost_of_blocked_eur, 2)} on trades the check would have stopped. {d.open} trade
           {d.open === 1 ? " is" : "s are"} still inside the 21 trading days they are measured over.
         </p>
+        {d.call_bias && d.call_bias.resolved_calls > 0 && (
+          <p className="text-text-muted" title={d.call_bias.reading}>
+            Calls against days: {pct(d.call_bias.call_hit_rate)} of {d.call_bias.resolved_calls} resolved calls beat the
+            index, but only {pct(d.call_bias.day_hit_rate)} of {d.call_bias.days} days did on average
+            {d.call_bias.design_effect != null && d.call_bias.design_effect > 1.5
+              ? ` (the calls of a day move together: the per-call evidence is about ${d.call_bias.design_effect.toFixed(1)}x too firm)`
+              : ""}
+            . {pct(d.call_bias.buy_share)} of the calls are buys.
+            {d.call_bias.enough ? "" : " Counts only until 20 days have resolved."}
+          </p>
+        )}
         <div className="overflow-x-auto">
           <Table className="w-full text-left tabular-nums">
             <thead className="text-text-muted">

@@ -260,6 +260,21 @@ class TradeCheckRow(BaseModel):
     resolved: bool
 
 
+class CallBias(BaseModel):
+    calls: int
+    resolved_calls: int
+    buy_share: float | None = None
+    days: int
+    enough: bool
+    call_hit_rate: float | None = None
+    call_t: float | None = None
+    day_hit_rate: float | None = None
+    day_t: float | None = None
+    design_effect: float | None = None
+    icc: float | None = None
+    reading: str
+
+
 class TradeCheckSummary(BaseModel):
     mode: str
     trades_checked: int
@@ -274,6 +289,7 @@ class TradeCheckSummary(BaseModel):
     spread_not_paid_eur: float = 0.0
     nav_net_of_spread_eur: float | None = None
     recent: list[TradeCheckRow]
+    call_bias: CallBias | None = None
     estimate: bool = True
     not_tax_advice: bool = True
 
