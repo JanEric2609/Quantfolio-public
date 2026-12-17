@@ -35412,6 +35412,30 @@
         ]
       }
     },
+    "/api/status/db-sizes": {
+      "get": {
+        "description": "Total database size and the largest tables with their row counts.",
+        "operationId": "db_sizes_api_status_db_sizes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Db Sizes Api Status Db Sizes Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Db Sizes",
+        "tags": [
+          "status"
+        ]
+      }
+    },
     "/api/tax/allowances": {
       "get": {
         "description": "Freistellungsauftrag and NV certificate per bank: coverage, best split, what to do (estimate).",

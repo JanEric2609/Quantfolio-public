@@ -65,6 +65,7 @@ export function StatusPage() {
             ["extracts", "Research extracts"],
             ["dkb", "Bank & broker sync"],
             ["coverage", "Price coverage"],
+            ["storage", "Database size"],
             ["maintenance", "Data jobs"],
             ["updates", "Updates"],
             ["audit", "Audit log"],
@@ -95,6 +96,7 @@ export function StatusPage() {
           <BrokerSyncLogsTable />
         </div>
       </Section>
+      <StorageSection />
       <Section id="coverage" title="Price coverage" description="How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.">
         <DataCoveragePanel />
       </Section>
@@ -212,6 +214,37 @@ export interface AlertBudget {
   budget: number;
   over_budget: boolean;
   by_source: Record<string, number>;
+}
+
+interface DbSizes { engine: string; total_bytes: number; tables: { name: string; rows: number; bytes: number | null }[]; note: string }
+
+const mb = (bytes: number) => `${(bytes / 1_048_576).toFixed(bytes >= 10_485_760 ? 0 : 1)} MB`;
+
+function StorageSection() {
+  const q = useQuery<DbSizes>({ queryKey: ["db-sizes"], queryFn: () => api<DbSizes>("/api/status/db-sizes"), staleTime: 3600_000 });
+  const d = q.data;
+  return (
+    <Section id="storage" title="Database size" description="The largest tables, so growth is measured before anything is optimised.">
+      {q.isError ? <p className="text-sm text-danger">Could not load the database size.</p> : null}
+      {d ? (
+        <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="db-sizes">
+          <p>Total <span className="font-mono tabular-nums">{mb(d.total_bytes)}</span> ({d.engine})</p>
+          <ul className="divide-y divide-border">
+            {d.tables.map((t) => (
+              <li key={t.name} className="flex justify-between gap-3 py-1.5 text-xs">
+                <span className="min-w-0 truncate">{t.name}</span>
+                <span className="shrink-0 font-mono tabular-nums text-text-secondary">
+                  {t.rows.toLocaleString("en-GB")} rows{t.bytes != null ? `, ${mb(t.bytes)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : q.isError ? null : (
+        <Skeleton className="h-24 w-full rounded-md" />
+      )}
+    </Section>
+  );
 }
 
 function AlertsSection() {
