@@ -2,13 +2,13 @@ import { Banknote, FlaskConical, Layers, ShieldCheck, type LucideIcon } from "lu
 
 export interface Fact { value: string; label: string }
 
-/** Size of the codebase, rounded. Counted from the repository on 2026-12-01. */
+/** Size of the codebase, rounded. Counted from the repository on 2026-12-18. */
 export const FACTS: Fact[] = [
-  { value: "160k", label: "lines of Python" },
-  { value: "43k", label: "lines of TypeScript" },
-  { value: "5,000+", label: "automated tests" },
-  { value: "430", label: "API operations" },
-  { value: "29", label: "written design decisions (ADRs)" },
+  { value: "165k", label: "lines of Python" },
+  { value: "46k", label: "lines of TypeScript" },
+  { value: "5,700+", label: "automated tests" },
+  { value: "420", label: "API operations" },
+  { value: "30", label: "written design decisions (ADRs)" },
   { value: "11", label: "enforced architecture rules" },
 ];
 
@@ -28,7 +28,7 @@ export const PILLARS: Pillar[] = [
 ];
 
 export const CV_BULLETS = [
-  "Built a full-stack portfolio and quant research platform (FastAPI, SQLAlchemy, React, TypeScript) with about 160k lines of Python and 5,000+ tests.",
+  "Built a full-stack portfolio and quant research platform (FastAPI, SQLAlchemy, React, TypeScript) with about 165k lines of Python and 5,700+ tests.",
   "Designed a four-layer architecture enforced by 11 import-linter contracts and an import-cycle ledger; one calculation has one owner module.",
   "Implemented an evidence pipeline: purged walk-forward validation, Newey-West and Harvey-Liu-Zhu thresholds, deflated Sharpe, CSCV/PBO and anytime-valid e-processes.",
   "Ran strategies as paper books against an MSCI World benchmark, with promotion by a paired Diebold-Mariano test and a staged capital ladder.",
