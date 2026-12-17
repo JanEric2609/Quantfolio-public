@@ -343,7 +343,18 @@ def _build_user_prompt(
         # Signed: negative means reduce. Dropping this sign is what made every
         # cue in the block a buy cue.
         delta = suggested * total_value - held_eur
-        actionable = abs(delta) >= floor
+        # A sell is clipped to what the sell caps still allow, so the order that
+        # can actually be placed is the smaller of the two. Reporting a sell as
+        # actionable when only a sub-ticket sliver is sellable produced calls
+        # the executor dropped (2026-12-17 review: 43% of calls).
+        sell_room = None
+        if delta < 0 and held_eur > 0:
+            if max_sellable_eur_by_ticker is not None and sym in max_sellable_eur_by_ticker:
+                sell_room = float(max_sellable_eur_by_ticker[sym])
+            elif max_sell_pct_of_position is not None:
+                sell_room = held_eur * float(max_sell_pct_of_position)
+        placeable = abs(delta) if sell_room is None else min(abs(delta), max(0.0, sell_room))
+        actionable = placeable >= floor
         entry: dict[str, Any] = {
             "ticker": sym,
             "held": held_eur > 0,
@@ -376,10 +387,16 @@ def _build_user_prompt(
             elif max_sell_pct_of_position is not None:
                 entry["max_sellable_eur"] = round(held_eur * float(max_sell_pct_of_position), 2)
         if not actionable:
-            entry["not_actionable_reason"] = (
-                f"€{abs(delta):,.0f} from target is below the €{floor:,.0f} minimum "
-                "ticket — no order can be placed"
-            )
+            if sell_room is not None and placeable < abs(delta):
+                entry["not_actionable_reason"] = (
+                    f"only €{placeable:,.0f} of this position can be sold this cycle "
+                    f"(sell caps), below the €{floor:,.0f} minimum ticket — no order can be placed"
+                )
+            else:
+                entry["not_actionable_reason"] = (
+                    f"€{abs(delta):,.0f} from target is below the €{floor:,.0f} minimum "
+                    "ticket — no order can be placed"
+                )
         if sym in sell_only:
             entry["sell_only"] = True
             entry["sell_only_reason"] = (
@@ -411,6 +428,28 @@ def _build_user_prompt(
                 )
             sell_candidates.append(sell_candidate)
     sell_candidates.sort(key=lambda s: -float(s["excess_eur"]))
+    # A buy needs cash now or proceeds from a sell in the same answer. When the
+    # cash is under one minimum ticket and no actionable sell could free one,
+    # the buy cannot be placed whatever the model answers: say so up front
+    # instead of letting it be dropped as "no cash" (29% of calls).
+    if cash_eur is not None and floor > 0:
+        fundable = float(cash_eur) + sum(
+            min(
+                float(sc["excess_eur"]),
+                float(sc.get("max_sellable_eur", sc["excess_eur"])),
+            )
+            for sc in sell_candidates
+        )
+        if fundable < floor:
+            for entry in candidates_block:
+                if entry["actionable"] and entry["direction"] == "buy":
+                    entry["actionable"] = False
+                    entry["direction"] = "hold"
+                    entry["not_actionable_reason"] = (
+                        f"cash €{float(cash_eur):,.0f} and sellable overweights "
+                        f"€{fundable - float(cash_eur):,.0f} together are below the "
+                        f"€{floor:,.0f} minimum ticket — a buy cannot be funded"
+                    )
 
     payload: dict[str, Any] = {
         "allowed_tickers": universe,
@@ -470,6 +509,9 @@ def _validate_decisions(
     sell_only: set[str] | None = None,
     current_weights: dict[str, float] | None = None,
     hold_tolerance: float = 0.0,
+    min_ticket_eur: float | None = None,
+    total_value_eur: float | None = None,
+    max_sellable_eur_by_ticker: dict[str, float] | None = None,
 ) -> tuple[list[TradeDecision], list[str]]:
     """Validate the parsed LLM output against the schema and the allowed set.
 
@@ -484,6 +526,12 @@ def _validate_decisions(
         hold_tolerance: Weight distance below which a ``hold`` whose target
             differs from the current weight is treated as rounding rather than
             a contradiction. Set from the minimum ticket.
+        min_ticket_eur, total_value_eur, max_sellable_eur_by_ticker: When given,
+            a buy or sell whose order could not clear the minimum ticket (the
+            move to its target weight, for a sell clipped to what the sell caps
+            allow) is recorded as a hold at the held weight. The executor would
+            drop it anyway, and a call that cannot reach the book must not land
+            in the prediction ledger as a buy or sell.
     """
     sell_only = sell_only or set()
     current_weights = current_weights or {}
@@ -555,6 +603,20 @@ def _validate_decisions(
         except (TypeError, ValueError):
             confidence = 0.0
         confidence = max(0.0, min(1.0, confidence))
+        if action in ("buy", "sell") and min_ticket_eur and total_value_eur and total_value_eur > 0:
+            held_w = held_weight or 0.0
+            move = (weight - held_w) * float(total_value_eur)
+            if (action == "buy" and move > 0) or (action == "sell" and move < 0):
+                placeable = abs(move)
+                if action == "sell" and max_sellable_eur_by_ticker and ticker in max_sellable_eur_by_ticker:
+                    placeable = min(placeable, max(0.0, float(max_sellable_eur_by_ticker[ticker])))
+                if placeable < float(min_ticket_eur):
+                    errors.append(
+                        f"decision[{i}] ({ticker}) {action} of €{placeable:,.0f} is below the "
+                        f"€{float(min_ticket_eur):,.0f} minimum ticket — recorded as hold"
+                    )
+                    action = "hold"
+                    weight = held_w
         decisions.append(
             TradeDecision(
                 ticker=ticker,
@@ -822,6 +884,9 @@ def decide_trades(
                 sell_only=sell_only,
                 current_weights=current_weights,
                 hold_tolerance=hold_tolerance,
+                min_ticket_eur=min_ticket_eur,
+                total_value_eur=total_value_eur,
+                max_sellable_eur_by_ticker=max_sellable_eur_by_ticker,
             )
             if parsed_as == "salvaged":
                 # Usable, but only because the incomplete tail was dropped. Say

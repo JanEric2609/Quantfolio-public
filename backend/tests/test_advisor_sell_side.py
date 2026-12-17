@@ -553,3 +553,84 @@ def test_decide_trades_pins_the_ticker_enum_to_the_universe() -> None:
 
     # Held names survive even when the gate dropped them.
     assert set(universe) == {"ASML.AS", "SAP.DE", "IWDA.AS", "ALV.DE"}
+
+
+# --------------------------------------------------------------------------
+# Calls the executor could never place (2026-12-17 review)
+# --------------------------------------------------------------------------
+
+def test_a_sell_clipped_by_the_sell_cap_below_the_ticket_is_not_actionable() -> None:
+    proposal = _proposal()
+    payload = json.loads(
+        _build_user_prompt(
+            proposal, _gate(proposal), [],
+            cash_eur=CASH, total_value_eur=TOTAL_VALUE, min_ticket_eur=MIN_TICKET,
+            max_sellable_eur_by_ticker={"IWDA.AS": 100.0, "ALV.DE": 0.0},
+        )
+    )
+    iwda = _entry(payload, "IWDA.AS")
+    assert iwda["actionable"] is False
+    assert iwda["direction"] == "hold"
+    assert "sell caps" in iwda["not_actionable_reason"]
+    assert payload["sell_candidates"] == []
+
+
+def test_buys_are_not_actionable_when_nothing_can_fund_them() -> None:
+    # Suggested weights equal the book except one underweight name: no cash, no overweight.
+    proposal = _proposal(
+        suggested={"AAA": 1.0, "BBB": 0.05},
+        book={"AAA": 39_015.0},
+    )
+    payload = _prompt(proposal, _gate(proposal))
+    bbb = _entry(payload, "BBB")
+    assert bbb["actionable"] is False
+    assert "cannot be funded" in bbb["not_actionable_reason"]
+
+
+def test_buys_stay_actionable_with_cash() -> None:
+    proposal = _proposal(suggested={"AAA": 0.40, "BBB": 0.10}, book={"AAA": 30_000.0})
+    payload = json.loads(
+        _build_user_prompt(
+            proposal, _gate(proposal), [],
+            cash_eur=9_000.0, total_value_eur=39_000.0, min_ticket_eur=MIN_TICKET,
+        )
+    )
+    assert _entry(payload, "BBB")["actionable"] is True
+
+
+def _parsed(action: str, weight: float) -> dict:
+    return {"decisions": [{
+        "ticker": "AAA", "thesis": "t", "action": action,
+        "target_weight": weight, "confidence": 0.7,
+    }]}
+
+
+def test_a_sub_ticket_buy_is_recorded_as_a_hold() -> None:
+    decisions, errors = _validate_decisions(
+        _parsed("buy", 0.101), {"AAA"},
+        current_weights={"AAA": 0.10}, hold_tolerance=0.01,
+        min_ticket_eur=400.0, total_value_eur=40_000.0,
+    )
+    assert decisions[0].action == "hold"
+    assert decisions[0].target_weight == 0.10
+    assert any("minimum ticket" in e for e in errors)
+
+
+def test_a_sell_the_cap_clips_below_the_ticket_is_recorded_as_a_hold() -> None:
+    decisions, _ = _validate_decisions(
+        _parsed("sell", 0.05), {"AAA"},
+        current_weights={"AAA": 0.10}, hold_tolerance=0.01,
+        min_ticket_eur=400.0, total_value_eur=40_000.0,
+        max_sellable_eur_by_ticker={"AAA": 50.0},
+    )
+    assert decisions[0].action == "hold"
+
+
+def test_a_real_sized_order_is_untouched() -> None:
+    decisions, errors = _validate_decisions(
+        _parsed("buy", 0.15), {"AAA"},
+        current_weights={"AAA": 0.10}, hold_tolerance=0.01,
+        min_ticket_eur=400.0, total_value_eur=40_000.0,
+    )
+    assert decisions[0].action == "buy"
+    assert errors == []

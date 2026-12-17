@@ -434,6 +434,13 @@ def _plan_decision(
             # DEFAULT_MAX_SELL_PCT_OF_POSITION / DEFAULT_MAX_CUMULATIVE_SELL_PCT
             # / DEFAULT_CORE_HOLDING_FLOOR_PCT, whichever binds tightest.
             delta_value = -sell_cap
+            if sell_cap < min_ticket:
+                # The sell cap, not the model's sizing, is what made this too
+                # small: count it as a sell-cap drop, not a minimum-ticket one.
+                return None, (
+                    f"sell cap leaves only €{sell_cap:,.0f} sellable this cycle, "
+                    f"below the €{min_ticket:,.0f} minimum"
+                )
 
     notional = abs(delta_value)
     if notional <= 0:
