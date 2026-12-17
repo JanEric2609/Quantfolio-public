@@ -227,7 +227,33 @@ def test_simple_mix_needs_every_asset_on_day_one_and_carries_a_gap():
     ok2 = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-15": 11.0})[1]
     stale = book_performance._price_lookup({"2026-01-01": 10.0})[1]
     # no fresh price for one asset on the second day: the index carries, it does not drop the asset
-    assert book_performance.simple_mix_index(far, [ok2, stale]) == [100.0, 100.0]
+    assert book_performance.simple_mix_index(far, [ok2, stale]) == [100.0, None]  # a gap at the end is not today's level
+    mid = ["2026-01-01", "2026-02-15", "2026-02-16"]
+    ok3 = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-15": 10.0, "2026-02-16": 11.0})[1]
+    back = book_performance._price_lookup({"2026-01-01": 10.0, "2026-02-16": 11.0})[1]
+    assert book_performance.simple_mix_index(mid, [ok3, back]) == [100.0, 100.0, 110.0]  # carried, then both catch up
+
+
+def test_book_performance_uses_all_three_comparator_tickers():
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.commit()
+    _snap(db, user, 0, 10)
+    db.commit()
+    own = {_day(0): 100.0, _day(1): 100.0}
+    by_symbol = {
+        "SPY": {_day(0): 100.0, _day(1): 120.0},   # +20 %
+        "AGG": {_day(0): 100.0, _day(1): 100.0},   # 0
+        "GLD": {_day(0): 100.0, _day(1): 100.0},   # 0
+    }
+
+    def closes(_db, symbol, days=730, **kw):
+        return by_symbol.get(symbol, own)
+
+    with patch("app.foundation.eur_prices.eur_closes", side_effect=closes):
+        perf = book_performance.compute_book_performance(db, user.id, benchmark="BENCH")
+    assert perf["simple_mix_return"] == pytest.approx(0.20 / 3)  # all three tickers read; a wrong one would give 0 or 20 %
 
 
 def test_book_performance_carries_the_simple_mix():

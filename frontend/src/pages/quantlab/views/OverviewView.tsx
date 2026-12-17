@@ -204,7 +204,7 @@ export function OverviewView() {
             <p className="py-8 text-center text-sm text-text-secondary">{perf.reason}</p>
           ) : (
             <LineChart
-              ariaLabel="Time-weighted unit value of the book against the benchmark"
+              ariaLabel="Time-weighted unit value of the book against the benchmark and the simple three-asset mix"
               className="h-72"
               series={[
                 { name: "Your book", data: unit },

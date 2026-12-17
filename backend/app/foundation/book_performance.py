@@ -55,15 +55,24 @@ def simple_mix_index(days: list[str], lookups: list[Any]) -> list[float | None]:
     if any(v is None or v <= 0 for v in first):
         return [None] * len(days)
     out: list[float | None] = [100.0]
+    gap = [False]
     prev: list[float] = [float(v) for v in first if v is not None]
     level = 100.0
     for day in days[1:]:
         now = [lk(day) for lk in lookups]
-        if all(n is not None for n in now):
+        complete = all(n is not None for n in now)
+        if complete:
             cur = [float(n) for n in now if n is not None]
             level *= 1.0 + sum(c / p - 1.0 for c, p in zip(cur, prev, strict=True)) / len(cur)
             prev = cur
+        gap.append(not complete)
         out.append(round(level, 6))
+    # A gap is carried while a later day has every price again; one that runs to the end of the window would show
+    # an old level as today's, so those trailing days stay None (the benchmark does the same).
+    i = len(out) - 1
+    while i > 0 and gap[i]:
+        out[i] = None
+        i -= 1
     return out
 
 
