@@ -35,7 +35,8 @@ async def _main(since: date, limit: int, out: str | None) -> None:
             published = item.published_at
             if published is None:
                 continue
-            move = news_reaction.reaction(panel, bench, sym, published.date())
+            pub_day, include_day = news_reaction.entry(sym, published)
+            move = news_reaction.reaction(panel, bench, sym, pub_day, include_day=include_day)
             if move is None:
                 continue
             phrase = newswire.name_phrase(names.get(sym.upper(), ""))
