@@ -10,6 +10,7 @@ from app.lab.algo_lab.eprocess import (
     PromotionLedger,
     clipped_score,
 )
+from app.lab.algo_lab.pooled_ebh import pooled_e_bh, shrinkage_diagnostic
 from app.lab.algo_lab.gate_math import (
     breakeven_cost_bps,
     holm_alpha,
@@ -32,6 +33,8 @@ __all__ = [
     "net_sharpe",
     "oos_replication_ratio",
     "per_order_cost_eur",
+    "pooled_e_bh",
     "prob_drawdown_breach",
+    "shrinkage_diagnostic",
     "years_to_detect",
 ]

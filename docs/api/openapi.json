@@ -904,6 +904,116 @@
         "title": "BufferMetricOut",
         "type": "object"
       },
+      "CallBias": {
+        "properties": {
+          "buy_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Share"
+          },
+          "call_hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Hit Rate"
+          },
+          "call_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call T"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day_hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Hit Rate"
+          },
+          "day_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day T"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "design_effect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Effect"
+          },
+          "enough": {
+            "title": "Enough",
+            "type": "boolean"
+          },
+          "icc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icc"
+          },
+          "reading": {
+            "title": "Reading",
+            "type": "string"
+          },
+          "resolved_calls": {
+            "title": "Resolved Calls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "resolved_calls",
+          "days",
+          "enough",
+          "reading"
+        ],
+        "title": "CallBias",
+        "type": "object"
+      },
       "CallOut": {
         "properties": {
           "benchmark_outcome": {
@@ -17011,6 +17121,16 @@
             "title": "Blocked Contribution Eur",
             "type": "number"
           },
+          "call_bias": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallBias"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "checked_nav_eur": {
             "anyOf": [
               {
@@ -17093,16 +17213,6 @@
           "would_block": {
             "title": "Would Block",
             "type": "integer"
-          },
-          "call_bias": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CallBias"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -18903,6 +19013,71 @@
         "title": "TypeVerdictOut",
         "type": "object"
       },
+      "UpdaterRunRequest": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "check",
+              "update",
+              "update_llm"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "UpdaterRunRequest",
+        "type": "object"
+      },
+      "UpdaterState": {
+        "properties": {
+          "busy": {
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "configured",
+          "state",
+          "busy"
+        ],
+        "title": "UpdaterState",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -20079,181 +20254,6 @@
         ],
         "title": "DossierResponse",
         "type": "object"
-      },
-      "UpdaterRunRequest": {
-        "properties": {
-          "mode": {
-            "enum": [
-              "check",
-              "update",
-              "update_llm"
-            ],
-            "title": "Mode",
-            "type": "string"
-          }
-        },
-        "required": [
-          "mode"
-        ],
-        "title": "UpdaterRunRequest",
-        "type": "object"
-      },
-      "UpdaterState": {
-        "properties": {
-          "busy": {
-            "title": "Busy",
-            "type": "boolean"
-          },
-          "configured": {
-            "title": "Configured",
-            "type": "boolean"
-          },
-          "pending": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pending"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "required": [
-          "configured",
-          "state",
-          "busy"
-        ],
-        "title": "UpdaterState",
-        "type": "object"
-      },
-      "CallBias": {
-        "properties": {
-          "buy_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Buy Share"
-          },
-          "call_hit_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Call Hit Rate"
-          },
-          "call_t": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Call T"
-          },
-          "calls": {
-            "title": "Calls",
-            "type": "integer"
-          },
-          "day_hit_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Day Hit Rate"
-          },
-          "day_t": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Day T"
-          },
-          "days": {
-            "title": "Days",
-            "type": "integer"
-          },
-          "design_effect": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Design Effect"
-          },
-          "enough": {
-            "title": "Enough",
-            "type": "boolean"
-          },
-          "icc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Icc"
-          },
-          "reading": {
-            "title": "Reading",
-            "type": "string"
-          },
-          "resolved_calls": {
-            "title": "Resolved Calls",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "calls",
-          "resolved_calls",
-          "days",
-          "enough",
-          "reading"
-        ],
-        "title": "CallBias",
-        "type": "object"
       }
     }
   },
@@ -20361,6 +20361,68 @@
         "summary": "Repair Dkb Data",
         "tags": [
           "admin-repair"
+        ]
+      }
+    },
+    "/api/admin/updater": {
+      "get": {
+        "operationId": "get_updater_api_admin_updater_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdaterState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Updater",
+        "tags": [
+          "updater"
+        ]
+      }
+    },
+    "/api/admin/updater/run": {
+      "post": {
+        "operationId": "run_updater_api_admin_updater_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdaterRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdaterState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Updater",
+        "tags": [
+          "updater"
         ]
       }
     },
@@ -20872,6 +20934,30 @@
           }
         },
         "summary": "Overview",
+        "tags": [
+          "algo"
+        ]
+      }
+    },
+    "/api/algo/pooled-evidence": {
+      "get": {
+        "description": "One e-BH over the forward-lab signals and the ladder candidates, plus the shrinkage view (A6).\n\nRead-only; the page is `/algo`. Nothing here gates money.",
+        "operationId": "pooled_evidence_api_algo_pooled_evidence_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pooled Evidence Api Algo Pooled Evidence Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pooled Evidence",
         "tags": [
           "algo"
         ]
@@ -36953,68 +37039,6 @@
           }
         },
         "summary": "Healthz"
-      }
-    },
-    "/api/admin/updater": {
-      "get": {
-        "operationId": "get_updater_api_admin_updater_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdaterState"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Updater",
-        "tags": [
-          "updater"
-        ]
-      }
-    },
-    "/api/admin/updater/run": {
-      "post": {
-        "operationId": "run_updater_api_admin_updater_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdaterRunRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdaterState"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Run Updater",
-        "tags": [
-          "updater"
-        ]
       }
     }
   }
