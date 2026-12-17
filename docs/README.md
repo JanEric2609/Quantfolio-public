@@ -10,6 +10,7 @@ New here? Start with the [README](../README.md) for what Quantfolio is and how t
 | [scalable.md](scalable.md) | Scalable Capital: the read-only `sc` CLI integration, its wrapper and guard, sync, tax events |
 | [tax-cockpit.md](tax-cockpit.md) | German capital-gains estimates: FIFO lots, Teilfreistellung, Vorabpauschale, allowances, per-bank status |
 | [quant-lab.md](quant-lab.md) | Quant Lab: holdings, risk, optimisation, wealth projection, backtests |
+| [march-2027-reading-rules.md](march-2027-reading-rules.md) | Reading rules for the March 2027 look at the forward tests, written before any result exists |
 | [research-system.md](research-system.md) | The LLM research pipeline and its sources |
 | [alphacrafter-shadow-gates.md](alphacrafter-shadow-gates.md) | Gates an LLM-proposed factor must pass before it counts |
 | [shared-core.md](shared-core.md) | Which module owns each calculation (returns, drawdown, indicators, fees, spreads, backtest costs) and the CI ledger that stops new copies |
