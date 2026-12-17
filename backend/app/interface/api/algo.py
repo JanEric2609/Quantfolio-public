@@ -68,7 +68,7 @@ def pooled_evidence(db: Session = Depends(get_db), user: User = Depends(current_
     forward = forward_lab_summary(db)
     signals = [s for s in forward.get("signals", []) if s.get("days")]
     families = {
-        "forward lab": {s["label"]: float(s["e_skill"]) for s in signals},
+        "forward lab": {s["label"]: float(s["e_skill"]) for s in forward.get("signals", [])},
         "ladder": _ladder_e_values(db, user.id),
     }
     pooled = pooled_e_bh({k: v for k, v in families.items() if v})

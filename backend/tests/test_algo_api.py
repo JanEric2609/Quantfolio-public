@@ -110,7 +110,7 @@ def test_pooled_evidence_endpoint(monkeypatch):
         body = TestClient(app).get("/api/algo/pooled-evidence").json()
     finally:
         app.dependency_overrides.clear()
-    assert body["k"] == 8  # 6 signals with days + 2 live ladder candidates
+    assert body["k"] == 9  # all 7 signals (not-started ones count in K) + 2 live ladder candidates
     ladder = {r["name"]: r["e_value"] for r in body["rows"] if r["family"] == "ladder"}
     assert ladder == {"llm (epoch 2)": 2.0, "rules (epoch 1)": 1.0}
     assert body["shrinkage"]["k"] == 5 and len(body["shrinkage"]["rows"]) == 5
