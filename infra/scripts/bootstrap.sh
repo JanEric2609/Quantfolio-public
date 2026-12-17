@@ -289,7 +289,7 @@ cat << 'EOF'
 
 7. Backup Setup:
    [ ] Test backup: bash infra/scripts/backup-db.sh
-   [ ] Test restore: bash infra/scripts/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
+   [ ] Test restore (on the Proxmox host): see infra/runbooks/backup-restore.md, "Check a dump"
    [ ] Check cron: cat /etc/cron.d/quantfolio-backup
 
 EOF

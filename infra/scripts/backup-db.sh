@@ -55,6 +55,10 @@ mkdir -p "${BACKUP_DIR}"
 pg_dump "${PG_URL}" --format=custom --file="${TARGET}"
 # A dump that pg_restore cannot list is no backup.
 pg_restore --list "${TARGET}" >/dev/null
-find "${BACKUP_DIR}" -type f -name "quantfolio-*.dump" -mtime "+${RETENTION_DAYS}" -delete
+# A restore needs the same TimescaleDB version; record it beside the dump for the day the live database is gone.
+psql "${PG_URL}" -X -At -c "SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'" >"${TARGET}.timescaledb" \
+  || rm -f "${TARGET}.timescaledb"
+find "${BACKUP_DIR}" -type f \( -name "quantfolio-*.dump" -o -name "quantfolio-*.dump.timescaledb" \) \
+  -mtime "+${RETENTION_DAYS}" -delete
 write_status ok "pg_dump and pg_restore --list succeeded" "${TARGET}" "$(stat -c %s "${TARGET}")"
 echo "${TARGET}"
