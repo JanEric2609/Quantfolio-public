@@ -1224,3 +1224,17 @@ def test_a_cycle_that_filled_nothing_is_still_not_completed():
 
     assert result["trades"] == []
     assert _cycle_row(db).status == "idle_no_trades"
+
+
+def test_a_sell_clipped_by_the_cap_is_reported_as_a_sell_cap_drop():
+    from app.decision.advisor.reflection import _skip_category
+
+    proposal = _proposal({"AAA": 10_000.0})
+    decision = TradeDecision("AAA", "sell", 0.0, "trim", 0.7)
+    planned, reason = _plan_decision(
+        decision, proposal, total_value=100_000.0, min_ticket=1_000.0,
+        sell_caps={"AAA": 200.0},
+    )
+    assert planned is None
+    assert reason is not None
+    assert _skip_category(reason) == "process_sell_cap"
