@@ -382,7 +382,7 @@ function TodayBrief() {
           </Link>
         )}
         {exposure && (
-          <Link to="/portfolio/risk" className="text-xs text-text-secondary hover:text-accent hover:underline">
+          <Link to="/portfolio/risk" className="mt-0.5 block text-xs text-text-secondary hover:text-accent hover:underline">
             Biggest exposures: {exposure}
           </Link>
         )}

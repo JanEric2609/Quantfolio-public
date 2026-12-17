@@ -75,10 +75,9 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
   }, [holdings.data, moves.data, quotes.data, wealth.data]);
   const columns: ColumnDef<HoldingRow>[] = [
     { accessorKey: "ticker", header: "Ticker", cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span> },
-    { accessorKey: "name", header: "Name" },
+    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="block max-w-[10rem] truncate" title={`${row.original.name ?? ""} (${row.original.asset_type})`}>{row.original.name}</span> },
     { id: "heldAt", accessorFn: (row) => row.heldAt.join(" "), header: "Held at", cell: ({ row }) => <span className="inline-flex gap-1">{row.original.heldAt.map((source) => <BrokerBadge key={source} source={source} />)}</span> },
-    { accessorKey: "isin", header: "ISIN", cell: ({ row }) => <span className="font-mono">{row.original.isin ?? "-"}</span> },
-    { accessorKey: "asset_type", header: "Asset type", cell: ({ row }) => <Badge variant="secondary">{row.original.asset_type}</Badge> },
+    { accessorKey: "isin", header: "ISIN", cell: ({ row }) => <span className="font-mono text-xs text-text-secondary">{row.original.isin ?? "-"}</span> },
     { accessorKey: "quantity", header: "Quantity", cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(Number(row.original.quantity), { digits: 4, minDigits: 0 })}</span> },
     { accessorKey: "avg_buy_price", header: "Avg buy", cell: ({ row }) => row.original.avg_buy_price != null ? formatCurrency(Number(row.original.avg_buy_price), { currency: row.original.currency }) : <span className="text-text-muted">Unknown</span> },
     { accessorKey: "marketValue", header: "Market value", cell: ({ row }) => <span className="inline-flex items-center gap-1 font-mono">{formatCurrency(row.original.marketValue, { currency: row.original.valueCurrency })}{row.original.quoteStale && <Badge variant="warning">stale</Badge>}</span> },
