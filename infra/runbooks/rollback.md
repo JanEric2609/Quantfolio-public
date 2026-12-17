@@ -102,8 +102,10 @@ pct exec 111 -- systemctl stop quantfolio-worker quantfolio-api
 ### 2. Restore the Database from Backup
 
 ```bash
-# On the app LXC (111); see backup-restore.md for the full procedure
-bash /opt/quantfolio/infra/scripts/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump quantfolio --replace-live
+# On the Proxmox host: build a restored copy, then swap it in by renaming.
+# Follow "Restore the live database" in backup-restore.md step by step.
+pct pull 111 /opt/quantfolio/infra/scripts/restore-db.sh /root/restore-db.sh
+bash /root/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
 ```
 
 ### 3. Verify Backup Integrity
@@ -139,7 +141,7 @@ pct exec 111 -- systemctl start quantfolio-api quantfolio-worker
   ```
 
 - **Automated backups:** `/etc/cron.d/quantfolio-backup` runs `backup-db.sh` nightly at 02:15
-- **Test restores monthly:** `restore-db.sh` into `quantfolio_restored` to verify a dump
+- **Test restores monthly:** `restore-db.sh` on the Proxmox host restores into `quantfolio_restored` and checks row counts
 
 ---
 

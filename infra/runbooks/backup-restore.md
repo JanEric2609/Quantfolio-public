@@ -41,31 +41,48 @@ tail -n 20 /var/log/quantfolio-backup.log
 ## Check a dump (restore into a scratch database)
 
 Do this once a month; a backup that was never restored is a hope, not a backup.
+Everything runs on the Proxmox host; the live database is not touched.
 
 ```bash
-# On the DB LXC (110): create the scratch database once
-su postgres -c "createdb -O quantfolio_user quantfolio_restored"
-
-# On the app LXC (111)
-bash /opt/quantfolio/infra/scripts/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
-# prints the alembic revision and the user count of the restored copy
-
-# On the DB LXC (110): drop it again
-su postgres -c "dropdb quantfolio_restored"
+pct pull 111 /opt/quantfolio/infra/scripts/restore-db.sh /root/restore-db.sh
+bash /root/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
+# ends with "Row counts match the dump" and the schema revision; then drop the copy:
+pct exec 110 -- su postgres -c "dropdb quantfolio_restored"
 ```
+
+The script restores on the host because the app LXC cannot: `pg_hba.conf` only
+admits the app user to the live database, the server's `pg_restore` cannot read
+the newer dump format, and TimescaleDB has to be created in the dump's version
+(recorded in `<dump>.timescaledb`; for older dumps the live database's version,
+or pass `TS_VERSION=x.y.z`).
 
 ## Restore the live database
 
-Only after data loss or a failed migration that cannot be rolled forward.
+Only after data loss or a failed migration that cannot be rolled forward. The
+old database is renamed, not dropped, so this can be undone.
 
 ```bash
-# On the app LXC (111)
-systemctl stop quantfolio-worker quantfolio-api
-bash /opt/quantfolio/infra/scripts/backup-db.sh          # keep what is there now
-bash /opt/quantfolio/infra/scripts/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump quantfolio --replace-live
-cd /opt/quantfolio/backend && set -a && . ../.env && set +a
-.venv/bin/alembic current                                  # must match the code's head, else check out that revision
-systemctl start quantfolio-api quantfolio-worker
+# On the Proxmox host
+pct exec 111 -- bash /opt/quantfolio/infra/scripts/backup-db.sh     # keep what is there now
+pct pull 111 /opt/quantfolio/infra/scripts/restore-db.sh /root/restore-db.sh
+# builds quantfolio_restored; if the live database is gone and the dump has no .timescaledb file,
+# put TS_VERSION=x.y.z (the version it was taken with) in front of the command
+bash /root/restore-db.sh /var/backups/quantfolio/quantfolio-<STAMP>.dump
+pct exec 111 -- systemctl stop quantfolio-worker quantfolio-api
+pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio RENAME TO quantfolio_old'"
+pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio_restored RENAME TO quantfolio'"
+pct exec 111 -- bash -c "cd /opt/quantfolio/backend && set -a && . ../.env && set +a && .venv/bin/alembic current"
+pct exec 111 -- systemctl start quantfolio-api quantfolio-worker
+# once the app is confirmed good:
+pct exec 110 -- su postgres -c "dropdb quantfolio_old"
+```
+
+A rename is refused while anything is still connected to that database. If the
+second rename fails, put the old database back and start the services again:
+
+```bash
+pct exec 110 -- su postgres -c "psql -d postgres -c 'ALTER DATABASE quantfolio_old RENAME TO quantfolio'"
+pct exec 111 -- systemctl start quantfolio-api quantfolio-worker
 ```
 
 If the code on disk is newer than the dump's alembic revision, run
