@@ -41,8 +41,6 @@
 "POST /api/finagent/budget/query",
 "POST /api/finagent/embed/index",
 "POST /api/finagent/explain",
-"GET /api/finagent/llm/queue",
-"GET /api/finagent/llm/routing",
 "POST /api/finagent/rag/retrieve",
 "POST /api/finagent/substitutions",
 "PATCH /api/llm-portfolio/{portfolio_id}",
