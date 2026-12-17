@@ -440,6 +440,14 @@ function AiSection() {
     queryKey: ["llm-health"],
     queryFn: () => api<LLMHealthResponse>("/api/finagent/llm/health"),
   });
+  const queue = useQuery<{ pending_interactive: number; pending_batch_research: number; pending_routine: number; in_flight: number; completed: number }>({
+    queryKey: ["llm-queue"],
+    queryFn: () => api("/api/finagent/llm/queue"),
+  });
+  const routing = useQuery<{ interactive: string; batch_research: string; routine: string }>({
+    queryKey: ["llm-routing"],
+    queryFn: () => api("/api/finagent/llm/routing"),
+  });
   const rows: [string, boolean | undefined][] = [
     ["Local LLM", health.data?.local_llama_up],
     ["Anthropic (optional)", health.data?.anthropic_reachable],
@@ -458,6 +466,12 @@ function AiSection() {
         ))}
       </ul>
       {health.data?.last_check ? <p className="text-xs text-text-muted">Checked {ago(health.data.last_check)}</p> : null}
+      {queue.data && routing.data ? (
+        <p className="text-xs text-text-muted" data-testid="llm-queue">
+          Queue: {queue.data.pending_interactive + queue.data.pending_batch_research + queue.data.pending_routine} waiting, {queue.data.in_flight} running.
+          Routing: chat {routing.data.interactive}, research {routing.data.batch_research}, routine {routing.data.routine}.
+        </p>
+      ) : null}
     </Section>
   );
 }
