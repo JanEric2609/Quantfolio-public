@@ -568,9 +568,23 @@ def summary(db: Session, portfolio_id: str, nav_eur: float | None = None) -> dic
             }
             for r in rows[:50]
         ],
+        "call_bias": call_bias_summary(rows),
         "estimate": True,
         "not_tax_advice": True,
     }
+
+
+def call_bias_summary(rows: list[PaperTradeCheck]) -> dict[str, Any]:
+    """Per-call against per-day scoring of the sleeve's checked trades (see ``decision/call_bias.py``)."""
+    from app.decision.call_bias import compute
+
+    calls: list[tuple[date, str, float | None]] = []
+    for r in rows:
+        excess = None
+        if r.asset_return is not None and r.benchmark_return is not None and r.resolved:
+            excess = (1.0 if r.side == "buy" else -1.0) * (r.asset_return - r.benchmark_return)
+        calls.append((r.traded_on, r.side, excess))
+    return compute(calls)
 
 
 def register_trade_check_job(scheduler: Any | None = None) -> str:

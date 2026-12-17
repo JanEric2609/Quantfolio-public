@@ -178,6 +178,45 @@ def confidence_sequence(
     }
 
 
+#: Self-normalised confidence sequence (Kutta and Shao, arXiv 2611.26536, forward normaliser, weight
+#: log(e + log x)): the 95 % critical value of sup_{1<=x<=30} |W(x)| / (sqrt(x) rho(x) V_fw(x)), simulated by
+#: ``scripts/sn_cs_critical_value.py`` (12,000 paths, 40 grid points per unit). Valid for n up to
+#: ``SN_CS_MAX_RATIO * SN_CS_BURN_IN`` days; the paper's theory is asymptotic in the burn-in, so this is a check.
+SN_CS_Q95 = 9.94
+SN_CS_BURN_IN = 60
+SN_CS_MAX_RATIO = 30
+
+
+def self_normalized_cs(x: Sequence[float] | np.ndarray, burn_in: int = SN_CS_BURN_IN) -> dict[str, Any] | None:
+    """Display only: a self-normalised 95 % confidence sequence for the mean daily excess, annualised.
+
+    Unlike the betting e-processes, which assume the volatility-scaled increments are close to independent, this
+    needs no long-run variance estimate and tolerates weak serial dependence: the width comes from the history of the
+    running means themselves, ``V_n^2 = n^-2 sum_k k^2 (mean_k - mean_n)^2``. ``excludes_zero`` is the
+    sequential test of "no excess" at the 5 % level; it is a measurement beside the ladder's verdict and gates nothing.
+    """
+    arr = np.asarray(x, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    n = len(arr)
+    if n < burn_in:
+        return None
+    k = np.arange(1, n + 1, dtype=float)
+    means = np.cumsum(arr) / k
+    v = math.sqrt(float(np.sum(k**2 * (means - means[-1]) ** 2)) / n**2)
+    ratio = n / burn_in
+    rho = math.log(math.e + math.log(ratio))
+    half = SN_CS_Q95 * rho * v / math.sqrt(n)
+    mean = float(means[-1])
+    return {
+        "days": n,
+        "alpha_low": (mean - half) * TRADING_DAYS_PER_YEAR,
+        "alpha_high": (mean + half) * TRADING_DAYS_PER_YEAR,
+        "level": 0.95,
+        "excludes_zero": bool(mean - half > 0 or mean + half < 0),
+        "beyond_calibrated_horizon": ratio > SN_CS_MAX_RATIO,
+    }
+
+
 def bayesian_panel(x: Sequence[float] | np.ndarray) -> dict[str, Any] | None:
     """Display only: N(-1 %, 3 %) prior on annual alpha, posterior and 1/4-Kelly weight."""
     arr = np.asarray(x, dtype=float)
@@ -731,6 +770,7 @@ def ladder_state(db: Session, user_id: str, *, now: datetime | None = None) -> d
             "next_step": next_step(stage, inputs),
             "expires_at": (aware(candidate.born_at) + timedelta(days=round(AUTHORISATION_MONTHS * 30.44))).isoformat(),
             "confidence_sequence": confidence_sequence(x, sigma),
+            "self_normalized_cs": self_normalized_cs(x),
             "bayes": bayesian_panel(x),
             "history": [
                 {"day": r.day.isoformat(), "e_skill": r.e_skill, "e_harm": r.e_harm,

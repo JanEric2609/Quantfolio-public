@@ -47,3 +47,18 @@ def test_compute_counts_types_and_ignores_multi_symbol_items():
     out = nr.compute(db, panel, bench)
     assert out["items_with_event_type"] == 1 and out["items_complete"] == 1
     assert out["by_event_type"]["earnings"]["n"] == 1 and out["by_event_type"]["earnings"]["enough"] is False
+
+
+def test_entry_after_open_is_measured_from_that_days_close():
+    # US item at 15:00 UTC (session open): base is the 12-09 close (110), so day 0 is 12-10 only.
+    day, include = nr.entry("AAA", datetime(2026, 12, 9, 15, tzinfo=UTC))
+    panel, bench = _panel()
+    r = nr.reaction(panel, bench, "AAA", day, include_day=include)
+    assert include is True and round(r[0], 4) == round(112 / 110 - 1, 4)
+    # Before the open the same date counts from the previous close.
+    day, include = nr.entry("AAA", datetime(2026, 12, 9, 10, tzinfo=UTC))
+    assert include is False
+    # European listing opens earlier; Asian ones are never pre-open on their UTC date.
+    assert nr.entry("SAP.DE", datetime(2026, 12, 9, 8, tzinfo=UTC))[1] is True
+    assert nr.entry("SAP.DE", datetime(2026, 12, 9, 6, tzinfo=UTC))[1] is False
+    assert nr.entry("7203.T", datetime(2026, 12, 9, 0, 30, tzinfo=UTC))[1] is True

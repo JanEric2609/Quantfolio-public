@@ -2503,6 +2503,21 @@ export interface TradeCheckRow {
 }
 
 /** GET /api/paper-portfolio/{id}/trade-check: the trade check in shadow. */
+export interface CallBias {
+  calls: number;
+  resolved_calls: number;
+  buy_share: number | null;
+  days: number;
+  enough: boolean;
+  call_hit_rate: number | null;
+  call_t: number | null;
+  day_hit_rate: number | null;
+  day_t: number | null;
+  design_effect: number | null;
+  icc: number | null;
+  reading: string;
+}
+
 export interface TradeCheckSummary {
   mode: string;
   trades_checked: number;
@@ -2517,6 +2532,7 @@ export interface TradeCheckSummary {
   spread_not_paid_eur?: number;
   nav_net_of_spread_eur?: number | null;
   recent: TradeCheckRow[];
+  call_bias?: CallBias | null;
   estimate: boolean;
   not_tax_advice: boolean;
 }
@@ -3822,6 +3838,14 @@ export interface LadderCandidateState {
   next_step: string;
   expires_at: string;
   confidence_sequence: { alpha_low: number; alpha_high: number; level: number } | null;
+  self_normalized_cs?: {
+    days: number;
+    alpha_low: number;
+    alpha_high: number;
+    level: number;
+    excludes_zero: boolean;
+    beyond_calibrated_horizon: boolean;
+  } | null;
   bayes: {
     prior_mean: number;
     prior_sd: number;

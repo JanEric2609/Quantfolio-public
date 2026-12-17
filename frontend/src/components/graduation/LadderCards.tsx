@@ -95,6 +95,17 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
             year ({pct(c.confidence_sequence.level, 0)} confidence sequence, valid at any stopping time).
           </p>
         )}
+        {c.self_normalized_cs && (
+          <p
+            className="text-xs text-text-muted"
+            title="Kutta and Shao 2026: needs no volatility scaling or independence assumption, only weak serial dependence. A check beside the ladder's own e-process; it gates nothing."
+          >
+            Cross-check without the independence assumption: alpha between {pct(c.self_normalized_cs.alpha_low)} and{" "}
+            {pct(c.self_normalized_cs.alpha_high)} a year ({pct(c.self_normalized_cs.level, 0)}, self-normalised)
+            {c.self_normalized_cs.excludes_zero ? "; zero is outside the band." : "; zero is inside the band."}
+            {c.self_normalized_cs.beyond_calibrated_horizon ? " Past the horizon it was calibrated for." : ""}
+          </p>
+        )}
         <p className="text-xs text-text-muted">Authorisation expires {formatDate(c.expires_at)}; renewal starts a new epoch.</p>
       </CardContent>
     </Card>

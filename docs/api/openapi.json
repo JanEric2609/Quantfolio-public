@@ -17093,6 +17093,16 @@
           "would_block": {
             "title": "Would Block",
             "type": "integer"
+          },
+          "call_bias": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallBias"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -20133,6 +20143,116 @@
           "busy"
         ],
         "title": "UpdaterState",
+        "type": "object"
+      },
+      "CallBias": {
+        "properties": {
+          "buy_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Share"
+          },
+          "call_hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Hit Rate"
+          },
+          "call_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call T"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "day_hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Hit Rate"
+          },
+          "day_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day T"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "design_effect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Effect"
+          },
+          "enough": {
+            "title": "Enough",
+            "type": "boolean"
+          },
+          "icc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icc"
+          },
+          "reading": {
+            "title": "Reading",
+            "type": "string"
+          },
+          "resolved_calls": {
+            "title": "Resolved Calls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "resolved_calls",
+          "days",
+          "enough",
+          "reading"
+        ],
+        "title": "CallBias",
         "type": "object"
       }
     }
