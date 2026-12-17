@@ -5,6 +5,7 @@ import json
 import logging
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -427,6 +428,11 @@ def register_desk_monitor_job(scheduler: Any | None = None) -> str:
     return register_interval_job("desk_monitor", desk_monitor_inner, scheduler=scheduler, minutes=1)
 
 
+#: Called with the session in the Sunday digest hour, straight after the digest. The worker (outside the layers) sets it
+#: to ``decision.sunday_brief.send``; the desk may not import that module (a package import cycle).
+WEEKLY_BRIEF_HOOK: Callable[[Any], dict[str, Any]] | None = None
+
+
 def register_desk_reconcile_job(scheduler: Any | None = None) -> str:
     def desk_reconcile_inner() -> dict[str, Any]:
         from app.foundation.core.db import SessionLocal
@@ -437,6 +443,8 @@ def register_desk_reconcile_job(scheduler: Any | None = None) -> str:
             now = datetime.now(UTC)
             if digest_due(now):  # the weekly digest rides this job (the worker's pool allows no further job)
                 out["digest"] = send_weekly_digest(db, now)
+                if WEEKLY_BRIEF_HOOK is not None:  # set by the worker: one calm week-in-five-lines message (I3)
+                    out["brief"] = WEEKLY_BRIEF_HOOK(db)
             from . import news_digest
 
             if news_digest.digest_due(now):  # the morning holdings digest rides the same job

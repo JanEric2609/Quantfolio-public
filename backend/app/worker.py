@@ -1333,6 +1333,10 @@ def build_scheduler() -> Any:
     # Paper only (ADR 0027): quotes and ledger rows, no order path.
     register_desk_monitor_job(scheduler)
     register_desk_reconcile_job(scheduler)
+    from app.decision import sunday_brief
+    from app.decision.desk import jobs as desk_jobs
+
+    desk_jobs.WEEKLY_BRIEF_HOOK = sunday_brief.send  # the Sunday brief rides the desk's reconcile job (I3)
     register_news_wire_job(scheduler)
     register_monthly_plan_snapshot_job(scheduler)
     register_trade_check_job(scheduler)
