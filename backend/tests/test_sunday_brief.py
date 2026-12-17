@@ -91,7 +91,8 @@ def test_the_desk_digest_hour_calls_the_hook(monkeypatch):
     from app.decision.desk import jobs as desk_jobs
 
     called = []
-    monkeypatch.setattr(desk_jobs, "WEEKLY_BRIEF_HOOK", lambda db: called.append(db) or {"sent": True})
+    monkeypatch.setattr(desk_jobs, "WEEKLY_BRIEF_HOOK", None)
+    desk_jobs.set_weekly_brief_hook(lambda db: called.append(db) or {"sent": True})
     monkeypatch.setattr(desk_jobs, "digest_due", lambda now: True)
     monkeypatch.setattr(desk_jobs, "send_weekly_digest", lambda db, now: {"sent": True})
     monkeypatch.setattr(desk_jobs, "reconcile_external", lambda db: 0)
@@ -102,6 +103,6 @@ def test_the_desk_digest_hour_calls_the_hook(monkeypatch):
     monkeypatch.setattr(desk_jobs, "register_cron_job", lambda job_id, fn, **kw: fn)
     out = desk_jobs.register_desk_reconcile_job(scheduler)()
     assert out["brief"] == {"sent": True} and called
-    monkeypatch.setattr(desk_jobs, "WEEKLY_BRIEF_HOOK", None)
+    desk_jobs.set_weekly_brief_hook(None)
     monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: _memory_db())
     assert "brief" not in desk_jobs.register_desk_reconcile_job(scheduler)()

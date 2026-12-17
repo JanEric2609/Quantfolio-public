@@ -433,6 +433,12 @@ def register_desk_monitor_job(scheduler: Any | None = None) -> str:
 WEEKLY_BRIEF_HOOK: Callable[[Any], dict[str, Any]] | None = None
 
 
+def set_weekly_brief_hook(hook: Callable[[Any], dict[str, Any]] | None) -> None:
+    """Set (or clear) :data:`WEEKLY_BRIEF_HOOK`; the worker calls it through the package facade."""
+    global WEEKLY_BRIEF_HOOK
+    WEEKLY_BRIEF_HOOK = hook
+
+
 def register_desk_reconcile_job(scheduler: Any | None = None) -> str:
     def desk_reconcile_inner() -> dict[str, Any]:
         from app.foundation.core.db import SessionLocal

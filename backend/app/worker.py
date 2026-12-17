@@ -1334,9 +1334,9 @@ def build_scheduler() -> Any:
     register_desk_monitor_job(scheduler)
     register_desk_reconcile_job(scheduler)
     from app.decision import sunday_brief
-    from app.decision.desk import jobs as desk_jobs
+    from app.decision.desk import set_weekly_brief_hook
 
-    desk_jobs.WEEKLY_BRIEF_HOOK = sunday_brief.send  # the Sunday brief rides the desk's reconcile job (I3)
+    set_weekly_brief_hook(sunday_brief.send)  # the Sunday brief rides the desk's reconcile job (I3)
     register_news_wire_job(scheduler)
     register_monthly_plan_snapshot_job(scheduler)
     register_trade_check_job(scheduler)
