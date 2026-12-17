@@ -11,12 +11,15 @@ const METHODS = [
   { method: "Ledoit-Wolf shrinkage", guards: "Noisy covariance in allocation", where: "foundation/allocation" },
   { method: "Jump-model regime", guards: "Treating all markets alike", where: "lab/regime" },
   { method: "Pre-registration hashes", guards: "Changing the rule after seeing results", where: "decision/desk" },
+  { method: "One stopped e-BH over every test", guards: "Counting only the tests that worked", where: "lab/algo_lab" },
+  { method: "Reading rules written before the data", guards: "Choosing the yardstick after the result", where: "docs/march-2027-reading-rules.md" },
 ];
 
 const RESULTS = [
   { big: "0 of 9", label: "weekly ML runs passed the gate", note: "Mean rank IC >= 0.02 and NW t >= 3. A price-only model of large caps should sit near zero, so this is the gate doing its job." },
   { big: "32 / 32", label: "closed desk trades were small losses", note: "One week. Too few to call the desk bad, enough to refuse any real money." },
   { big: "-1.48", label: "advisor Sharpe over 137 resolved calls", note: "PSR and DSR near 0.27: no evidence of edge after costs." },
+  { big: "46 %", label: "day-1 direction hits of the local model, company names masked", note: "600 headlines re-scored with the names removed (17 Dec 2026): about a coin flip, and no sign that the model leaned on a company's name. Good for reading news, not for trading." },
   { big: "~4,500", label: "trading days to confirm an IC of 0.02", note: "So forward data can detect harm fast, but not confirm a small edge. It is a sanity check, not a skill test." },
 ];
 
@@ -45,8 +48,8 @@ export function Evidence() {
       </section>
       <section>
         <h2 className="text-base font-semibold text-text-primary">Honest results</h2>
-        <p className="mt-1 text-xs text-text-muted">Snapshot of 23 to 29 Nov 2026. Live figures are on <Link to="/trust" className="text-accent hover:underline">Can I trust it?</Link>.</p>
-        <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <p className="mt-1 text-xs text-text-muted">Snapshot of 23 to 29 Nov 2026. A further check, the masked-name headline test, ran on 17 Dec 2026. Live figures are on <Link to="/trust" className="text-accent hover:underline">Can I trust it?</Link>.</p>
+        <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
           {RESULTS.map((r) => (
             <li key={r.label} className="rounded-2xl bg-surface p-5">
               <p className="text-3xl font-semibold tabular-nums text-text-primary">{r.big}</p>
