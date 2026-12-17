@@ -6,6 +6,7 @@ import { ErrorState } from "../../components/composed/ErrorState";
 import { RiskAlerts } from "./components/risk/RiskAlerts";
 import { EtfOverlapCard } from "./components/risk/EtfOverlapCard";
 import { XrayCard } from "./components/risk/XrayCard";
+import { HistoricStressCard } from "./components/risk/HistoricStressCard";
 import { AssetTypeCard, ConcentrationCard, CurrencyCard, StressCard } from "./components/risk/RiskExposure";
 import { ReturnBasisNote, RiskMetrics } from "./components/risk/RiskMetrics";
 import { useRiskAssessment, useStressTest } from "./useRisk";
@@ -83,6 +84,8 @@ export function RiskTab() {
         <StressCard stress={stress.data} loading={stress.isLoading} />
         <AssetTypeCard risk={data} />
       </div>
+
+      <HistoricStressCard />
 
       <XrayCard />
 

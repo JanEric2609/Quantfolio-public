@@ -173,6 +173,14 @@ def xray(user: User = Depends(current_user), db: Session = Depends(get_db)) -> d
     return book_xray(db, user.id)
 
 
+@router.get("/stress")
+def stress(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """What known bad markets, a dollar move and a fall back to the money put in would do to the real book (Portfolio > Risk)."""
+    from app.foundation.scenario_stress import book_stress
+
+    return book_stress(db, user.id)
+
+
 @router.get("/dividends")
 def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""
