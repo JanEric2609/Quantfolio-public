@@ -1,4 +1,5 @@
-import { formatCurrency, formatDate, formatNumber } from "../../../lib/format";
+import { formatCurrency, formatNumber } from "../../../lib/format";
+import { fxNote } from "./fxNote";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBackfillJob } from "../hooks/useBackfillJob";
@@ -23,13 +24,6 @@ const pct = (value: number | null | undefined) => formatMetricPercent(value, 2, 
  * today's weights applied to two years of prices, in which every purchase
  * counted as return.
  */
-/** "; USD at 0.8512 EUR (rate of 16 Dec)": says which rate the EUR figures of US assets use and how old it is. */
-export function fxNote(fx: { eur_per_usd: number; as_of: string; age_days: number } | null | undefined): string {
-  if (!fx) return "";
-  const when = fx.age_days === 0 ? "today" : `rate of ${formatDate(fx.as_of)}`;
-  return `; USD at ${fx.eur_per_usd.toFixed(4)} EUR (${when})`;
-}
-
 export function OverviewView() {
   const summary = useQuantSummary();
   const book = useBookPerformance();

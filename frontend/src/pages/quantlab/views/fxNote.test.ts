@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fxNote } from "./OverviewView";
+import { fxNote } from "./fxNote";
 
 describe("fxNote", () => {
   it("says nothing without a rate", () => {
