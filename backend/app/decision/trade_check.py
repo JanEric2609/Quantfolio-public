@@ -53,6 +53,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from app.foundation.broker_fees import HALF_SPREAD_BPS as _SHARED_HALF_SPREAD_BPS
+from app.foundation.costs import half_spread_eur, is_fund
 from app.foundation.models.entities import (
     DiscoveryPrediction,
     PaperHolding,
@@ -123,14 +124,9 @@ def assess(*, notional: float, cost_eur: float, edge: Edge) -> Verdict:
     return Verdict(cost_eur, edge_eur, "block", f"Costs €{cost_eur:,.2f}; {why}.")
 
 
-#: Paper asset types that are funds (``instrument_taxonomy.to_paper_asset_type``).
-_FUND_KINDS = ("etf", "fund", "bond", "money_market")
-
-
 def _is_etf(asset_type: str | None) -> bool:
-    """A fund of any kind: it pays the ETF spread."""
-    kind = (asset_type or "").lower()
-    return any(k in kind for k in _FUND_KINDS)
+    """A fund of any kind: it pays the ETF spread (``foundation.costs`` owns the rule)."""
+    return is_fund(asset_type)
 
 
 def _is_equity_fund(asset_type: str | None) -> bool:
@@ -138,11 +134,6 @@ def _is_equity_fund(asset_type: str | None) -> bool:
     get none, so they are taxed in full (the safe direction, as in ``fund_class``)."""
     kind = (asset_type or "").lower()
     return _is_etf(kind) and "bond" not in kind and "money" not in kind
-
-
-def half_spread_eur(notional: float, asset_type: str | None) -> float:
-    bps = HALF_SPREAD_BPS["etf" if _is_etf(asset_type) else "stock"]
-    return notional * bps / 10_000.0
 
 
 def traded_asset_type(db: Session, trade: PaperTrade) -> str:
