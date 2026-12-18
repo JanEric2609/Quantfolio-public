@@ -12,7 +12,7 @@ from app.foundation.models.entities import User
 from app.foundation.auth import current_user
 from app.foundation.etf_classification import classify_and_enrich
 from app.foundation.etf_lookup import get_etf_composition, get_etf_profile, tracking_stats
-from app.foundation.etf_overlap import pairwise_overlap, portfolio_overlap
+from app.foundation.etf_overlap import portfolio_overlap
 
 router = APIRouter(prefix="/api/etf", tags=["etf"])
 
@@ -65,26 +65,6 @@ def get_tracking_stats(
             detail=f"Tracking stats unavailable for {ticker} vs {index}"
         )
     return stats
-
-
-@router.get("/overlap")
-def get_pairwise_overlap(
-    a: str = Query(..., description="First ETF ticker"),
-    b: str = Query(..., description="Second ETF ticker"),
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> dict[str, Any]:
-    """Compute holding overlap between two ETFs."""
-    comp_a = get_etf_composition(a)
-    comp_b = get_etf_composition(b)
-    if comp_a is None or comp_b is None:
-        raise HTTPException(
-            status_code=404,
-            detail="ETF composition data unavailable for one or both tickers"
-        )
-    holdings_a = [{"ticker": h.ticker, "weight": h.weight} for h in comp_a.holdings]
-    holdings_b = [{"ticker": h.ticker, "weight": h.weight} for h in comp_b.holdings]
-    return pairwise_overlap(holdings_a, holdings_b)
 
 
 @router.get("/portfolio/overlap")

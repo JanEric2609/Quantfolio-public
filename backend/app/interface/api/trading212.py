@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.broker_sync import apply_reconciliation, reconciliation_preview
-from app.foundation.live_positions import broker_positions
 from app.foundation.models.entities import User
 from app.foundation.trading212 import service as t212
 from app.foundation.trading212.client import Trading212AuthError, Trading212Error, Trading212ScopeError
@@ -183,18 +182,6 @@ def delete_synced_data(db: Session = Depends(get_db), user: User = Depends(curre
 def get_sync_logs(limit: LimitQuery = 20, db: Session = Depends(get_db),
                   user: User = Depends(current_user)) -> list[dict[str, Any]]:
     return t212.sync_logs(db, user.id, limit=limit)
-
-
-@router.get("/positions", response_model=list[Trading212PositionOut])
-def get_positions(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[Trading212PositionOut]:
-    return [
-        Trading212PositionOut(
-            id=p.id, isin=p.isin, ticker=p.ticker, name=p.name, security_type=p.security_type,
-            quantity=float(p.quantity), avg_buy_price=_num(p.avg_buy_price), current_price=_num(p.current_price),
-            current_value=_num(p.current_value), currency=p.currency, last_synced=p.last_synced,
-        )
-        for p in broker_positions(db, user.id, source="trading212")
-    ]
 
 
 @router.get("/pies", response_model=list[Trading212PieOut])

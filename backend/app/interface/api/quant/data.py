@@ -35,24 +35,3 @@ def data_quality_events(
         ]
     }
 
-
-@router.get("/signals/recent")
-def recent_signals(
-    limit: LimitQuery = 100,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> dict[str, Any]:
-    from app.foundation.models.entities import QuantSignal
-    rows = db.query(QuantSignal).order_by(QuantSignal.as_of_date.desc()).limit(limit).all()
-    return {
-        "signals": [
-            {
-                "id": r.id,
-                "symbol": r.symbol,
-                "signal_name": r.signal_name,
-                "signal_value": float(r.signal_value) if r.signal_value is not None else None,
-                "as_of_date": str(r.as_of_date) if r.as_of_date else None,
-            }
-            for r in rows
-        ]
-    }

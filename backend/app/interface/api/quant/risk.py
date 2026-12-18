@@ -13,8 +13,6 @@ from app.foundation.auth import current_user
 from app.foundation.portfolio_price_service import PortfolioPriceService
 from app.foundation.quant import (
     correlation_matrix_from_price_matrix,
-    historical_var,
-    parametric_var,
     portfolio_risk_from_price_matrix,
     price_matrix_to_returns,
     unavailable_portfolio,
@@ -79,32 +77,6 @@ def rolling_correlation(
         }
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Unable to compute rolling correlation: {exc}") from exc
-
-
-@router.get("/var")
-def value_at_risk(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    matrix, weights = _portfolio_price_matrix(db, user.id)
-    if matrix:
-        try:
-            import pandas as pd
-
-            returns_frame = price_matrix_to_returns(matrix)
-            weight_series = pd.Series(weights).reindex(returns_frame.columns).fillna(0)
-            weight_series = weight_series / weight_series.sum() if weight_series.sum() else weight_series
-            returns = returns_frame.mul(weight_series, axis=1).sum(axis=1).tolist()
-        except Exception:
-            logger.warning("VaR returns computation failed; reporting unavailable", exc_info=True)
-            returns = []
-    else:
-        returns = []
-    if not returns:
-        return {"status": "unavailable", "message": "No portfolio history available."}
-    return {
-        "historical_95": historical_var(returns, 0.95),
-        "historical_99": historical_var(returns, 0.99),
-        "parametric_95": parametric_var(returns, 0.95),
-        "parametric_99": parametric_var(returns, 0.99),
-    }
 
 
 # POST /monte-carlo (historical mean as drift, one year) and GET
