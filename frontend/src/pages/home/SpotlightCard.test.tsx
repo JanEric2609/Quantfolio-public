@@ -17,6 +17,11 @@ const FULL: Spotlight = {
     track_record: { benchmark: "EUNL.DE", resolved: 0, hit_rate: null, mean_excess_return: null, independent_windows: 0, min_independent_windows: 12, next_resolve_at: null, enough: false },
   },
   book: { available: true, top_currency: { name: "USD", weight: 0.6 }, top_country: null, top_sector: null },
+  context: {
+    available: true, month: 12,
+    seasonality: [{ index: "S&P 500", month: 12, years: 30, up_share: 0.73, median: 0.014 }],
+    positioning: [{ key: "eur", label: "Euro", group: "leveraged funds", side: "net long", net_share: 0.1, percentile: 0.8, as_of: "2026-12-15", weeks: 156 }],
+  },
 };
 
 function renderCard() {
@@ -40,7 +45,23 @@ describe("SpotlightCard", () => {
     expect(screen.getByText(/no call has finished yet/)).toBeInTheDocument();
     expect(screen.getByText(/Too early to tell skill from luck \(0 of 12/)).toBeInTheDocument();
     expect(screen.getByText(/Biggest exposures: USD 60 %/)).toBeInTheDocument();
-    expect(screen.getByText(/Context only/)).toBeInTheDocument();
+    expect(screen.getByText(/Context only: nothing here places an order/)).toBeInTheDocument();
+  });
+
+  it("lists the calendar and positioning lines as context, not as a signal", async () => {
+    mocks.api.mockResolvedValue(FULL);
+    renderCard();
+    expect(await screen.findByText(/Context only \(describes the past, not a forecast\)/)).toBeInTheDocument();
+    expect(screen.getByText(/S&P 500: December rose in 73 % of the last 30 years, median \+1[.,]4/)).toBeInTheDocument();
+    expect(screen.getByText(/Euro: leveraged funds were net long/)).toBeInTheDocument();
+    expect(screen.getByText(/higher net reading than 80 % of the last 3 years/)).toBeInTheDocument();
+  });
+
+  it("leaves the context out when it could not be read", async () => {
+    mocks.api.mockResolvedValue({ ...FULL, context: { available: false } });
+    renderCard();
+    await screen.findByText("Weekly spotlight");
+    expect(screen.queryByText(/Context only \(/)).toBeNull();
   });
 
   it("says so when a block could not be read", async () => {

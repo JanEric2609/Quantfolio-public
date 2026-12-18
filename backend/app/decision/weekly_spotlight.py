@@ -9,7 +9,9 @@ block says so where a reader could take it for a signal. A block that cannot be 
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime
+from threading import Lock
 from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,6 +21,11 @@ logger = logging.getLogger(__name__)
 
 FOOTER = "Model-generated, for information only. Nothing in this page places an order or changes a plan."
 TOP_CALLS = 3
+#: The calendar and positioning lines do not depend on the user and change at most daily: one read per 12 hours
+#: (the first one can fetch decades of index history, so it is not repeated on every page view).
+CONTEXT_SECONDS = 12 * 3600
+_context_cache: tuple[float, dict[str, Any]] | None = None
+_context_lock = Lock()
 
 
 def _market(db: Session) -> dict[str, Any]:
@@ -83,11 +90,34 @@ def _book(db: Session, user_id: str) -> dict[str, Any]:
             "top_country": lead(x.get("country_view")), "top_sector": lead(x.get("sector_view"))}
 
 
+def _context(db: Session) -> dict[str, Any]:
+    """Context only: how often this calendar month rose in each index, and where speculators stand in euro and gold."""
+    global _context_cache
+    with _context_lock:
+        if _context_cache is not None and time.monotonic() - _context_cache[0] < CONTEXT_SECONDS:
+            return _context_cache[1]
+    from app.foundation import cot, seasonality
+
+    out = {"available": True, "month": datetime.now(UTC).month,
+           "seasonality": seasonality.current_month_lines(db), "positioning": cot.current_readings()}
+    out["available"] = bool(out["seasonality"] or out["positioning"])
+    if out["available"]:  # an empty read (a feed down) is retried on the next view
+        with _context_lock:
+            _context_cache = (time.monotonic(), out)
+    return out
+
+
+def reset_context_cache() -> None:
+    global _context_cache
+    with _context_lock:
+        _context_cache = None
+
+
 def build(db: Session, user_id: str) -> dict[str, Any]:
     """The spotlight. Each block is read on its own; a failure drops only that block."""
     blocks: dict[str, Any] = {}
     for name, read in (("market", lambda: _market(db)), ("discover", lambda: _discover(db, user_id)),
-                       ("book", lambda: _book(db, user_id))):
+                       ("book", lambda: _book(db, user_id)), ("context", lambda: _context(db))):
         try:
             blocks[name] = read()
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:

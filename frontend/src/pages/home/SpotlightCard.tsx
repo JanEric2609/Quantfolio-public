@@ -37,7 +37,15 @@ export interface Spotlight {
     };
   };
   book: { available: boolean; top_currency?: Named | null; top_country?: Named | null; top_sector?: Named | null };
+  context?: {
+    available: boolean;
+    month?: number;
+    seasonality?: { index: string; month: number; years: number; up_share: number; median: number }[];
+    positioning?: { key: string; label: string; group: string; side: string; net_share: number; percentile: number; as_of: string; weeks: number }[];
+  };
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const PRINTING = "printing-spotlight";
 
@@ -119,6 +127,30 @@ function BookBlock({ b }: { b: Spotlight["book"] }) {
   return <p>Biggest exposures: {rows.map((r) => `${r.name} ${Math.round(r.weight * 100)} %`).join(", ")}.</p>;
 }
 
+/** Calendar and positioning: descriptions of the past and of who holds what, never a signal. */
+function ContextBlock({ c }: { c: NonNullable<Spotlight["context"]> }) {
+  const seasons = c.seasonality ?? [];
+  const positions = c.positioning ?? [];
+  return (
+    <section aria-label="Context" className="min-w-0 space-y-1.5 md:col-span-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Context only (describes the past, not a forecast)</h3>
+      <ul className="space-y-1 text-sm text-text-secondary">
+        {seasons.map((x) => (
+          <li key={x.index}>
+            {x.index}: {MONTHS[x.month - 1]} rose in {Math.round(x.up_share * 100)} % of the last {x.years} years, median {signed(x.median)}.
+          </li>
+        ))}
+        {positions.map((x) => (
+          <li key={x.key}>
+            {x.label}: {x.group} were {x.side} ({formatPercent(Math.abs(x.net_share))} of open interest), a higher net reading than{" "}
+            {Math.round(x.percentile * 100)} % of the last {Math.round(x.weeks / 52)} years. Positions as of {formatDate(x.as_of)}, CFTC.
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The week at a glance, read from what the screens already show. Print it to get the PDF. */
 export function SpotlightCard() {
   const query = useQuery({ queryKey: ["spotlight"], queryFn: () => api<Spotlight>("/api/spotlight"), staleTime: 3600_000 });
@@ -153,6 +185,7 @@ export function SpotlightCard() {
         <Block title="Market" to="/quantlab/regime"><MarketBlock m={s.market} /></Block>
         <Block title="Discover" to="/discover?tab=track-record"><DiscoverBlock d={s.discover} /></Block>
         <Block title="Your book" to="/portfolio/risk"><BookBlock b={s.book} /></Block>
+        {s.context?.available && <ContextBlock c={s.context} />}
       </CardContent>
       <p className="px-6 pb-4 text-xs text-text-muted">{s.footer}</p>
     </Card>

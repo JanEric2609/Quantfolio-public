@@ -19,6 +19,18 @@ def _memory_db():
     return sessionmaker(bind=engine, autoflush=False, autocommit=False)()
 
 
+@pytest.fixture(autouse=True)
+def _no_context_cache(monkeypatch):
+    """No test reaches the network: the calendar and positioning reads are stubbed empty unless a test says otherwise."""
+    from app.foundation import cot, seasonality
+
+    monkeypatch.setattr(seasonality, "current_month_lines", lambda db, today=None: [])
+    monkeypatch.setattr(cot, "current_readings", lambda today=None: [])
+    weekly_spotlight.reset_context_cache()
+    yield
+    weekly_spotlight.reset_context_cache()
+
+
 def _stub_market(monkeypatch, *, regime=True, ciss=True):
     from app.foundation import ciss as ciss_mod
     import app.lab.regime as regime_mod
@@ -128,5 +140,32 @@ def test_endpoint_returns_the_spotlight(api, monkeypatch):
     resp = api.get("/api/spotlight")
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert set(body) >= {"generated_at", "context_only", "footer", "market", "discover", "book"}
+    assert set(body) >= {"generated_at", "context_only", "footer", "market", "discover", "book", "context"}
     assert body["discover"]["open_calls"] == 0
+
+
+def test_context_block_reads_calendar_and_positioning_and_caches_the_answer(monkeypatch):
+    from app.foundation import cot, seasonality
+
+    calls = {"n": 0}
+
+    def lines(db, today=None):
+        calls["n"] += 1
+        return [{"index": "S&P 500", "ticker": "^GSPC", "month": 12, "years": 30, "up_years": 22,
+                 "up_share": 22 / 30, "median": 0.014}]
+
+    monkeypatch.setattr(seasonality, "current_month_lines", lines)
+    monkeypatch.setattr(cot, "current_readings", lambda today=None: [
+        {"key": "eur", "label": "Euro", "group": "leveraged funds", "side": "net long", "percentile": 0.8,
+         "as_of": "2026-12-15", "net_share": 0.1, "weeks": 156}])
+    db = _memory_db()
+    first = weekly_spotlight._context(db)
+    assert first["available"] is True and first["seasonality"][0]["years"] == 30
+    assert first["positioning"][0]["key"] == "eur"
+    assert weekly_spotlight._context(db) is first and calls["n"] == 1
+
+
+def test_an_empty_context_read_is_unavailable_and_retried():
+    db = _memory_db()
+    assert weekly_spotlight._context(db)["available"] is False
+    assert weekly_spotlight._context_cache is None
