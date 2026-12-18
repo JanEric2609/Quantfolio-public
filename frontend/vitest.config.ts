@@ -7,6 +7,10 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: /^virtual:pwa-register\/react$/,
+        replacement: fileURLToPath(new URL("./src/test/mocks/pwaRegister.ts", import.meta.url)),
+      },
+      {
         find: /^echarts-for-react\/lib\/core$/,
         replacement: fileURLToPath(new URL("./src/test/mocks/echarts.tsx", import.meta.url)),
       },
