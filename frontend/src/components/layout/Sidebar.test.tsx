@@ -41,6 +41,12 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Control Center" })).toHaveAttribute("href", "/settings");
   });
 
+  it("is pinned to the viewport height, so Control Center stays visible while a long page scrolls", () => {
+    const nav = renderSidebar();
+    const aside = nav.closest("aside");
+    expect(aside).toHaveClass("lg:sticky", "lg:top-0", "lg:h-dvh", "lg:self-start");
+  });
+
   it("lists all twelve primary destinations once the switch is on, and remembers the choice", async () => {
     const nav = renderSidebar();
 
