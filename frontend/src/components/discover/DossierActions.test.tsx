@@ -26,6 +26,12 @@ describe("DossierActions", () => {
     apiMock.mockReset();
   });
 
+  it("calls a fund's link Open fund", async () => {
+    apiMock.mockResolvedValue([]);
+    renderWithProviders(<DossierActions symbol="CYBE.AS" kind="fund" />);
+    expect(await screen.findByRole("link", { name: "Open fund CYBE.AS" })).toHaveAttribute("href", "/research/stocks/CYBE.AS");
+  });
+
   it("links to the stock page", async () => {
     apiMock.mockResolvedValue([]);
     renderWithProviders(<DossierActions symbol="MU" name="Micron Technology, Inc." horizonMonths={6} />);
@@ -69,5 +75,15 @@ describe("DossierActions", () => {
     await user.click(watch);
     await waitFor(() => expect(postCalls()).toHaveLength(1));
     expect(JSON.parse((postCalls()[0][1] as { body: string }).body)).toMatchObject({ name: "GS", horizon_tag: "long" });
+  });
+});
+
+describe("isFundType", () => {
+  it("is true for funds and bonds only", async () => {
+    const { isFundType } = await import("./DossierActions");
+    expect(isFundType("ETF")).toBe(true);
+    expect(isFundType("bond")).toBe(true);
+    expect(isFundType("stock")).toBe(false);
+    expect(isFundType(undefined)).toBe(false);
   });
 });

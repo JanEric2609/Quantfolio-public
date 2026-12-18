@@ -79,8 +79,9 @@ describe("ShortlistCards pool rank (ADR 0018 §6)", () => {
   it("shows the rank in the run's pool as a tier, not a probability", () => {
     render(<ShortlistCards candidates={[{ ...base, pool_rank: 3, pool_size: 187 }]} onOpenDossier={() => {}} />);
     const line = screen.getByTestId("pool-rank");
-    expect(line).toHaveTextContent("Rank 3 of 187 scored stocks (top third of this run)");
-    expect(line).toHaveTextContent("Not a probability");
+    expect(line).toHaveTextContent("Rank 3 of 187");
+    expect(line).toHaveAttribute("title", expect.stringContaining("Rank 3 of 187 scored stocks (top third of this run)"));
+    expect(line).toHaveAttribute("title", expect.stringContaining("Not a probability"));
   });
 
   it("adds the tier's measured hit rate and the base rate when there are outcomes", () => {
@@ -94,8 +95,9 @@ describe("ShortlistCards pool rank (ADR 0018 §6)", () => {
       ],
     };
     render(<ShortlistCards candidates={[{ ...base, pool_rank: 150, pool_size: 187 }]} onOpenDossier={() => {}} tiers={tiers} />);
-    expect(screen.getByTestId("pool-rank")).toHaveTextContent(
-      "(bottom third of this run). Stocks in that tier beat your ETF over 21 days 44 % of the time, against 50 % for every scored stock, over 40 dates.",
+    expect(screen.getByTestId("pool-rank")).toHaveAttribute(
+      "title",
+      expect.stringContaining("(bottom third of this run). Stocks in that tier beat your ETF over 21 days 44 % of the time, against 50 % for every scored stock, over 40 dates."),
     );
   });
 
@@ -112,7 +114,8 @@ describe("ShortlistCards pool rank (ADR 0018 §6)", () => {
     const { rerender } = render(
       <ShortlistCards candidates={[{ ...base, pool_rank: 3, pool_size: 187 }]} onOpenDossier={() => {}} tiers={tiers(0.48)} />,
     );
-    expect(screen.getByTestId("worth-acting")).toHaveTextContent("Not yet: no edge is shown for this tier");
+    expect(screen.queryByTestId("worth-acting")).not.toBeInTheDocument();
+    expect(screen.getByTestId("shortlist-cost-note")).toHaveTextContent("No tier has shown an edge yet");
     expect(screen.getByTestId("shortlist-cost-note")).toHaveTextContent("about €2,98 (0,6 %)");
     rerender(
       <ShortlistCards candidates={[{ ...base, pool_rank: 3, pool_size: 187 }]} onOpenDossier={() => {}} tiers={tiers(0.53)} />,

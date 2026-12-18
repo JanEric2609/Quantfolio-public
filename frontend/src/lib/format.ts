@@ -210,7 +210,7 @@ export function formatMonth(value: string | Date | null | undefined, opts: { loc
   const match = typeof value === "string" ? MONTH_ONLY.exec(value) : null;
   const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, 1) : toDate(value);
   if (!date) return typeof value === "string" ? value : EMPTY;
-  return dateFormat(resolveLocale(opts.locale), { month: "long", year: "numeric" }).format(date);
+  return dateFormat(resolveLocale(opts.locale ?? "en-GB"), { month: "long", year: "numeric" }).format(date);
 }
 
 export interface SignedDelta {

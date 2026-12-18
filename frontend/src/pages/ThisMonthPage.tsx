@@ -121,11 +121,15 @@ export function ThisMonthPage() {
         )}
         {notes.length > 0 && (
           <CardContent className="space-y-2 pt-0">
-            {notes.map((n) => (
-              <p key={n} className="flex gap-2 text-sm text-text-secondary">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" /> <span>{n}</span>
-              </p>
-            ))}
+            {notes.slice(0, 1).map((n) => <NoteLine key={n} text={n} />)}
+            {notes.length > 1 && (
+              <details className="group" data-testid="month-more-notes">
+                <summary className="cursor-pointer text-sm text-accent">
+                  {notes.length - 1} more {notes.length === 2 ? "note" : "notes"}
+                </summary>
+                <div className="mt-2 space-y-2">{notes.slice(1).map((n) => <NoteLine key={n} text={n} />)}</div>
+              </details>
+            )}
           </CardContent>
         )}
       </Card>
@@ -229,5 +233,13 @@ export function ThisMonthPage() {
         </Details>
       </section>
     </div>
+  );
+}
+
+function NoteLine({ text }: { text: string }) {
+  return (
+    <p className="flex gap-2 text-sm text-text-secondary">
+      <Info className="mt-0.5 h-4 w-4 shrink-0" /> <span>{text}</span>
+    </p>
   );
 }

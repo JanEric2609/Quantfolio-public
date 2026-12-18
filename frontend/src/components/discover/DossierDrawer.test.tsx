@@ -172,10 +172,25 @@ describe("DossierDrawer signal_breakdown unit suffixes (O5)", () => {
         symbol="TLT"
       />,
     );
-    expect(valueCellFor("expected return anchor pct")).toBe("44,50\u00a0%");
-    expect(valueCellFor("ic")).toBe("0,03");
-    expect(valueCellFor("icir")).toBe("0,12");
-    expect(valueCellFor("mystery metric")).toBe("1,23");
+    expect(valueCellFor("Return anchor (per year)")).toBe("44,50\u00a0%");
+    expect(valueCellFor("Factor hit rate (IC)")).toBe("0,03");
+    expect(valueCellFor("Factor consistency (ICIR)")).toBe("0,12");
+    expect(valueCellFor("Mystery metric")).toBe("1,23");
+  });
+
+  it("lists factor names instead of printing [object Object]", () => {
+    render(
+      <DossierDrawer
+        open
+        onClose={() => {}}
+        dossier={dossierFixture({
+          signal_breakdown: { factor_exposures: [{ name: "value" }, { factor: "momentum" }, {}, "quality"], composite_score: 0.9 },
+        })}
+        symbol="TLT"
+      />,
+    );
+    expect(valueCellFor("Factors")).toBe("value, momentum, quality");
+    expect(document.body.textContent).not.toContain("[object Object]");
   });
 
   it("renders null values as an em-dash regardless of unit", () => {
@@ -187,7 +202,7 @@ describe("DossierDrawer signal_breakdown unit suffixes (O5)", () => {
         symbol="TLT"
       />,
     );
-    expect(valueCellFor("expected return anchor pct")).toBe("—");
+    expect(valueCellFor("Return anchor (per year)")).toBe("—");
   });
 });
 

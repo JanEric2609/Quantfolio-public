@@ -8,7 +8,7 @@ import { formatPercentPoints } from "../../lib/format";
 import { ScoreBar } from "../ui/ScoreBar";
 import { ConcernBadges } from "./ConcernBadges";
 import { brokerAvailability } from "./brokerAvailability";
-import { DossierActions } from "./DossierActions";
+import { DossierActions, isFundType } from "./DossierActions";
 import { formatNumber } from "../../lib/format";
 
 interface ShortlistCardsProps {
@@ -38,14 +38,17 @@ function PoolRank({ candidate, tiers }: { candidate: DiscoverCandidate; tiers?: 
   if (rank == null || !size) return null;
   const tier = tierOf(rank, size);
   const measured = tiers && tiers.n_eff > 0 ? tiers.tiers.find((t) => t.tier === tier) : undefined;
+  const detail =
+    `Rank ${rank} of ${size} scored stocks (${TIER_TEXT[tier]} of this run)` +
+    (measured && measured.hit_rate != null && tiers
+      ? `. Stocks in that tier beat your ETF over 21 days ${pct(measured.hit_rate)} of the time${
+          measured.range ? ` (90 %: ${pct(measured.range[0])} to ${pct(measured.range[1])})` : ""
+        }, against ${pct(tiers.base.hit_rate)} for every scored stock, over ${tiers.n_eff} dates.`
+      : ". Not a probability: how often a tier beats your ETF shows here once its outcomes are measured.");
+  // The card shows the rank only; the measured sentence sits in the tooltip, not on every card.
   return (
-    <p className="text-xs text-text-secondary" data-testid="pool-rank">
-      Rank {rank} of {size} scored stocks ({TIER_TEXT[tier]} of this run)
-      {measured && measured.hit_rate != null && tiers
-        ? `. Stocks in that tier beat your ETF over 21 days ${pct(measured.hit_rate)} of the time${
-            measured.range ? ` (90 %: ${pct(measured.range[0])} to ${pct(measured.range[1])})` : ""
-          }, against ${pct(tiers.base.hit_rate)} for every scored stock, over ${tiers.n_eff} dates.`
-        : ". Not a probability: how often a tier beats your ETF shows here once its outcomes are measured."}
+    <p className="text-xs text-text-secondary" data-testid="pool-rank" title={detail}>
+      Rank {rank} of {size} · {TIER_TEXT[tier]}
     </p>
   );
 }
@@ -76,23 +79,24 @@ const COST_TEXT = `buying €${EXAMPLE_ORDER_EUR} and selling again costs about 
 ), { digits: 1 })} %)`;
 
 /** The cost every card shares, said once above the list instead of on each card. */
-function SharedCostNote() {
+function SharedCostNote({ noEdge }: { noEdge: boolean }) {
   return (
     <p className="text-xs text-text-secondary" data-testid="shortlist-cost-note">
       Cost of acting on any pick: {COST_TEXT}. With no edge that cost is the expected result, so your ETF savings plan is the
       better default.
+      {noEdge ? " No tier has shown an edge yet." : ""}
     </p>
   );
 }
 
 function WorthActing({ candidate, tiers }: { candidate: DiscoverCandidate; tiers?: TrustRankingSection["tiers"] }) {
   const shown = edgeShown(candidate, tiers);
+  // "Not yet" is the same on every card, so it is said once above the list, not repeated.
+  if (!shown) return null;
   return (
     <p className="text-xs text-text-secondary" data-testid="worth-acting">
       <span className="font-medium text-text-primary">Worth acting on? </span>
-      {shown
-        ? "Possibly: this tier has beaten your ETF more often than not, even at the low end of its range. The order must be large enough for the cost to stay small."
-        : "Not yet: no edge is shown for this tier."}
+      Possibly: this tier has beaten your ETF more often than not, even at the low end of its range. The order must be large enough for the cost to stay small.
     </p>
   );
 }
@@ -185,7 +189,7 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
   return (
     <div className="space-y-4">
       <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wider">Shortlist</h3>
-      <SharedCostNote />
+      <SharedCostNote noEdge={!shortlisted.some((c) => edgeShown(c, tiers))} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shortlisted.map((candidate) => {
           const conviction = cardScore(candidate);
@@ -262,7 +266,12 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
 
                 <ConcernBadges concerns={parseConcerns(candidate.scores)} />
 
-                <DossierActions symbol={candidate.symbol} name={name} horizonMonths={horizon} />
+                <DossierActions
+                  symbol={candidate.symbol}
+                  name={name}
+                  horizonMonths={horizon}
+                  kind={candidate.source === "screen_etf" || isFundType(candidate.scores?.instrument_type) ? "fund" : "stock"}
+                />
               </CardContent>
             </Card>
           );

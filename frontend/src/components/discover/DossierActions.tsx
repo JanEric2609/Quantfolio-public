@@ -14,6 +14,11 @@ export function horizonTag(months: number | null | undefined): "short" | "mid" |
   return "long";
 }
 
+/** An ETF, bond or other fund (its page says "Open fund", not "Open stock"). */
+export function isFundType(type: unknown): boolean {
+  return typeof type === "string" && ["etf", "bond", "fund", "etc"].includes(type.toLowerCase());
+}
+
 /**
  * What to do with a dossier besides reading it: put the symbol on the watchlist
  * (existing `/api/portfolio/watchlist`) or open its stock page. There is no
@@ -23,11 +28,13 @@ export function DossierActions({
   symbol,
   name,
   horizonMonths,
+  kind = "stock",
   className,
 }: {
   symbol: string;
   name?: string | null;
   horizonMonths?: number | null;
+  kind?: "stock" | "fund";
   className?: string;
 }) {
   const queryClient = useQueryClient();
@@ -71,9 +78,9 @@ export function DossierActions({
         {watched ? "Watching" : "Watch"}
       </Button>
       <Button asChild variant="outline" size="sm">
-        <Link to={`/research/stocks/${encodeURIComponent(ticker)}`} aria-label={`Open stock ${ticker}`}>
+        <Link to={`/research/stocks/${encodeURIComponent(ticker)}`} aria-label={`Open ${kind} ${ticker}`}>
           <TrendingUp className="mr-1.5 h-4 w-4" aria-hidden />
-          Open stock
+          Open {kind}
         </Link>
       </Button>
     </div>
