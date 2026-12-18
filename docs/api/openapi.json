@@ -22534,6 +22534,30 @@
         ]
       }
     },
+    "/api/books": {
+      "get": {
+        "description": "Every paper book as the same card; the numbers are the ones each book's own page shows.",
+        "operationId": "get_books_api_books_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Books Api Books Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Books",
+        "tags": [
+          "books"
+        ]
+      }
+    },
     "/api/budget/buffer": {
       "get": {
         "operationId": "buffer_api_budget_buffer_get",
