@@ -24,6 +24,7 @@ from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.interface.api import algo as algo_api
+from app.interface.api import llm_portfolio as llm_portfolio_api
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/books", tags=["books"])
@@ -93,8 +94,14 @@ def _llm(db: Session, user: User) -> dict[str, Any]:
     )
 
 
-def _mandates(_db: Session, _user: User) -> dict[str, Any]:
-    return book("mandates", "Mandates", "/mandates", "watch", "Comparing", line="Rule sets side by side on paper. Not advice.")
+def _mandates(db: Session, user: User) -> dict[str, Any]:
+    n = len(llm_portfolio_api.list_llm_portfolios(user=user, db=db))
+    return book(
+        "mandates", "Mandates", "/mandates", "watch" if n else "off", "Comparing" if n else "Not started",
+        stat={"label": "Rule sets", "kind": "count", "value": n},
+        line="Rule sets side by side on paper. Not advice.",
+        data={"rule_sets": n},
+    )
 
 
 def _desk(db: Session, user: User) -> dict[str, Any]:

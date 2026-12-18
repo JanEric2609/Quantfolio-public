@@ -23,7 +23,7 @@ function Timeline({ runs }: { runs: RegimeRun[] }) {
   return (
     <section data-testid="regime-timeline" aria-labelledby="regime-tl" className="rounded-md bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="regime-tl" className="text-sm font-semibold text-text-primary">Last {Math.round(total / 365 * 10) / 10} years</h2>
+        <h2 id="regime-tl" className="text-sm font-semibold text-text-primary">Last {total >= 730 ? `${Math.round(total / 365 * 10) / 10} years` : total >= 90 ? `${Math.round(total / 30)} months` : `${total} days`}</h2>
         <ul className="flex flex-wrap gap-3 text-[11px] text-text-secondary">
           {[...share.entries()].sort((x, y) => y[1] - x[1]).map(([label, days]) => (
             <li key={label} className="flex items-center gap-1.5 capitalize">

@@ -112,3 +112,19 @@ def test_a_registered_source_is_placed_by_its_order_and_a_none_is_unavailable(mo
     books, keys = _by_key(client)
     assert keys[0] == "first" and books["first"]["status"] == "Unavailable"
     assert keys.index("extra") > keys.index("desk") and books["extra"]["status"] == "Fine"
+
+
+def test_mandates_card_counts_the_rule_sets_the_mandates_page_lists(api):
+    from app.foundation.models.entities import PaperPortfolio
+
+    client, db, admin, *_ = api
+    empty = _by_key(client)[0]["mandates"]
+    assert empty["stat"]["value"] == 0 and empty["status"] == "Not started" and empty["tone"] == "off"
+    for m in ("A", "B"):
+        db.add(PaperPortfolio(user_id=admin.id, mandate=m, name=f"Mandate {m}"))
+    db.commit()
+    card = _by_key(client)[0]["mandates"]
+    listed = client.get("/api/llm-portfolio/").json()
+    assert card["stat"] == {"label": "Rule sets", "kind": "count", "value": len(listed)}
+    assert len(listed) == 2
+    assert card["data"]["rule_sets"] == 2 and card["status"] == "Comparing"

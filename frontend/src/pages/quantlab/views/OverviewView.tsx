@@ -153,8 +153,10 @@ export function OverviewView() {
     { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
     {
       label: "Money put in",
-      value: perf?.available ? formatCurrency(perf.net_contributions_eur ?? 0, "EUR") : "-",
-      hint: perf?.available ? `value ${formatCurrency(perf.value_end_eur ?? 0, "EUR")}` : undefined,
+      value: perf?.available ? formatCurrency((perf.value_start_eur ?? 0) + (perf.net_contributions_eur ?? 0), "EUR") : "-",
+      hint: perf?.available
+        ? `${formatCurrency(perf.value_start_eur ?? 0, "EUR")} at the start plus ${formatCurrency(perf.net_contributions_eur ?? 0, "EUR")} added since; worth ${formatCurrency(perf.value_end_eur ?? 0, "EUR")} now`
+        : undefined,
     },
   ];
 
