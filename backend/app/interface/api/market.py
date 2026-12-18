@@ -9,6 +9,7 @@ from app.interface.api.safe_endpoint import safe_endpoint
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import ProviderHealth, User
 from app.foundation.schemas import MarketFundamentals, MarketHistoryPoint, MarketQuote
+from app.foundation import ciss as ciss_service
 from app.foundation import market as market_service
 from app.foundation.providers.registry import build_provider_registry
 from app.foundation.auth import current_user
@@ -38,6 +39,13 @@ def history(
 @safe_endpoint
 def fundamentals(ticker: str, db: Session = Depends(get_db), _user: User = Depends(current_user)) -> dict[str, Any]:
     return market_service.fundamentals(db, ticker)
+
+
+@router.get("/ciss")
+@safe_endpoint
+def ciss(_user: User = Depends(current_user)) -> dict[str, Any]:
+    """The ECB's systemic-stress index beside the regime state (Quant Lab > Regime). Descriptive only."""
+    return ciss_service.current_reading()
 
 
 @router.get("/providers/health")
