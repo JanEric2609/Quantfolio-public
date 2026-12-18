@@ -1,0 +1,76 @@
+"""One answer to "what is this ticker?": the facts lookup (roadmap C1, first step of the instrument master).
+
+The facts about a tradable thing are spread over several tables: the ``assets``
+registry (ISIN, name, type), the Discover candidates (a name when the registry
+has none), ``listing_currencies`` (the unit the symbol's prices are quoted in)
+and Trading 212's list (its tickers and currencies per ISIN). This module is
+the one read side over them, so callers stop re-implementing the lookup order.
+
+Read-only and additive: no table, no write, no network. A caller that needs a
+fact it does not carry asks the owning module, as before. ``resolve_instrument_name``
+is the first consumer; its answers are unchanged.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from sqlalchemy.orm import Session
+
+from app.foundation.asset_lookup import find_asset
+from app.foundation.broker_instruments import Trading212Listings
+from app.foundation.instrument_taxonomy import InstrumentType, classify_instrument
+from app.foundation.models.entities import DiscoverCandidate, ListingCurrency
+
+
+@dataclass(frozen=True)
+class InstrumentFacts:
+    """What the app knows about one ticker; ``name`` always has a value."""
+
+    ticker: str
+    name: str
+    isin: str | None = None
+    asset_type: str | None = None
+    instrument_type: InstrumentType = "equity"
+    exchange: str | None = None
+    base_currency: str | None = None
+    quote_currency: str | None = None
+    trading212: tuple[tuple[str, str | None], ...] = field(default_factory=tuple)
+    in_registry: bool = False
+
+
+def _candidate_name(db: Session, ticker: str) -> str | None:
+    row = (
+        db.query(DiscoverCandidate.name)
+        .filter(DiscoverCandidate.symbol == ticker, DiscoverCandidate.name.isnot(None))
+        .order_by(DiscoverCandidate.id.desc())
+        .first()
+    )
+    return row[0] if row and row[0] else None
+
+
+def lookup(db: Session, ticker: str, isin: str | None = None) -> InstrumentFacts:
+    """The instrument behind *ticker* (and *isin* when known).
+
+    Name order: the ``Asset`` registry, then the latest Discover candidate, then
+    the ticker itself, the same order paper orders always used.
+    """
+    ticker_u = ticker.upper()
+    asset = find_asset(db, isin=isin, symbol=ticker_u)
+    name = asset.name if asset is not None and asset.name else None
+    if name is None:
+        name = _candidate_name(db, ticker_u) or ticker_u
+    resolved_isin = (asset.isin if asset is not None and asset.isin else None) or isin
+    quote = db.get(ListingCurrency, ticker_u)
+    lines = tuple(Trading212Listings(db).lines(resolved_isin))
+    return InstrumentFacts(
+        ticker=ticker_u,
+        name=name,
+        isin=resolved_isin,
+        asset_type=asset.asset_type if asset is not None else None,
+        instrument_type=classify_instrument(ticker_u, name=name),
+        exchange=asset.exchange if asset is not None else None,
+        base_currency=asset.currency if asset is not None else None,
+        quote_currency=quote.currency if quote is not None else None,
+        trading212=lines,
+        in_registry=asset is not None,
+    )
