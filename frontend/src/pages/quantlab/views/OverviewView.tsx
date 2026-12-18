@@ -150,7 +150,7 @@ export function OverviewView() {
           hint: `a third each in US stocks, bonds and gold, the bar a plan should beat${fxNote(perf.fx_usd)}`,
         }]
       : []),
-    { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
+    { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `your real book (deposits excluded) since ${perf.start}; Portfolio > Risk uses today's holdings over a shorter window` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
     {
       label: "Money put in",
       value: perf?.available ? formatCurrency((perf.value_start_eur ?? 0) + (perf.net_contributions_eur ?? 0), "EUR") : "-",

@@ -57,7 +57,7 @@ export function RiskMetrics({ risk }: { risk: RiskAssessment }) {
       <Tile
         label="Max drawdown"
         value={hasReturns ? pct(risk.max_drawdown, 1) : "—"}
-        hint="worst peak to trough in the window"
+        hint="today's holdings over the window above, prices only; the Quant Lab figure uses your real book since tracking began"
         tone={hasReturns && risk.max_drawdown < -0.2 ? "bad" : undefined}
       />
       <Tile
