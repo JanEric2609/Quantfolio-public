@@ -158,7 +158,7 @@ def resolve_paper_asset_type(db: Session, ticker: str, isin: str | None = None) 
     tickers with no available metadata.
     """
     from app.foundation.asset_lookup import find_asset
-    from app.foundation.instrument_taxonomy import resolve_holding_asset_type
+    from app.foundation.instrument_lookup import holding_asset_type
 
     ticker_u = ticker.upper()
     if not isin:
@@ -167,7 +167,7 @@ def resolve_paper_asset_type(db: Session, ticker: str, isin: str | None = None) 
             return asset.asset_type
 
     name = resolve_instrument_name(db, ticker_u, isin=isin)
-    return resolve_holding_asset_type(
+    return holding_asset_type(
         db,
         isin=isin,
         symbol=ticker_u,
@@ -386,7 +386,7 @@ def _plan_seed(db: Session, user_id: str) -> list[dict[str, Any]]:
     paid for it at the broker: the paper run starts today, so its return
     starts at 0 and measures only what happens from here.
     """
-    from app.foundation.instrument_taxonomy import resolve_holding_asset_type
+    from app.foundation.instrument_lookup import holding_asset_type
 
     # Manual holdings are not seeded, so a broker position awaiting
     # reconciliation with a hand-entered twin is kept rather than lost.
@@ -416,7 +416,7 @@ def _plan_seed(db: Session, user_id: str) -> list[dict[str, Any]]:
         plan.append({
             "isin": pos.isin or None, "ticker": pos.ticker, "name": pos.name, "quantity": pos.quantity,
             "price": price,
-            "asset_type": resolve_holding_asset_type(db, isin=pos.isin or None, symbol=pos.ticker, name=pos.name),
+            "asset_type": holding_asset_type(db, isin=pos.isin or None, symbol=pos.ticker, name=pos.name),
         })
     return plan
 
@@ -877,7 +877,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
     """
     from app.foundation.withholding_tax import withholding_rate
 
-    from app.foundation.data_backbone.listing_currency import resolve_quote_currency
+    from app.foundation.instrument_lookup import quote_currency
     from app.foundation.providers.utils import currency_unit
     from app.foundation.eur_prices import eur_price
     from app.foundation.market import dividend_history
@@ -916,7 +916,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
     rate_cache: dict[str, dict[str, float] | None] = {}
 
     def _rates_for(ticker: str) -> None:
-        ccy = currency_unit(resolve_quote_currency(db, ticker))[0]
+        ccy = currency_unit(quote_currency(db, ticker))[0]
         if ccy and ccy != "EUR" and ccy not in rate_cache:
             rate_cache[ccy] = eur_per_unit_by_date(db, ccy, days=rate_window_days)
 
@@ -947,7 +947,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
             amount = (qty * Decimal(str(per_unit_eur)) * net_factor).quantize(Decimal("0.01"))
             db.add(PaperCashFlow(
                 portfolio_id=portfolio_id, date=ex, kind="dividend", ticker=ticker, quantity=qty,
-                amount_per_unit=Decimal(str(row["amount"])), currency=(resolve_quote_currency(db, ticker) or "EUR")[:3],
+                amount_per_unit=Decimal(str(row["amount"])), currency=(quote_currency(db, ticker) or "EUR")[:3],
                 amount_eur=amount,
             ))
             booked.add((ticker, ex))
