@@ -142,8 +142,8 @@ function ContextBlock({ c }: { c: NonNullable<Spotlight["context"]> }) {
         ))}
         {positions.map((x) => (
           <li key={x.key}>
-            {x.label}: {x.group} were {x.side} ({formatPercent(Math.abs(x.net_share))} of open interest), a higher net reading than{" "}
-            {Math.round(x.percentile * 100)} % of the last {Math.round(x.weeks / 52)} years. Positions as of {formatDate(x.as_of)}, CFTC.
+            {x.label}: {x.group} {x.side}, {formatPercent(Math.abs(x.net_share), { digits: 1 })} of open interest, {positionRange(x)}. As of{" "}
+            {formatDate(x.as_of)}, CFTC.
           </li>
         ))}
       </ul>
@@ -152,6 +152,18 @@ function ContextBlock({ c }: { c: NonNullable<Spotlight["context"]> }) {
 }
 
 /** The week at a glance, read from what the screens already show. Print it to get the PDF. */
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
+
+/** Where today's reading sits in the last years, in plain words: near an extreme, or in the middle. */
+export function positionRange(x: { side: string; percentile: number; weeks: number }): string {
+  const years = Math.max(1, Math.round(x.weeks / 52));
+  const rank = Math.min(99, Math.max(1, Math.round(x.percentile * 100)));
+  const long = x.side === "net long";
+  if (x.percentile >= 0.9) return `near the ${long ? "most long" : "least short"} in ${years} years (${ordinal(rank)} percentile)`;
+  if (x.percentile <= 0.1) return `near the ${long ? "least long" : "most short"} in ${years} years (${ordinal(rank)} percentile)`;
+  return `in the middle of its ${years}-year range (${ordinal(rank)} percentile)`;
+}
+
 export function SpotlightCard() {
   const query = useQuery({ queryKey: ["spotlight"], queryFn: () => api<Spotlight>("/api/spotlight"), staleTime: 3600_000 });
 

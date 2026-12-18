@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { SpotlightCard, type Spotlight } from "./SpotlightCard";
+import { SpotlightCard, positionRange, type Spotlight } from "./SpotlightCard";
 
 const mocks = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("../../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../lib/api")>()), ...mocks }));
@@ -53,8 +53,7 @@ describe("SpotlightCard", () => {
     renderCard();
     expect(await screen.findByText(/Context only \(describes the past, not a forecast\)/)).toBeInTheDocument();
     expect(screen.getByText(/S&P 500: December rose in 73 % of the last 30 years, median \+1[.,]4/)).toBeInTheDocument();
-    expect(screen.getByText(/Euro: leveraged funds were net long/)).toBeInTheDocument();
-    expect(screen.getByText(/higher net reading than 80 % of the last 3 years/)).toBeInTheDocument();
+    expect(screen.getByText(/Euro: leveraged funds net long, 10[.,]0 % of open interest, in the middle of its 3-year range \(80th percentile\)/)).toBeInTheDocument();
   });
 
   it("leaves the context out when it could not be read", async () => {
@@ -94,5 +93,18 @@ describe("SpotlightCard", () => {
     mocks.api.mockReturnValue(new Promise(() => undefined));
     const { container } = renderCard();
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("positionRange", () => {
+  const at = (side: string, percentile: number) => positionRange({ side, percentile, weeks: 156 });
+  it("names the extreme in plain words and the middle as the middle", () => {
+    expect(at("net short", 0.01)).toBe("near the most short in 3 years (1st percentile)");
+    expect(at("net short", 0.95)).toBe("near the least short in 3 years (95th percentile)");
+    expect(at("net long", 0.97)).toBe("near the most long in 3 years (97th percentile)");
+    expect(at("net long", 0.05)).toBe("near the least long in 3 years (5th percentile)");
+    expect(at("net long", 0.5)).toBe("in the middle of its 3-year range (50th percentile)");
+    expect(at("net long", 0.12)).toBe("in the middle of its 3-year range (12th percentile)");
+    expect(at("net short", 0.11)).toBe("in the middle of its 3-year range (11th percentile)");
   });
 });
