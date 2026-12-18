@@ -12,7 +12,6 @@ is the first consumer; its answers are unchanged.
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
@@ -46,7 +45,8 @@ class InstrumentFacts:
     trading212: tuple[tuple[str, str | None], ...] = field(default_factory=tuple)
     in_registry: bool = False
     # From the ``instruments`` table, once it has been filled; empty before. Only added, never used to
-    # change another field.
+    # change another field. ``venue_symbols`` belongs to the instrument (its Yahoo symbol is the one the
+    # registry picked for the ISIN), not necessarily to the ticker that was asked about.
     instrument_key: str | None = None
     venue_symbols: dict[str, str] = field(default_factory=dict)
 
@@ -93,7 +93,7 @@ def lookup(db: Session, ticker: str, isin: str | None = None) -> InstrumentFacts
         trading212=lines,
         in_registry=asset is not None,
         instrument_key=master.key if master is not None else None,
-        venue_symbols=json.loads(master.symbols_json or "{}") if master is not None else {},
+        venue_symbols=instruments.venue_symbols(master),
     )
 
 

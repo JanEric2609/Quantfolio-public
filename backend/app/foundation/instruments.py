@@ -6,15 +6,15 @@ with an ISIN is the same thing as that security (the ISIN is unique here too); o
 from __future__ import annotations
 
 import json
-import logging
+import weakref
 
+import sqlalchemy as sa
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import Instrument
-
-logger = logging.getLogger(__name__)
 
 
 def key_for(*, isin: str | None = None, symbol: str | None = None) -> str:
@@ -31,6 +31,8 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
            symbols: dict[str, str] | None = None, proxy_for: str | None = None) -> Instrument:
     """Create or update by key. Symbols merge per venue; other fields only overwrite when given. Flushes, no commit."""
     row = db.scalar(select(Instrument).where(Instrument.key == key))
+    if row is None and isin:  # the ISIN is unique: an instrument that already has it is the one to refresh
+        row = db.scalar(select(Instrument).where(Instrument.isin == isin))
     if row is None:
         row = Instrument(key=key, symbols_json="{}", asset_class=asset_class or "etf")
         try:
@@ -53,23 +55,52 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
     return row
 
 
+_TABLE_READY: weakref.WeakKeyDictionary[Engine, bool] = weakref.WeakKeyDictionary()
+
+
+def _table_ready(db: Session) -> bool:
+    """True once the ``instruments`` table exists on this session's database (remembered per engine).
+
+    Checked with the inspector rather than by trying the query, so a database that is not migrated yet
+    costs a metadata call, not a failed statement inside the caller's transaction.
+    """
+    bind = db.get_bind()
+    engine = bind if isinstance(bind, Engine) else bind.engine
+    if _TABLE_READY.get(engine):
+        return True
+    ready = sa.inspect(bind).has_table(Instrument.__tablename__)
+    if ready:
+        _TABLE_READY[engine] = True
+    return ready
+
+
 def find(db: Session, *, isin: str | None = None, symbol: str | None = None) -> Instrument | None:
     """The instrument for an ISIN (checked first) or else for a symbol-only ``sym:`` key; None when absent.
 
-    Also None when the table is not there yet (a database not migrated to the revision that creates it): the
-    query runs in a savepoint, so the caller's transaction survives the failure.
+    Also None when the table is not there yet (a database not migrated to the revision that creates it). A
+    read: it never flushes the caller's pending changes.
     """
-    try:
-        with db.begin_nested():
-            if isin:
-                row = db.scalar(select(Instrument).where(Instrument.isin == isin.strip().upper()))
-                if row is not None:
-                    return row
-            if symbol:
-                return db.scalar(select(Instrument).where(Instrument.key == key_for(symbol=symbol)))
-    except SQLAlchemyError:
-        logger.debug("instruments.find: table not readable", exc_info=True)
+    if not _table_ready(db):
+        return None
+    with db.no_autoflush:
+        if isin:
+            row = db.scalar(select(Instrument).where(Instrument.isin == isin.strip().upper()))
+            if row is not None:
+                return row
+        if symbol:
+            return db.scalar(select(Instrument).where(Instrument.key == key_for(symbol=symbol)))
     return None
+
+
+def venue_symbols(row: Instrument | None) -> dict[str, str]:
+    """The venue -> symbol map of an instrument; empty for None or for a damaged ``symbols_json``."""
+    if row is None:
+        return {}
+    try:
+        data = json.loads(row.symbols_json or "{}")
+    except ValueError:
+        return {}
+    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
 
 def symbol_on(row: Instrument, venue: str) -> str | None:

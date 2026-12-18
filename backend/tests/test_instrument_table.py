@@ -272,15 +272,43 @@ def test_lookup_reports_the_table_row_and_changes_no_other_fact():
     assert lookup(db, "NOPE").instrument_key is None
 
 
-def test_lookup_still_works_when_the_table_is_missing_and_the_session_survives():
+def test_lookup_still_works_when_the_table_is_missing_and_picks_it_up_once_it_exists():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name != "instruments"])
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+    _seed(db)
+    got = lookup(db, "FNDA.DE", ISIN_A)
+    assert got.name == "Fund A" and got.instrument_key is None and got.venue_symbols == {}
+    assert db.query(Asset).count() == 5  # the same session is still usable
+    Instrument.__table__.create(engine)  # the migration arrives
+    instruments.backfill_from_registry(db)
+    db.commit()
+    assert lookup(db, "FNDA.DE", ISIN_A).instrument_key == f"isin:{ISIN_A}"
+
+
+def test_lookup_is_a_read_it_never_flushes_the_callers_pending_rows():
     db = _memory_db()
     _seed(db)
-    expected = _facts_without_master(lookup(db, "FNDA.DE", ISIN_A))
-    db.execute(sa.text("DROP TABLE instruments"))
-    db.commit()
-    got = lookup(db, "FNDA.DE", ISIN_A)
-    assert got == expected and got.instrument_key is None
-    assert db.query(Asset).count() == 5  # the same session is still usable
+    db.add(Instrument(key="sym:PENDING", asset_class="etf", symbols_json="{}"))  # added, not flushed
+    assert lookup(db, "FNDA.DE", ISIN_A).name == "Fund A"
+    assert len(db.new) == 1
+
+
+def test_damaged_symbols_json_reads_as_empty():
+    row = Instrument(key="isin:" + ISIN_A, asset_class="etf", symbols_json="{not json")
+    assert instruments.venue_symbols(row) == {}
+    assert instruments.venue_symbols(Instrument(key="k", asset_class="etf", symbols_json="[1]")) == {}
+    assert instruments.venue_symbols(None) == {}
+    assert instruments.venue_symbols(Instrument(key="k", asset_class="etf", symbols_json='{"yahoo": "X"}')) == {
+        "yahoo": "X"}
+
+
+def test_upsert_with_an_isin_held_under_another_key_refreshes_that_instrument():
+    db = _memory_db()
+    instruments.upsert(db, "isin:" + ISIN_A, isin=ISIN_A, name="Held")
+    row = instruments.upsert(db, "sym:FNDA.DE", isin=ISIN_A, symbols={"yahoo": "FNDA.DE"})  # no IntegrityError
+    assert row.key == "isin:" + ISIN_A and instruments.symbol_on(row, "yahoo") == "FNDA.DE"
+    assert db.query(Instrument).count() == 1
 
 
 def test_upsert_survives_losing_a_race_on_the_key():
