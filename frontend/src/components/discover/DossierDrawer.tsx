@@ -12,7 +12,7 @@ import { type DiscoverDossier, type DiscoverReturnComponents } from "../../lib/a
 import { formatNumber, formatPercent, formatPercentPoints } from "../../lib/format";
 import { ScoreBar } from "../ui/ScoreBar";
 import { ConcernBadges } from "./ConcernBadges";
-import { DossierActions } from "./DossierActions";
+import { DossierActions, isFundType } from "./DossierActions";
 import { brokerAvailability } from "./brokerAvailability";
 import { Table } from "../ui/table";
 
@@ -146,7 +146,49 @@ const SIGNAL_UNIT_SUFFIXES: Record<string, string> = {
   expected_return_anchor_pct: "\u00a0%",
 };
 
+// Plain names for the raw keys; anything not listed falls back to the key with spaces.
+const SIGNAL_LABELS: Record<string, string> = {
+  expected_return_anchor_pct: "Return anchor (per year)",
+  expected_return_anchor_kind: "Anchor based on",
+  instrument_type: "Type",
+  factor_exposures: "Factors",
+  ic: "Factor hit rate (IC)",
+  icir: "Factor consistency (ICIR)",
+  market_beta_weekly: "Market beta (weekly)",
+  recency_penalty_applied: "Repeat-suggestion penalty",
+  days_since_last_recommended: "Days since last suggested",
+  estimate_sue: "Earnings surprise",
+  estimate_revision_momentum: "Estimate revisions",
+  estimate_dispersion: "Analyst disagreement",
+  insider_cluster_buy_score: "Insider buying",
+  insider_net_flow_usd: "Insider net flow (USD)",
+  analyst_consensus: "Analyst consensus",
+};
+
+// Already shown in the score table above, so not repeated here.
+const SIGNAL_HIDDEN = new Set(["composite_score", "regime_state", "portfolio_context", "factor_exposure"]);
+
+export function signalLabel(key: string): string {
+  return SIGNAL_LABELS[key] ?? key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+/** A list of factor objects shows as their names; any other object or list never prints as [object Object]. */
+export function formatSignalList(value: unknown): string {
+  if (!Array.isArray(value)) return value && typeof value === "object" ? "—" : String(value ?? "—");
+  const names = value
+    .map((item) => {
+      if (typeof item === "string") return item;
+      const o = item as Record<string, unknown> | null;
+      const n = o && (o.name ?? o.factor ?? o.id);
+      return typeof n === "string" ? n.replace(/_/g, " ") : null;
+    })
+    .filter((n): n is string => !!n);
+  if (!names.length) return value.length ? `${value.length} factors` : "—";
+  return names.length > 4 ? `${names.slice(0, 4).join(", ")} +${names.length - 4}` : names.join(", ");
+}
+
 function formatSignalValue(key: string, value: number | string | null): string {
+  if (typeof value === "object" && value !== null) return formatSignalList(value);
   if (key === "expected_return_anchor_kind" && typeof value === "string") {
     return anchorKindLabel(value as DiscoverDossier["expected_return_anchor_kind"]) ?? value;
   }
@@ -387,7 +429,12 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             )}
 
             <section data-testid="dossier-actions" aria-label="Dossier actions">
-              <DossierActions symbol={symbol} name={displayName} horizonMonths={dossier.horizon_months} />
+              <DossierActions
+                symbol={symbol}
+                name={displayName}
+                horizonMonths={dossier.horizon_months}
+                kind={isFundType(dossier.signal_breakdown?.instrument_type) ? "fund" : "stock"}
+              />
             </section>
 
             {hasTradeability && <BrokerTradeability tradeable={tradeable} symbol={symbol} />}
@@ -479,17 +526,17 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             )}
 
             {/* Signal Breakdown */}
-            {Object.keys(dossier.signal_breakdown).length > 0 && (
+            {Object.keys(dossier.signal_breakdown).some((k) => !SIGNAL_HIDDEN.has(k)) && (
               <section>
                 <h4 className="text-sm font-semibold text-text-primary mb-2">Signal Breakdown</h4>
                 <Card className="border-border bg-surface-2">
                   <CardContent className="p-0">
                     <div className="overflow-x-auto"><Table className="w-full text-sm">
                       <tbody>
-                        {Object.entries(dossier.signal_breakdown).map(([key, value]) => (
+                        {Object.entries(dossier.signal_breakdown).filter(([key]) => !SIGNAL_HIDDEN.has(key)).map(([key, value]) => (
                           <tr key={key} className="border-b border-border last:border-b-0">
-                            <td className="px-4 py-2 text-text-secondary capitalize">
-                              {key.replace(/_/g, " ")}
+                            <td className="px-4 py-2 text-text-secondary">
+                              {signalLabel(key)}
                             </td>
                             <td className="px-4 py-2 text-right font-medium text-text-primary">
                               {formatSignalValue(key, value)}

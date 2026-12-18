@@ -13,7 +13,7 @@ verdicts on the loop's own frozen predictions, plus Portfolio → Risk), `engine
 execution; its only importer repo-wide is `llm_portfolio`),
 `recommendation_engine`, plus the flat modules `paper_portfolio.py`,
 `regime_advisor.py` (MWU strategy reweighting — a different module from the
-`app.lab.regime` package) and `ai.py`.
+`app.lab.regime` package), `weekly_spotlight.py` (the Home card's four read-only blocks, `GET /api/spotlight`) and `ai.py`.
 
 ## Public surface (facade `app.decision.<unit>`)
 

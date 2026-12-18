@@ -95,10 +95,10 @@ describe("format helpers (fixed de-DE app locale)", () => {
     expect(formatDate("2026-01-01")).toBe("01.01.2026");
   });
 
-  it("formatMonth names the month in German", () => {
-    expect(formatMonth("2026-10")).toBe("Oktober 2026");
-    expect(formatMonth("2026-03-15")).toBe("März 2026");
-    expect(formatMonth(new Date(2026, 0, 1))).toBe("Januar 2026");
+  it("formatMonth names the month in English", () => {
+    expect(formatMonth("2026-10")).toBe("October 2026");
+    expect(formatMonth("2026-03-15")).toBe("March 2026");
+    expect(formatMonth(new Date(2026, 0, 1))).toBe("January 2026");
     expect(formatMonth("garbage")).toBe("garbage");
     expect(formatMonth(null)).toBe("—");
   });

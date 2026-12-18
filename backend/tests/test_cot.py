@@ -66,15 +66,20 @@ def _fresh_cache():
     cot.reset_cache()
 
 
+seen_agents: list[str] = []
+
+
 def _serve(monkeypatch, files):
     """files: {(kind, year): bytes | int status}."""
     def handler(request):
+        seen_agents.append(request.headers.get("user-agent", ""))
         url = str(request.url)
         for (kind, year), body in files.items():
             if f"{kind}_txt_{year}.zip" in url:
                 return httpx.Response(body) if isinstance(body, int) else httpx.Response(200, content=body)
         return httpx.Response(404)
 
+    seen_agents.clear()
     transport = httpx.MockTransport(handler)
     real = httpx.Client
     monkeypatch.setattr(cot.httpx, "Client", lambda **kw: real(transport=transport, **kw))
@@ -99,6 +104,14 @@ def test_a_failing_download_gives_no_reading_and_is_not_cached(monkeypatch):
     _serve(monkeypatch, {})
     assert cot.current_readings(date(2026, 3, 1)) == []
     assert cot._cache == {}
+
+
+def test_the_download_sends_a_browser_style_agent_and_a_403_is_logged_with_its_status(monkeypatch, caplog):
+    _serve(monkeypatch, {("fut_fin", 2026): 403, ("fut_disagg", 2026): 403})
+    with caplog.at_level("WARNING"):
+        assert cot.current_readings(date(2026, 3, 1)) == []
+    assert seen_agents and all(a.startswith("Mozilla/5.0") for a in seen_agents)
+    assert "HTTP 403" in caplog.text
 
 
 def test_a_broken_zip_is_no_reading(monkeypatch):

@@ -23,6 +23,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 URL = "https://www.cftc.gov/files/dea/history/{kind}_txt_{year}.zip"
 REFRESH_SECONDS = 12 * 3600
 WINDOW_WEEKS = 156
@@ -82,7 +83,8 @@ def _download(kind: str, year: int) -> str:
         if hit is not None and time.monotonic() - hit[0] < REFRESH_SECONDS:
             return hit[1]
     try:
-        with httpx.Client(timeout=_TIMEOUT, follow_redirects=True) as client:
+        # CFTC's CDN turns away unnamed script clients with a 403; a plain browser-style agent is let through.
+        with httpx.Client(timeout=_TIMEOUT, follow_redirects=True, headers={"User-Agent": _USER_AGENT}) as client:
             resp = client.get(URL.format(kind=kind, year=year))
             resp.raise_for_status()
         if len(resp.content) > _MAX_BYTES:
@@ -96,7 +98,8 @@ def _download(kind: str, year: int) -> str:
                 return ""
             text = zf.read(member).decode("latin-1")
     except (httpx.HTTPError, zipfile.BadZipFile, OSError, ValueError) as exc:
-        logger.warning("CFTC %s %s unavailable: %s", kind, year, type(exc).__name__)
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        logger.warning("CFTC %s %s unavailable: %s%s", kind, year, type(exc).__name__, f" (HTTP {status})" if status else "")
         return ""
     with _lock:
         _cache[key] = (time.monotonic(), text)
