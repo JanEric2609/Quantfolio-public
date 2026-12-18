@@ -15,7 +15,7 @@ export function SummaryStrip() {
 
   if (wealth.isLoading) {
     return (
-      <div className="lg:sticky lg:top-14 z-20 grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
+      <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
@@ -27,7 +27,7 @@ export function SummaryStrip() {
 
   if (wealth.isError) {
     return (
-      <div className="lg:sticky lg:top-14 z-20 rounded-md border border-danger/30 bg-surface/95 p-3 backdrop-blur">
+      <div className="rounded-md border border-danger/30 bg-surface/95 p-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-danger">
             <AlertTriangle className="h-4 w-4" />
@@ -52,7 +52,7 @@ export function SummaryStrip() {
   // setting — which would relabel EUR numbers as $/£ without converting them.
   const reportCurrency = wealth.data?.currency ?? "EUR";
   return (
-    <div className="lg:sticky lg:top-14 z-20 grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
+    <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
       <Stat label="Net worth" value={formatCurrency(wealth.data?.total_value, { currency: reportCurrency })} />
       <Stat label="30d cashflow" value={<DeltaText delta={formatSignedDelta(pnl, "currency", { currency: reportCurrency })} />} />
       <div>
