@@ -57,3 +57,16 @@ def test_the_old_helper_falls_back_to_the_market_rate_when_the_ecb_has_none(monk
     monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda *_a: (None, None))
     assert ecb_fx.eur_per_unit(_memory_db(), "USD", FRI) == (None, "none")
     assert ecb_fx.eur_per_unit(_memory_db(), "EUR", FRI) == (1.0, "identity")
+
+
+def test_the_old_helper_and_the_facade_agree_on_value_and_source(monkeypatch):
+    """C2: ``ecb_fx.eur_per_unit`` is the legacy door; for a valuation it must answer exactly what ``fx.rate`` does."""
+    db = _memory_db()
+    monkeypatch.setattr(
+        ecb_fx, "_year", lambda ccy, year, needed=None: {FRI: 1 / 0.85} if ccy == "USD" else {}
+    )
+    monkeypatch.setattr(ecb_fx, "market_eur_per_unit", lambda _db, ccy, on: (0.9, 1) if ccy == "CHF" else (None, None))
+    for ccy, day in [("EUR", FRI), ("USD", FRI), ("USD", SUN), ("CHF", FRI), ("XYZ", FRI)]:
+        old_value, old_source = ecb_fx.eur_per_unit(db, ccy, day)
+        q = fx.rate(db, ccy, day, "valuation")
+        assert (old_value, old_source) == (q.value, q.source), (ccy, day)
