@@ -16,7 +16,7 @@ export function horizonTag(months: number | null | undefined): "short" | "mid" |
 
 /** An ETF, bond or other fund (its page says "Open fund", not "Open stock"). */
 export function isFundType(type: unknown): boolean {
-  return typeof type === "string" && ["etf", "bond", "fund", "etc"].includes(type.toLowerCase());
+  return typeof type === "string" && ["etf", "bond", "money_market", "fund", "etc"].includes(type.toLowerCase());
 }
 
 /**

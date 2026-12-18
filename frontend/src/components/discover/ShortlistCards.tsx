@@ -270,7 +270,7 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
                   symbol={candidate.symbol}
                   name={name}
                   horizonMonths={horizon}
-                  kind={candidate.source === "screen_etf" || isFundType(candidate.scores?.instrument_type) ? "fund" : "stock"}
+                  kind={candidate.source === "screen_etf" || isFundType(candidate.scores?.quant_signals?.instrument_type ?? candidate.scores?.instrument_type) ? "fund" : "stock"}
                 />
               </CardContent>
             </Card>

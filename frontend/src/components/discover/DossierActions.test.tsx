@@ -83,6 +83,7 @@ describe("isFundType", () => {
     const { isFundType } = await import("./DossierActions");
     expect(isFundType("ETF")).toBe(true);
     expect(isFundType("bond")).toBe(true);
+    expect(isFundType("money_market")).toBe(true);
     expect(isFundType("stock")).toBe(false);
     expect(isFundType(undefined)).toBe(false);
   });
