@@ -63,7 +63,7 @@ def fetch_series() -> list[tuple[date, float]]:
         logger.warning("ECB CISS unavailable: %s", exc)
         return []
     series = parse_csv(resp.text)
-    if series:
+    if len(series) >= MIN_OBSERVATIONS:  # a truncated answer is not cached, so the next request retries
         with _lock:
             _cache = (time.monotonic(), series)
     return series
