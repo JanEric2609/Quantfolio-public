@@ -2,6 +2,7 @@ import { formatDate, formatNumber } from "../../../lib/format";
 import { regimeRuns, useRegimeHistory } from "../hooks/useRegimeHistory";
 import type { RegimeRun } from "../hooks/useRegimeHistory";
 import { useRegimeWeights } from "../hooks/useRegimeWeights";
+import { CissCard } from "../../../components/regime/CissCard";
 import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
 
@@ -126,6 +127,7 @@ export function RegimeSignalsView() {
         <div className="rounded-md bg-surface p-3 text-sm text-text-secondary">
           {(descriptions[label] ?? descriptions.unknown) + crisisNote}
         </div>
+        <CissCard />
         <Timeline runs={runs} />
         <PastStates runs={runs} />
       </div>

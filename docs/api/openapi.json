@@ -28325,6 +28325,30 @@
         ]
       }
     },
+    "/api/market/ciss": {
+      "get": {
+        "description": "The ECB's systemic-stress index beside the regime state (Quant Lab > Regime). Descriptive only.",
+        "operationId": "ciss_api_market_ciss_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ciss Api Market Ciss Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ciss",
+        "tags": [
+          "market"
+        ]
+      }
+    },
     "/api/market/fundamentals/{ticker}": {
       "get": {
         "operationId": "fundamentals_api_market_fundamentals__ticker__get",

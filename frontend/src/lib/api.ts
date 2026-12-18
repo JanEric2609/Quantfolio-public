@@ -4807,3 +4807,16 @@ export interface BookCardDto {
 }
 
 export const getBooks = () => api<{ books: BookCardDto[] }>("/api/books");
+
+export interface CissReading {
+  available: boolean;
+  reason?: string;
+  as_of?: string;
+  value?: number;
+  percentile?: number;
+  level?: "calm" | "raised" | "high";
+  change_20d?: number | null;
+  window_days?: number;
+  source?: string;
+}
+export const getCiss = () => api<CissReading>("/api/market/ciss");
