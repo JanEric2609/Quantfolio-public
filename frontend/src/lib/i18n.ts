@@ -109,6 +109,23 @@ const TEXT = {
     de: "Ein Plus auf dem Bildschirm ist erst echt, wenn man verkauft. Bei Verkauf kann Steuer anfallen. Die App rechnet nur grob und ersetzt keine Steuerberatung.",
     en: "A plus on screen only becomes real when you sell. Tax may apply then. The app only estimates and does not replace tax advice.",
   },
+  // invite page
+  invTitle: { de: "Konto erstellen", en: "Create your account" },
+  invText: {
+    de: "Sie wurden eingeladen. Wählen Sie einen Benutzernamen und ein Passwort.",
+    en: "You have been invited. Choose a username and a password.",
+  },
+  invUsername: { de: "Benutzername", en: "Username" },
+  invPassword: { de: "Passwort (mindestens 8 Zeichen)", en: "Password (at least 8 characters)" },
+  invShow: { de: "Anzeigen", en: "Show" },
+  invHide: { de: "Verbergen", en: "Hide" },
+  invCreate: { de: "Konto erstellen", en: "Create account" },
+  invBad: {
+    de: "Dieser Einladungslink ist ungültig, schon benutzt oder abgelaufen. Bitten Sie um einen neuen.",
+    en: "This invite link is invalid, already used or expired. Please ask for a new one.",
+  },
+  invTaken: { de: "Dieser Benutzername ist schon vergeben. Bitte einen anderen wählen.", en: "That username is already taken. Please choose another." },
+  invHave: { de: "Schon ein Konto? Anmelden", en: "Already have an account? Sign in" },
 } as const;
 
 export type TextKey = keyof typeof TEXT;

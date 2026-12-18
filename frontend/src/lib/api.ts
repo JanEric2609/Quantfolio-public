@@ -4791,6 +4791,8 @@ export type FamilyPreferences = {
   onboarded: boolean;
 };
 export type MeResponse = { username: string; role: string; preferences: FamilyPreferences };
+export type InviteSummary = { id: string; label: string | null; language: string; expires_at: string };
+export type InviteCreated = InviteSummary & { token: string };
 export type FamilyAccount = { id: string; username: string; language: string; onboarded: boolean };
 
 /** One paper book as the Paper books page shows it (GET /api/books); `data` holds the raw figures behind it. */

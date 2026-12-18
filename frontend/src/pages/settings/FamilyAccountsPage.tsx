@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type FamilyAccount } from "../../lib/api";
+import { api, type FamilyAccount, type InviteCreated, type InviteSummary } from "../../lib/api";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 
@@ -11,6 +11,25 @@ export function FamilyAccountsPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [language, setLanguage] = useState("de");
+  const invites = useQuery({ queryKey: ["family-invites"], queryFn: () => api<InviteSummary[]>("/api/family/invites") });
+  const [inviteLabel, setInviteLabel] = useState("");
+  const [inviteLanguage, setInviteLanguage] = useState("de");
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const createInvite = useMutation({
+    mutationFn: () =>
+      api<InviteCreated>("/api/family/invites", { method: "POST", body: JSON.stringify({ label: inviteLabel, language: inviteLanguage }) }),
+    onSuccess: async (invite) => {
+      setInviteUrl(`${window.location.origin}/invite/${invite.token}`);
+      setInviteLabel("");
+      await queryClient.invalidateQueries({ queryKey: ["family-invites"] });
+    },
+    onError: (error: Error) => setMessage(error.message),
+  });
+  const revokeInvite = useMutation({
+    mutationFn: (id: string) => api(`/api/family/invites/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["family-invites"] }),
+    onError: (error: Error) => setMessage(error.message),
+  });
   const [message, setMessage] = useState<string | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["family-accounts"] });
@@ -77,6 +96,50 @@ export function FamilyAccountsPage() {
           </li>
         ))}
       </ul>
+
+      <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
+        <h3 className="font-medium">Invite link</h3>
+        <p className="text-sm text-text-secondary">
+          Send the link; they choose their own username and password. Works once, for 7 days.
+        </p>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            createInvite.mutate();
+          }}
+        >
+          <label className="space-y-1 text-sm">
+            Name (for your list)
+            <Input value={inviteLabel} onChange={(e) => setInviteLabel(e.target.value)} maxLength={80} />
+          </label>
+          <label className="space-y-1 text-sm">
+            Language
+            <select value={inviteLanguage} onChange={(e) => setInviteLanguage(e.target.value)} className="h-10 rounded-md border border-border bg-surface px-3">
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <Button type="submit" disabled={createInvite.isPending}>Create invite link</Button>
+        </form>
+        {inviteUrl && (
+          <div className="space-y-2 rounded-md bg-surface-2 p-3 text-sm">
+            <p>Copy it now, it is shown only once:</p>
+            <code className="block break-all">{inviteUrl}</code>
+            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(inviteUrl)}>Copy</Button>
+          </div>
+        )}
+        <ul className="divide-y divide-border text-sm">
+          {(invites.data ?? []).map((i) => (
+            <li key={i.id} className="flex items-center justify-between gap-3 py-2">
+              <span>
+                {i.label || "Invite"} · {i.language.toUpperCase()} · until {new Date(i.expires_at).toLocaleDateString()}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => revokeInvite.mutate(i.id)}>Revoke</Button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <form
         className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2"
