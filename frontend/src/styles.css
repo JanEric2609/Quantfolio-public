@@ -116,3 +116,14 @@ body {
 
 /* Privacy mode: amounts are blurred, percentages stay readable. */
 .privacy-blur { filter: blur(7px); user-select: none; transition: filter 0.15s; }
+
+/* "Download PDF" on the Home spotlight prints that card alone; the browser's print dialog saves it as a PDF. */
+@media print {
+  html.printing-spotlight body * { visibility: hidden; }
+  html.printing-spotlight #spotlight-print,
+  html.printing-spotlight #spotlight-print * { visibility: visible; }
+  html.printing-spotlight #spotlight-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; }
+  /* The app is dark-on-dark; browsers drop background colours when printing, so paper gets black on white. */
+  html.printing-spotlight #spotlight-print,
+  html.printing-spotlight #spotlight-print * { color: #111 !important; background: #fff !important; }
+}

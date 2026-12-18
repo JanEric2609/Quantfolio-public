@@ -34722,6 +34722,30 @@
         ]
       }
     },
+    "/api/spotlight": {
+      "get": {
+        "description": "The week at a glance: market, Discover's calls with their track record, the book's headline exposures.",
+        "operationId": "spotlight_api_spotlight_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Spotlight Api Spotlight Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Spotlight",
+        "tags": [
+          "spotlight"
+        ]
+      }
+    },
     "/api/status/db-sizes": {
       "get": {
         "description": "Total database size and the largest tables with their row counts.",

@@ -27,6 +27,7 @@ import { useBookPerformance } from "./quantlab/hooks/useBookPerformance";
 import type { BookXray } from "./portfolio/components/risk/XrayCard";
 import { useDividendCalendar } from "./portfolio/components/DividendCard";
 import { useTradeJournal } from "./portfolio/components/TradeJournalCard";
+import { SpotlightCard } from "./home/SpotlightCard";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -416,6 +417,7 @@ export function HomePage() {
       <ThisMonthCard />
       <NeedsYou />
       <DecideTeaser />
+      <SpotlightCard />
     </div>
   );
 }
