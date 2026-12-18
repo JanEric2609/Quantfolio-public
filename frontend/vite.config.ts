@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a new build waits until the person taps Reload in the toast (components/layout/UpdatePrompt.tsx).
+      registerType: "prompt",
       includeAssets: ["icons/apple-touch-icon.png"],
       workbox: {
         // A navigation to an API path must reach the server, not the app shell.

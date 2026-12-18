@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/ui/toaster";
+import { UpdatePrompt } from "./components/layout/UpdatePrompt";
 import { router } from "./lib/router";
 import { useUiStore } from "./lib/store";
 import { getSettings } from "./lib/api";
@@ -49,6 +50,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <TooltipProvider delayDuration={150}>
         <RouterProvider router={router} />
         <Toaster />
+        <UpdatePrompt />
       </TooltipProvider>
     </QueryClientProvider>
   </React.StrictMode>,
