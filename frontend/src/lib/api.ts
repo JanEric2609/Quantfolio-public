@@ -4792,3 +4792,18 @@ export type FamilyPreferences = {
 };
 export type MeResponse = { username: string; role: string; preferences: FamilyPreferences };
 export type FamilyAccount = { id: string; username: string; language: string; onboarded: boolean };
+
+/** One paper book as the Paper books page shows it (GET /api/books); `data` holds the raw figures behind it. */
+export interface BookCardDto {
+  key: string;
+  title: string;
+  to: string;
+  tone: "good" | "watch" | "off";
+  status: string;
+  available: boolean;
+  stat: { label: string; kind: "percent_delta" | "percent_points" | "ratio" | "count"; value: number | string } | null;
+  line: string | null;
+  data: Record<string, unknown>;
+}
+
+export const getBooks = () => api<{ books: BookCardDto[] }>("/api/books");
