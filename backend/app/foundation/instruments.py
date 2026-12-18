@@ -6,12 +6,15 @@ with an ISIN is the same thing as that security (the ISIN is unique here too); o
 from __future__ import annotations
 
 import json
+import logging
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import Instrument
+
+logger = logging.getLogger(__name__)
 
 
 def key_for(*, isin: str | None = None, symbol: str | None = None) -> str:
@@ -33,6 +36,7 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
         try:
             with db.begin_nested():
                 db.add(row)
+                db.flush()  # inside the savepoint, so a lost race is caught here and not later
         except IntegrityError:
             row = db.scalar(select(Instrument).where(Instrument.key == key))
             if row is None:
@@ -47,6 +51,25 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
         row.symbols_json = json.dumps(merged, sort_keys=True)
     db.flush()
     return row
+
+
+def find(db: Session, *, isin: str | None = None, symbol: str | None = None) -> Instrument | None:
+    """The instrument for an ISIN (checked first) or else for a symbol-only ``sym:`` key; None when absent.
+
+    Also None when the table is not there yet (a database not migrated to the revision that creates it): the
+    query runs in a savepoint, so the caller's transaction survives the failure.
+    """
+    try:
+        with db.begin_nested():
+            if isin:
+                row = db.scalar(select(Instrument).where(Instrument.isin == isin.strip().upper()))
+                if row is not None:
+                    return row
+            if symbol:
+                return db.scalar(select(Instrument).where(Instrument.key == key_for(symbol=symbol)))
+    except SQLAlchemyError:
+        logger.debug("instruments.find: table not readable", exc_info=True)
+    return None
 
 
 def symbol_on(row: Instrument, venue: str) -> str | None:

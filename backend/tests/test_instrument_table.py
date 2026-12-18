@@ -248,3 +248,54 @@ def test_backfill_script_explains_a_missing_table(monkeypatch, capsys):
     with pytest.raises(SystemExit) as exc:
         mod.main()
     assert exc.value.code == 1 and "alembic upgrade head" in capsys.readouterr().out
+
+
+def _facts_without_master(f):
+    from dataclasses import replace
+
+    return replace(f, instrument_key=None, venue_symbols={})
+
+
+def test_lookup_reports_the_table_row_and_changes_no_other_fact():
+    db = _memory_db()
+    _seed(db)
+    before = lookup(db, "FNDA.DE", ISIN_A)
+    assert before.instrument_key is None and before.venue_symbols == {}
+    instruments.backfill_from_registry(db)
+    db.commit()
+    after = lookup(db, "FNDA.DE", ISIN_A)
+    assert after.instrument_key == f"isin:{ISIN_A}"
+    assert after.venue_symbols == {"yahoo": "FNDA.DE", "t212": "FNDAd_EQ"}
+    assert _facts_without_master(after) == before  # every other answer is exactly what it was
+    idx = lookup(db, "IDX1")
+    assert idx.instrument_key == "sym:IDX1" and idx.isin is None
+    assert lookup(db, "NOPE").instrument_key is None
+
+
+def test_lookup_still_works_when_the_table_is_missing_and_the_session_survives():
+    db = _memory_db()
+    _seed(db)
+    expected = _facts_without_master(lookup(db, "FNDA.DE", ISIN_A))
+    db.execute(sa.text("DROP TABLE instruments"))
+    db.commit()
+    got = lookup(db, "FNDA.DE", ISIN_A)
+    assert got == expected and got.instrument_key is None
+    assert db.query(Asset).count() == 5  # the same session is still usable
+
+
+def test_upsert_survives_losing_a_race_on_the_key():
+    db = _memory_db()
+    instruments.upsert(db, "isin:" + ISIN_A, name="Winner")
+    db.commit()
+    real = db.scalar
+    calls = {"n": 0}
+
+    def blind_first_read(*a, **k):
+        calls["n"] += 1
+        return None if calls["n"] == 1 else real(*a, **k)
+
+    db.scalar = blind_first_read  # type: ignore[method-assign]
+    row = instruments.upsert(db, "isin:" + ISIN_A, name="Loser", symbols={"yahoo": "X"})
+    db.scalar = real  # type: ignore[method-assign]
+    assert row.name == "Loser" and instruments.symbol_on(row, "yahoo") == "X"  # the winner's row was reused
+    assert db.query(Instrument).count() == 1

@@ -12,10 +12,12 @@ is the first consumer; its answers are unchanged.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
+from app.foundation import instruments
 from app.foundation.asset_lookup import find_asset
 from app.foundation.broker_instruments import Trading212Listings
 from app.foundation.data_backbone.listing_currency import resolve_quote_currency
@@ -43,6 +45,10 @@ class InstrumentFacts:
     quote_currency: str | None = None
     trading212: tuple[tuple[str, str | None], ...] = field(default_factory=tuple)
     in_registry: bool = False
+    # From the ``instruments`` table, once it has been filled; empty before. Only added, never used to
+    # change another field.
+    instrument_key: str | None = None
+    venue_symbols: dict[str, str] = field(default_factory=dict)
 
     @property
     def trading212_currency(self) -> str | None:
@@ -74,6 +80,7 @@ def lookup(db: Session, ticker: str, isin: str | None = None) -> InstrumentFacts
     resolved_isin = (asset.isin if asset is not None and asset.isin else None) or isin
     quote = db.get(ListingCurrency, ticker_u)
     lines = tuple(Trading212Listings(db).lines(resolved_isin))
+    master = instruments.find(db, isin=resolved_isin, symbol=ticker_u)
     return InstrumentFacts(
         ticker=ticker_u,
         name=name,
@@ -85,6 +92,8 @@ def lookup(db: Session, ticker: str, isin: str | None = None) -> InstrumentFacts
         quote_currency=quote.currency if quote is not None else None,
         trading212=lines,
         in_registry=asset is not None,
+        instrument_key=master.key if master is not None else None,
+        venue_symbols=json.loads(master.symbols_json or "{}") if master is not None else {},
     )
 
 
