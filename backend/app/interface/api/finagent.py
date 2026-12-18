@@ -11,9 +11,6 @@ from app.foundation.core.db import get_db
 from app.foundation.models.entities import FinAgentRun, User
 from app.foundation.auth import current_user
 from app.foundation.finagent.budget_agent import BudgetAgent, BudgetInsight
-from app.foundation.finagent.explainer_agent import ExplainerAgent, ExplanationResponse
-from app.foundation.finagent.rag import RAGRetriever
-from app.foundation.finagent.substitution_agent import SubstitutionAgent, SubstitutionAgentResponse
 from app.foundation.llm.scheduler import get_scheduler
 from app.foundation.schemas.bounds import MoneyFloat
 
@@ -82,56 +79,6 @@ async def budget_query(
     return insight
 
 
-@router.post("/substitutions", response_model=SubstitutionAgentResponse)
-async def substitutions(
-    request: SubstitutionRequest,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> SubstitutionAgentResponse:
-    """Suggest category substitutions to reduce spending."""
-    agent = SubstitutionAgent(db)
-    suggestions = await agent.suggest_for_category(request.category, request.current_spend)
-
-    # Record the run
-    run = FinAgentRun(
-        agent="substitution",
-        query=f"category:{request.category} spend:{request.current_spend}",
-        result_json=suggestions.model_dump_json(),
-    )
-    db.add(run)
-    db.commit()
-
-    return suggestions
-
-
-@router.post("/explain", response_model=ExplanationResponse)
-async def explain(
-    request: ExplainerRequest,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> ExplanationResponse:
-    """Explain a specific charge or anomaly."""
-    agent = ExplainerAgent(db)
-    explanation = await agent.explain(
-        request.amount,
-        request.category,
-        request.description,
-        request.date,
-        request.historical_avg,
-    )
-
-    # Record the run
-    run = FinAgentRun(
-        agent="explainer",
-        query=request.description,
-        result_json=explanation.model_dump_json(),
-    )
-    db.add(run)
-    db.commit()
-
-    return explanation
-
-
 _EMBED_MAX_TEXTS = 100
 _EMBED_MAX_TEXT_LEN = 4_000  # chars per item
 
@@ -197,22 +144,6 @@ async def embed_index(
 
     db.commit()
     return {"indexed": len(embeddings)}
-
-
-@router.post("/rag/retrieve")
-async def rag_retrieve(
-    request: RAGRetrieveRequest,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> list[dict[str, Any]]:
-    """Retrieve relevant chunks from pgvector using similarity search."""
-    retriever = RAGRetriever(db)
-    results = await retriever.retrieve(
-        request.query,
-        top_k=request.top_k,
-        item_type_filter=request.item_type_filter,
-    )
-    return results
 
 
 @router.get("/llm/queue", response_model=QueueStatusResponse)

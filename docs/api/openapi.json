@@ -3664,75 +3664,6 @@
         "title": "ExpenseRuleOut",
         "type": "object"
       },
-      "ExplainerRequest": {
-        "properties": {
-          "amount": {
-            "title": "Amount",
-            "type": "number"
-          },
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "date": {
-            "title": "Date",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "historical_avg": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Historical Avg"
-          }
-        },
-        "required": [
-          "amount",
-          "category",
-          "description",
-          "date"
-        ],
-        "title": "ExplainerRequest",
-        "type": "object"
-      },
-      "ExplanationResponse": {
-        "description": "Explainer agent response.",
-        "properties": {
-          "explanation": {
-            "title": "Explanation",
-            "type": "string"
-          },
-          "is_unusual": {
-            "title": "Is Unusual",
-            "type": "boolean"
-          },
-          "recommendation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recommendation"
-          }
-        },
-        "required": [
-          "explanation",
-          "is_unusual"
-        ],
-        "title": "ExplanationResponse",
-        "type": "object"
-      },
       "FactorAttributionRequest": {
         "description": "Request for factor-based attribution.",
         "properties": {
@@ -9911,35 +9842,6 @@
         "title": "QuintileOut",
         "type": "object"
       },
-      "RAGRetrieveRequest": {
-        "properties": {
-          "item_type_filter": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Item Type Filter"
-          },
-          "query": {
-            "title": "Query",
-            "type": "string"
-          },
-          "top_k": {
-            "default": 3,
-            "title": "Top K",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "query"
-        ],
-        "title": "RAGRetrieveRequest",
-        "type": "object"
-      },
       "RangeCoverageOut": {
         "properties": {
           "ci_high": {
@@ -14386,87 +14288,6 @@
         "title": "SubscriptionSuggestionOut",
         "type": "object"
       },
-      "Substitution": {
-        "description": "A category substitution suggestion.",
-        "properties": {
-          "expected_savings": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Savings"
-          },
-          "from_category": {
-            "title": "From Category",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "to_category": {
-            "title": "To Category",
-            "type": "string"
-          }
-        },
-        "required": [
-          "from_category",
-          "to_category",
-          "reason"
-        ],
-        "title": "Substitution",
-        "type": "object"
-      },
-      "SubstitutionAgentResponse": {
-        "description": "Substitution agent response.",
-        "properties": {
-          "overall_potential_savings": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Overall Potential Savings"
-          },
-          "suggestions": {
-            "items": {
-              "$ref": "#/components/schemas/Substitution"
-            },
-            "title": "Suggestions",
-            "type": "array"
-          }
-        },
-        "required": [
-          "suggestions"
-        ],
-        "title": "SubstitutionAgentResponse",
-        "type": "object"
-      },
-      "SubstitutionRequest": {
-        "properties": {
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "current_spend": {
-            "title": "Current Spend",
-            "type": "number"
-          }
-        },
-        "required": [
-          "category",
-          "current_spend"
-        ],
-        "title": "SubstitutionRequest",
-        "type": "object"
-      },
       "SuggestedFund": {
         "properties": {
           "isin": {
@@ -17663,106 +17484,6 @@
           "amount_eur"
         ],
         "title": "Trading212PiePlanIn",
-        "type": "object"
-      },
-      "Trading212PositionOut": {
-        "properties": {
-          "avg_buy_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Buy Price"
-          },
-          "currency": {
-            "title": "Currency",
-            "type": "string"
-          },
-          "current_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current Price"
-          },
-          "current_value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current Value"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "isin": {
-            "title": "Isin",
-            "type": "string"
-          },
-          "last_synced": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Synced"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "security_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Security Type"
-          },
-          "ticker": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ticker"
-          }
-        },
-        "required": [
-          "id",
-          "isin",
-          "name",
-          "quantity",
-          "currency"
-        ],
-        "title": "Trading212PositionOut",
         "type": "object"
       },
       "Trading212ProbeOut": {
@@ -26433,64 +26154,6 @@
         ]
       }
     },
-    "/api/etf/overlap": {
-      "get": {
-        "description": "Compute holding overlap between two ETFs.",
-        "operationId": "get_pairwise_overlap_api_etf_overlap_get",
-        "parameters": [
-          {
-            "description": "First ETF ticker",
-            "in": "query",
-            "name": "a",
-            "required": true,
-            "schema": {
-              "description": "First ETF ticker",
-              "title": "A",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Second ETF ticker",
-            "in": "query",
-            "name": "b",
-            "required": true,
-            "schema": {
-              "description": "Second ETF ticker",
-              "title": "B",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Pairwise Overlap Api Etf Overlap Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Pairwise Overlap",
-        "tags": [
-          "etf"
-        ]
-      }
-    },
     "/api/etf/portfolio/overlap": {
       "get": {
         "description": "Overlap matrix for all ETF holdings in the user's portfolio.",
@@ -27064,48 +26727,6 @@
         ]
       }
     },
-    "/api/finagent/explain": {
-      "post": {
-        "description": "Explain a specific charge or anomaly.",
-        "operationId": "explain_api_finagent_explain_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExplainerRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExplanationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Explain",
-        "tags": [
-          "finagent"
-        ]
-      }
-    },
     "/api/finagent/llm/health": {
       "get": {
         "description": "Check health of all LLM backends (local, Anthropic, OpenAI).",
@@ -27169,95 +26790,6 @@
           }
         },
         "summary": "Llm Routing Info",
-        "tags": [
-          "finagent"
-        ]
-      }
-    },
-    "/api/finagent/rag/retrieve": {
-      "post": {
-        "description": "Retrieve relevant chunks from pgvector using similarity search.",
-        "operationId": "rag_retrieve_api_finagent_rag_retrieve_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RAGRetrieveRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response Rag Retrieve Api Finagent Rag Retrieve Post",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Rag Retrieve",
-        "tags": [
-          "finagent"
-        ]
-      }
-    },
-    "/api/finagent/substitutions": {
-      "post": {
-        "description": "Suggest category substitutions to reduce spending.",
-        "operationId": "substitutions_api_finagent_substitutions_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubstitutionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubstitutionAgentResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Substitutions",
         "tags": [
           "finagent"
         ]
@@ -34251,76 +33783,6 @@
         ]
       }
     },
-    "/api/quant/signals/recent": {
-      "get": {
-        "operationId": "recent_signals_api_quant_signals_recent_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 100,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Recent Signals Api Quant Signals Recent Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Recent Signals",
-        "tags": [
-          "quant",
-          "quant-data"
-        ]
-      }
-    },
-    "/api/quant/var": {
-      "get": {
-        "operationId": "value_at_risk_api_quant_var_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Value At Risk Api Quant Var Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Value At Risk",
-        "tags": [
-          "quant",
-          "quant-risk"
-        ]
-      }
-    },
     "/api/research/portfolio-report": {
       "get": {
         "description": "Get or generate a portfolio-level LLM analysis.\n\nSynthesizes all individual stock reports, allocation data, regime state,\nand risk profile into a cohesive portfolio view.  Cached for 7 days.",
@@ -36307,31 +35769,6 @@
           }
         },
         "summary": "Put Pie Plan",
-        "tags": [
-          "trading212"
-        ]
-      }
-    },
-    "/api/trading212/positions": {
-      "get": {
-        "operationId": "get_positions_api_trading212_positions_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Trading212PositionOut"
-                  },
-                  "title": "Response Get Positions Api Trading212 Positions Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Positions",
         "tags": [
           "trading212"
         ]
