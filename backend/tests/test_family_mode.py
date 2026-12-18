@@ -158,3 +158,19 @@ def test_expired_and_revoked_invites_fail(env):
     assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 200
     assert anon.get(f"/api/auth/invite/{b['token']}").status_code == 404
     assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 404
+
+
+def test_invite_is_given_back_when_account_creation_hits_a_race(env, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    db, owner = env
+    token = _client(db, owner).post("/api/family/invites", json={}).json()["token"]
+
+    def boom(*args, **kwargs):
+        raise IntegrityError("insert", {}, Exception("unique"))
+
+    monkeypatch.setattr(family, "create_family_user", boom)
+    anon = TestClient(app)
+    assert anon.post("/api/auth/invite/accept", json={"token": token, "username": "dad", "password": "some-password-1"}).status_code == 409
+    monkeypatch.undo()
+    assert TestClient(app).get(f"/api/auth/invite/{token}").status_code == 200

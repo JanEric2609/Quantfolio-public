@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation import family
@@ -86,11 +87,14 @@ def accept_invite(db: Session, token: str, username: str, password: str) -> User
     db.commit()
     try:
         user = family.create_family_user(db, username, password, invite.language)
-    except HTTPException:
-        # Username taken or too short: give the invite back so they can try again.
+    except Exception as exc:
+        # Username taken or too short, a username race, or a DB hiccup: give the
+        # invite back so the link is not wasted, then report what happened.
         db.rollback()
         db.execute(update(Invite).where(Invite.id == invite.id).values(used_at=None))
         db.commit()
+        if isinstance(exc, IntegrityError):
+            raise HTTPException(status_code=409, detail="Username already taken") from exc
         raise
     db.execute(update(Invite).where(Invite.id == invite.id).values(used_by=user.id))
     db.commit()
