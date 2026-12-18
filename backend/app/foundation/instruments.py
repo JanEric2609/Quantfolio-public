@@ -61,36 +61,54 @@ def stand_ins_for(db: Session, index_key: str) -> list[Instrument]:
 def backfill_from_registry(db: Session) -> int:
     """Create or refresh one instrument per ISIN in the ``assets`` registry (and one per symbol-only asset).
 
-    Read-only on everything but ``instruments``: the name, asset class, currency, the Yahoo symbol and, when
-    Trading 212 lists the ISIN, its ticker are copied from what the registry and the broker list already say,
-    using the same asset pick (``find_asset``) every other reader uses. Idempotent: a second run changes
-    nothing. Flushes, no commit; returns the number of instruments touched.
+    Read-only on everything but ``instruments``: the name, currency, the Yahoo symbol and, when Trading 212
+    lists the ISIN, its ticker are copied from what the registry and the broker list already say, using the
+    same asset pick (``find_asset``) every other reader uses. Idempotent: a second run changes nothing.
+
+    Careful about what is already there: an instrument that already carries the ISIN under another key is
+    refreshed under that key (the ISIN is unique); a symbol-only asset whose symbol also sits on an asset with
+    an ISIN is not given a second instrument; an existing row keeps its ``asset_class``, name and currency (blanks are filled; a new row gets the
+    registry's type, ``unknown`` when it has none). Flushes, no commit; returns the number of instruments touched.
     """
     from app.foundation.asset_lookup import find_asset
     from app.foundation.broker_instruments import Trading212Listings
     from app.foundation.models.entities import Asset
 
     t212 = Trading212Listings(db)
+    rows = db.query(Asset.isin, Asset.symbol).order_by(Asset.isin, Asset.symbol, Asset.id).all()
+    symbols_with_isin = {(sym or "").upper() for isin, sym in rows if (isin or "").strip() and sym}
     touched = 0
     seen: set[str] = set()
-    for isin, symbol in db.query(Asset.isin, Asset.symbol).order_by(Asset.isin, Asset.symbol, Asset.id).all():
-        isin = (isin or "").strip().upper() or None
-        if isin is None and not symbol:
+    for raw_isin, symbol in rows:
+        isin = (raw_isin or "").strip().upper() or None
+        if isin is None and (not symbol or symbol.upper() in symbols_with_isin):
             continue
         key = key_for(isin=isin, symbol=symbol)
+        if isin is not None:
+            holder = db.scalar(select(Instrument).where(Instrument.isin == isin))
+            if holder is not None:
+                key = holder.key
         if key in seen:
             continue
         seen.add(key)
-        asset = find_asset(db, isin=isin, symbol=symbol if not isin else None, symbol_fallback=not isin)
+        asset = find_asset(db, isin=raw_isin if isin else None, symbol=symbol if not isin else None,
+                           symbol_fallback=not isin)
         if asset is None:
             continue
+        existing = db.scalar(select(Instrument).where(Instrument.key == key))
         symbols: dict[str, str] = {}
         if asset.symbol:
             symbols["yahoo"] = asset.symbol
         lines = t212.lines(isin)
         if lines:
             symbols["t212"] = lines[0][0]
-        upsert(db, key, isin=isin, name=(asset.name or "")[:120] or None, asset_class=(asset.asset_type or None) and asset.asset_type[:16],
-               currency=(asset.currency or None) and asset.currency[:3], symbols=symbols or None)
+        name = (asset.name or "")[:120] or None
+        currency = (asset.currency or None) and asset.currency[:3]
+        if existing is not None:  # only fill what is blank; never overwrite what is already there
+            name = None if existing.name else name
+            currency = None if existing.currency else currency
+        upsert(db, key, isin=isin if existing is None or existing.isin == isin else None, name=name,
+               asset_class=None if existing is not None else ((asset.asset_type or "unknown")[:16]),
+               currency=currency, symbols=symbols or None)
         touched += 1
     return touched

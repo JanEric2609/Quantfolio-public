@@ -15,6 +15,8 @@ import argparse
 import sys
 from pathlib import Path
 
+import sqlalchemy as sa
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.foundation import instruments  # noqa: E402
@@ -29,6 +31,9 @@ def main() -> None:
 
     db = SessionLocal()
     try:
+        if not sa.inspect(db.get_bind()).has_table("instruments"):
+            print("The instruments table does not exist yet: run `alembic upgrade head` first.")
+            sys.exit(1)
         before = db.query(Instrument).count()
         touched = instruments.backfill_from_registry(db)
         after = db.query(Instrument).count()

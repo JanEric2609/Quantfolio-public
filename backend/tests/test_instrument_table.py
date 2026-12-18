@@ -195,3 +195,56 @@ def test_backfill_script_is_a_dry_run_unless_applied(monkeypatch):
     mod.main()
     assert calls == ["commit"]
     assert db.query(Instrument).count() == 3
+
+
+def test_backfill_respects_what_is_already_in_the_table():
+    db = _memory_db()
+    _seed(db)
+    # an instrument that already carries the ISIN under a symbol key, with a hand-set class and name
+    db.add(Instrument(key="sym:FNDA.DE", isin=ISIN_A, name="Hand name", asset_class="index", symbols_json="{}"))
+    db.commit()
+    instruments.backfill_from_registry(db)  # must not hit the unique ISIN index
+    db.commit()
+    rows = {r.key: r for r in db.query(Instrument)}
+    assert f"isin:{ISIN_A}" not in rows
+    held = rows["sym:FNDA.DE"]
+    assert (held.name, held.asset_class, held.isin) == ("Hand name", "index", ISIN_A)  # not overwritten
+    assert held.currency == "EUR"  # a blank is filled
+    assert instruments.symbol_on(held, "t212") == "FNDAd_EQ"  # symbols merge in
+
+
+def test_backfill_gives_one_instrument_to_a_security_listed_with_and_without_isin():
+    db = _memory_db()
+    _seed(db)
+    db.add(Asset(isin=None, symbol="FNDA.DE", name="Fund A (manual)", asset_type="etf", currency="EUR"))
+    db.commit()
+    instruments.backfill_from_registry(db)
+    keys = {r.key for r in db.query(Instrument)}
+    assert "sym:FNDA.DE" not in keys and f"isin:{ISIN_A}" in keys
+
+
+def test_backfill_finds_a_registry_isin_stored_in_lower_case_and_types_a_blank_class():
+    db = _memory_db()
+    db.add(Asset(isin=ISIN_B.lower(), symbol="SHRB", name="Share B", asset_type="", currency="USD"))
+    db.commit()
+    assert instruments.backfill_from_registry(db) == 1
+    row = db.query(Instrument).one()
+    assert row.key == f"isin:{ISIN_B}" and row.asset_class == "unknown"  # not guessed to be an ETF
+
+
+def test_backfill_script_explains_a_missing_table(monkeypatch, capsys):
+    import importlib.util
+
+    import pytest
+
+    engine = create_engine("sqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    db = sessionmaker(bind=engine)()  # no tables at all
+    spec = importlib.util.spec_from_file_location("backfill_instruments", BACKEND / "scripts" / "backfill_instruments.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "SessionLocal", lambda: db)
+    monkeypatch.setattr(sys, "argv", ["backfill_instruments.py"])
+    with pytest.raises(SystemExit) as exc:
+        mod.main()
+    assert exc.value.code == 1 and "alembic upgrade head" in capsys.readouterr().out
