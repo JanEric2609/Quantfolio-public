@@ -18,7 +18,12 @@ from sqlalchemy.orm import Session
 
 from app.foundation.asset_lookup import find_asset
 from app.foundation.broker_instruments import Trading212Listings
-from app.foundation.instrument_taxonomy import InstrumentType, classify_instrument
+from app.foundation.data_backbone.listing_currency import resolve_quote_currency
+from app.foundation.instrument_taxonomy import (
+    InstrumentType,
+    classify_instrument,
+    resolve_holding_asset_type,
+)
 from app.foundation.models.entities import DiscoverCandidate, ListingCurrency
 
 
@@ -29,6 +34,8 @@ class InstrumentFacts:
     ticker: str
     name: str
     isin: str | None = None
+    # The raw registry value, found by ISIN or else by symbol. For the type of a holding being
+    # created use ``holding_asset_type``, which matches by ISIN only.
     asset_type: str | None = None
     instrument_type: InstrumentType = "equity"
     exchange: str | None = None
@@ -36,6 +43,11 @@ class InstrumentFacts:
     quote_currency: str | None = None
     trading212: tuple[tuple[str, str | None], ...] = field(default_factory=tuple)
     in_registry: bool = False
+
+    @property
+    def trading212_currency(self) -> str | None:
+        """The currency a Trading 212 order would trade in (EUR lines come first), or None."""
+        return self.trading212[0][1] if self.trading212 else None
 
 
 def _candidate_name(db: Session, ticker: str) -> str | None:
@@ -74,3 +86,23 @@ def lookup(db: Session, ticker: str, isin: str | None = None) -> InstrumentFacts
         trading212=lines,
         in_registry=asset is not None,
     )
+
+
+def holding_asset_type(
+    db: Session,
+    *,
+    isin: str | None = None,
+    symbol: str | None = None,
+    name: str | None = None,
+    source: str | None = None,
+) -> str:
+    """The ``asset_type`` a new holding gets (T3.1, DEC-E): an ISIN match in the registry is
+    authoritative, otherwise the name/source/symbol heuristics decide. Owned by
+    ``instrument_taxonomy.resolve_holding_asset_type``; this is its door on the master.
+    """
+    return resolve_holding_asset_type(db, isin=isin, symbol=symbol, name=name, source=source)
+
+
+def quote_currency(db: Session | None, symbol: str, *, hint: str | None = None) -> str:
+    """The unit *symbol*'s stored prices are quoted in (may be a minor unit such as GBp)."""
+    return resolve_quote_currency(db, symbol, hint=hint)
