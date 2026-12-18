@@ -5,6 +5,17 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 /** How often an open app asks the server whether a new version exists. */
 export const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
+let checkTimer: ReturnType<typeof setInterval> | undefined;
+
+/** One hourly check at most, even if the root remounts; offline or failing checks are skipped quietly. */
+function scheduleChecks(registration: { update: () => Promise<void> }) {
+  if (checkTimer) clearInterval(checkTimer);
+  checkTimer = setInterval(() => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    registration.update().catch(() => undefined);
+  }, UPDATE_CHECK_MS);
+}
+
 /**
  * "A new version is ready": the service worker downloads the new build in the background and waits; this toast
  * lets the person switch when it suits them (one tap, no reloading twice). Renders nothing itself.
@@ -15,7 +26,7 @@ export function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      if (registration) setInterval(() => void registration.update(), UPDATE_CHECK_MS);
+      if (registration) scheduleChecks(registration);
     },
   });
 

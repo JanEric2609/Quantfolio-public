@@ -33,4 +33,20 @@ describe("UpdatePrompt", () => {
     expect(update).toHaveBeenCalledTimes(2);
     pwaState.registered?.("/sw.js", undefined);
   });
+
+  it("keeps one hourly loop and survives a failed or offline check", async () => {
+    vi.useFakeTimers();
+    const first = vi.fn().mockResolvedValue(undefined);
+    const second = vi.fn().mockRejectedValue(new Error("offline"));
+    render(<UpdatePrompt />);
+    pwaState.registered?.("/sw.js", { update: first });
+    pwaState.registered?.("/sw.js", { update: second });
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_MS);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_MS);
+    expect(second).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
 });
