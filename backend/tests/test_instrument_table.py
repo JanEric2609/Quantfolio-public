@@ -327,3 +327,13 @@ def test_upsert_survives_losing_a_race_on_the_key():
     db.scalar = real  # type: ignore[method-assign]
     assert row.name == "Loser" and instruments.symbol_on(row, "yahoo") == "X"  # the winner's row was reused
     assert db.query(Instrument).count() == 1
+
+
+def test_the_table_check_does_not_roll_back_what_the_caller_flushed():
+    """On a single-connection pool a second connection's release rolled the caller's open transaction back."""
+    db = _memory_db()
+    db.add(Asset(isin=ISIN_B, symbol="SHRB", name="Share B", asset_type="stock", currency="USD"))
+    db.flush()  # in the open transaction, not committed
+    assert lookup(db, "SHRB", ISIN_B).in_registry
+    db.commit()
+    assert db.query(Asset).filter(Asset.symbol == "SHRB").count() == 1

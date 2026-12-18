@@ -68,7 +68,9 @@ def _table_ready(db: Session) -> bool:
     engine = bind if isinstance(bind, Engine) else bind.engine
     if _TABLE_READY.get(engine):
         return True
-    ready = sa.inspect(bind).has_table(Instrument.__tablename__)
+    # On the session's own connection: a second connection to the same database would, on a shared
+    # single-connection pool, roll back what the caller has flushed but not committed.
+    ready = sa.inspect(db.connection()).has_table(Instrument.__tablename__)
     if ready:
         _TABLE_READY[engine] = True
     return ready
