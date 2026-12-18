@@ -17,7 +17,7 @@ const METHODS = [
 
 const RESULTS = [
   { big: "0 of 9", label: "weekly ML runs passed the gate", note: "Mean rank IC >= 0.02 and NW t >= 3. A price-only model of large caps should sit near zero, so this is the gate doing its job." },
-  { big: "32 / 32", label: "closed desk trades were small losses", note: "One week. Too few to call the desk bad, enough to refuse any real money." },
+  { big: "32 / 32", label: "closed desk trades were small losses", note: "23 to 29 Nov only, so a snapshot, not a live count. Too few to call the desk bad, enough to refuse any real money." },
   { big: "-1.48", label: "advisor Sharpe over 137 resolved calls", note: "PSR and DSR near 0.27: no evidence of edge after costs." },
   { big: "46 %", label: "day-1 direction hits of the local model, company names masked", note: "600 headlines re-scored with the names removed (17 Dec 2026): about a coin flip, and no sign that the model leaned on a company's name. Good for reading news, not for trading." },
   { big: "~4,500", label: "trading days to confirm an IC of 0.02", note: "So forward data can detect harm fast, but not confirm a small edge. It is a sanity check, not a skill test." },

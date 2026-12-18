@@ -23,7 +23,7 @@ it("shows the scenarios and the fall back to the money put in", async () => {
   });
   wrap();
   expect(await screen.findByText(/2008 financial crisis/)).toBeTruthy();
-  expect(screen.getByTestId("reverse-stress").textContent).toMatch(/would take the book back/);
+  expect(screen.getByTestId("reverse-stress").textContent).toMatch(/would wipe out everything the book has earned/);
 });
 
 it("says when the book is already below the money put in", async () => {
@@ -32,7 +32,7 @@ it("says when the book is already below the money put in", async () => {
     reverse: { contributions_eur: 12000, fall_to_money_in: 0, already_below: true },
   });
   wrap();
-  expect((await screen.findByTestId("reverse-stress")).textContent).toMatch(/already below/);
+  expect((await screen.findByTestId("reverse-stress")).textContent).toMatch(/worth less than that today/);
 });
 
 it("explains an empty book and an error", async () => {
