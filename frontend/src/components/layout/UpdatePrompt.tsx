@@ -8,7 +8,7 @@ export const UPDATE_CHECK_MS = 60 * 60 * 1000;
 let checkTimer: ReturnType<typeof setInterval> | undefined;
 
 /** One hourly check at most, even if the root remounts; offline or failing checks are skipped quietly. */
-function scheduleChecks(registration: { update: () => Promise<void> }) {
+function scheduleChecks(registration: { update: () => Promise<unknown> }) {
   if (checkTimer) clearInterval(checkTimer);
   checkTimer = setInterval(() => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
