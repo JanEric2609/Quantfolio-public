@@ -75,10 +75,12 @@ def check_invite(db: Session, token: str) -> Invite:
 def accept_invite(db: Session, token: str, username: str, password: str) -> User:
     invite = check_invite(db, token)
     # Claim first so two parallel requests cannot both use one invite.
-    claimed = db.execute(
-        update(Invite).where(Invite.id == invite.id, Invite.used_at.is_(None)).values(used_at=datetime.now(timezone.utc))
+    claimed = (
+        db.query(Invite)
+        .filter(Invite.id == invite.id, Invite.used_at.is_(None))
+        .update({Invite.used_at: datetime.now(timezone.utc)}, synchronize_session=False)
     )
-    if claimed.rowcount != 1:
+    if claimed != 1:
         db.rollback()
         raise HTTPException(status_code=404, detail="This invite is invalid, used or expired")
     db.commit()
