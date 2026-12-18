@@ -8,7 +8,6 @@ from app.interface.api import (
     audit,
     auth,
     books,
-    books,
     budget,
     data,
     derivatives,
