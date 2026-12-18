@@ -248,3 +248,92 @@ def test_backfill_script_explains_a_missing_table(monkeypatch, capsys):
     with pytest.raises(SystemExit) as exc:
         mod.main()
     assert exc.value.code == 1 and "alembic upgrade head" in capsys.readouterr().out
+
+
+def _facts_without_master(f):
+    from dataclasses import replace
+
+    return replace(f, instrument_key=None, venue_symbols={})
+
+
+def test_lookup_reports_the_table_row_and_changes_no_other_fact():
+    db = _memory_db()
+    _seed(db)
+    before = lookup(db, "FNDA.DE", ISIN_A)
+    assert before.instrument_key is None and before.venue_symbols == {}
+    instruments.backfill_from_registry(db)
+    db.commit()
+    after = lookup(db, "FNDA.DE", ISIN_A)
+    assert after.instrument_key == f"isin:{ISIN_A}"
+    assert after.venue_symbols == {"yahoo": "FNDA.DE", "t212": "FNDAd_EQ"}
+    assert _facts_without_master(after) == before  # every other answer is exactly what it was
+    idx = lookup(db, "IDX1")
+    assert idx.instrument_key == "sym:IDX1" and idx.isin is None
+    assert lookup(db, "NOPE").instrument_key is None
+
+
+def test_lookup_still_works_when_the_table_is_missing_and_picks_it_up_once_it_exists():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name != "instruments"])
+    db = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
+    _seed(db)
+    got = lookup(db, "FNDA.DE", ISIN_A)
+    assert got.name == "Fund A" and got.instrument_key is None and got.venue_symbols == {}
+    assert db.query(Asset).count() == 5  # the same session is still usable
+    Instrument.__table__.create(engine)  # the migration arrives
+    instruments.backfill_from_registry(db)
+    db.commit()
+    assert lookup(db, "FNDA.DE", ISIN_A).instrument_key == f"isin:{ISIN_A}"
+
+
+def test_lookup_is_a_read_it_never_flushes_the_callers_pending_rows():
+    db = _memory_db()
+    _seed(db)
+    db.add(Instrument(key="sym:PENDING", asset_class="etf", symbols_json="{}"))  # added, not flushed
+    assert lookup(db, "FNDA.DE", ISIN_A).name == "Fund A"
+    assert len(db.new) == 1
+
+
+def test_damaged_symbols_json_reads_as_empty():
+    row = Instrument(key="isin:" + ISIN_A, asset_class="etf", symbols_json="{not json")
+    assert instruments.venue_symbols(row) == {}
+    assert instruments.venue_symbols(Instrument(key="k", asset_class="etf", symbols_json="[1]")) == {}
+    assert instruments.venue_symbols(None) == {}
+    assert instruments.venue_symbols(Instrument(key="k", asset_class="etf", symbols_json='{"yahoo": "X"}')) == {
+        "yahoo": "X"}
+
+
+def test_upsert_with_an_isin_held_under_another_key_refreshes_that_instrument():
+    db = _memory_db()
+    instruments.upsert(db, "isin:" + ISIN_A, isin=ISIN_A, name="Held")
+    row = instruments.upsert(db, "sym:FNDA.DE", isin=ISIN_A, symbols={"yahoo": "FNDA.DE"})  # no IntegrityError
+    assert row.key == "isin:" + ISIN_A and instruments.symbol_on(row, "yahoo") == "FNDA.DE"
+    assert db.query(Instrument).count() == 1
+
+
+def test_upsert_survives_losing_a_race_on_the_key():
+    db = _memory_db()
+    instruments.upsert(db, "isin:" + ISIN_A, name="Winner")
+    db.commit()
+    real = db.scalar
+    calls = {"n": 0}
+
+    def blind_first_read(*a, **k):
+        calls["n"] += 1
+        return None if calls["n"] == 1 else real(*a, **k)
+
+    db.scalar = blind_first_read  # type: ignore[method-assign]
+    row = instruments.upsert(db, "isin:" + ISIN_A, name="Loser", symbols={"yahoo": "X"})
+    db.scalar = real  # type: ignore[method-assign]
+    assert row.name == "Loser" and instruments.symbol_on(row, "yahoo") == "X"  # the winner's row was reused
+    assert db.query(Instrument).count() == 1
+
+
+def test_the_table_check_does_not_roll_back_what_the_caller_flushed():
+    """On a single-connection pool a second connection's release rolled the caller's open transaction back."""
+    db = _memory_db()
+    db.add(Asset(isin=ISIN_B, symbol="SHRB", name="Share B", asset_type="stock", currency="USD"))
+    db.flush()  # in the open transaction, not committed
+    assert lookup(db, "SHRB", ISIN_B).in_registry
+    db.commit()
+    assert db.query(Asset).filter(Asset.symbol == "SHRB").count() == 1
