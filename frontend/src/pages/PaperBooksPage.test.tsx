@@ -19,7 +19,6 @@ const BOOKS = [
 const getBooks = vi.fn();
 vi.mock("../lib/api", () => ({
   getBooks: () => getBooks(),
-  getRecentSignals: async () => ({ signals: [{ id: "s1", strategy_id: "strong_event:cfd", strategy_label: "strong event cfd", instrument_key: "sym:SPX", instrument_name: "S&P 500", symbols: {}, direction: "long", conviction: 0, stop_price: null, target_price: null, ts: "2026-12-01T10:00:00Z" }] }),
 }));
 
 function renderPage() {
@@ -39,7 +38,6 @@ describe("PaperBooksPage", () => {
       expect(screen.getByRole("link", { name: t })).toBeInTheDocument();
     }
     expect(await screen.findAllByTestId("paper-book")).toHaveLength(5);
-    expect(await screen.findByText("S&P 500")).toBeInTheDocument();
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
     expect(screen.getByText("0 %")).toBeInTheDocument();
     expect(screen.getByText(/ahead of MSCI World by 1\.2 pts/)).toBeInTheDocument();

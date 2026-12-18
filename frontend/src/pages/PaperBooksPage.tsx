@@ -7,7 +7,6 @@ import { Card } from "../components/ui/card";
 import { DeltaText } from "../components/composed/DeltaText";
 import { PageHeader } from "../components/composed/PageHeader";
 import { BookCurves } from "../components/paper/BookCurves";
-import { SignalsCard } from "../components/signals/SignalsCard";
 import { getBooks, type BookCardDto } from "../lib/api";
 import { formatSignedDelta } from "../lib/format";
 
@@ -64,7 +63,6 @@ export function PaperBooksPage() {
         {books.isError && <p className="text-sm text-text-secondary">The books could not be loaded right now.</p>}
       </div>
       <BookCurves />
-      <SignalsCard title="Latest signals from every book" />
       <p className="text-xs text-text-muted">
         Whether any of it may move real money is decided on <Link className="underline" to="/evidence">Evidence</Link>.
       </p>
