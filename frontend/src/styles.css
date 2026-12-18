@@ -123,4 +123,7 @@ body {
   html.printing-spotlight #spotlight-print,
   html.printing-spotlight #spotlight-print * { visibility: visible; }
   html.printing-spotlight #spotlight-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 0; }
+  /* The app is dark-on-dark; browsers drop background colours when printing, so paper gets black on white. */
+  html.printing-spotlight #spotlight-print,
+  html.printing-spotlight #spotlight-print * { color: #111 !important; background: #fff !important; }
 }
