@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-4%2C000%2B-brightgreen)
+![Tests](https://img.shields.io/badge/tests-5%2C000%2B-brightgreen)
 
 </div>
 
@@ -26,7 +26,7 @@ Quantfolio syncs accounts at DKB, Scalable Capital and Trading 212 (read-only) i
 - **Statistical rigour is the point.** Backtests report the deflated Sharpe ratio and the probability of backtest overfitting (CSCV), and say "insufficient evidence" when that is the answer. Forward results use anytime-valid e-processes, multiple-testing corrections (Holm, e-BH) and Newey-West intervals; trials are counted per family so the penalty matches what was actually searched.
 - **Pre-registration.** Strategy cells, pass rules and hashes are fixed in code before any forward data arrives (ADRs [0018](docs/adr/0018-trust-evidence-pre-registration.md), [0020](docs/adr/0020-tier-b-long-history-preregistration.md), [0028](docs/adr/0028-event-desk.md)). A strategy earns weight on a capital ladder (0 % to tuition to 10 % to 15 %) only from skill and harm evidence against MSCI World ([ADR 0025](docs/adr/0025-capital-ladder-and-paired-promotion.md)).
 - **Safe by construction.** Read-only at every bank and broker, paper-only for anything that looks like trading, with broker allow-lists and desk limits fixed in code rather than settings.
-- **Enforced architecture.** Four layers with import-linter contracts, an import-cycle ledger, a shared-kernel duplicate check and an OpenAPI contract gate in CI, plus 4,000+ tests.
+- **Enforced architecture.** Four layers with import-linter contracts, an import-cycle ledger, a shared-kernel duplicate check and an OpenAPI contract gate in CI, plus 5,000+ tests.
 - **German tax engine.** FIFO lots, Teilfreistellung, Vorabpauschale, loss pots, allowances, ECB-rate conversions; every output marked `estimate: true`.
 - **Local-first.** Secrets encrypted at rest, the LLM runs on your own server, and a PWA front end that works on desktop and phone.
 
@@ -38,6 +38,20 @@ The measurement is the product, so the honest results sit up front. None of this
 - **A small edge cannot be proven on a small account.** A Sharpe ratio of 0.5 needs about 25 years of one account's results to show; more paper strategies mostly spend the multiple-testing budget. So paper trading here measures costs, behaviour and rule hygiene rather than promising alpha ([ADR 0029](docs/adr/0029-algorithmic-trading-section.md), [literature review](docs/research/2026-11-25-algo-trading-literature.md)).
 - **A local language model reads, it does not trade.** A 9-billion-parameter model labels and summarises news; headline direction is not treated as an edge, so nothing it says opens a position ([event-desk edge research](docs/research/2026-11-25-event-cfd-edge-research.md), [LLM protocol](docs/research/2026-11-12-llm-ab-protocol.md) for how its prose is checked).
 - **Champions are promoted only by a paired test** on matched shadow forecasts, and capital weight comes from a ladder that needs skill and harm e-processes to agree ([ADR 0025](docs/adr/0025-capital-ladder-and-paired-promotion.md)).
+
+## Checks that run on every change
+
+| Gate | What it enforces |
+|---|---|
+| 11 import-linter contracts | The four-layer order, facade-only access to the decision packages, nothing below the interface imports it |
+| Import-cycle ledger | Zero module cycles; the ledger may only shrink |
+| Shared-kernel check | One implementation of each metric, indicator and fee table; a second copy fails |
+| OpenAPI contract (about 420 operations) | A snapshot of the API; oasdiff fails a breaking change |
+| Endpoint-to-screen ledger | A new endpoint no page calls fails; the list of unwired ones may only shrink |
+| Schemathesis security scan | Every operation fuzzed with and without a session; no 5xx, no route open by accident |
+| Browser smoke test | Every page opened on a desktop and a phone viewport; one `h1`, no uncaught error |
+| Privacy sweep | No personal address, home path, account id or token in the repository |
+| 5,000+ tests | Real in-memory database, only the network mocked; an 80 % diff-coverage gate on changed lines |
 
 ## Architecture
 
@@ -58,7 +72,7 @@ flowchart TB
     IF --> DE --> LA --> FO
 ```
 
-Each layer may import only the layers below it; the order is enforced by import-linter contracts in CI. Every package has a `CONTEXT.md` with its job, public surface and exceptions. Process entry points (`main.py`, `worker.py`) sit beside the layers. Decisions are recorded as [ADRs](docs/adr/).
+Each layer may import only the layers below it; the order is enforced by import-linter contracts in CI. Every package has a `CONTEXT.md` with its job, public surface and exceptions. Process entry points (`main.py`, `worker.py`) sit beside the layers. Decisions are recorded as numbered [ADRs](docs/adr/README.md) (an index with each one's status).
 
 <p align="center">
   <img src="docs/images/learn.png" alt="Learn: how Quantfolio works" width="80%">
@@ -101,7 +115,7 @@ The first account you register becomes the admin. It needs the one-time setup to
 
 Market data works out of the box through yfinance. The LLM features need an OpenAI-compatible endpoint (llama.cpp locally, or a cloud key in the Control Center); DKB needs your online-banking login; Scalable needs the `sc` CLI on the server. Each degrades on its own when missing.
 
-Want to look around without connecting anything? [docs/demo.md](docs/demo.md) seeds a throwaway database with an invented book.
+Want to look around without connecting anything? `make demo` seeds a throwaway database with an invented book and starts the API and the UI (log in as `demo`; details in [docs/demo.md](docs/demo.md)).
 
 ## Tests and checks
 
@@ -109,7 +123,7 @@ Want to look around without connecting anything? [docs/demo.md](docs/demo.md) se
 cd backend
 .venv/bin/ruff check app/
 .venv/bin/lint-imports                            # the architecture contracts
-.venv/bin/pytest -n 6                             # ~4,000 tests
+.venv/bin/pytest -n 6                             # ~5,000 tests
 
 cd ../frontend
 npm run build && npx vitest run
