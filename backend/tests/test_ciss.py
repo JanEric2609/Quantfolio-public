@@ -123,3 +123,9 @@ def test_endpoint_returns_the_reading_and_needs_a_session(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert body["available"] is True and body["level"] == "high" and body["source"].startswith("ECB")
+
+
+def test_truncated_answer_is_not_cached(monkeypatch):
+    fake = _FakeClient(text=_csv([0.2] * 10))
+    monkeypatch.setattr(ciss.httpx, "Client", lambda **kw: fake)
+    assert len(ciss.fetch_series()) == 10 and len(ciss.fetch_series()) == 10 and fake.calls == 2
