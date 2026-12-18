@@ -3,7 +3,7 @@
 Additive only: one new table.
 
 Revision ID: 0173_invites
-Revises: 0172_ibkr_fills
+Revises: 0172_instruments
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0173_invites"
-down_revision = "0172_ibkr_fills"
+down_revision = "0172_instruments"
 branch_labels = None
 depends_on = None
 
