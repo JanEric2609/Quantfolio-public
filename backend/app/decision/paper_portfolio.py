@@ -1273,13 +1273,12 @@ def fill_spread_bps(db: Session, ticker: str, isin: str | None = None) -> float:
     10 bp for a stock. A buy fills that much above the quote, a sell that much below (roadmap C3, owner decision
     of 11 Dec 2026).
     """
-    from app.foundation.broker_fees import HALF_SPREAD_BPS
+    from app.foundation.costs import half_spread_bps
     from app.foundation.settings import get_public_settings
 
     if not get_public_settings(db).get("paper_fill_spread_enabled", True):
         return 0.0
-    kind = resolve_paper_asset_type(db, ticker, isin=isin).lower()
-    return HALF_SPREAD_BPS["etf" if any(k in kind for k in ("etf", "fund", "bond", "money_market")) else "stock"]
+    return half_spread_bps(resolve_paper_asset_type(db, ticker, isin=isin))
 
 
 def execute_trade(
