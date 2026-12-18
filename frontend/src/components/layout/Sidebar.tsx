@@ -96,7 +96,7 @@ export function SidebarBody() {
 
 export function Sidebar() {
   return (
-    <aside className="hidden lg:flex flex-col w-[260px] bg-bg">
+    <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start flex-col w-[260px] bg-bg">
       <SidebarBody />
     </aside>
   );
