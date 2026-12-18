@@ -184,7 +184,7 @@ describe("DossierDrawer signal_breakdown unit suffixes (O5)", () => {
         open
         onClose={() => {}}
         dossier={dossierFixture({
-          signal_breakdown: { factor_exposures: [{ name: "value" }, { factor: "momentum" }, {}, "quality"], composite_score: 0.9 },
+          signal_breakdown: { factor_exposures: [{ name: "value" }, { factor: "momentum" }, {}, "quality"] as unknown as number, composite_score: 0.9 },
         })}
         symbol="TLT"
       />,
