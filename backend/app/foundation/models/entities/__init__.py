@@ -38,6 +38,7 @@ from .fx import FxRate as FxRate
 from .auth import (
     PasswordResetToken as PasswordResetToken,
     PasskeyCredential as PasskeyCredential,
+    Invite as Invite,
     UserPreference as UserPreference,
     User as User,
 )

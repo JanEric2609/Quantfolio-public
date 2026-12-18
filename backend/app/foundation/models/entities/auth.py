@@ -65,3 +65,22 @@ class UserPreference(Base):
     sections_json: Mapped[str | None] = mapped_column(Text)
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class Invite(Base):
+    """Single-use invite link: the owner creates it, the invited person picks username and password.
+
+    Only the SHA-256 of the token is stored; the token itself is shown once at creation.
+    """
+
+    __tablename__ = "invites"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    language: Mapped[str] = mapped_column(String(5), default="de")
+    label: Mapped[str | None] = mapped_column(String(80))
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[str | None] = mapped_column(String(36))
