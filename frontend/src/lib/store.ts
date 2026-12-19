@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { setPrivacyMode } from "./privacy";
 
+import type { Lang } from "./i18n";
+
 type ViewMode = "desktop" | "mobile";
 type Density  = "comfortable" | "compact";
 /** Which synced broker the position views show; "all" includes hand-entered holdings. */
@@ -25,6 +27,9 @@ interface UiState {
   /** Blurs money amounts app-wide (percentages stay); persisted locally. */
   privacyMode: boolean;
   setPrivacyMode(v: boolean): void;
+  /** Interface language. The server copy (`/api/me`) wins once it loads; this one avoids a flash. */
+  lang: Lang;
+  setLang(l: Lang): void;
 }
 
 function readFlag(key: string): boolean {
@@ -52,7 +57,25 @@ function writeFlag(key: string, value: boolean): void {
   }
 }
 
+function readLang(): Lang {
+  try {
+    return localStorage.getItem("quantfolio:lang") === "de" ? "de" : "en";
+  } catch {
+    return "en";
+  }
+}
+
 export const useUiStore = create<UiState>((set) => ({
+  lang: readLang(),
+  setLang(l) {
+    try {
+      localStorage.setItem("quantfolio:lang", l);
+    } catch {
+      // Blocked storage: the choice lasts for this session.
+    }
+    document.documentElement.lang = l;
+    set({ lang: l });
+  },
   viewMode: (localStorage.getItem("quantfolio:viewMode") as ViewMode | null) ?? "desktop",
   density:  (localStorage.getItem("quantfolio:density")  as Density  | null) ?? "comfortable",
   searchOpen: false,

@@ -65,6 +65,12 @@ export function AppShell() {
     staleTime: 60_000,
   });
 
+  const serverLang = role.data?.preferences.language;
+  const setLang = useUiStore((s) => s.setLang);
+  useEffect(() => {
+    if (serverLang === "de" || serverLang === "en") setLang(serverLang);
+  }, [serverLang, setLang]);
+
   if (isLoading || role.isLoading) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">

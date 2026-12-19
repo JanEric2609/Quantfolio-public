@@ -2,6 +2,8 @@ import { Link, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
 import { useDecideCount } from "../../hooks/useDecideItems";
 import { cn } from "../../lib/utils";
+import { mobileLabel } from "../../lib/navLabels";
+import { useUiStore } from "../../lib/store";
 import { isEntryActive, mobileSlots } from "../../lib/routeManifest";
 
 const SLOTS = mobileSlots();
@@ -27,6 +29,7 @@ interface BottomNavProps {
 export function BottomNav({ onMore, moreOpen = false }: BottomNavProps) {
   const { pathname } = useLocation();
   const pending = useDecideCount();
+  const lang = useUiStore((s) => s.lang);
 
   return (
     <nav
@@ -55,7 +58,7 @@ export function BottomNav({ onMore, moreOpen = false }: BottomNavProps) {
                     </span>
                   )}
                 </span>
-                <span className={LABEL_CLASS}>{entry.mobile.label}</span>
+                <span className={LABEL_CLASS}>{mobileLabel(entry.mobile.label, lang)}</span>
                 {showBadge && <span className="sr-only">, {pending} waiting</span>}
               </Link>
             </li>
