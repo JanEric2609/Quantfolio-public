@@ -11,6 +11,7 @@ import { Card, CardContent } from "../../components/ui/card";
 import { AccountsTable } from "./components/AccountsTable";
 import { api, type DkbDiagnostic, type WealthSummary } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
+import { useTx } from "../../lib/pageText";
 
 type Account = WealthSummary["accounts"][number];
 
@@ -72,14 +73,16 @@ function OffBadge() {
 
 /** A broker whose sync is off still gets its row, so it is never hidden. */
 function TurnOnLink({ connection }: { connection: "scalable" | "trading212" }) {
+  const tx = useTx();
   return (
     <Button asChild variant="outline" size="sm">
-      <Link to={`/settings/bank?connection=${connection}`}>Turn on</Link>
+      <Link to={`/settings/bank?connection=${connection}`}>{tx("Turn on")}</Link>
     </Button>
   );
 }
 
 function ConnectionsCard() {
+  const tx = useTx();
   const accounts = useQuery({ queryKey: ["portfolio-accounts"], queryFn: () => api<Account[]>("/api/portfolio/accounts") });
   const scalable = useScalableStatus();
   const trading212 = useTrading212Status();
@@ -91,7 +94,7 @@ function ConnectionsCard() {
   return (
     <Card>
       <CardContent className="divide-y divide-border pb-3 pt-4">
-        <h2 className="pb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">Connections</h2>
+        <h2 className="pb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">{tx("Connections")}</h2>
         <ConnectionRow
           name="DKB"
           status={
@@ -116,6 +119,7 @@ function ConnectionsCard() {
 }
 
 export function AccountsTab() {
+  const tx = useTx();
   return (
     <div className="space-y-4">
       <ScalableReview />
@@ -124,7 +128,7 @@ export function AccountsTab() {
       <AccountsTable
         rightSlot={
           <Button asChild variant="ghost" size="sm" className="text-text-secondary">
-            <Link to="/imports"><Upload className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Import CSV</Link>
+            <Link to="/imports"><Upload className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> {tx("Import CSV")}</Link>
           </Button>
         }
       />

@@ -11,6 +11,7 @@ import { useBookPerformance } from "../quantlab/hooks/useBookPerformance";
 import { drawdownSeries, monthlyReturns, periodReturn, sliceSeries, type Period } from "./performanceMath";
 import { token } from "../../lib/theme/tokens";
 import { Table } from "../../components/ui/table";
+import { useTx } from "../../lib/pageText";
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "all", label: "Since start" },
@@ -38,6 +39,7 @@ function Stat({ label, value, sub, className = "" }: { label: string; value: str
  * deposits earned, timing included) and MSCI World over the same days.
  */
 export function PerformanceTab() {
+  const tx = useTx();
   const book = useBookPerformance();
   const [period, setPeriod] = useState<Period>("all");
 
@@ -52,9 +54,9 @@ export function PerformanceTab() {
   if (book.isError || !book.data) {
     return (
       <Card className="flex items-center justify-between gap-3 p-4">
-        <p className="text-sm text-danger">Performance could not be loaded.</p>
+        <p className="text-sm text-danger">{tx("Performance could not be loaded.")}</p>
         <Button variant="outline" size="sm" onClick={() => book.refetch()}>
-          Retry
+          {tx("Retry")}
         </Button>
       </Card>
     );
@@ -81,7 +83,7 @@ export function PerformanceTab() {
 
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="Period" className="flex w-fit flex-wrap items-center gap-1 rounded-md border border-border p-0.5">
+      <div role="group" aria-label={tx("Period")} className="flex w-fit flex-wrap items-center gap-1 rounded-md border border-border p-0.5">
         {PERIODS.map((p) => (
           <Button
             key={p.key}
@@ -91,7 +93,7 @@ export function PerformanceTab() {
             aria-pressed={period === p.key}
             onClick={() => setPeriod(p.key)}
           >
-            {p.label}
+            {tx(p.label)}
           </Button>
         ))}
       </div>
@@ -99,7 +101,7 @@ export function PerformanceTab() {
       <Card className="p-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5" data-testid="performance-stats">
           <Stat
-            label="Your investments (time-weighted)"
+            label={tx("Your investments (time-weighted)")}
             value={pct(whole && perf.twr_annualised != null ? perf.twr_annualised : bookReturn)}
             sub={whole && perf.twr_annualised != null ? "a year, annualised" : `${series[0]?.date ?? ""} – ${perf.end}`}
             className={tone(bookReturn)}
@@ -110,17 +112,17 @@ export function PerformanceTab() {
             sub="same days"
           />
           <Stat
-            label="Difference"
+            label={tx("Difference")}
             value={pp(excess)}
             sub="before taxes, after fees"
             className={tone(excess)}
           />
           <Stat
-            label="Your deposits earned (IRR)"
+            label={tx("Your deposits earned (IRR)")}
             value={whole ? pct(perf.irr_annualised ?? perf.irr_period) : "—"}
             sub={whole ? (perf.irr_annualised != null ? "a year, timing included" : "over the period, timing included") : "whole period only"}
           />
-          <Stat label="Deepest fall" value={pct(maxDd)} sub="from a previous high" className={maxDd < 0 ? "text-danger" : ""} />
+          <Stat label={tx("Deepest fall")} value={pct(maxDd)} sub="from a previous high" className={maxDd < 0 ? "text-danger" : ""} />
         </dl>
         <p className="mt-3 text-xs text-text-secondary">
           Net deposits in the period {formatCurrency(flows, "EUR")} · value now {formatCurrency(perf.value_end_eur ?? 0, "EUR")}.
@@ -134,7 +136,7 @@ export function PerformanceTab() {
           className="h-64"
           xType="time"
           series={[
-            { name: "Your book", data: series.map((p) => [p.date, p.unit_value / (series[0]?.unit_value || 1)] as [string, number]) },
+            { name: tx("Your book"), data: series.map((p) => [p.date, p.unit_value / (series[0]?.unit_value || 1)] as [string, number]) },
             ...(series[0]?.benchmark
               ? [{
                   name: benchName,
@@ -150,7 +152,7 @@ export function PerformanceTab() {
       </section>
 
       <section className="rounded-md bg-surface p-3">
-        <h2 className="mb-2 text-sm font-semibold text-text-primary">Fall from the previous high</h2>
+        <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Fall from the previous high")}</h2>
         <AreaChart
           ariaLabel="Drawdown of the book's unit value"
           tone="danger"
@@ -162,16 +164,16 @@ export function PerformanceTab() {
 
       {months.length > 0 && (
         <section className="rounded-md bg-surface p-3">
-          <h2 className="mb-2 text-sm font-semibold text-text-primary">Month by month</h2>
+          <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Month by month")}</h2>
           <div className="overflow-x-auto">
             <Table className="w-full text-sm" data-testid="performance-months">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-muted">
-                  <th className="py-2 pr-3 font-normal">Month</th>
-                  <th className="py-2 pr-3 text-right font-normal">Your book</th>
+                  <th className="py-2 pr-3 font-normal">{tx("Month")}</th>
+                  <th className="py-2 pr-3 text-right font-normal">{tx("Your book")}</th>
                   <th className="py-2 pr-3 text-right font-normal">{perf.benchmark ?? "Benchmark"}</th>
-                  <th className="py-2 pr-3 text-right font-normal">Difference</th>
-                  <th className="py-2 text-right font-normal">Net deposits</th>
+                  <th className="py-2 pr-3 text-right font-normal">{tx("Difference")}</th>
+                  <th className="py-2 text-right font-normal">{tx("Net deposits")}</th>
                 </tr>
               </thead>
               <tbody>
