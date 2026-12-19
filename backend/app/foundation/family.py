@@ -21,6 +21,8 @@ from app.foundation.models.entities import Portfolio, User, UserPreference
 FAMILY_ROLE = "family"
 LANGUAGES = ("de", "en")
 UI_MODES = ("simple", "full")
+#: How much the person knows about investing; sets how deep explanations go (never hides a section).
+LEVELS = ("beginner", "informed", "expert")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
 SECTIONS = ("overview", "holdings", "dividends", "watchlist", "learn")
@@ -58,6 +60,7 @@ def default_preferences(user: User) -> dict:
         "language": "en",
         "ui_mode": "simple" if family else "full",
         "sections": list(DEFAULT_SECTIONS) if family else list(SECTIONS),
+        "knowledge_level": "beginner" if family else "expert",
         "onboarded": not family,
     }
 
@@ -69,6 +72,7 @@ def get_preferences(db: Session, user: User) -> dict:
         return out
     out["language"] = row.language if row.language in LANGUAGES else out["language"]
     out["ui_mode"] = row.ui_mode if row.ui_mode in UI_MODES else out["ui_mode"]
+    out["knowledge_level"] = row.knowledge_level if row.knowledge_level in LEVELS else out["knowledge_level"]
     if row.sections_json:
         try:
             out["sections"] = _clean_sections(json.loads(row.sections_json))
@@ -91,12 +95,15 @@ def save_preferences(
     language: str | None = None,
     ui_mode: str | None = None,
     sections: list[str] | None = None,
+    knowledge_level: str | None = None,
     onboarded: bool | None = None,
 ) -> dict:
     if language is not None and language not in LANGUAGES:
         raise HTTPException(status_code=422, detail="Unknown language")
     if ui_mode is not None and ui_mode not in UI_MODES:
         raise HTTPException(status_code=422, detail="Unknown interface mode")
+    if knowledge_level is not None and knowledge_level not in LEVELS:
+        raise HTTPException(status_code=422, detail="Unknown knowledge level")
     if user.role == FAMILY_ROLE and ui_mode == "full":
         raise HTTPException(status_code=403, detail="Family accounts use the simple interface")
     row = db.get(UserPreference, user.id)
@@ -110,6 +117,8 @@ def save_preferences(
         row.language = language
     if ui_mode is not None:
         row.ui_mode = ui_mode
+    if knowledge_level is not None:
+        row.knowledge_level = knowledge_level
     if sections is not None:
         row.sections_json = json.dumps(_clean_sections(sections))
     if onboarded:

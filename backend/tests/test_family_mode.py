@@ -183,3 +183,15 @@ def test_family_may_manage_only_passkey_routes_for_itself():
     assert family.is_allowed("DELETE", "/api/auth/passkey/credentials/abc")
     assert not family.is_allowed("POST", "/api/auth/passkey/register")
     assert not family.is_allowed("POST", "/api/auth/password-reset/request")
+
+
+def test_knowledge_level_defaults_saves_and_rejects_unknown(env):
+    db, owner = env
+    assert family.get_preferences(db, owner)["knowledge_level"] == "expert"
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    assert family.get_preferences(db, mum)["knowledge_level"] == "beginner"
+    c = _client(db, mum)
+    r = c.put("/api/me/preferences", json={"knowledge_level": "informed"})
+    assert r.status_code == 200 and r.json()["knowledge_level"] == "informed"
+    assert c.get("/api/me").json()["preferences"]["knowledge_level"] == "informed"
+    assert c.put("/api/me/preferences", json={"knowledge_level": "guru"}).status_code == 422

@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
+import { LevelPicker } from "./LevelPicker";
 import { FamilyPasskeys } from "./FamilyPasskeys";
 import { SectionPicker } from "./SectionPicker";
 import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
@@ -262,6 +263,10 @@ export function FamilySettings() {
             </Button>
           ))}
         </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>{t("lvlTitle")}</CardTitle></CardHeader>
+        <CardContent><LevelPicker value={data.preferences.knowledge_level} onChange={(knowledge_level) => void apply({ knowledge_level })} lang={lang} /></CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>

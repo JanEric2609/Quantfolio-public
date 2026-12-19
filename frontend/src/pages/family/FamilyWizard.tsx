@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { FamilyPreferences } from "../../lib/api";
 import { translate, useMe, useSavePreferences, type Lang } from "../../lib/i18n";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { HoldingForm } from "./HoldingForm";
+import { LevelPicker } from "./LevelPicker";
 import { SectionPicker } from "./SectionPicker";
 
 /** First sign-in: language, what to show, first investment. Every step can be skipped. */
@@ -13,11 +15,12 @@ export function FamilyWizard() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [lang, setLang] = useState<Lang>(data?.preferences.language === "en" ? "en" : "de");
+  const [level, setLevel] = useState<FamilyPreferences["knowledge_level"]>(data?.preferences.knowledge_level ?? "beginner");
   const [sections, setSections] = useState<string[]>(data?.preferences.sections ?? ["overview"]);
   const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
 
   const finish = async () => {
-    await save({ language: lang, sections, onboarded: true });
+    await save({ language: lang, sections, knowledge_level: level, onboarded: true });
     navigate("/family", { replace: true });
   };
 
@@ -41,12 +44,18 @@ export function FamilyWizard() {
               ))}
             </div>
           )}
+          {step === 0 && (
+            <div className="space-y-2">
+              <h3 className="font-medium">{t("lvlTitle")}</h3>
+              <LevelPicker value={level} onChange={setLevel} lang={lang} />
+            </div>
+          )}
           {step === 1 && <SectionPicker value={sections} onChange={setSections} />}
           {step === 2 && <HoldingForm onAdded={() => void finish()} />}
           <div className="flex justify-between">
             <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>{t("back")}</Button>
             {step < 2 ? (
-              <Button onClick={() => { if (step === 0) void save({ language: lang }); setStep(step + 1); }}>{t("next")}</Button>
+              <Button onClick={() => { if (step === 0) void save({ language: lang, knowledge_level: level }); setStep(step + 1); }}>{t("next")}</Button>
             ) : (
               <Button variant="outline" onClick={() => void finish()}>{t("skip")}</Button>
             )}

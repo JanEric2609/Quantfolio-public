@@ -126,6 +126,14 @@ const TEXT = {
   },
   invTaken: { de: "Dieser Benutzername ist schon vergeben. Bitte einen anderen wählen.", en: "That username is already taken. Please choose another." },
   invHave: { de: "Schon ein Konto? Anmelden", en: "Already have an account? Sign in" },
+  // knowledge level
+  lvlTitle: { de: "Wie vertraut sind Sie mit Geldanlage?", en: "How familiar are you with investing?" },
+  lvlBeginner: { de: "Einsteiger", en: "Beginner" },
+  lvlBeginnerD: { de: "Bitte alles einfach und in Worten erklären.", en: "Explain everything simply, in plain words." },
+  lvlInformed: { de: "Mit Grundwissen", en: "Some knowledge" },
+  lvlInformedD: { de: "Ich kenne ETFs und Aktien, ein paar Hinweise genügen.", en: "I know ETFs and stocks, a few hints are enough." },
+  lvlExpert: { de: "Erfahren", en: "Experienced" },
+  lvlExpertD: { de: "Zahlen und Fachbegriffe sind in Ordnung.", en: "Numbers and technical terms are fine." },
   // passkeys
   pkTitle: { de: "Anmelden mit Fingerabdruck oder Gesicht", en: "Sign in with fingerprint or face" },
   pkText: {
