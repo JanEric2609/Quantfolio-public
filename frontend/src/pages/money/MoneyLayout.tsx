@@ -20,7 +20,7 @@ export function MoneyLayout() {
   return (
     <div className="space-y-6">
       <PageHeader title={tx("Budget")} actions={<QuickAddExpense />} />
-      <TabNav tabs={TABS.map((tab) => ({ ...tab, to: `${tab.to}${location.search}` }))} ariaLabel={tx("Budget sections")} />
+      <TabNav tabs={TABS.map((tab) => ({ ...tab, label: tx(tab.label), to: `${tab.to}${location.search}` }))} ariaLabel={tx("Budget sections")} />
       <Outlet context={{ searchParams }} />
     </div>
   );

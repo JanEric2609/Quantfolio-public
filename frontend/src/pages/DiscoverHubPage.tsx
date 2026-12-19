@@ -211,7 +211,7 @@ export function DiscoverHubPage() {
       </div>
 
       <Tabs value={tab}>
-        <TabNav tabs={DISCOVER_TABS} ariaLabel={tx("Discover sections")} defaultParam="funnel" className="mb-4" />
+        <TabNav tabs={DISCOVER_TABS.map((t) => ({ ...t, label: tx(t.label) }))} ariaLabel={tx("Discover sections")} defaultParam="funnel" className="mb-4" />
 
         <TabsContent value="funnel">
           <div className="space-y-4">
