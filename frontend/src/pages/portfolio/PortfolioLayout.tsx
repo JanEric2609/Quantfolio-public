@@ -37,7 +37,7 @@ export function PortfolioLayout() {
         }
       />
       <SummaryStrip />
-      <TabNav tabs={tabs} ariaLabel={tx("Portfolio sections")} />
+      <TabNav tabs={tabs.map((t) => ({ ...t, label: tx(t.label) }))} ariaLabel={tx("Portfolio sections")} />
       <Outlet />
     </div>
   );

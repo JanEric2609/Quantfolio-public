@@ -56,7 +56,7 @@ export function SummaryStrip() {
   return (
     <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
       <Stat label={tx("Net worth")} value={formatCurrency(wealth.data?.total_value, { currency: reportCurrency })} />
-      <Stat label="30d cashflow" value={<DeltaText delta={formatSignedDelta(pnl, "currency", { currency: reportCurrency })} />} />
+      <Stat label={tx("30d cashflow")} value={<DeltaText delta={formatSignedDelta(pnl, "currency", { currency: reportCurrency })} />} />
       <div>
         <div className="text-xs text-text-secondary">{tx("Asset classes")}</div>
         <div className="mt-1 flex flex-wrap gap-1.5">
@@ -70,7 +70,7 @@ export function SummaryStrip() {
           {synced.map((row) => (
             <div key={row.source} className="flex items-center gap-1.5 font-mono text-sm tabular-nums">
               <BrokerBadge source={row.source} />
-              {row.last_synced ? formatDate(row.last_synced) : "never"}
+              {row.last_synced ? formatDate(row.last_synced) : tx("never")}
             </div>
           ))}
           {!synced.length && <span className="text-sm text-text-muted">{tx("No broker synced")}</span>}

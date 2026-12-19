@@ -303,7 +303,7 @@ export function DriftTab() {
           <CardTitle className="text-lg">{tx("Target vs Current")}</CardTitle>
           {!editing && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              {hasTargets ? "Edit Targets" : "Set Targets"}
+              {hasTargets ? tx("Edit Targets") : tx("Set Targets")}
             </Button>
           )}
         </CardHeader>

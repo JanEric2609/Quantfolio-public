@@ -93,7 +93,7 @@ export function PerformanceTab() {
             aria-pressed={period === p.key}
             onClick={() => setPeriod(p.key)}
           >
-            {p.label}
+            {tx(p.label)}
           </Button>
         ))}
       </div>
@@ -136,7 +136,7 @@ export function PerformanceTab() {
           className="h-64"
           xType="time"
           series={[
-            { name: "Your book", data: series.map((p) => [p.date, p.unit_value / (series[0]?.unit_value || 1)] as [string, number]) },
+            { name: tx("Your book"), data: series.map((p) => [p.date, p.unit_value / (series[0]?.unit_value || 1)] as [string, number]) },
             ...(series[0]?.benchmark
               ? [{
                   name: benchName,

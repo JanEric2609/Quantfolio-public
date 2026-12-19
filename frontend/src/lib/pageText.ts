@@ -5,6 +5,11 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "12 months": "12 Monate",
+  "Edit Targets": "Ziele bearbeiten",
+  "Set Targets": "Ziele festlegen",
+  "30d cashflow": "Cashflow (30 Tage)",
+  "never": "nie",
   // Home
   "Home": "Start",
   "Your money at a glance.": "Ihr Geld auf einen Blick.",
