@@ -14,23 +14,27 @@ const LEVELS: { id: Level; title: TextKey; text: TextKey }[] = [
 export function LevelPicker({ value, onChange, lang }: { value: Level; onChange: (level: Level) => void; lang: Lang }) {
   const t = (key: TextKey) => translate(lang, key);
   return (
-    <div role="radiogroup" aria-label={t("lvlTitle")} className="grid gap-2 sm:grid-cols-3">
+    <fieldset className="grid gap-2 sm:grid-cols-3">
+      <legend className="sr-only">{t("lvlTitle")}</legend>
       {LEVELS.map((l) => (
-        <button
+        <label
           key={l.id}
-          type="button"
-          role="radio"
-          aria-checked={value === l.id}
-          onClick={() => onChange(l.id)}
           className={cn(
-            "rounded-lg border p-3 text-left",
+            "cursor-pointer rounded-lg border p-3 focus-within:ring-2 focus-within:ring-accent",
             value === l.id ? "border-accent bg-surface-2" : "border-border bg-surface hover:bg-surface-2",
           )}
         >
+          <input
+            type="radio"
+            name="knowledge-level"
+            className="sr-only"
+            checked={value === l.id}
+            onChange={() => onChange(l.id)}
+          />
           <span className="block font-medium">{t(l.title)}</span>
           <span className="block text-sm text-text-secondary">{t(l.text)}</span>
-        </button>
+        </label>
       ))}
-    </div>
+    </fieldset>
   );
 }
