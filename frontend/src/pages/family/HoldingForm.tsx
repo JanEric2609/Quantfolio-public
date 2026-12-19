@@ -92,7 +92,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <label className={field}>
         {t("fName")}
-        <Input value={name} onChange={(e) => { setName(e.target.value); setIsin(null); }} placeholder={t("fNameHint")} />
+        <Input value={name} onChange={(e) => { setName(e.target.value); setIsin(null); setPicked(null); }} placeholder={t("fNameHint")} />
         {options.length > 0 && (
           <ul aria-label={t("fSuggest")} className="rounded-md border border-border bg-surface">
             {options.map((o) => (

@@ -31,4 +31,18 @@ describe("HoldingForm search", () => {
     await waitFor(() => expect(calls.some((c) => c.path === "/api/portfolio/holdings")).toBe(true));
     expect(calls.find((c) => c.path === "/api/portfolio/holdings")?.body).toMatchObject({ isin: "IE00B4L5Y983", ticker: "IWDA.AS", currency: "EUR" });
   });
+
+  it("looks up again when the name is edited after a pick, so the ISIN is never silently dropped", async () => {
+    calls.length = 0;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><HoldingForm /></QueryClientProvider>);
+    const user = userEvent.setup();
+    const field = screen.getByLabelText(/^Name/);
+    await user.type(field, "msci");
+    await user.click(await screen.findByRole("button", { name: /iShares Core MSCI World/ }));
+    await user.type(field, "x");
+    await user.keyboard("{Backspace}");
+    // The name is back to the picked text, but the pick was cleared: suggestions return.
+    expect(await screen.findByRole("button", { name: /iShares Core MSCI World/ })).toBeInTheDocument();
+  });
 });
