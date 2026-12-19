@@ -1,13 +1,16 @@
 """Family mode endpoints: the owner manages family accounts; every user keeps own preferences."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.foundation import family
+from app.foundation import auth as auth_service, family, invites
 from app.foundation.auth import current_user, require_admin
 from app.foundation.core.db import get_db
+from app.foundation.core.security import limiter
 from app.foundation.models.entities import User
 
 router = APIRouter(prefix="/api", tags=["family"])
@@ -95,3 +98,64 @@ def reset_password(
 def delete_family(user_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)) -> Ok:
     family.delete_family_user(db, user_id)
     return Ok()
+
+
+class InviteIn(BaseModel):
+    language: str = Field(default="de", max_length=5)
+    label: str | None = Field(default=None, max_length=80)
+
+
+class InviteOut(BaseModel):
+    id: str
+    label: str | None
+    language: str
+    expires_at: datetime
+
+
+class InviteCreated(InviteOut):
+    token: str
+
+
+class InviteCheck(BaseModel):
+    valid: bool = True
+    language: str
+
+
+class InviteAccept(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    username: str = Field(min_length=2, max_length=80)
+    password: str = Field(min_length=8, max_length=200)
+
+
+def _invite_out(i) -> dict:
+    return {"id": i.id, "label": i.label, "language": i.language, "expires_at": i.expires_at}
+
+
+@router.get("/family/invites", response_model=list[InviteOut])
+def list_invites(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> list[dict]:
+    return [_invite_out(i) for i in invites.open_invites(db)]
+
+
+@router.post("/family/invites", response_model=InviteCreated)
+def create_invite(payload: InviteIn, owner: User = Depends(require_admin), db: Session = Depends(get_db)) -> dict:
+    invite, token = invites.create_invite(db, owner, payload.language, payload.label)
+    return {**_invite_out(invite), "token": token}
+
+
+@router.delete("/family/invites/{invite_id}", response_model=Ok)
+def revoke_invite(invite_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)) -> Ok:
+    invites.revoke_invite(db, invite_id)
+    return Ok()
+
+
+@router.get("/auth/invite/{token}", response_model=InviteCheck)
+@limiter.limit("20/minute")
+def check_invite(request: Request, token: str, db: Session = Depends(get_db)) -> InviteCheck:
+    return InviteCheck(language=invites.check_invite(db, token).language)
+
+
+@router.post("/auth/invite/accept")
+@limiter.limit("10/minute")
+def accept_invite(request: Request, payload: InviteAccept, response: Response, db: Session = Depends(get_db)) -> dict:
+    user = invites.accept_invite(db, payload.token, payload.username, payload.password)
+    return {"session": auth_service.issue_cookie(response, user)}

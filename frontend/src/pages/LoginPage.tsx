@@ -331,6 +331,9 @@ export function LoginPage() {
                   Forgot password?
                 </Button>
               </div>
+              <p className="text-center text-sm text-text-secondary">
+                New here? Open the invite link you were sent to create your account.
+              </p>
             </>
           )}
         </CardContent>

@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../lib/api";
+import { translate, type Lang } from "../lib/i18n";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+
+type InviteCheck = { valid: boolean; language: Lang };
+
+/** Public page behind an invite link: the invited person picks username and password, nothing else. */
+export function InvitePage() {
+  const { token = "" } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const check = useQuery({
+    queryKey: ["invite", token],
+    queryFn: () => api<InviteCheck>(`/api/auth/invite/${encodeURIComponent(token)}`),
+    retry: false,
+  });
+  const [lang, setLang] = useState<Lang | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const active: Lang = lang ?? (check.data?.language === "en" ? "en" : "de");
+  const t = (key: Parameters<typeof translate>[1]) => translate(active, key);
+
+  const accept = useMutation({
+    mutationFn: () =>
+      api("/api/auth/invite/accept", { method: "POST", body: JSON.stringify({ token, username: username.trim(), password }) }),
+    onSuccess: async () => {
+      queryClient.clear();
+      navigate("/family/welcome", { replace: true });
+    },
+    onError: (e: Error) => setError(/taken/i.test(e.message) ? t("invTaken") : e.message),
+  });
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-4">
+      <div className="flex justify-end gap-2" role="group" aria-label="Language">
+        {(["de", "en"] as const).map((l) => (
+          <Button key={l} size="sm" variant={active === l ? "default" : "outline"} onClick={() => setLang(l)}>
+            {l.toUpperCase()}
+          </Button>
+        ))}
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">{t("invTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {check.isLoading && <p>{translate(active, "loading")}</p>}
+          {check.isError && <p role="alert">{t("invBad")}</p>}
+          {check.data && (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setError(null);
+                accept.mutate();
+              }}
+            >
+              <p className="text-text-secondary">{t("invText")}</p>
+              <label className="block space-y-1 text-sm">
+                {t("invUsername")}
+                <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
+              </label>
+              <label className="block space-y-1 text-sm">
+                {t("invPassword")}
+                <span className="flex gap-2">
+                  <Input
+                    type={visible ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                  <Button type="button" variant="outline" onClick={() => setVisible((v) => !v)} aria-pressed={visible}>
+                    {visible ? t("invHide") : t("invShow")}
+                  </Button>
+                </span>
+              </label>
+              {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+              <Button type="submit" size="lg" className="w-full" disabled={username.trim().length < 2 || password.length < 8 || accept.isPending}>
+                {t("invCreate")}
+              </Button>
+            </form>
+          )}
+          <p className="text-sm">
+            <Link to="/login" className="underline">{t("invHave")}</Link>
+          </p>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

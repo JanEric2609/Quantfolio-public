@@ -26,6 +26,7 @@ vi.mock("../../lib/api", () => ({
     if (path === "/api/portfolio/wealth")
       return { total_value: 1500, positions: [{ id: "h1", name: "World ETF", symbol: "IWDA.AS", quantity: 10, current_value: 1500, asset_type: "etf" }] };
     if (path === "/api/portfolio/holdings") return [{ id: "h1", name: "World ETF", ticker: "IWDA.AS", asset_type: "etf", quantity: "10", avg_buy_price: "100" }];
+    if (path === "/api/family/invites") return [];
     if (path === "/api/family/users") return init?.method === "POST" ? {} : [{ id: "u1", username: "mum", language: "de", onboarded: false }];
     return {};
   },

@@ -100,3 +100,77 @@ def test_blank_username_is_rejected(env):
     oc = _client(db, owner)
     r = oc.post("/api/family/users", json={"username": "   ", "password": "long-password-1"})
     assert r.status_code == 422
+
+
+def test_invite_link_creates_own_account_once(env):
+    db, owner = env
+    oc = _client(db, owner)
+    r = oc.post("/api/family/invites", json={"language": "de", "label": "Mum"})
+    assert r.status_code == 200
+    token = r.json()["token"]
+    assert len(oc.get("/api/family/invites").json()) == 1
+    anon = TestClient(app)
+    assert anon.get(f"/api/auth/invite/{token}").json() == {"valid": True, "language": "de"}
+    ok = anon.post("/api/auth/invite/accept", json={"token": token, "username": "mum", "password": "mum-password-1"})
+    assert ok.status_code == 200
+    mum = db.query(User).filter_by(username="mum").one()
+    assert mum.role == "family"
+    assert family.get_preferences(db, mum)["language"] == "de"
+    # single use (fresh client: the first one now holds mum's session cookie)
+    anon = TestClient(app)
+    assert anon.get(f"/api/auth/invite/{token}").status_code == 404
+    again = anon.post("/api/auth/invite/accept", json={"token": token, "username": "x2", "password": "mum-password-1"})
+    assert again.status_code == 404
+    assert oc.get("/api/family/invites").json() == []
+
+
+def test_invite_taken_username_keeps_invite_usable(env):
+    db, owner = env
+    token = _client(db, owner).post("/api/family/invites", json={}).json()["token"]
+    anon = TestClient(app)
+    bad = anon.post("/api/auth/invite/accept", json={"token": token, "username": "owner", "password": "some-password-1"})
+    assert bad.status_code == 409
+    good = anon.post("/api/auth/invite/accept", json={"token": token, "username": "dad", "password": "some-password-1"})
+    assert good.status_code == 200
+
+
+def test_invite_requires_admin_and_unknown_token_is_404(env):
+    db, owner = env
+    user = family.create_family_user(db, "dad", "dad-password-1")
+    assert _client(db, user).post("/api/family/invites", json={}).status_code == 403
+    assert TestClient(app).post("/api/family/invites", json={}).status_code in (401, 403)
+    assert TestClient(app).get("/api/auth/invite/nope-nope-nope").status_code == 404
+
+
+def test_expired_and_revoked_invites_fail(env):
+    from datetime import datetime, timedelta, timezone
+
+    from app.foundation.models.entities import Invite
+
+    db, owner = env
+    oc = _client(db, owner)
+    a = oc.post("/api/family/invites", json={}).json()
+    b = oc.post("/api/family/invites", json={}).json()
+    db.query(Invite).filter_by(id=a["id"]).one().expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db.commit()
+    anon = TestClient(app)
+    assert anon.get(f"/api/auth/invite/{a['token']}").status_code == 404
+    assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 200
+    assert anon.get(f"/api/auth/invite/{b['token']}").status_code == 404
+    assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 404
+
+
+def test_invite_is_given_back_when_account_creation_hits_a_race(env, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    db, owner = env
+    token = _client(db, owner).post("/api/family/invites", json={}).json()["token"]
+
+    def boom(*args, **kwargs):
+        raise IntegrityError("insert", {}, Exception("unique"))
+
+    monkeypatch.setattr(family, "create_family_user", boom)
+    anon = TestClient(app)
+    assert anon.post("/api/auth/invite/accept", json={"token": token, "username": "dad", "password": "some-password-1"}).status_code == 409
+    monkeypatch.undo()
+    assert TestClient(app).get(f"/api/auth/invite/{token}").status_code == 200

@@ -61,6 +61,8 @@ PUBLIC_ROUTES = {
     ("POST", "/api/auth/passkey/authenticate/options"): "passkey login, step 1",
     ("POST", "/api/auth/passkey/authenticate/verify"): "passkey login, step 2 (signed challenge)",
     ("POST", "/api/auth/passkey/authenticate"): "passkey login, legacy single step",
+    ("GET", "/api/auth/invite/{token}"): "invite page: is the link still valid, rate-limited, needs the random token",
+    ("POST", "/api/auth/invite/accept"): "creates a family account, needs a single-use invite token",
     ("POST", "/api/telegram/webhook"): "Telegram calls it; checks X-Telegram-Bot-Api-Secret-Token",
 }
 
