@@ -106,6 +106,8 @@ def instrument_search(
     from sqlalchemy import func, or_
 
     term = q.strip().lower()
+    if len(term) < 2:
+        return []
     like = f"%{term}%"
     rows = (
         db.query(Asset)

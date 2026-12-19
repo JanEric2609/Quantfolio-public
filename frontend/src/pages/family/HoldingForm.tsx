@@ -17,6 +17,8 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
   const [price, setPrice] = useState("");
   const [type, setType] = useState("etf");
   const [isin, setIsin] = useState<string | null>(null);
+  // The name of the suggestion that was picked: typing it must not open the list again.
+  const [picked, setPicked] = useState<string | null>(null);
   const [currency, setCurrency] = useState("EUR");
   const [options, setOptions] = useState<Suggestion[]>([]);
   const [busy, setBusy] = useState(false);
@@ -25,20 +27,22 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
   // Suggest funds and shares while the name is typed; a pick fills the other fields.
   useEffect(() => {
     const term = name.trim();
-    if (term.length < 2 || isin !== null) {
+    if (term.length < 2 || term === picked) {
       setOptions([]);
       return;
     }
+    let stale = false;
     const timer = setTimeout(() => {
       api<Suggestion[]>(`/api/portfolio/instrument-search?q=${encodeURIComponent(term)}`)
-        .then((rows) => setOptions(Array.isArray(rows) ? rows : []))
-        .catch(() => setOptions([]));
+        .then((rows) => { if (!stale) setOptions(Array.isArray(rows) ? rows : []); })
+        .catch(() => { if (!stale) setOptions([]); });
     }, 250);
-    return () => clearTimeout(timer);
-  }, [name, isin]);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [name, picked]);
 
   const pick = (o: Suggestion) => {
     setName(o.name);
+    setPicked(o.name.trim());
     setTicker(o.ticker ?? "");
     setIsin(o.isin);
     setCurrency(o.currency || "EUR");
@@ -69,6 +73,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
       setName("");
       setTicker("");
       setIsin(null);
+      setPicked(null);
       setCurrency("EUR");
       setQuantity("");
       setPrice("");

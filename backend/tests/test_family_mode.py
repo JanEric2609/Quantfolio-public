@@ -235,3 +235,9 @@ def test_instrument_search_finds_by_name_symbol_and_isin_for_members(env):
     assert c.get("/api/portfolio/instrument-search", params={"q": "US0378"}).json()[0]["ticker"] == "AAPL"
     assert c.get("/api/portfolio/instrument-search", params={"q": "zzzz"}).json() == []
     assert c.get("/api/portfolio/instrument-search", params={"q": "a"}).status_code == 422
+
+
+def test_instrument_search_ignores_a_blank_query(env):
+    db, owner = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    assert _client(db, mum).get("/api/portfolio/instrument-search", params={"q": "   "}).json() == []
