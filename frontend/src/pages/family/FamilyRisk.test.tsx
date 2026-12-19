@@ -12,7 +12,7 @@ vi.mock("../../lib/api", () => ({
         ? { available: true, currency_view: { rows: [{ name: "USD", weight: 0.6 }, { name: "Not classified", weight: 0.4 }], covered: 1 }, country_view: null, sector_view: null }
         : { available: false, currency_view: null, country_view: null, sector_view: null };
     if (path === "/api/portfolio/stress")
-      return { scenarios: [{ id: "m20", label: "Market -20 %", shock: -0.2, loss_eur: -200 }], fx: [{ id: "eur_up", label: "x", change_eur: -50 }] };
+      return { scenarios: [{ id: "m20", label: "Market -20 %", shock: -0.2, loss_eur: 200 }], fx: [{ id: "eur_up", label: "x", change_eur: -50 }] };
     return {};
   },
 }));
@@ -30,6 +30,7 @@ describe("FamilyRisk", () => {
     expect(screen.getByText("Nicht zugeordnet")).toBeInTheDocument();
     expect(await screen.findByText(/Wenn der Markt fällt/)).toBeInTheDocument();
     expect(screen.getByText(/Dollar/)).toBeInTheDocument();
+    expect(screen.getByText(/200/).textContent).toMatch(/[-−]/);
   });
   it("says what is missing when there are no securities", async () => {
     available = false;

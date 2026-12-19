@@ -71,7 +71,7 @@ export function FamilyRisk() {
               {stress.data.scenarios.map((s) => (
                 <li key={s.id} className="flex items-baseline justify-between gap-3 text-base">
                   <span>{t("riskMarket")} {formatPercent(s.shock)}</span>
-                  <span className="shrink-0 tabular-nums">{t("riskLoss")} {formatCurrency(s.loss_eur, { signed: true })}</span>
+                  <span className="shrink-0 tabular-nums">{t("riskLoss")} {formatCurrency(-Math.abs(s.loss_eur))}</span>
                 </li>
               ))}
               {stress.data.fx?.[0] ? (
