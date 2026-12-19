@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.foundation.core.security import hash_password
-from app.foundation.models.entities import Portfolio, User, UserPreference
+from app.foundation.models.entities import PasskeyCredential, Portfolio, User, UserPreference
 
 FAMILY_ROLE = "family"
 LANGUAGES = ("de", "en")
@@ -51,7 +51,7 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 
 
 def is_allowed(method: str, path: str) -> bool:
-    return any(method.upper() in methods and rx.match(path) for methods, rx in FAMILY_ALLOWED)
+    return any(method.upper() in methods and rx.fullmatch(path) for methods, rx in FAMILY_ALLOWED)
 
 
 def default_preferences(user: User) -> dict:
@@ -152,6 +152,9 @@ def reset_family_password(db: Session, user_id: str, password: str) -> None:
     user = _family_user(db, user_id)
     user.password_hash = hash_password(password)
     user.session_version = (user.session_version or 0) + 1
+    # A reset is the owner's recovery step for a lost or shared device: passkeys
+    # would otherwise keep signing in, so the person registers them again.
+    db.query(PasskeyCredential).filter(PasskeyCredential.user_id == user.id).delete(synchronize_session=False)
     db.commit()
 
 

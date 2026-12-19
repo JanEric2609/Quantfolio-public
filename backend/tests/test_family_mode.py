@@ -195,3 +195,16 @@ def test_knowledge_level_defaults_saves_and_rejects_unknown(env):
     assert r.status_code == 200 and r.json()["knowledge_level"] == "informed"
     assert c.get("/api/me").json()["preferences"]["knowledge_level"] == "informed"
     assert c.put("/api/me/preferences", json={"knowledge_level": "guru"}).status_code == 422
+
+
+def test_family_allow_list_ignores_trailing_newline_and_reset_drops_passkeys(env):
+    from app.foundation.models.entities import PasskeyCredential
+
+    db, _ = env
+    assert not family.is_allowed("GET", "/api/me\n")
+    assert not family.is_allowed("DELETE", "/api/portfolio/holdings/abc\n/x")
+    user = family.create_family_user(db, "mama", "long-enough-pw")
+    db.add(PasskeyCredential(user_id=user.id, credential_id="c1", public_key="k", sign_count=0, name="x"))
+    db.commit()
+    family.reset_family_password(db, user.id, "another-long-pw")
+    assert db.query(PasskeyCredential).filter(PasskeyCredential.user_id == user.id).count() == 0
