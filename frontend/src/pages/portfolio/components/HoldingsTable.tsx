@@ -13,6 +13,7 @@ import { useQuotes } from "../../../hooks/useQuotes";
 import { usePriceMoves } from "../../../hooks/usePriceMoves";
 import { HoldingDetailSheet } from "./HoldingDetailSheet";
 import { BrokerBadge, brokerOf } from "../../../components/portfolio/BrokerFilter";
+import { useTx } from "../../../lib/pageText";
 
 // Scalable and Trading 212 both write "broker_sync", so only a synced position can name its depot.
 const SYNC_SOURCES: Record<string, string | null> = { dkb_sync: "dkb", broker_sync: null };
@@ -50,6 +51,7 @@ export type HoldingRow = Holding & {
 };
 
 export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
+  const tx = useTx();
   const [selected, setSelected] = useState<Holding | null>(null);
   const holdings = useQuery({ queryKey: ["holdings"], queryFn: () => api<Holding[]>("/api/portfolio/holdings") });
   // Shares the Overview's cache; only the depot of each synced position is read.
@@ -120,8 +122,8 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
           </div>
         ) : holdings.isError ? (
           <div className="flex items-center justify-between gap-3">
-            <div className="text-sm text-danger">Failed to load holdings data.</div>
-            <Button variant="outline" size="sm" onClick={() => holdings.refetch()}>Retry</Button>
+            <div className="text-sm text-danger">{tx("Failed to load holdings data.")}</div>
+            <Button variant="outline" size="sm" onClick={() => holdings.refetch()}>{tx("Retry")}</Button>
           </div>
         ) : (
           <DataTable data={rows} columns={columns} onRowClick={(row) => setSelected(row)} mobileCard={mobileCard} enableFilter csvFilename="portfolio-holdings.csv" rightSlot={rightSlot} emptyState="No manual holdings yet." />
