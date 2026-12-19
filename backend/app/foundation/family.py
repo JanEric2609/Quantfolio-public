@@ -45,6 +45,8 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET",), _P + r"/(performance|wealth|dividends|allocation|snapshots|benchmarks)$"),
         # Handlers read only the caller's own book (user_id is passed down).
         (("GET",), _P + r"/(xray|stress)$"),
+        # Public instrument names, ISINs and symbols only; nothing of the owner's book.
+        (("GET",), _P + r"/instrument-search$"),
         (("GET", "POST"), _P + r"/watchlist$"),
         (("DELETE",), _P + r"/watchlist/[^/]+$"),
         (("GET",), r"^/api/market/(quote|history)/[^/]+$"),
