@@ -14,7 +14,6 @@ from app.foundation.models.entities import User
 from app.foundation.auth import current_user
 from app.foundation.data_backbone.bars import BarStore
 from app.foundation.settings import get_public_settings
-from app.foundation.data_backbone.factors_store import FactorStore
 from app.foundation.data_backbone.ingest import DataIngester
 from app.foundation.data_backbone.regime_store import RegimeStore
 
@@ -30,18 +29,6 @@ class BackfillRequest(BaseModel):
     start_date: str | None = None
     end_date: str | None = None
     days: int | None = Field(default=None, ge=1, le=3650)
-
-
-class HoldingsBackfillResponse(BaseModel):
-    """Result of backfilling all holdings for a user."""
-
-    total: int
-    succeeded: int
-    failed: int
-    severity: str
-    title: str
-    message: str
-    results: list[dict[str, Any]]
 
 
 class BackfillJobResponse(BaseModel):
@@ -77,17 +64,6 @@ class DataCoverageResponse(BaseModel):
     gaps_count: int
 
 
-class ProviderHealthEntry(BaseModel):
-    """Provider health status."""
-
-    provider: str
-    capability: str
-    ok: bool
-    latency_ms: float | None
-    timestamp: datetime
-    message: str | None
-
-
 @router.post("/backfill")
 def backfill_data(
     request: BackfillRequest,
@@ -110,41 +86,6 @@ def backfill_data(
         days=request.days,
     )
     return scrub_failures(result)
-
-
-@router.post("/backfill/holdings")
-def backfill_holdings(
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-    days: int = Query(1825, ge=1, le=3650, description="Days of history to backfill (default 5y, max 10y)"),
-) -> HoldingsBackfillResponse:
-    """Backfill price data for all of the user's holdings + DKB positions.
-
-    Iterates over all tickers (Holdings + DkbPositions) and triggers a
-    price-data backfill for each one. New symbols get full *days* history;
-    existing symbols get incremental from last bar. Returns per-symbol results.
-    """
-    from app.foundation.price_backfill import backfill_user_prices
-
-    result = backfill_user_prices(db, user.id, days=days)
-    total = result["total"]
-    succeeded = result["succeeded"]
-    failed = result["failed"]
-    severity = "info" if failed == 0 else "warning"
-    title = f"Price backfill: {succeeded}/{total} succeeded"
-    if failed:
-        title += f" ({failed} failed)"
-    message = f"Backfilled price data for {total} symbols. {succeeded} succeeded, {failed} failed."
-
-    return HoldingsBackfillResponse(
-        total=total,
-        succeeded=succeeded,
-        failed=failed,
-        severity=severity,
-        title=title,
-        message=message,
-        results=result["results"],
-    )
 
 
 @router.post("/backfill/holdings/async")
@@ -265,34 +206,6 @@ def list_symbols_with_data(
     """
     store = BarStore(db)
     return store.list_symbols_with_data()
-
-
-@router.get("/factors")
-def list_factors(
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> list[str]:
-    """List all factors with loadings data.
-
-    Returns:
-        List of factors.
-    """
-    store = FactorStore(db)
-    return store.get_all_factors()
-
-
-@router.get("/regime/labels")
-def list_regime_labels(
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> list[str]:
-    """List all regime labels.
-
-    Returns:
-        List of labels.
-    """
-    store = RegimeStore(db)
-    return store.get_labels()
 
 
 class RegimeCurrentResponse(BaseModel):

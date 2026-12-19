@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 from app.interface.api.quant._common import (
     _portfolio_returns_series,
     book_volatility,
-    compute_factor_model,
 )
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
@@ -394,24 +393,6 @@ def portfolio_allocator(
             values[u["ticker"]] = values.get(u["ticker"], 0.0) + u["held_value_eur"]
     plan = new_money_plan(returns, values, amount, max_weight=max_weight)
     return {**base, **plan}
-
-
-@router.get("/portfolio/factors")
-def portfolio_factors(
-    db: Session = Depends(get_db), user: User = Depends(current_user)
-) -> dict[str, Any]:
-    # Regress the portfolio against real ETF-proxy factors (compute_factor_model),
-    # NOT against its own return series. The previous {"market": returns} regressed
-    # the portfolio on itself, which is a tautology that always reports beta=1,
-    # R^2=1 and tells the user nothing.
-    result = compute_factor_model(db, user.id)
-    diagnostics = result.pop("diagnostics", {})
-    available = result.get("status") == "completed"
-    return {
-        "available": available,
-        "exposures": result,
-        "diagnostics": diagnostics,
-    }
 
 
 # The single-asset scenario endpoints (POST /portfolio/scenarios and the saved

@@ -47,6 +47,11 @@ def _pattern(api_path: str) -> re.Pattern[str]:
     pieces = [re.escape(p) for p in re.split(r"\{[^}]+\}", api_path)]
     segment = r"(?:\$\{[^}]*\}|[\w.~-]+)"
     body = segment.join(pieces)
+    # `/api/${source}/reconcile`: a template in the first segment covers every service.
+    lead = re.match(r"/api/([\w-]+)/", api_path)
+    if lead:
+        head = re.escape(f"/api/{lead.group(1)}/")
+        body = body.replace(head, r"/api/(?:" + re.escape(lead.group(1)) + r"|\$\{[^}]*\})/", 1)
     return re.compile(r"(?<![\w/.${}-])" + body + r"(?=[\"'`?#]|\$\{|$)", re.M)
 
 

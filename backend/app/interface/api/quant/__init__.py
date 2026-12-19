@@ -11,13 +11,10 @@ from fastapi import APIRouter
 
 from app.interface.api.quant import (
     backtest,
-    data,
     experiments,
     factors,
     goals,
-    lab,
     market,
-    optim,
     portfolio,
     regime,
     research,
@@ -31,13 +28,10 @@ from app.interface.api.quant.goals import goal_monte_carlo  # noqa: F401
 router = APIRouter(prefix="/api/quant", tags=["quant"])
 
 router.include_router(backtest.router)
-router.include_router(data.router)
 router.include_router(experiments.router)
 router.include_router(factors.router)
 router.include_router(goals.router)
-router.include_router(lab.router)
 router.include_router(market.router)
-router.include_router(optim.router)
 router.include_router(portfolio.router)
 router.include_router(regime.router)
 router.include_router(research.router)

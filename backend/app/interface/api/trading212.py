@@ -64,20 +64,6 @@ class Trading212SyncLogOut(BaseModel):
     finished_at: datetime | None = None
 
 
-class Trading212PositionOut(BaseModel):
-    id: str
-    isin: str
-    ticker: str | None = None
-    name: str
-    security_type: str | None = None
-    quantity: float
-    avg_buy_price: float | None = None
-    current_price: float | None = None
-    current_value: float | None = None
-    currency: str
-    last_synced: datetime | None = None
-
-
 class Trading212PieInstrumentOut(BaseModel):
     t212_ticker: str | None = None
     isin: str | None = None
@@ -113,13 +99,6 @@ class Trading212ProbeStepOut(BaseModel):
     name: str
     ok: bool
     detail: str
-
-
-class Trading212ProbeOut(BaseModel):
-    ok: bool
-    message: str
-    steps: list[Trading212ProbeStepOut] = Field(default_factory=list)
-    code: str | None = None
 
 
 def require_connection_owner(db: Session, user: User) -> None:
@@ -159,12 +138,6 @@ def post_sync(db: Session = Depends(get_db), user: User = Depends(current_user))
         return t212.sync(db, user.id, trigger="manual")
     except Trading212Error as exc:
         raise _error(exc) from None
-
-
-@router.post("/test", response_model=Trading212ProbeOut)
-def post_test(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    require_connection_owner(db, user)
-    return t212.probe(db)
 
 
 class Trading212ResetOut(BaseModel):

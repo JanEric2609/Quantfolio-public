@@ -6,40 +6,17 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.interface.api.quant._common import _portfolio_price_matrix, compute_factor_model
+from app.interface.api.quant._common import _portfolio_price_matrix
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.foundation.auth import current_user
-from app.foundation.portfolio_price_service import PortfolioPriceService
 from app.foundation.quant import (
     correlation_matrix_from_price_matrix,
-    portfolio_risk_from_price_matrix,
     price_matrix_to_returns,
-    unavailable_portfolio,
 )
 
 router = APIRouter(tags=["quant-risk"])
 logger = logging.getLogger(__name__)
-
-
-@router.get("/factor-model")
-def factor_model(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    return compute_factor_model(db, user.id)
-
-
-@router.get("/cockpit")
-def quant_cockpit(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    svc = PortfolioPriceService(db, user.id)
-    matrix, weights, diagnostics = svc.price_matrix()
-    risk = portfolio_risk_from_price_matrix(matrix, weights) if matrix else unavailable_portfolio()
-    factors = factor_model(db, user)
-    return {
-        "status": "completed" if matrix else "needs_data",
-        "diagnostics": diagnostics,
-        "risk": risk,
-        "factor_model": factors,
-        "available_modules": ["factor_model", "risk", "var", "correlation", "frontier", "experiments"],
-    }
 
 
 @router.get("/correlation-matrix")

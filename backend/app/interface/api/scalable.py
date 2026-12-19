@@ -18,7 +18,6 @@ from app.foundation.auth import current_user
 from app.foundation.broker_status import owner_user_id
 from app.foundation.broker_status import status as scalable_status
 from app.foundation.core.db import get_db
-from app.foundation.live_positions import broker_positions
 from app.foundation.models.entities import User
 from app.foundation.scalable import login as scalable_login
 from app.foundation.scalable import service as scalable
@@ -55,23 +54,6 @@ class ScalableSyncLogOut(BaseModel):
     counts: dict[str, Any] = Field(default_factory=dict)
     started_at: datetime | None = None
     finished_at: datetime | None = None
-
-
-class ScalablePositionOut(BaseModel):
-    id: str
-    isin: str
-    ticker: str | None = None
-    name: str
-    security_type: str | None = None
-    quantity: float
-    pending_quantity: float | None = None
-    avg_buy_price: float | None = None
-    current_price: float | None = None
-    current_value: float | None = None
-    currency: str
-    price_timestamp: datetime | None = None
-    price_outdated: bool = False
-    last_synced: datetime | None = None
 
 
 class ScalableSavingsPlanOut(BaseModel):
@@ -114,14 +96,6 @@ class ScalableProbeStepOut(BaseModel):
     name: str
     ok: bool
     detail: str
-
-
-class ScalableProbeOut(BaseModel):
-    ok: bool
-    message: str
-    steps: list[ScalableProbeStepOut] = Field(default_factory=list)
-    code: str | None = None
-    hints: list[str] = Field(default_factory=list)
 
 
 class ScalableLoginOut(BaseModel):
@@ -175,39 +149,9 @@ def post_sync(db: Session = Depends(get_db), user: User = Depends(current_user))
         raise _error(exc) from None
 
 
-@router.post("/test", response_model=ScalableProbeOut)
-def post_test(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    # The probe runs the server-wide sc session: only its owner (or an admin before the first sync).
-    require_connection_owner(db, user)
-    return scalable.probe(db)
-
-
 @router.get("/sync/logs", response_model=list[ScalableSyncLogOut])
 def get_sync_logs(limit: LimitQuery = 20, db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[dict[str, Any]]:
     return scalable.sync_logs(db, user.id, limit=limit)
-
-
-@router.get("/positions", response_model=list[ScalablePositionOut])
-def get_positions(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[ScalablePositionOut]:
-    return [
-        ScalablePositionOut(
-            id=p.id,
-            isin=p.isin,
-            ticker=p.ticker,
-            name=p.name,
-            security_type=p.security_type,
-            quantity=float(p.quantity),
-            pending_quantity=float(p.pending_quantity) if p.pending_quantity is not None else None,
-            avg_buy_price=float(p.avg_buy_price) if p.avg_buy_price is not None else None,
-            current_price=float(p.current_price) if p.current_price is not None else None,
-            current_value=float(p.current_value) if p.current_value is not None else None,
-            currency=p.currency,
-            price_timestamp=p.price_timestamp,
-            price_outdated=bool(p.price_outdated),
-            last_synced=p.last_synced,
-        )
-        for p in broker_positions(db, user.id, source="scalable")
-    ]
 
 
 @router.get("/savings-plans", response_model=list[ScalableSavingsPlanOut])

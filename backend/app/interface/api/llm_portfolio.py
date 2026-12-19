@@ -317,32 +317,6 @@ def get_divergence(
     }
 
 
-@router.post("/{portfolio_id}/reseed")
-@safe_endpoint
-def reseed_portfolio(
-    portfolio_id: str,
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    """Archive the current run and start again from the synced book (DKB, Scalable) at market value.
-
-    Used to append the synced positions to whatever the sleeve held; it now
-    goes through the same reset as POST /api/paper-portfolio/{id}/reset.
-    """
-    from app.decision.paper_portfolio import reset_portfolio
-
-    portfolio = (
-        db.query(PaperPortfolio)
-        .filter(PaperPortfolio.id == portfolio_id)
-        .filter(PaperPortfolio.user_id == user.id)
-        .first()
-    )
-    if not portfolio:
-        raise HTTPException(status_code=404, detail="Portfolio not found")
-    result = reset_portfolio(db, portfolio.id, reason="reseed from the synced book")
-    return {"id": portfolio.id, "holdings_count": result["holdings_count"], "archive_id": result["archive_id"]}
-
-
 @router.patch("/advice-cards/{card_id}")
 @safe_endpoint
 def update_advice_card(

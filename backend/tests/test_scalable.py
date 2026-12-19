@@ -771,8 +771,6 @@ def test_api_sync_status_positions(api):
     assert status["read_only"] is True
     assert status["positions"] == 2
     assert status["portfolio_id"] == "pf-1"
-    positions = client.get("/api/scalable/positions").json()
-    assert {p["isin"] for p in positions} == {EUNL, AAPL}
     plans = client.get("/api/scalable/savings-plans").json()
     assert plans[0]["isin"] == EUNL
     logs = client.get("/api/scalable/sync/logs").json()
@@ -1412,7 +1410,6 @@ def test_login_api_needs_the_connection_owner_or_an_admin(api, monkeypatch):
     app.dependency_overrides[current_user] = lambda: other
     assert client.post("/api/scalable/login").status_code == 403
     assert client.post("/api/scalable/pin-binary").status_code == 403
-    assert client.post("/api/scalable/test").status_code == 403  # the probe runs the owner's sc session
     assert client.post("/api/settings/integrations/test", json={"service": "scalable"}).status_code == 403
 
 

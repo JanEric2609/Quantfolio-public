@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -10,33 +10,19 @@ from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.foundation.auth import current_user
 from app.decision.paper_portfolio import (
-    compute_metrics,
-    execute_trade,
     get_holdings,
     get_or_create_paper_portfolio,
     get_snapshots,
     get_summary,
     get_trades,
     passive_benchmark,
-    reseed_manual_portfolio,
     reset_portfolio,
-    snapshot_paper_portfolio,
 )
 from app.foundation.models.entities import PaperPortfolio, PaperPortfolioArchive
-from app.foundation.schemas.bounds import MoneyFloat
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/paper-portfolio", tags=["paper-portfolio"])
-
-
-class TradeIn(BaseModel):
-    ticker: str
-    side: Literal["buy", "sell"]
-    quantity: MoneyFloat = Field(gt=0)
-    price: MoneyFloat = Field(gt=0, description="Per unit, in EUR.")
-    confidence: float | None = Field(None, ge=0, le=1)
-    rationale: str | None = None
 
 
 @router.get("/")
@@ -75,68 +61,6 @@ def list_trades(user: User = Depends(current_user), db: Session = Depends(get_db
         }
         for t in trades
     ]
-
-
-@router.post("/snapshot")
-@safe_endpoint
-def trigger_snapshot(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
-    portfolio, _ = get_or_create_paper_portfolio(db, user.id)
-    result = snapshot_paper_portfolio(db, portfolio.id)
-    # compute_metrics runs after snapshot_paper_portfolio commits.
-    # If it fails, the snapshot is already persisted; we re-raise so the client
-    # knows metrics are missing, but we do not roll back the snapshot.
-    try:
-        compute_metrics(db, portfolio.id)
-    except Exception as exc:
-        logger.error("compute_metrics failed after snapshot for portfolio %s: %s", portfolio.id, exc, exc_info=True)
-        raise HTTPException(status_code=500, detail="Snapshot saved but metrics computation failed")
-    return result
-
-
-@router.post("/reseed")
-@safe_endpoint
-def reseed_paper_portfolio(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Re-seed the manual paper portfolio from the current synced positions (DKB, Scalable).
-
-    Clears existing holdings and re-imports them, one per ISIN. Updates
-    initial_cash from the current cash balances at every synced bank and broker.
-    Returns 404 if the manual portfolio does not yet exist.
-    """
-    from app.foundation.models.entities import PaperPortfolio as _PP
-    portfolio = (
-        db.query(_PP)
-        .filter(_PP.user_id == user.id, _PP.mandate == "manual")
-        .first()
-    )
-    if not portfolio:
-        raise HTTPException(status_code=404, detail="Manual portfolio not found — load the page first to create it")
-
-    holdings_count, seeded_from_dkb = reseed_manual_portfolio(db, portfolio.id, user.id)
-    logger.info("Reseeded manual portfolio %s — now has %d holdings", portfolio.id, holdings_count)
-    return {
-        "id": portfolio.id,
-        "holdings_count": holdings_count,
-        "seeded_from_dkb": seeded_from_dkb,
-    }
-
-
-@router.post("/trade")
-@safe_endpoint
-def add_trade(payload: TradeIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
-    portfolio, _ = get_or_create_paper_portfolio(db, user.id)
-    try:
-        return execute_trade(
-            db,
-            portfolio.id,
-            ticker=payload.ticker,
-            side=payload.side,
-            quantity=payload.quantity,
-            price=payload.price,
-            confidence=payload.confidence,
-            rationale=payload.rationale,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _owned(db: Session, portfolio_id: str, user: User) -> PaperPortfolio:

@@ -1,5 +1,4 @@
 import logging
-from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
@@ -14,7 +13,6 @@ from app.foundation.models.entities import (
 )
 from app.foundation.schemas import (
     BacktestRequest,
-    ObsidianQueryRequest,
     RecommendationGenerateRequest,
     RecommendationGenerateResult,
     RecommendationPayload,
@@ -31,7 +29,6 @@ from app.decision.ai import (
     strip_unverifiable_evidence,
 )
 from app.foundation.auth import current_user
-from app.foundation import obsidian as obsidian_service
 from app.foundation.backtest_strategy import run_strategy_backtest_cached
 
 logger = logging.getLogger(__name__)
@@ -165,16 +162,6 @@ def generate_recommendations(
         else "No recommendations were saved because scoring could not build enough context for any candidate."
     )
     return RecommendationGenerateResult(created=created, failed=failed, message=message)
-
-
-@router.get("/context/obsidian/status")
-def obsidian_status(db: Session = Depends(get_db), _user: User = Depends(current_user)) -> dict[str, Any]:
-    return obsidian_service.obsidian_status(db)
-
-
-@router.post("/context/obsidian/query")
-def obsidian_query(payload: ObsidianQueryRequest, db: Session = Depends(get_db), _user: User = Depends(current_user)) -> dict[str, Any]:
-    return obsidian_service.query_obsidian(db, payload.query, payload.limit)
 
 
 def _infer_ticker(content: str) -> str:

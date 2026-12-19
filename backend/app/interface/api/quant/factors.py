@@ -19,18 +19,6 @@ router = APIRouter(tags=["quant-factors"])
 logger = logging.getLogger(__name__)
 
 
-@router.get("/factors/zoo")
-def factors_zoo(_user: User = Depends(current_user)) -> dict[str, Any]:
-    from app.foundation.quant_factors import list_factor_zoo
-    return {"factors": list_factor_zoo()}
-
-
-@router.get("/factors/ff3")
-def factors_ff3(_user: User = Depends(current_user)) -> dict[str, Any]:
-    from app.foundation.quant_factors import get_ff3_returns
-    return get_ff3_returns()
-
-
 @router.get("/factors/attribution")
 def factors_attribution(
     db: Session = Depends(get_db),
