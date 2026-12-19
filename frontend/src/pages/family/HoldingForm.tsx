@@ -70,7 +70,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
       </label>
       <label className={field}>
         {t("fType")}
-        <select value={type} onChange={(e) => setType(e.target.value)} className="h-10 w-full rounded-md border border-border bg-surface px-3 text-base">
+        <select value={type} onChange={(e) => setType(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base">
           <option value="etf">{t("typeEtf")}</option>
           <option value="stock">{t("typeStock")}</option>
           <option value="other">{t("typeOther")}</option>

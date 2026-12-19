@@ -80,16 +80,16 @@ export function FamilyShell() {
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
-              className="rounded-md border border-border px-2 py-1 text-sm"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-base"
               aria-label={t("language")}
               onClick={() => void save({ language: lang === "de" ? "en" : "de" })}
             >
               {lang === "de" ? "EN" : "DE"}
             </button>
-            <NavLink to="/family/settings" aria-label={t("navSettings")} className="rounded-md p-2 text-text-secondary hover:text-text-primary">
+            <NavLink to="/family/settings" aria-label={t("navSettings")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
               <Settings className="h-5 w-5" />
             </NavLink>
-            <button type="button" aria-label={t("logout")} onClick={() => void logout()} className="rounded-md p-2 text-text-secondary hover:text-text-primary">
+            <button type="button" aria-label={t("logout")} onClick={() => void logout()} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
               <LogOut className="h-5 w-5" />
             </button>
           </div>
@@ -100,7 +100,7 @@ export function FamilyShell() {
               key={n.id}
               to={n.to}
               end={n.to === "/family"}
-              className={({ isActive }) => cn("whitespace-nowrap rounded-md px-3 py-1.5 text-sm", isActive ? "bg-surface-2 font-medium" : "text-text-secondary")}
+              className={({ isActive }) => cn("inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-4 text-base", isActive ? "bg-surface-2 font-medium" : "text-text-secondary")}
             >
               {t(n.key)}
             </NavLink>
