@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
@@ -106,50 +106,67 @@ export function LoginPage() {
     },
   });
 
-  const passkeyLogin = useMutation({
-    mutationFn: async (opts?: { conditional?: AbortSignal }) => {
-      if (!window.PublicKeyCredential) throw new Error("This browser does not support passkeys.");
-      const options = await api<any>("/api/auth/passkey/authenticate/options", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      const credential = await navigator.credentials.get({
-        publicKey: prepareRequestOptions(options),
-        ...(opts?.conditional ? { mediation: "conditional" as CredentialMediationRequirement, signal: opts.conditional } : {}),
-      });
-      if (!credential) throw new Error("Passkey authentication cancelled");
-      const credentialJson = credentialToJSON(credential);
-      return api("/api/auth/passkey/authenticate/verify", {
-        method: "POST",
-        body: JSON.stringify({
-          credential_id: credentialJson.id,
-          challenge: options.challenge,
-          credential: credentialJson,
-        }),
-      });
-    },
+  // One sign-in routine for both paths: the button (explicit) and the browser's autofill list
+  // (conditional, silent). Two mutations so a silent request never shows the button as busy.
+  const autofillAbort = useRef<AbortController | null>(null);
+  const signInWithPasskey = async (conditional?: AbortSignal) => {
+    if (!window.PublicKeyCredential) throw new Error("This browser does not support passkeys.");
+    const options = await api<any>("/api/auth/passkey/authenticate/options", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    const credential = await navigator.credentials.get({
+      publicKey: prepareRequestOptions(options),
+      ...(conditional ? { mediation: "conditional" as CredentialMediationRequirement, signal: conditional } : {}),
+    });
+    if (!credential) throw new Error("Passkey authentication cancelled");
+    const credentialJson = credentialToJSON(credential);
+    return api("/api/auth/passkey/authenticate/verify", {
+      method: "POST",
+      body: JSON.stringify({
+        credential_id: credentialJson.id,
+        challenge: options.challenge,
+        credential: credentialJson,
+      }),
+    });
+  };
+  const passkeyOutcome = {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       toast.success("Signed in with passkey");
       navigate("/", { replace: true });
     },
-    onError: (err) => {
-      // The silent autofill request is aborted when the page closes: not an error to show.
-      if (err.name === "AbortError" || err.name === "NotAllowedError") return;
+    onError: (err: Error, silent: boolean) => {
+      // A silent request is aborted or dismissed all the time (page closes, button pressed): not an error.
+      if (silent && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
       toast.error(err.message || "Passkey sign in failed");
     },
+  };
+  const passkeyLogin = useMutation({
+    mutationFn: () => {
+      autofillAbort.current?.abort(); // the browser allows one pending request at a time
+      return signInWithPasskey();
+    },
+    onSuccess: passkeyOutcome.onSuccess,
+    onError: (err) => passkeyOutcome.onError(err, false),
+  });
+  const passkeyAutofill = useMutation({
+    mutationFn: (signal: AbortSignal) => signInWithPasskey(signal),
+    onSuccess: passkeyOutcome.onSuccess,
+    onError: (err) => passkeyOutcome.onError(err, true),
   });
 
   // Conditional UI: the browser offers saved passkeys in the username field's autofill list.
-  const { mutate: startPasskey } = passkeyLogin;
+  const { mutate: startAutofill } = passkeyAutofill;
   useEffect(() => {
     const controller = new AbortController();
+    autofillAbort.current = controller;
     const pk = window.PublicKeyCredential as (typeof PublicKeyCredential & { isConditionalMediationAvailable?: () => Promise<boolean> }) | undefined;
     void pk?.isConditionalMediationAvailable?.().then((ok) => {
-      if (ok && !controller.signal.aborted) startPasskey({ conditional: controller.signal });
+      if (ok && !controller.signal.aborted) startAutofill(controller.signal);
     });
     return () => controller.abort();
-  }, [startPasskey]);
+  }, [startAutofill]);
 
   const [tokenMinted, setTokenMinted] = useState(false);
 
@@ -281,7 +298,7 @@ export function LoginPage() {
                 variant="accent"
                 size="lg"
                 className="w-full"
-                onClick={() => passkeyLogin.mutate(undefined)}
+                onClick={() => passkeyLogin.mutate()}
                 disabled={passkeyLogin.isPending}
               >
                 <KeyRound className="h-5 w-5 mr-2" />

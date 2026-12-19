@@ -99,3 +99,16 @@ describe("LoginPage passkey autofill", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("LoginPage passkey button", () => {
+  it("stays usable while the silent autofill request is pending", async () => {
+    calls.length = 0;
+    initialized = true;
+    Object.defineProperty(navigator, "credentials", { value: { get: vi.fn(() => new Promise(() => {})) }, configurable: true });
+    vi.stubGlobal("PublicKeyCredential", Object.assign(function PublicKeyCredential() {}, { isConditionalMediationAvailable: async () => true }));
+    renderPage();
+    await waitFor(() => expect(navigator.credentials.get).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: /Continue with passkey/ })).toBeEnabled();
+    vi.unstubAllGlobals();
+  });
+});
