@@ -1,4 +1,5 @@
 import { lookupGlossary } from "../../lib/glossary";
+import { useUiStore } from "../../lib/store";
 import { TapTooltip } from "./TapTooltip";
 
 /**
@@ -8,7 +9,9 @@ import { TapTooltip } from "./TapTooltip";
  * button themselves.
  */
 export function GlossaryTooltip({ k, children, ariaLabel, iconOnly = false }: { k: string; children: React.ReactNode; ariaLabel?: string; iconOnly?: boolean }) {
-  const entry = lookupGlossary(k);
+  const lang = useUiStore((s) => s.lang);
+  const level = useUiStore((s) => s.level);
+  const entry = lookupGlossary(k, { lang, level });
   if (!entry) return <>{children}</>;
   return (
     <TapTooltip

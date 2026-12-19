@@ -1,7 +1,14 @@
+import type { Lang } from "./i18n";
+import { localise, type Level } from "./glossaryLocal";
+
 export interface GlossaryEntry { label: string; body: string }
 
 export const glossary: Record<string, GlossaryEntry> = {
   // Wealth
+  etf: { label: "ETF", body: "An exchange-traded fund: tracks an index, spreads risk across many holdings and is cheap to own." },
+  gain: { label: "Gain", body: "Current value minus the amount paid in, before tax and fees." },
+  dividend: { label: "Dividend", body: "A payout of profit from a company or fund to its owners." },
+  diversification: { label: "Diversification", body: "Spreading money across many holdings to lower the risk of any single one." },
   net_worth: { label: "Net worth", body: "Total mirrored cash and security value across connected accounts and manual holdings." },
   // Evidence and testing
   e_value:        { label: "E-value", body: "A running score for a claim like \"this strategy beats the index\". It starts at 1 and grows when the evidence supports the claim. 20 or more is strong evidence; it stays valid however often you look at it." },
@@ -117,4 +124,8 @@ export const glossary: Record<string, GlossaryEntry> = {
   tax_residency_period:  { label: "Tax residency",        body: "Date-bracketed residency classification for tax jurisdiction (DE, NL, etc.); used for dual-residency prorating." },
 };
 
-export function lookupGlossary(k: string): GlossaryEntry | undefined { return glossary[k]; }
+export function lookupGlossary(k: string, opts?: { lang: Lang; level: Level }): GlossaryEntry | undefined {
+  const e = glossary[k];
+  if (!e || !opts) return e;
+  return localise(k, e, opts.lang, opts.level);
+}
