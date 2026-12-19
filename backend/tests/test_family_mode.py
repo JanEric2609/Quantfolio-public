@@ -225,3 +225,17 @@ def test_family_risk_views_read_only_the_callers_own_book(env):
     # The owner holds nothing of their own here, so their X-ray stays empty.
     assert _client(db, owner).get("/api/portfolio/xray").json()["available"] is False
     assert "risk" in family.SECTIONS and "risk" not in family.DEFAULT_SECTIONS
+
+
+def test_owner_password_reset_drops_passkeys(env):
+    import hashlib
+    from datetime import UTC, datetime, timedelta
+
+    from app.foundation.models.entities import PasskeyCredential, PasswordResetToken
+
+    db, owner = env
+    db.add(PasskeyCredential(user_id=owner.id, credential_id="o1", public_key="k", sign_count=0, name="x"))
+    db.add(PasswordResetToken(user_id=owner.id, token_hash=hashlib.sha256(b"tok").hexdigest(), expires_at=datetime.now(UTC) + timedelta(minutes=5)))
+    db.commit()
+    auth.reset_password_with_token(db, "owner", "tok", "new-long-password")
+    assert db.query(PasskeyCredential).filter(PasskeyCredential.user_id == owner.id).count() == 0
