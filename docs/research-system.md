@@ -47,7 +47,6 @@ cohesive portfolio-level LLM analysis. Cached for 7 days. Available via:
 | Endpoint | Description |
 |---|---|
 | `GET /api/research/stock/{ticker}` | Aggregated context (quote, chart, report, news) |
-| `GET /api/research/stock/{ticker}/report` | Get/generate LLM research report |
 | `POST /api/research/stock/{ticker}/report` | Force-regenerate report |
 | `GET /api/research/stock/{ticker}/piotroski` | Piotroski F-Score |
 | `GET /api/research/stock/{ticker}/sentiment` | News sentiment |

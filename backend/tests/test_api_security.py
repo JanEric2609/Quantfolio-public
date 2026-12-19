@@ -327,7 +327,7 @@ if os.environ.get("SCHEMATHESIS") == "1":
             "ten examples exceed the per-test timeout"
         ),
     }
-    #: Re-run some operations only, e.g. API_SCAN_ONLY="GET /api/tax/events;POST /api/quant/mc/run".
+    #: Re-run some operations only, e.g. API_SCAN_ONLY="GET /api/tax/events;POST /api/quant/backtest/run".
     ONLY = {op.strip() for op in os.environ.get("API_SCAN_ONLY", "").split(";") if op.strip()}
 
     def _network_is_isolated() -> bool:

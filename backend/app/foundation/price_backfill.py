@@ -3,7 +3,7 @@
 Triggers:
   1. End of DKB sync (persist_snapshot) — non-blocking background job
   2. Worker refresh_prices cycle — extends existing 30d logic with 5y-if-empty
-  3. POST /api/data/backfill/holdings — extended to use this service
+  3. POST /api/data/backfill/holdings/async — extended to use this service
 
 Strategy per symbol:
   - No bars in bar_prices → full 5-year backfill via DataIngester.ingest_bar_prices
