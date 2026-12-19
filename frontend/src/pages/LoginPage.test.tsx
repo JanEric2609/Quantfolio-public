@@ -15,6 +15,7 @@ vi.mock("../lib/api", () => ({
     calls.push({ path, body: init?.body ? JSON.parse(init.body) : undefined });
     if (path === "/api/auth/status") return { initialized };
     if (path === "/api/auth/me") throw new Error("Not authenticated");
+    if (path === "/api/auth/passkey/authenticate/options") return { challenge: "YWJj" };
     return {};
   },
 }));
@@ -77,5 +78,24 @@ describe("LoginPage first-run registration", () => {
 
     await screen.findByRole("button", { name: /Continue with passkey/ });
     expect(screen.queryByLabelText("Setup token")).not.toBeInTheDocument();
+  });
+});
+
+describe("LoginPage passkey autofill", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    initialized = true;
+  });
+
+  it("starts the silent passkey request when the browser supports conditional UI", async () => {
+    const get = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("PublicKeyCredential", Object.assign(function PublicKeyCredential() {}, { isConditionalMediationAvailable: async () => true }));
+    Object.defineProperty(navigator, "credentials", { value: { get }, configurable: true });
+    renderPage();
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/auth/passkey/authenticate/options")).toBe(true));
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    expect((get.mock.calls[0] as unknown[])[0]).toMatchObject({ mediation: "conditional" });
+    expect(await screen.findByLabelText("Username")).toHaveAttribute("autocomplete", "username webauthn");
+    vi.unstubAllGlobals();
   });
 });

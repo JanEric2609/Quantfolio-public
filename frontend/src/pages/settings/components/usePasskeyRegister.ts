@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api";
 import { credentialToJSON, prepareCreationOptions } from "../../../lib/webauthn";
 
-export function usePasskeyRegister(name = "Settings passkey") {
+export function usePasskeyRegister(name = "Settings passkey", labels?: { ok: string; fail: string }) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -29,8 +29,8 @@ export function usePasskeyRegister(name = "Settings passkey") {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["passkeys"] });
-      toast.success("Passkey registered");
+      toast.success(labels?.ok ?? "Passkey registered");
     },
-    onError: (err: any) => toast.error(`Passkey registration failed: ${err.message ?? err}`),
+    onError: (err: any) => toast.error(labels ? labels.fail : `Passkey registration failed: ${err.message ?? err}`),
   });
 }

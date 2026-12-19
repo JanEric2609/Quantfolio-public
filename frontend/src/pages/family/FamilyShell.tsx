@@ -5,6 +5,7 @@ import { BookOpen, Eye, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
+import { PasskeyOffer } from "./PasskeyOffer";
 import { cn } from "../../lib/utils";
 
 const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
@@ -95,6 +96,7 @@ export function FamilyShell() {
           ))}
         </nav>
       </header>
+      {data.preferences.onboarded && <PasskeyOffer />}
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-base">
         <Outlet />
       </main>

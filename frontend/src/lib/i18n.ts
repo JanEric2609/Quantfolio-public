@@ -126,6 +126,24 @@ const TEXT = {
   },
   invTaken: { de: "Dieser Benutzername ist schon vergeben. Bitte einen anderen wählen.", en: "That username is already taken. Please choose another." },
   invHave: { de: "Schon ein Konto? Anmelden", en: "Already have an account? Sign in" },
+  // passkeys
+  pkTitle: { de: "Anmelden mit Fingerabdruck oder Gesicht", en: "Sign in with fingerprint or face" },
+  pkText: {
+    de: "Kein Passwort mehr merken: Sie entsperren mit Fingerabdruck, Gesicht oder Bildschirmsperre. Das Passwort bleibt als Reserve.",
+    en: "No password to remember: you unlock with fingerprint, face or screen lock. Your password stays as a backup.",
+  },
+  pkSetUp: { de: "Jetzt einrichten", en: "Set up now" },
+  pkLater: { de: "Nicht jetzt", en: "Not now" },
+  pkOk: { de: "Eingerichtet. Ab jetzt geht es ohne Passwort.", en: "Done. You can now sign in without a password." },
+  pkFail: { de: "Das hat nicht geklappt. Bitte erneut versuchen.", en: "That did not work. Please try again." },
+  pkListTitle: { de: "Ihre Geräte", en: "Your devices" },
+  pkNone: { de: "Noch kein Gerät eingerichtet.", en: "No device set up yet." },
+  pkAdd: { de: "Dieses Gerät hinzufügen", en: "Add this device" },
+  pkSecond: {
+    de: "Tipp: Richten Sie ein zweites Gerät ein, damit Sie nie ausgesperrt sind.",
+    en: "Tip: set up a second device so you are never locked out.",
+  },
+  pkRemove: { de: "Entfernen", en: "Remove" },
 } as const;
 
 export type TextKey = keyof typeof TEXT;

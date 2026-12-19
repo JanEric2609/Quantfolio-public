@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
+import { FamilyPasskeys } from "./FamilyPasskeys";
 import { SectionPicker } from "./SectionPicker";
 import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 
@@ -266,6 +267,7 @@ export function FamilySettings() {
         <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>
         <CardContent><SectionPicker value={data.preferences.sections} onChange={(sections) => void apply({ sections })} /></CardContent>
       </Card>
+      <FamilyPasskeys />
       {saved && <p role="status" className="text-sm text-success">{t("saved")}</p>}
     </>
   );

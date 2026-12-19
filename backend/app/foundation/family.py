@@ -33,6 +33,10 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     for methods, pattern in (
         (("GET", "POST"), r"^/api/auth/(me|logout|status)$"),
         (("PUT",), r"^/api/me/preferences$"),
+        # Passkeys: every handler is scoped to the caller's own credentials.
+        (("POST",), r"^/api/auth/passkey/register/(options|verify)$"),
+        (("GET",), r"^/api/auth/passkey/(credentials|config)$"),
+        (("DELETE",), r"^/api/auth/passkey/credentials/[^/]+$"),
         (("GET",), r"^/api/me$"),
         (("GET", "POST"), _P + r"/holdings$"),
         (("PUT", "DELETE"), _P + r"/holdings/[^/]+$"),
