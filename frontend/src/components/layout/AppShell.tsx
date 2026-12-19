@@ -70,6 +70,11 @@ export function AppShell() {
   useEffect(() => {
     if (serverLang === "de" || serverLang === "en") setLang(serverLang);
   }, [serverLang, setLang]);
+  const serverLevel = role.data?.preferences.knowledge_level;
+  const setLevel = useUiStore((s) => s.setLevel);
+  useEffect(() => {
+    if (serverLevel) setLevel(serverLevel);
+  }, [serverLevel, setLevel]);
 
   if (isLoading || role.isLoading) {
     return (

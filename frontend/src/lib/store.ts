@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { setPrivacyMode } from "./privacy";
 
 import type { Lang } from "./i18n";
+import type { Level } from "./glossaryLocal";
 
 type ViewMode = "desktop" | "mobile";
 type Density  = "comfortable" | "compact";
@@ -30,6 +31,9 @@ interface UiState {
   /** Interface language. The server copy (`/api/me`) wins once it loads; this one avoids a flash. */
   lang: Lang;
   setLang(l: Lang): void;
+  /** How much explanation the person wants; synced from `/api/me`. */
+  level: Level;
+  setLevel(v: Level): void;
 }
 
 function readFlag(key: string): boolean {
@@ -67,6 +71,8 @@ function readLang(): Lang {
 
 export const useUiStore = create<UiState>((set) => ({
   lang: readLang(),
+  level: "informed",
+  setLevel(v) { set({ level: v }); },
   setLang(l) {
     try {
       localStorage.setItem("quantfolio:lang", l);
