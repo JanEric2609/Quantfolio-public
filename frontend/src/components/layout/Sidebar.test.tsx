@@ -32,6 +32,16 @@ describe("Sidebar", () => {
     useUiStore.setState({ showResearchTools: false });
   });
 
+  it("shows German names when the language is German", () => {
+    useUiStore.setState({ lang: "de" });
+    const nav = renderSidebar();
+    const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
+    expect(labels).toContain("Dieser Monat");
+    expect(labels).toContain("Depot");
+    expect(within(nav).getByText("Mein Geld")).toBeInTheDocument();
+    useUiStore.setState({ lang: "en" });
+  });
+
   it("lists nine destinations with the research tools collapsed, and Control Center in the footer", () => {
     const nav = renderSidebar();
 

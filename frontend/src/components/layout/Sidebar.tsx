@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { isEntryActive, isResearchToolPath, sidebarGroups, type RouteEntry } from "../../lib/routeManifest";
 import { useUiStore } from "../../lib/store";
+import { groupLabel, navLabel } from "../../lib/navLabels";
 import { Switch } from "../ui/switch";
 
 const GROUPS = sidebarGroups();
@@ -9,6 +10,7 @@ const ADMIN_ENTRIES = GROUPS.find((g) => g.id === "admin")?.items ?? [];
 const MAIN_GROUPS = GROUPS.filter((g) => g.id !== "admin");
 
 function NavItem({ entry, pathname }: { entry: RouteEntry; pathname: string }) {
+  const lang = useUiStore((s) => s.lang);
   const active = isEntryActive(entry, pathname);
   return (
     <li>
@@ -23,7 +25,7 @@ function NavItem({ entry, pathname }: { entry: RouteEntry; pathname: string }) {
         )}
       >
         <entry.icon size={18} aria-hidden="true" />
-        <span className="min-w-0 truncate">{entry.label}</span>
+        <span className="min-w-0 truncate">{navLabel(entry.id, entry.label, lang)}</span>
       </Link>
     </li>
   );
@@ -32,6 +34,7 @@ function NavItem({ entry, pathname }: { entry: RouteEntry; pathname: string }) {
 const GROUP_LABEL = "px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted";
 
 function PrimaryNav({ pathname }: { pathname: string }) {
+  const lang = useUiStore((s) => s.lang);
   const showResearchTools = useUiStore((s) => s.showResearchTools);
   const setShowResearchTools = useUiStore((s) => s.setShowResearchTools);
   // Standing on a research tool keeps the group open: hiding the item you are
@@ -48,7 +51,7 @@ function PrimaryNav({ pathname }: { pathname: string }) {
           <div key={group.id} className="px-3 py-2">
             {isTools ? (
               <div className="flex items-center justify-between pb-1 pr-1">
-                <span id={labelId} className={cn(GROUP_LABEL, "pb-0")}>{group.label}</span>
+                <span id={labelId} className={cn(GROUP_LABEL, "pb-0")}>{groupLabel(group.id, group.label, lang)}</span>
                 <Switch
                   aria-label="Show research tools"
                   title={onToolRoute ? "Open while you are in a research tool" : undefined}
@@ -58,7 +61,7 @@ function PrimaryNav({ pathname }: { pathname: string }) {
                 />
               </div>
             ) : (
-              <div id={labelId} className={GROUP_LABEL}>{group.label}</div>
+              <div id={labelId} className={GROUP_LABEL}>{groupLabel(group.id, group.label, lang)}</div>
             )}
             {(!isTools || toolsOpen) && (
               <ul aria-labelledby={labelId} className="space-y-0.5">

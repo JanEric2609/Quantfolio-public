@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Search } from "lucide-react";
+import { api } from "../../lib/api";
 import { useUiStore } from "../../lib/store";
 import { cn } from "../../lib/utils";
 import { DensityToggle } from "../composed/DensityToggle";
@@ -17,6 +18,14 @@ export function TopBar() {
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   const privacyMode = useUiStore((s) => s.privacyMode);
   const setPrivacyMode = useUiStore((s) => s.setPrivacyMode);
+  const lang = useUiStore((s) => s.lang);
+  const setLang = useUiStore((s) => s.setLang);
+  const switchLanguage = () => {
+    const next = lang === "de" ? "en" : "de";
+    setLang(next);
+    // Remembered on the account so every device opens in the same language.
+    void api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ language: next }) }).catch(() => undefined);
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-bg/85 backdrop-blur pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
@@ -31,6 +40,14 @@ export function TopBar() {
       </p>
       <div className="flex-1" />
       <div className="shrink-0" data-testid="topbar-regime"><RegimeChip /></div>
+      <button
+        type="button"
+        onClick={switchLanguage}
+        className="h-8 rounded-full bg-surface-2 px-3 text-sm font-medium text-text-secondary hover:text-text-primary"
+        aria-label={lang === "de" ? "Switch language to English" : "Sprache auf Deutsch umstellen"}
+      >
+        {lang === "de" ? "EN" : "DE"}
+      </button>
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
