@@ -31,6 +31,8 @@ export function FamilyShell() {
   const lang2 = data?.preferences.language;
   const setLevel = useUiStore((s) => s.setLevel);
   const setStoreLang = useUiStore((s) => s.setLang);
+  const textSize = useUiStore((s) => s.textSize);
+  const setTextSize = useUiStore((s) => s.setTextSize);
   useEffect(() => {
     if (level) setLevel(level);
     if (lang2 === "de" || lang2 === "en") setStoreLang(lang2);
@@ -85,6 +87,15 @@ export function FamilyShell() {
               onClick={() => void save({ language: lang === "de" ? "en" : "de" })}
             >
               {lang === "de" ? "EN" : "DE"}
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-base font-semibold"
+              aria-label={t("textSize")}
+              aria-pressed={textSize === "large"}
+              onClick={() => setTextSize(textSize === "large" ? "normal" : "large")}
+            >
+              A+
             </button>
             <NavLink to="/family/settings" aria-label={t("navSettings")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
               <Settings className="h-5 w-5" />

@@ -13,6 +13,8 @@ const BROKER_FILTERS: readonly BrokerFilter[] = ["all", "dkb", "scalable", "trad
 interface UiState {
   viewMode: ViewMode;
   density: Density;
+  textSize: "normal" | "large";
+  setTextSize(t: "normal" | "large"): void;
   searchOpen: boolean;
   setViewMode(v: ViewMode): void;
   setDensity(d: Density): void;
@@ -84,6 +86,12 @@ export const useUiStore = create<UiState>((set) => ({
   },
   viewMode: (localStorage.getItem("quantfolio:viewMode") as ViewMode | null) ?? "desktop",
   density:  (localStorage.getItem("quantfolio:density")  as Density  | null) ?? "comfortable",
+  textSize: (localStorage.getItem("quantfolio:textSize") === "large" ? "large" : "normal") as "normal" | "large",
+  setTextSize(t) {
+    try { localStorage.setItem("quantfolio:textSize", t); } catch { /* blocked storage: lasts for this session */ }
+    document.documentElement.dataset.textSize = t;
+    set({ textSize: t });
+  },
   searchOpen: false,
   setViewMode(v) { localStorage.setItem("quantfolio:viewMode", v); set({ viewMode: v }); },
   setDensity(d)  { localStorage.setItem("quantfolio:density", d);  document.documentElement.dataset.density = d; set({ density: d }); },

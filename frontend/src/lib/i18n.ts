@@ -32,6 +32,7 @@ const TEXT = {
   riskLoss: { de: "ungefähr", en: "roughly" },
   riskDollar: { de: "Wenn der Dollar gegenüber dem Euro 10 % an Wert verliert", en: "If the dollar loses 10 % against the euro" },
   navLearn: { de: "Erklärt", en: "Explained" },
+  textSize: { de: "Schriftgröße", en: "Text size" },
   navSettings: { de: "Einstellungen", en: "Settings" },
   logout: { de: "Abmelden", en: "Sign out" },
   loading: { de: "Lädt …", en: "Loading …" },
