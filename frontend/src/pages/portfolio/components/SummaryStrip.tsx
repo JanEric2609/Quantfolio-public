@@ -8,8 +8,10 @@ import { Badge } from "../../../components/ui/badge";
 import { BrokerBadge, brokerOf } from "../../../components/portfolio/BrokerFilter";
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { useTx } from "../../../lib/pageText";
 
 export function SummaryStrip() {
+  const tx = useTx();
   const navigate = useNavigate();
   const wealth = useQuery({ queryKey: ["wealth"], queryFn: () => api<WealthSummary>("/api/portfolio/wealth") });
 
@@ -31,9 +33,9 @@ export function SummaryStrip() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-danger">
             <AlertTriangle className="h-4 w-4" />
-            Failed to load portfolio summary.
+            {tx("Failed to load portfolio summary.")}
           </div>
-          <Button variant="outline" size="sm" onClick={() => wealth.refetch()}>Retry</Button>
+          <Button variant="outline" size="sm" onClick={() => wealth.refetch()}>{tx("Retry")}</Button>
         </div>
       </div>
     );
@@ -53,17 +55,17 @@ export function SummaryStrip() {
   const reportCurrency = wealth.data?.currency ?? "EUR";
   return (
     <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface/95 p-3 backdrop-blur lg:grid-cols-[0.8fr_0.8fr_1.4fr_0.8fr_auto]">
-      <Stat label="Net worth" value={formatCurrency(wealth.data?.total_value, { currency: reportCurrency })} />
+      <Stat label={tx("Net worth")} value={formatCurrency(wealth.data?.total_value, { currency: reportCurrency })} />
       <Stat label="30d cashflow" value={<DeltaText delta={formatSignedDelta(pnl, "currency", { currency: reportCurrency })} />} />
       <div>
-        <div className="text-xs text-text-secondary">Asset classes</div>
+        <div className="text-xs text-text-secondary">{tx("Asset classes")}</div>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {breakdown.map(([name, value]) => <Badge key={name} variant="secondary">{name} {formatCurrency(value, { currency: reportCurrency })}</Badge>)}
-          {!breakdown.length && <span className="text-sm text-text-muted">No positions</span>}
+          {!breakdown.length && <span className="text-sm text-text-muted">{tx("No positions")}</span>}
         </div>
       </div>
       <div>
-        <div className="text-xs text-text-secondary">Last sync</div>
+        <div className="text-xs text-text-secondary">{tx("Last sync")}</div>
         <div className="mt-1 flex flex-col gap-0.5">
           {synced.map((row) => (
             <div key={row.source} className="flex items-center gap-1.5 font-mono text-sm tabular-nums">
@@ -71,11 +73,11 @@ export function SummaryStrip() {
               {row.last_synced ? formatDate(row.last_synced) : "never"}
             </div>
           ))}
-          {!synced.length && <span className="text-sm text-text-muted">No broker synced</span>}
+          {!synced.length && <span className="text-sm text-text-muted">{tx("No broker synced")}</span>}
         </div>
       </div>
       <div className="flex items-center">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/quantlab/risk")} className="gap-1 text-xs" title="Open in Quant Lab">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/quantlab/risk")} className="gap-1 text-xs" title={tx("Open in Quant Lab")}>
           <BarChart3 className="h-3.5 w-3.5" />
           Quant Lab
         </Button>

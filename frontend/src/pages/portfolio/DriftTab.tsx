@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTx } from "../../lib/pageText";
 import {
   api,
   type DriftWithTargetsResponse,
@@ -87,6 +88,7 @@ function EditTargetForm({
   onSave: (items: { asset_type: string; target_pct: number; tolerance_pct: number }[]) => void;
   onCancel: () => void;
 }) {
+  const tx = useTx();
   const [edits, setEdits] = useState<
     Record<string, { target_pct: number; tolerance_pct: number }>
   >(() => {
@@ -164,7 +166,7 @@ function EditTargetForm({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <span className="text-sm text-text-secondary">
-          Total: <span className={cn("font-mono", Math.abs(total - 100) < 0.5 ? "text-success" : "text-danger")}>{formatPercentPoints(total, { digits: 1 })}</span>
+          {tx("Total:")} <span className={cn("font-mono", Math.abs(total - 100) < 0.5 ? "text-success" : "text-danger")}>{formatPercentPoints(total, { digits: 1 })}</span>
           {needsNormalize && " (should be ~100%)"}
         </span>
       </div>
@@ -184,7 +186,7 @@ function EditTargetForm({
             }
           />
           <div className="flex justify-between text-xs text-text-muted items-center">
-            <span>Tolerance:</span>
+            <span>{tx("Tolerance:")}</span>
             <div className="flex gap-1 items-center">
               <Button
                 variant="ghost"
@@ -220,11 +222,11 @@ function EditTargetForm({
         </div>
       ))}
       <div className="flex gap-2 pt-2">
-        <Button onClick={handleSave}>Save Targets</Button>
-        <Button variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button onClick={handleSave}>{tx("Save Targets")}</Button>
+        <Button variant="outline" onClick={onCancel}>{tx("Cancel")}</Button>
         {needsNormalize && (
           <Button variant="ghost" onClick={handleNormalize}>
-            Normalize
+            {tx("Normalize")}
           </Button>
         )}
       </div>
@@ -233,6 +235,7 @@ function EditTargetForm({
 }
 
 export function DriftTab() {
+  const tx = useTx();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
 
@@ -284,8 +287,8 @@ export function DriftTab() {
       <div className="space-y-6">
         <Card>
           <CardContent className="flex items-center justify-between gap-3 pt-6">
-            <div className="text-sm text-danger">Failed to load allocation data.</div>
-            <Button variant="outline" size="sm" onClick={() => { drift.refetch(); targets.refetch(); }}>Retry</Button>
+            <div className="text-sm text-danger">{tx("Failed to load allocation data.")}</div>
+            <Button variant="outline" size="sm" onClick={() => { drift.refetch(); targets.refetch(); }}>{tx("Retry")}</Button>
           </CardContent>
         </Card>
       </div>
@@ -297,7 +300,7 @@ export function DriftTab() {
       {/* Drift View */}
       <Card>
         <CardHeader className="pb-3 flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">Target vs Current</CardTitle>
+          <CardTitle className="text-lg">{tx("Target vs Current")}</CardTitle>
           {!editing && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               {hasTargets ? "Edit Targets" : "Set Targets"}
@@ -344,7 +347,7 @@ export function DriftTab() {
       {sleeves && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Plan sleeves (targets)</CardTitle>
+            <CardTitle className="text-lg">{tx("Plan sleeves (targets)")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -370,7 +373,7 @@ export function DriftTab() {
       {/* Current Allocation Summary */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Current Allocation</CardTitle>
+          <CardTitle className="text-lg">{tx("Current Allocation")}</CardTitle>
         </CardHeader>        <CardContent>
           {Object.keys(byType).length > 0 ? (
             <div className="space-y-2">
