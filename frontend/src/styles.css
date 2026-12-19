@@ -107,6 +107,7 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
+html[data-text-size="large"] { font-size: 112.5%; }
 [data-density="comfortable"] { --row-pad-y: 1rem; --row-pad-x: 1rem; }
 [data-density="compact"]     { --row-pad-y: 0.5rem; --row-pad-x: 0.75rem; }
 

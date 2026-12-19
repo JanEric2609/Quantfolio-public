@@ -23,6 +23,7 @@ function applyTheme() {
 applyTheme();
 installGlobalErrorReporting();
 document.documentElement.dataset.density = useUiStore.getState().density;
+document.documentElement.dataset.textSize = useUiStore.getState().textSize;
 
 // Guard: only fetch settings when a session cookie is plausibly present (i.e. not on the
 // /login or /setup routes).  Calling this unconditionally on every page load always fails

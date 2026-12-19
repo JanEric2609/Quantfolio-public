@@ -88,6 +88,16 @@ describe("family interface", () => {
     expect(screen.queryByRole("link", { name: "Merkliste" })).not.toBeInTheDocument();
   });
 
+  it("larger text switches the page text size and remembers it", async () => {
+    page("/family");
+    const btn = await screen.findByRole("button", { name: "Schriftgröße" });
+    await userEvent.click(btn);
+    expect(document.documentElement.dataset.textSize).toBe("large");
+    expect(localStorage.getItem("quantfolio:textSize")).toBe("large");
+    await userEvent.click(btn);
+    expect(document.documentElement.dataset.textSize).toBe("normal");
+  });
+
   it("sends the owner back to the full interface", async () => {
     me.role = "admin";
     page("/family");
