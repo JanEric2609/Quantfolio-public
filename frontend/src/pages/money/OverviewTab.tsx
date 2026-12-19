@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useQuery } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../../lib/api";
@@ -35,6 +36,7 @@ interface Subscription {
 }
 
 export function OverviewTab() {
+  const tx = useTx();
   const { searchParams } = useOutletContext<{ searchParams: URLSearchParams }>();
 
   const summary = useQuery({
@@ -63,21 +65,21 @@ export function OverviewTab() {
 
       <MetricGroup>
         <Metric
-          label="Monthly Spend"
+          label={tx("Monthly Spend")}
           value={formatCurrency(summary.data?.spent ?? undefined)}
           tone="warn"
         />
         <Metric
-          label="Subscriptions Run Rate"
+          label={tx("Subscriptions Run Rate")}
           value={formatCurrency(summary.data?.active_subscription_run_rate ?? undefined)}
         />
         <Metric
-          label="Unpaid Invoices"
+          label={tx("Unpaid Invoices")}
           value={formatCurrency(summary.data?.open_invoice_total ?? undefined)}
           tone={summary.data?.open_invoice_count ? "bad" : "neutral"}
         />
         <Metric
-          label="Net Income"
+          label={tx("Net Income")}
           value={formatCurrency(netIncome)}
           tone={netIncome >= 0 ? "good" : "bad"}
         />

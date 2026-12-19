@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { ExpenseTable, type ExpenseRow } from "./components/ExpenseTable";
@@ -20,6 +21,7 @@ interface Category {
 }
 
 export function ExpensesTab() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState<ExpenseRow | null>(null);
@@ -92,10 +94,10 @@ export function ExpensesTab() {
           </div>
         }
         toolbar={<div className="flex flex-wrap gap-2">
-          <Input aria-label="Search expenses" placeholder="Search description" value={params.get("search") ?? ""} onChange={(e) => setFilter("search", e.target.value)} className="w-52" />
-          <Select value={params.get("category") ?? "all"} onValueChange={(value) => setFilter("category", value === "all" ? "" : value)}><SelectTrigger className="w-44"><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{(categories.data ?? []).map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent></Select>
-          <Input aria-label="From date" type="date" value={params.get("from") ?? ""} onChange={(e) => setFilter("from", e.target.value)} className="w-40" />
-          <Input aria-label="To date" type="date" value={params.get("to") ?? ""} onChange={(e) => setFilter("to", e.target.value)} className="w-40" />
+          <Input aria-label={tx("Search expenses")} placeholder={tx("Search description")} value={params.get("search") ?? ""} onChange={(e) => setFilter("search", e.target.value)} className="w-52" />
+          <Select value={params.get("category") ?? "all"} onValueChange={(value) => setFilter("category", value === "all" ? "" : value)}><SelectTrigger className="w-44"><SelectValue placeholder={tx("Category")} /></SelectTrigger><SelectContent><SelectItem value="all">{tx("All categories")}</SelectItem>{(categories.data ?? []).map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent></Select>
+          <Input aria-label={tx("From date")} type="date" value={params.get("from") ?? ""} onChange={(e) => setFilter("from", e.target.value)} className="w-40" />
+          <Input aria-label={tx("To date")} type="date" value={params.get("to") ?? ""} onChange={(e) => setFilter("to", e.target.value)} className="w-40" />
         </div>}
       />
       <ExpenseDetailSheet expense={selected} categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))} pending={updateExpense.isPending} onClose={() => setSelected(null)} onSave={(data) => updateExpense.mutate(data)} onDelete={() => deleteExpense.mutate()} />

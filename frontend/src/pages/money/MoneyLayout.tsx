@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { Outlet, useSearchParams, useLocation } from "react-router-dom";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { TabNav } from "../../components/composed/TabNav";
@@ -13,12 +14,13 @@ const TABS = [
 ];
 
 export function MoneyLayout() {
+  const tx = useTx();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   return (
     <div className="space-y-6">
-      <PageHeader title="Budget" actions={<QuickAddExpense />} />
-      <TabNav tabs={TABS.map((tab) => ({ ...tab, to: `${tab.to}${location.search}` }))} ariaLabel="Budget sections" />
+      <PageHeader title={tx("Budget")} actions={<QuickAddExpense />} />
+      <TabNav tabs={TABS.map((tab) => ({ ...tab, to: `${tab.to}${location.search}` }))} ariaLabel={tx("Budget sections")} />
       <Outlet context={{ searchParams }} />
     </div>
   );

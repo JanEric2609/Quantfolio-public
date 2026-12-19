@@ -1,3 +1,4 @@
+import { useTx } from "../lib/pageText";
 import { formatDateTime } from "../lib/format";
 import { useState, useCallback, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -36,6 +37,7 @@ const DISCOVER_TABS = [
 ];
 
 export function DiscoverHubPage() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   // Measured hit rates per score tier, for the shortlist cards (ADR 0018 §6).
   const rankingQuery = useTrustRanking();
@@ -197,19 +199,19 @@ export function DiscoverHubPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Discover" subtitle="Idea funnel, shortlist, and track record" />
+      <PageHeader title={tx("Discover")} subtitle={tx("Idea funnel, shortlist, and track record")} />
 
       <div role="note" className="flex items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-secondary">
         <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <strong className="text-text-primary">Research only.</strong> These ideas have not passed the evidence gate
+          <strong className="text-text-primary">{tx("Research only.")}</strong> These ideas have not passed the evidence gate
           and are not part of your plan. What to do with this month&apos;s money is on{" "}
-          <Link to="/plan" className="text-accent underline-offset-2 hover:underline">This month</Link>.
+          <Link to="/plan" className="text-accent underline-offset-2 hover:underline">{tx("This month")}</Link>.
         </span>
       </div>
 
       <Tabs value={tab}>
-        <TabNav tabs={DISCOVER_TABS} ariaLabel="Discover sections" defaultParam="funnel" className="mb-4" />
+        <TabNav tabs={DISCOVER_TABS} ariaLabel={tx("Discover sections")} defaultParam="funnel" className="mb-4" />
 
         <TabsContent value="funnel">
           <div className="space-y-4">
@@ -224,7 +226,7 @@ export function DiscoverHubPage() {
             />
             {!activeRunId && (runsQuery.data?.length ?? 0) > 0 && (
               <Card className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
-                <span className="text-sm text-text-muted whitespace-nowrap">Run history</span>
+                <span className="text-sm text-text-muted whitespace-nowrap">{tx("Run history")}</span>
                 <select
                   className="min-w-0 w-full max-w-md rounded-md border border-border bg-surface-1 px-3 py-1.5 text-sm text-text-primary"
                   value={selectedRunId ?? ""}
@@ -285,9 +287,9 @@ export function DiscoverHubPage() {
               <div className="rounded-full bg-surface-2 p-3">
                 <ListChecks size={24} className="text-text-muted" />
               </div>
-              <h3 className="text-sm font-semibold text-text-primary">Shortlist & Dossiers</h3>
+              <h3 className="text-sm font-semibold text-text-primary">{tx("Shortlist & Dossiers")}</h3>
               <p className="text-sm text-text-muted max-w-sm leading-relaxed">
-                Run a discovery funnel to generate shortlist candidates and dossiers.
+                {tx("Run a discovery funnel to generate shortlist candidates and dossiers.")}
               </p>
             </Card>
           )}
