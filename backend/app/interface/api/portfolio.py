@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, ConnectedAccount, Holding, PortfolioSnapshot, TargetAllocation, TransactionLog, WatchlistItem, User
+from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Asset, ConnectedAccount, Holding, PortfolioSnapshot, TargetAllocation, TransactionLog, WatchlistItem, User
 from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, TransactionUpdate, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
@@ -94,6 +94,37 @@ def list_holdings(
         .all()
     )
     return [HoldingOut.model_validate(h) for h in holdings]
+
+
+@router.get("/instrument-search")
+def instrument_search(
+    q: Annotated[str, Query(min_length=2, max_length=60)],
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Funds and shares matching a name, symbol or ISIN, for the add-holding form (public instrument data only)."""
+    from sqlalchemy import func, or_
+
+    term = q.strip().lower()
+    like = f"%{term}%"
+    rows = (
+        db.query(Asset)
+        .filter(or_(func.lower(Asset.name).like(like), func.lower(Asset.symbol).like(like), func.lower(Asset.isin).like(f"{term}%")))
+        .order_by(Asset.name.asc())
+        .limit(40)
+        .all()
+    )
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for a in rows:
+        key = a.isin or f"{a.symbol}:{a.exchange}"
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"isin": a.isin, "ticker": a.symbol, "name": a.name, "asset_type": a.asset_type, "currency": a.currency})
+        if len(out) >= 8:
+            break
+    return out
 
 
 def _refuse_duplicate_isin(db: Session, portfolio_id: str, isin: str | None, *, except_id: str | None = None) -> None:

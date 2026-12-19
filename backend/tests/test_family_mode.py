@@ -213,3 +213,25 @@ def test_family_risk_views_read_only_the_callers_own_book(env):
     # The owner holds nothing of their own here, so their X-ray stays empty.
     assert _client(db, owner).get("/api/portfolio/xray").json()["available"] is False
     assert "risk" in family.SECTIONS and "risk" not in family.DEFAULT_SECTIONS
+
+
+def test_instrument_search_finds_by_name_symbol_and_isin_for_members(env):
+    from app.foundation.models.entities import Asset
+
+    db, owner = env
+    db.add_all([
+        Asset(isin="IE00B4L5Y983", symbol="IWDA.AS", exchange="AMS", name="iShares Core MSCI World UCITS ETF", asset_type="etf", currency="EUR"),
+        Asset(isin="IE00B4L5Y983", symbol="EUNL.DE", exchange="XETRA", name="iShares Core MSCI World UCITS ETF", asset_type="etf", currency="EUR"),
+        Asset(isin="US0378331005", symbol="AAPL", exchange="NASDAQ", name="Apple Inc.", asset_type="stock", currency="USD"),
+    ])
+    db.commit()
+    assert family.is_allowed("GET", "/api/portfolio/instrument-search")
+    assert not family.is_allowed("POST", "/api/portfolio/instrument-search")
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    c = _client(db, mum)
+    by_name = c.get("/api/portfolio/instrument-search", params={"q": "msci world"}).json()
+    assert len(by_name) == 1 and by_name[0]["isin"] == "IE00B4L5Y983"  # one row per ISIN
+    assert c.get("/api/portfolio/instrument-search", params={"q": "aapl"}).json()[0]["name"] == "Apple Inc."
+    assert c.get("/api/portfolio/instrument-search", params={"q": "US0378"}).json()[0]["ticker"] == "AAPL"
+    assert c.get("/api/portfolio/instrument-search", params={"q": "zzzz"}).json() == []
+    assert c.get("/api/portfolio/instrument-search", params={"q": "a"}).status_code == 422

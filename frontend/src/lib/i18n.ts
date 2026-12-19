@@ -81,7 +81,8 @@ const TEXT = {
   priceNote: { de: "Kurse können verzögert sein. Dies ist keine Anlageberatung.", en: "Prices may be delayed. This is not investment advice." },
   // holdings
   fName: { de: "Name", en: "Name" },
-  fNameHint: { de: "z. B. Welt-ETF", en: "e.g. World ETF" },
+  fSuggest: { de: "Vorschläge", en: "Suggestions" },
+  fNameHint: { de: "Name oder ISIN eintippen, z. B. Welt-ETF", en: "Type a name or ISIN, e.g. World ETF" },
   fTicker: { de: "Kürzel (Ticker)", en: "Symbol (ticker)" },
   fTickerHint: { de: "z. B. IWDA.AS", en: "e.g. IWDA.AS" },
   fQuantity: { de: "Anzahl", en: "Quantity" },

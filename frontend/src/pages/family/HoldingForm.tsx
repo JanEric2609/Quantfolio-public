@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+
+interface Suggestion { isin: string | null; ticker: string | null; name: string; asset_type: string; currency: string }
 
 /** Add one holding: name, symbol, how many, price paid. Used by the wizard and the investments page. */
 export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
@@ -14,8 +16,35 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
   const [quantity, setQuantity] = useState("");
   const [price, setPrice] = useState("");
   const [type, setType] = useState("etf");
+  const [isin, setIsin] = useState<string | null>(null);
+  const [currency, setCurrency] = useState("EUR");
+  const [options, setOptions] = useState<Suggestion[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+
+  // Suggest funds and shares while the name is typed; a pick fills the other fields.
+  useEffect(() => {
+    const term = name.trim();
+    if (term.length < 2 || isin !== null) {
+      setOptions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api<Suggestion[]>(`/api/portfolio/instrument-search?q=${encodeURIComponent(term)}`)
+        .then((rows) => setOptions(Array.isArray(rows) ? rows : []))
+        .catch(() => setOptions([]));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [name, isin]);
+
+  const pick = (o: Suggestion) => {
+    setName(o.name);
+    setTicker(o.ticker ?? "");
+    setIsin(o.isin);
+    setCurrency(o.currency || "EUR");
+    if (o.asset_type === "etf" || o.asset_type === "stock") setType(o.asset_type);
+    setOptions([]);
+  };
 
   const valid = name.trim() !== "" && Number(quantity.replace(",", ".")) > 0 && Number(price.replace(",", ".")) >= 0 && price !== "";
 
@@ -29,6 +58,8 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
         method: "POST",
         body: JSON.stringify({
           name: name.trim(),
+          isin,
+          currency,
           ticker: ticker.trim() || null,
           asset_type: type,
           quantity: quantity.replace(",", "."),
@@ -37,6 +68,8 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
       });
       setName("");
       setTicker("");
+      setIsin(null);
+      setCurrency("EUR");
       setQuantity("");
       setPrice("");
       await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
@@ -54,7 +87,19 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <label className={field}>
         {t("fName")}
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("fNameHint")} />
+        <Input value={name} onChange={(e) => { setName(e.target.value); setIsin(null); }} placeholder={t("fNameHint")} />
+        {options.length > 0 && (
+          <ul aria-label={t("fSuggest")} className="rounded-md border border-border bg-surface">
+            {options.map((o) => (
+              <li key={`${o.isin}-${o.ticker}`}>
+                <button type="button" onClick={() => pick(o)} className="flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-base hover:bg-surface-2">
+                  <span className="min-w-0 truncate">{o.name}</span>
+                  <span className="shrink-0 text-sm text-text-secondary">{o.ticker ?? o.isin}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </label>
       <label className={field}>
         {t("fTicker")}

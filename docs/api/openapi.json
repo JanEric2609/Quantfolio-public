@@ -30567,6 +30567,56 @@
         ]
       }
     },
+    "/api/portfolio/instrument-search": {
+      "get": {
+        "description": "Funds and shares matching a name, symbol or ISIN, for the add-holding form (public instrument data only).",
+        "operationId": "instrument_search_api_portfolio_instrument_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Instrument Search Api Portfolio Instrument Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Instrument Search",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/journal": {
       "get": {
         "description": "Recent real trades with the owner's one-line why and how each has done against MSCI World (Portfolio > Activity).",
