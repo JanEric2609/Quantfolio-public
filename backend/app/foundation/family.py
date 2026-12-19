@@ -25,7 +25,7 @@ UI_MODES = ("simple", "full")
 LEVELS = ("beginner", "informed", "expert")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
-SECTIONS = ("overview", "holdings", "dividends", "watchlist", "learn")
+SECTIONS = ("overview", "holdings", "dividends", "watchlist", "risk", "learn")
 DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "learn")
 
 #: (method set, path regex) pairs a family account may call. Everything else is a 403.
@@ -43,6 +43,8 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET", "POST"), _P + r"/holdings$"),
         (("PUT", "DELETE"), _P + r"/holdings/[^/]+$"),
         (("GET",), _P + r"/(performance|wealth|dividends|allocation|snapshots|benchmarks)$"),
+        # Handlers read only the caller's own book (user_id is passed down).
+        (("GET",), _P + r"/(xray|stress)$"),
         (("GET", "POST"), _P + r"/watchlist$"),
         (("DELETE",), _P + r"/watchlist/[^/]+$"),
         (("GET",), r"^/api/market/(quote|history)/[^/]+$"),
