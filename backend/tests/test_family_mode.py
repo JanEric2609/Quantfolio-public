@@ -174,3 +174,12 @@ def test_invite_is_given_back_when_account_creation_hits_a_race(env, monkeypatch
     assert anon.post("/api/auth/invite/accept", json={"token": token, "username": "dad", "password": "some-password-1"}).status_code == 409
     monkeypatch.undo()
     assert TestClient(app).get(f"/api/auth/invite/{token}").status_code == 200
+
+
+def test_family_may_manage_only_passkey_routes_for_itself():
+    assert family.is_allowed("POST", "/api/auth/passkey/register/options")
+    assert family.is_allowed("POST", "/api/auth/passkey/register/verify")
+    assert family.is_allowed("GET", "/api/auth/passkey/credentials")
+    assert family.is_allowed("DELETE", "/api/auth/passkey/credentials/abc")
+    assert not family.is_allowed("POST", "/api/auth/passkey/register")
+    assert not family.is_allowed("POST", "/api/auth/password-reset/request")
