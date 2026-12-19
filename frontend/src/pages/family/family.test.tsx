@@ -10,7 +10,7 @@ import { FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
 import { FamilyWizard } from "./FamilyWizard";
 import { FamilyAccountsPage } from "../settings/FamilyAccountsPage";
 
-type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; onboarded: boolean } };
+type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; knowledge_level?: string; onboarded: boolean } };
 let me: Me;
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 
@@ -105,13 +105,15 @@ describe("family interface", () => {
     const user = userEvent.setup();
     page("/family/welcome");
     await user.click(await screen.findByRole("button", { name: "English" }));
+    await user.click(screen.getByRole("radio", { name: /Some knowledge/ }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByLabelText(/Watchlist/));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByRole("button", { name: "Later" }));
     await waitFor(() => expect(calls.some((c) => (c.body as { onboarded?: boolean })?.onboarded === true)).toBe(true));
-    const final = calls.filter((c) => c.path === "/api/me/preferences").at(-1)!.body as { language: string; sections: string[] };
+    const final = calls.filter((c) => c.path === "/api/me/preferences").at(-1)!.body as { language: string; sections: string[]; knowledge_level: string };
     expect(final.language).toBe("en");
+    expect(final.knowledge_level).toBe("informed");
     expect(final.sections).toContain("watchlist");
   });
 
@@ -120,6 +122,13 @@ describe("family interface", () => {
     page("/family/settings");
     await user.click(await screen.findByRole("button", { name: "English" }));
     await waitFor(() => expect(calls.some((c) => (c.body as { language?: string })?.language === "en")).toBe(true));
+  });
+
+  it("settings changes the knowledge level", async () => {
+    const user = userEvent.setup();
+    page("/family/settings");
+    await user.click(await screen.findByRole("radio", { name: /Erfahren/ }));
+    await waitFor(() => expect(calls.some((c) => (c.body as { knowledge_level?: string })?.knowledge_level === "expert")).toBe(true));
   });
 
   it("learn page explains in plain words", async () => {

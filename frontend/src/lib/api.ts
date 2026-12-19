@@ -4788,6 +4788,7 @@ export type FamilyPreferences = {
   language: "de" | "en";
   ui_mode: "simple" | "full";
   sections: string[];
+  knowledge_level: "beginner" | "informed" | "expert";
   onboarded: boolean;
 };
 export type MeResponse = { username: string; role: string; preferences: FamilyPreferences };

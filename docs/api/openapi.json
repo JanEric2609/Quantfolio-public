@@ -9050,6 +9050,18 @@
       },
       "PreferencesIn": {
         "properties": {
+          "knowledge_level": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knowledge Level"
+          },
           "language": {
             "anyOf": [
               {
@@ -9106,6 +9118,10 @@
       },
       "PreferencesOut": {
         "properties": {
+          "knowledge_level": {
+            "title": "Knowledge Level",
+            "type": "string"
+          },
           "language": {
             "title": "Language",
             "type": "string"
@@ -9130,6 +9146,7 @@
           "language",
           "ui_mode",
           "sections",
+          "knowledge_level",
           "onboarded"
         ],
         "title": "PreferencesOut",

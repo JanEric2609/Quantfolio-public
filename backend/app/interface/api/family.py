@@ -20,6 +20,7 @@ class PreferencesOut(BaseModel):
     language: str
     ui_mode: str
     sections: list[str]
+    knowledge_level: str
     onboarded: bool
 
 
@@ -27,6 +28,7 @@ class PreferencesIn(BaseModel):
     language: str | None = Field(default=None, max_length=5)
     ui_mode: str | None = Field(default=None, max_length=8)
     sections: list[str] | None = Field(default=None, max_length=20)
+    knowledge_level: str | None = Field(default=None, max_length=10)
     onboarded: bool | None = None
 
 
