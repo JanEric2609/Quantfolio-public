@@ -28,6 +28,7 @@ import type { BookXray } from "./portfolio/components/risk/XrayCard";
 import { useDividendCalendar } from "./portfolio/components/DividendCard";
 import { useTradeJournal } from "./portfolio/components/TradeJournalCard";
 import { SpotlightCard } from "./home/SpotlightCard";
+import { useTx } from "../lib/pageText";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -42,21 +43,23 @@ function isStale(lastSynced: string | null, maxHours: number): boolean {
 }
 
 function InlineError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const tx = useTx();
   return (
     <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
       <span>{message}</span>
-      <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={onRetry}>Retry</Button>
+      <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={onRetry}>{tx("Retry")}</Button>
     </div>
   );
 }
 
 /** The combined book, one row per broker (and hand-entered holdings), with each one's last sync. */
 function BrokerSplit({ wealth, syncNeeded }: { wealth: WealthSummary; syncNeeded: Record<string, boolean> }) {
+  const tx = useTx();
   const rows = wealth.by_broker ?? [];
   if (rows.length === 0) return null;
   const total = wealth.total_value || 1;
   return (
-    <ul aria-label="Where the book is held" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul aria-label={tx("Where the book is held")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {rows.map((row) => {
         const share = Math.round((100 * row.total) / total);
         return (
@@ -99,6 +102,7 @@ function BrokerSplit({ wealth, syncNeeded }: { wealth: WealthSummary; syncNeeded
 }
 
 function StatusStrip() {
+  const tx = useTx();
   const wealth = useQuery({ queryKey: ["wealth"], queryFn: () => api<WealthSummary>("/api/portfolio/wealth") });
   const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings });
   const attention = useAttention();
@@ -129,10 +133,10 @@ function StatusStrip() {
   return (
     <section aria-label="Status" className="space-y-6 rounded-2xl bg-surface p-6">
       {wealth.isError ? (
-        <InlineError message="Could not load your portfolio value." onRetry={() => wealth.refetch()} />
+        <InlineError message={tx("Could not load your portfolio value.")} onRetry={() => wealth.refetch()} />
       ) : (
         <div className="min-w-0 space-y-1">
-          <div className="text-sm text-text-secondary">Total value</div>
+          <div className="text-sm text-text-secondary">{tx("Total value")}</div>
           <div className="flex min-h-12 flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="font-display text-4xl font-semibold tabular-nums tracking-tight text-text-primary sm:text-5xl">
               {wealth.isLoading ? <Skeleton className="h-12 w-48" /> : formatCurrency(wealth.data?.total_value, { currency: wealth.data?.currency ?? "EUR" })}
@@ -153,7 +157,7 @@ function StatusStrip() {
             {CHART_RANGES.map((item) => <ToggleGroupItem key={item.key} value={item.key} size="sm">{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
           {history.isError ? (
-            <InlineError message="Could not load your value history." onRetry={() => history.refetch()} />
+            <InlineError message={tx("Could not load your value history.")} onRetry={() => history.refetch()} />
           ) : history.isLoading ? (
             <Skeleton className="h-[220px] w-full" />
           ) : (
@@ -176,6 +180,7 @@ function StatusStrip() {
 
 /** Only real (non-info) problems; renders nothing while loading or when there are none. */
 function NeedsYou() {
+  const tx = useTx();
   const attention = useAttention();
   const problems = (attention.data?.items ?? []).filter((item) => item.severity !== "info");
   const shown = problems.slice(0, NEEDS_YOU_SHOWN);
@@ -184,9 +189,9 @@ function NeedsYou() {
   if (!attention.isError && problems.length === 0) return null;
   return (
     <section aria-labelledby="home-needs-you" className="space-y-3">
-      <h2 id="home-needs-you" className="font-display text-lg font-semibold text-text-primary">Needs you</h2>
+      <h2 id="home-needs-you" className="font-display text-lg font-semibold text-text-primary">{tx("Needs you")}</h2>
       {attention.isError ? (
-        <InlineError message="Could not load the list." onRetry={() => attention.refetch()} />
+        <InlineError message={tx("Could not load the list.")} onRetry={() => attention.refetch()} />
       ) : (
         <>
           <AttentionList items={shown} />
@@ -203,6 +208,7 @@ function NeedsYou() {
 
 /** A card only when a decision is waiting; research-only ideas get one muted line. */
 function DecideTeaser() {
+  const tx = useTx();
   const pending = usePendingRecommendations();
   const notifications = useNotifications();
   const waiting = pending.data?.total ?? 0;
@@ -223,7 +229,7 @@ function DecideTeaser() {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-        <CardTitle className="flex items-center gap-2 text-[1rem]"><Inbox className="h-4 w-4" aria-hidden="true" /> Decide</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-[1rem]"><Inbox className="h-4 w-4" aria-hidden="true" /> {tx("Decide")}</CardTitle>
         <Badge variant="danger">{waiting}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -237,7 +243,7 @@ function DecideTeaser() {
           </div>
         )}
         <Button asChild className="h-11 w-full sm:w-auto">
-          <Link to="/decide">Review <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/decide">{tx("Review")} <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       </CardContent>
     </Card>
@@ -247,6 +253,7 @@ function DecideTeaser() {
 const wholeEur = (value: number) => `${Math.round(value).toLocaleString("de-DE")} €`;
 
 function ThisMonthCard() {
+  const tx = useTx();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
   const data = plan.data;
   const needed = data?.savings_plans?.core_needed_eur ?? 0;
@@ -262,8 +269,8 @@ function ThisMonthCard() {
         </CardTitle>
         {data && (data.no_change || !data.never_sells) && (
           <div className="flex flex-wrap items-center gap-2">
-            {data.no_change && <Badge variant="success">No change</Badge>}
-            {!data.never_sells && <Badge variant="warning">Rebalance</Badge>}
+            {data.no_change && <Badge variant="success">{tx("No change")}</Badge>}
+            {!data.never_sells && <Badge variant="warning">{tx("Rebalance")}</Badge>}
           </div>
         )}
       </CardHeader>
@@ -293,7 +300,7 @@ function ThisMonthCard() {
           )}
         </div>
         <Button asChild className="h-11 w-full shrink-0 md:w-auto">
-          <Link to="/plan">Open the plan <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
+          <Link to="/plan">{tx("Open the plan")} <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></Link>
         </Button>
       </CardContent>
     </Card>
@@ -324,6 +331,7 @@ function topExposure(x: BookXray | undefined): string | null {
 
 /** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
 function TodayBrief() {
+  const tx = useTx();
   const perf = useBookPerformance();
   const attention = useAttention();
   const pending = usePendingRecommendations();
@@ -350,7 +358,7 @@ function TodayBrief() {
   return (
     <section aria-label="Today" className="flex flex-col gap-3 rounded-2xl bg-surface p-5 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
-        <div className="text-sm text-text-secondary">Since the last close</div>
+        <div className="text-sm text-text-secondary">{tx("Since the last close")}</div>
         {move ? (
           <div className="flex flex-wrap items-baseline gap-x-3 text-lg font-semibold tabular-nums text-text-primary">
             <span>{pct2(move.book)}</span>
@@ -362,17 +370,17 @@ function TodayBrief() {
             )}
           </div>
         ) : (
-          <div className="text-sm text-text-muted">No day move yet: the book needs two priced days.</div>
+          <div className="text-sm text-text-muted">{tx("No day move yet: the book needs two priced days.")}</div>
         )}
       </div>
       <div className="min-w-0 md:text-right">
-        <div className="text-sm text-text-secondary">Next</div>
+        <div className="text-sm text-text-secondary">{tx("Next")}</div>
         {next ? (
           <Link to={next.to} className="inline-flex items-center gap-1 text-base font-medium text-accent hover:underline">
             {next.text} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         ) : (
-          <div className="text-base font-medium text-text-primary">Nothing to do today.</div>
+          <div className="text-base font-medium text-text-primary">{tx("Nothing to do today.")}</div>
         )}
         {avoided >= 1 && (
           <div className="text-xs text-text-secondary">This month's money avoids selling {formatCurrency(avoided, "EUR")}.</div>
@@ -398,15 +406,16 @@ function TodayBrief() {
  * The detailed overview stays at /dashboard.
  */
 export function HomePage() {
+  const tx = useTx();
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Home"
-        subtitle="Your money at a glance."
+        title={tx("Home")}
+        subtitle={tx("Your money at a glance.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" size="sm" className="h-10 sm:h-8">
-              <Link to="/dashboard"><PieChart className="mr-2 h-4 w-4" aria-hidden="true" /> Detailed overview</Link>
+              <Link to="/dashboard"><PieChart className="mr-2 h-4 w-4" aria-hidden="true" /> {tx("Detailed overview")}</Link>
             </Button>
           </div>
         }

@@ -12,6 +12,7 @@ import { LevelPicker } from "./LevelPicker";
 import { FamilyPasskeys } from "./FamilyPasskeys";
 import { SectionPicker } from "./SectionPicker";
 import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
+import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
 
 function Loading() {
   const { t } = useT();
@@ -61,7 +62,7 @@ export function FamilyOverview() {
               <CardContent><p className="text-3xl font-semibold tabular-nums">{formatCurrency(invested)}</p></CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("gain")}</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base font-medium text-text-secondary"><GlossaryTooltip k="gain">{t("gain")}</GlossaryTooltip></CardTitle></CardHeader>
               <CardContent>
                 <p className={`text-3xl font-semibold tabular-nums ${gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
                 <p className="mt-1 text-sm text-text-secondary">{t("gainHelp")}</p>
@@ -74,7 +75,7 @@ export function FamilyOverview() {
               {shareByType(wealth.data.positions).map((row) => (
                 <div key={row.type}>
                   <div className="flex justify-between text-sm">
-                    <span>{TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
+                    <span>{row.type === "etf" ? <GlossaryTooltip k="etf">{t("typeEtf")}</GlossaryTooltip> : TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
                     <span className="tabular-nums">{formatPercent(row.share, { digits: 0 })} · {formatCurrency(row.value)}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-surface-2">
@@ -142,7 +143,7 @@ export function FamilyDividends() {
       <Title>{t("navDividends")}</Title>
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("nextPayout")}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base font-medium text-text-secondary"><GlossaryTooltip k="dividend">{t("nextPayout")}</GlossaryTooltip></CardTitle></CardHeader>
           <CardContent>
             {data.next ? (
               <>

@@ -1,18 +1,20 @@
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Eye, Home, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, Eye, ShieldAlert, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
 import { PasskeyOffer } from "./PasskeyOffer";
 import { cn } from "../../lib/utils";
+import { useUiStore } from "../../lib/store";
 
 const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "overview", to: "/family", key: "navOverview", icon: Home },
   { id: "holdings", to: "/family/holdings", key: "navHoldings", icon: Wallet },
   { id: "dividends", to: "/family/dividends", key: "navDividends", icon: Wallet },
   { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
+  { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
   { id: "learn", to: "/family/learn", key: "navLearn", icon: BookOpen },
 ];
 
@@ -24,6 +26,15 @@ export function FamilyShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
+
+  const level = data?.preferences.knowledge_level;
+  const lang2 = data?.preferences.language;
+  const setLevel = useUiStore((s) => s.setLevel);
+  const setStoreLang = useUiStore((s) => s.setLang);
+  useEffect(() => {
+    if (level) setLevel(level);
+    if (lang2 === "de" || lang2 === "en") setStoreLang(lang2);
+  }, [level, lang2, setLevel, setStoreLang]);
 
   useEffect(() => {
     document.title = t("appName");
