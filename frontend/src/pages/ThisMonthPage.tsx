@@ -15,6 +15,7 @@ import { EtfLines, EvidenceBlock } from "./plan/EvidenceBlock";
 import { EarlierMonths } from "./plan/EarlierMonths";
 import { SleeveRow } from "./plan/SleeveRows";
 import { Details } from "./plan/shared";
+import { useTx } from "../lib/pageText";
 
 /**
  * "This month" answers one question: what do I do with this month's money?
@@ -22,12 +23,13 @@ import { Details } from "./plan/shared";
  * this month; 3. everything else collapsed under "More detail".
  */
 export function ThisMonthPage() {
+  const tx = useTx();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
 
   if (plan.isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="This month" icon={<CalendarCheck className="h-6 w-6" />} />
+        <PageHeader title={tx("This month")} icon={<CalendarCheck className="h-6 w-6" />} />
         <Skeleton className="h-40 w-full" />
         <Skeleton className="h-56 w-full" />
       </div>
@@ -37,7 +39,7 @@ export function ThisMonthPage() {
   if (plan.isError || !plan.data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="This month" icon={<CalendarCheck className="h-6 w-6" />} />
+        <PageHeader title={tx("This month")} icon={<CalendarCheck className="h-6 w-6" />} />
         <Card>
           <CardContent className="flex items-center justify-between gap-3 pt-6">
             <div className="flex items-center gap-2 text-sm text-danger">
@@ -45,7 +47,7 @@ export function ThisMonthPage() {
               {plan.error instanceof Error ? plan.error.message : "Could not load this month's plan."}
             </div>
             <Button variant="outline" size="sm" onClick={() => plan.refetch()}>
-              <RefreshCw className="mr-2 h-4 w-4" /> Retry
+              <RefreshCw className="mr-2 h-4 w-4" /> {tx("Retry")}
             </Button>
           </CardContent>
         </Card>
@@ -67,12 +69,12 @@ export function ThisMonthPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="This month"
+        title={tx("This month")}
         subtitle={`${formatMonth(data.month)} · ${formatCurrency(data.contribution_eur, "EUR")} to invest`}
         icon={<CalendarCheck className="h-6 w-6" />}
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to="/settings/profile#monthly-plan"><Settings2 className="mr-2 h-4 w-4" /> Plan settings</Link>
+            <Link to="/settings/profile#monthly-plan"><Settings2 className="mr-2 h-4 w-4" /> {tx("Plan settings")}</Link>
           </Button>
         }
       />
@@ -83,9 +85,9 @@ export function ThisMonthPage() {
       <Card className={data.no_change ? "border-success/40" : undefined} data-testid="month-action">
         <CardHeader className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">What to do</span>
-            {data.no_change && <Badge variant="success">No change</Badge>}
-            {!data.never_sells && <Badge variant="warning">Rebalance</Badge>}
+            <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("What to do")}</span>
+            {data.no_change && <Badge variant="success">{tx("No change")}</Badge>}
+            {!data.never_sells && <Badge variant="warning">{tx("Rebalance")}</Badge>}
           </div>
           <div className="text-4xl font-semibold tabular-nums text-text-primary" data-testid="month-amount">
             {formatCurrency(data.contribution_eur, "EUR")}
@@ -115,7 +117,7 @@ export function ThisMonthPage() {
         )}
         {optional.length > 0 && (
           <CardContent className="pt-0">
-            <div className="text-xs font-medium uppercase tracking-wide text-text-secondary">Optional, from cash above your reserve</div>
+            <div className="text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("Optional, from cash above your reserve")}</div>
             {optional.map((a, i) => <ActionRow key={`opt-${i}-${a.sleeve}-${a.isin ?? ""}`} action={a} />)}
           </CardContent>
         )}
@@ -144,10 +146,10 @@ export function ThisMonthPage() {
       {sleeves.length > 0 && (
         <Card data-testid="month-plan-vs-target">
           <CardHeader>
-            <CardTitle className="text-base">Your plan vs target</CardTitle>
+            <CardTitle className="text-base">{tx("Your plan vs target")}</CardTitle>
             <CardDescription>
               Bar: today&apos;s share. Tick: target. Faint band: cap.{" "}
-              <Link to="/portfolio/risk" className="text-accent hover:underline">What the book is exposed to</Link>
+              <Link to="/portfolio/risk" className="text-accent hover:underline">{tx("What the book is exposed to")}</Link>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -166,33 +168,33 @@ export function ThisMonthPage() {
       )}
 
       <p className="text-sm text-text-secondary" data-testid="month-picks-row">
-        <span className="font-medium text-text-primary">Stock picks:</span>{" "}
+        <span className="font-medium text-text-primary">{tx("Stock picks:")}</span>{" "}
         {data.evidence?.satellite.ladder
           ? `${data.evidence.satellite.ladder.weight_pct} % (stage ${data.evidence.satellite.ladder.stage}, ${data.evidence.satellite.ladder.stage_name})`
           : "0 % (needs: a candidate past the paper stage)"}
         {" · "}
-        <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">Evidence</Link>
+        <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
       </p>
 
       {/* Everything else, collapsed. */}
       <section className="space-y-3" aria-labelledby="month-more">
-        <h2 id="month-more" className="text-sm font-semibold text-text-primary">More detail</h2>
+        <h2 id="month-more" className="text-sm font-semibold text-text-primary">{tx("More detail")}</h2>
         {(data.cash || running || (etf && etf.lines.length > 0)) && (
-        <Details title="Money details" summary={data.cash ? `${formatCurrency(data.cash.investable_eur, "EUR")} investable` : undefined}>
+        <Details title={tx("Money details")} summary={data.cash ? `${formatCurrency(data.cash.investable_eur, "EUR")} investable` : undefined}>
           {data.cash?.savings_pot_eur ? (
             <p className="text-sm text-text-secondary" data-testid="month-savings-pot">
               Trading 212 savings pot: <span className="font-medium tabular-nums text-text-primary">{formatCurrency(data.cash.savings_pot_eur, "EUR")}</span>{" "}
               (kept apart, not part of the investable cash)
             </p>
           ) : null}
-          {data.cash && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Cash</h3><CashBreakdown cash={data.cash} /></section>)}
-          {running && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Savings plans that already run</h3><RunningPlans running={running} contribution={data.contribution_eur} /></section>)}
-          {etf && etf.lines.length > 0 && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">Bonds, cash and gold</h3><EtfLines suggestions={etf} /></section>)}
+          {data.cash && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("Cash")}</h3><CashBreakdown cash={data.cash} /></section>)}
+          {running && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("Savings plans that already run")}</h3><RunningPlans running={running} contribution={data.contribution_eur} /></section>)}
+          {etf && etf.lines.length > 0 && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("Bonds, cash and gold")}</h3><EtfLines suggestions={etf} /></section>)}
         </Details>
         )}
         {data.evidence && (
           <Details
-            title="Evidence details"
+            title={tx("Evidence details")}
             summary={
               data.evidence.satellite.gate?.as_of
                 ? `stock picks checked ${formatDate(data.evidence.satellite.gate.as_of)}`
@@ -203,10 +205,10 @@ export function ThisMonthPage() {
           </Details>
         )}
         <EarlierMonths currentMonth={data.month} />
-        <Details title="How this plan is decided" summary={`${budget.label} tracking-error budget`}>
+        <Details title={tx("How this plan is decided")} summary={`${budget.label} tracking-error budget`}>
           <div className="space-y-2 text-sm text-text-secondary">
             <ul className="list-disc space-y-1 pl-5">
-              <li>New money goes to whatever is below its target.</li>
+              <li>{tx("New money goes to whatever is below its target.")}</li>
               <li>
                 Sales only past a {data.drift_band_pp ?? 5}-point band, and never of parts that have not passed their
                 evidence check.
@@ -224,9 +226,9 @@ export function ThisMonthPage() {
               </p>
             )}
             <p>
-              <Link to="/learn" className="text-accent underline-offset-2 hover:underline">How this works</Link>
+              <Link to="/learn" className="text-accent underline-offset-2 hover:underline">{tx("How this works")}</Link>
               {" · "}
-              <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">Evidence</Link>
+              <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
               {data.holdings_synced_at ? ` · Holdings as of ${formatDateTime(data.holdings_synced_at)}` : ""}. Not investment advice.
             </p>
           </div>
