@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type AnalysisReport } from "../../lib/api";
@@ -9,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { UploadDropzone } from "./components/UploadDropzone";
 
 export function PasteTab() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("TradingAgents report");
   const [ticker, setTicker] = useState("EUNL.DE");
@@ -26,30 +28,30 @@ export function PasteTab() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader><CardTitle>Paste Report</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{tx("Paste Report")}</CardTitle></CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); createReport.mutate(); }}>
             <div className="space-y-2">
-              <Label>Title</Label>
+              <Label>{tx("Title")}</Label>
               <Input value={title} onChange={e => setTitle(e.target.value)} />
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Ticker</Label>
+                <Label>{tx("Ticker")}</Label>
                 <Input value={ticker} onChange={e => setTicker(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Horizon</Label>
+                <Label>{tx("Horizon")}</Label>
                 <select className="w-full h-10 rounded-md border border-border bg-surface-2 px-3 text-sm" value={horizon} onChange={e => setHorizon(e.target.value as "short" | "mid" | "long")}>
-                  <option value="short">Short</option>
-                  <option value="mid">Mid</option>
-                  <option value="long">Long</option>
+                  <option value="short">{tx("Short")}</option>
+                  <option value="mid">{tx("Mid")}</option>
+                  <option value="long">{tx("Long")}</option>
                 </select>
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Content</Label>
-              <Textarea className="min-h-48" value={content} onChange={e => setContent(e.target.value)} placeholder="Paste a TradingAgents Markdown/text report" />
+              <Label>{tx("Content")}</Label>
+              <Textarea className="min-h-48" value={content} onChange={e => setContent(e.target.value)} placeholder={tx("Paste a TradingAgents Markdown/text report")} />
             </div>
             <Button type="submit" disabled={createReport.isPending}>
               {createReport.isPending ? "Saving..." : "Save Report"}
@@ -59,7 +61,7 @@ export function PasteTab() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Upload File</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{tx("Upload File")}</CardTitle></CardHeader>
         <CardContent>
           <UploadDropzone ticker={ticker} horizon={horizon} onSuccess={() => queryClient.invalidateQueries({ queryKey: ["reports"] })} />
         </CardContent>

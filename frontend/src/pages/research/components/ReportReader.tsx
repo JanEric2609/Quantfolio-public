@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -13,13 +14,14 @@ function slugify(text: string): string {
 }
 
 export function ReportReader({ content }: ReportReaderProps) {
+  const tx = useTx();
   const headings = content.match(/^#{1,3}\s.+$/gm) ?? [];
 
   return (
     <div className="flex gap-6">
       {headings.length > 0 && (
         <nav className="hidden lg:block w-48 shrink-0">
-          <div className="text-xs uppercase tracking-wider text-text-muted mb-2">Contents</div>
+          <div className="text-xs uppercase tracking-wider text-text-muted mb-2">{tx("Contents")}</div>
           <ul className="space-y-1">
             {headings.map((h, i) => {
               const level = h.match(/^#+/)?.[0].length ?? 1;

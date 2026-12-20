@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { AlertTriangle, Calculator } from "lucide-react";
@@ -66,6 +67,7 @@ function fmtPct(v: number, d = 2): string {
 // ---------------------------------------------------------------------------
 
 export function Box3Tab() {
+  const tx = useTx();
   const { year } = useOutletContext<{ year: number }>();
 
   // Manual override inputs (optional — user can enter their own wealth figures)
@@ -131,7 +133,7 @@ export function Box3Tab() {
       <div className="rounded-lg border border-border bg-surface p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-text-primary">
-            Manual wealth override
+            {tx("Manual wealth override")}
           </span>
           <Button
             variant="ghost"
@@ -206,7 +208,7 @@ export function Box3Tab() {
                   variant="ghost"
                   onClick={handleClearOverride}
                 >
-                  Clear override
+                  {tx("Clear override")}
                 </Button>
               )}
             </div>
@@ -234,7 +236,7 @@ export function Box3Tab() {
           {/* Summary KPIs */}
           <MetricGroup title={`Box 3 wealth overview — ${result.tax_year}`}>
             <KpiTile
-              label="Total wealth"
+              label={tx("Total wealth")}
               value={formatCurrency(result.wealth.total_eur, "EUR")}
             />
             <KpiTile
@@ -246,11 +248,11 @@ export function Box3Tab() {
               value={formatCurrency(result.wealth.tax_free_allowance_eur, "EUR")}
             />
             <KpiTile
-              label="Taxable wealth"
+              label={tx("Taxable wealth")}
               value={formatCurrency(result.wealth.taxable_eur, "EUR")}
             />
             <KpiTile
-              label="Box 3 tax owed"
+              label={tx("Box 3 tax owed")}
               value={formatCurrency(result.calculation.box3_tax_eur, "EUR")}
             />
           </MetricGroup>
@@ -259,25 +261,25 @@ export function Box3Tab() {
           <Card className="border-border bg-surface">
             <CardHeader>
               <CardTitle>
-                Three-bucket fictitious return (forfaitair rendement)
+                {tx("Three-bucket fictitious return (forfaitair rendement)")}
               </CardTitle>
             </CardHeader>
             <CardContent className="overflow-x-auto p-0">
               <Table className="w-full text-sm">
                 <thead className="border-b border-border bg-surface-2 text-left text-text-secondary">
                   <tr>
-                    <th className="px-4 py-2 font-medium">Bucket</th>
-                    <th className="px-4 py-2 font-medium text-right">Value</th>
-                    <th className="px-4 py-2 font-medium text-right">Rate</th>
+                    <th className="px-4 py-2 font-medium">{tx("Bucket")}</th>
+                    <th className="px-4 py-2 font-medium text-right">{tx("Value")}</th>
+                    <th className="px-4 py-2 font-medium text-right">{tx("Rate")}</th>
                     <th className="px-4 py-2 font-medium text-right">
-                      Fictitious return
+                      {tx("Fictitious return")}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b border-border">
                     <td className="px-4 py-3 text-text-primary">
-                      Bank deposits / savings
+                      {tx("Bank deposits / savings")}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-text-primary">
                       {formatCurrency(result.wealth.bank_deposits_eur, "EUR")}
@@ -291,7 +293,7 @@ export function Box3Tab() {
                   </tr>
                   <tr className="border-b border-border">
                     <td className="px-4 py-3 text-text-primary">
-                      Investments (beleggingen)
+                      {tx("Investments (beleggingen)")}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-text-primary">
                       {formatCurrency(result.wealth.investments_eur, "EUR")}
@@ -324,7 +326,7 @@ export function Box3Tab() {
                       className="px-4 py-3 font-medium text-text-primary"
                       colSpan={3}
                     >
-                      Net fictitious return
+                      {tx("Net fictitious return")}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-text-primary">
                       {formatCurrency(result.calculation.fictitious_return_eur, "EUR")}
@@ -338,13 +340,13 @@ export function Box3Tab() {
           {/* Tax derivation */}
           <Card className="border-border bg-surface">
             <CardHeader>
-              <CardTitle>Tax derivation</CardTitle>
+              <CardTitle>{tx("Tax derivation")}</CardTitle>
             </CardHeader>
             <CardContent>
               <dl className="divide-y divide-border text-sm">
                 <div className="flex justify-between py-2">
                   <dt className="text-text-secondary">
-                    Gross assets (bank + investments)
+                    {tx("Gross assets (bank + investments)")}
                   </dt>
                   <dd className="tabular-nums text-text-primary">
                     {formatCurrency(
@@ -354,7 +356,7 @@ export function Box3Tab() {
                   </dd>
                 </div>
                 <div className="flex justify-between py-2">
-                  <dt className="text-text-secondary">Debts</dt>
+                  <dt className="text-text-secondary">{tx("Debts")}</dt>
                   <dd className="tabular-nums text-text-primary">
                     −{formatCurrency(result.wealth.debts_eur, "EUR")}
                   </dd>
@@ -373,7 +375,7 @@ export function Box3Tab() {
                   </dd>
                 </div>
                 <div className="flex justify-between py-2 font-medium">
-                  <dt className="text-text-primary">Taxable wealth</dt>
+                  <dt className="text-text-primary">{tx("Taxable wealth")}</dt>
                   <dd className="tabular-nums text-text-primary">
                     {formatCurrency(result.wealth.taxable_eur, "EUR")}
                   </dd>
@@ -388,13 +390,13 @@ export function Box3Tab() {
                   </dd>
                 </div>
                 <div className="flex justify-between border-t-2 border-border py-2 font-semibold">
-                  <dt className="text-text-primary">Box 3 tax</dt>
+                  <dt className="text-text-primary">{tx("Box 3 tax")}</dt>
                   <dd className="tabular-nums text-danger">
                     {formatCurrency(result.calculation.box3_tax_eur, "EUR")}
                   </dd>
                 </div>
                 <div className="flex justify-between py-2 text-xs">
-                  <dt className="text-text-muted">Effective tax rate on total wealth</dt>
+                  <dt className="text-text-muted">{tx("Effective tax rate on total wealth")}</dt>
                   <dd className="tabular-nums text-text-secondary">
                     {fmtPct(result.calculation.effective_tax_rate_pct)}
                   </dd>

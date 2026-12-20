@@ -9,6 +9,7 @@ import { FamilyShell } from "./FamilyShell";
 import { FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
 import { FamilyWizard } from "./FamilyWizard";
 import { FamilyAccountsPage } from "../settings/FamilyAccountsPage";
+import { useUiStore } from "../../lib/store";
 
 type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; knowledge_level?: string; onboarded: boolean } };
 let me: Me;
@@ -161,12 +162,13 @@ describe("family interface", () => {
 
 describe("owner family accounts page", () => {
   it("lists and creates accounts", async () => {
+    useUiStore.setState({ lang: "de" });
     const user = userEvent.setup();
     page("/settings/family");
     expect(await screen.findByText("mum")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Username"), "dad");
-    await user.type(screen.getByLabelText(/Password/), "long-password-1");
-    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await user.type(screen.getByLabelText("Benutzername"), "dad");
+    await user.type(screen.getByLabelText(/Passwort/), "long-password-1");
+    await user.click(screen.getByRole("button", { name: "Konto erstellen" }));
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/api/family/users" && c.method === "POST")).toBe(true),
     );

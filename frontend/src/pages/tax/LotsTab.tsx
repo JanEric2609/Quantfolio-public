@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useOutletContext } from "react-router-dom";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
@@ -8,6 +9,7 @@ import { formatCurrency, formatDate, formatPercent } from "../../lib/format";
 import type { TaxLot, TaxEvent } from "../../lib/api";
 
 export function LotsTab() {
+  const tx = useTx();
   const { year } = useOutletContext<{ year: number }>();
   const [selectedLot, setSelectedLot] = useState<TaxLot | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<TaxEvent | null>(null);
@@ -15,8 +17,8 @@ export function LotsTab() {
   return (
     <Tabs defaultValue="lots" className="space-y-4">
       <TabsList>
-        <TabsTrigger value="lots">Lots</TabsTrigger>
-        <TabsTrigger value="events">Events</TabsTrigger>
+        <TabsTrigger value="lots">{tx("Lots")}</TabsTrigger>
+        <TabsTrigger value="events">{tx("Events")}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="lots">
@@ -35,16 +37,16 @@ export function LotsTab() {
                 <SheetTitle>{selectedLot.name ?? selectedLot.isin}</SheetTitle>
               </SheetHeader>
               <div className="space-y-3 mt-4 text-sm">
-                <Row label="ISIN" value={selectedLot.isin} mono />
-                <Row label="Name" value={selectedLot.name ?? "—"} />
-                <Row label="Fund class" value={selectedLot.fund_class} />
-                <Row label="Teilfreistellung" value={formatPercent(selectedLot.teilfreistellung_pct, { digits: 0 })} />
-                <Row label="Acquired" value={formatDate(selectedLot.acquired_at, { style: "medium" })} />
-                <Row label="Quantity" value={`${selectedLot.quantity_remaining} / ${selectedLot.quantity_initial}`} />
-                <Row label="Cost basis" value={formatCurrency(selectedLot.cost_basis_eur, "EUR")} />
-                <Row label="Fees" value={formatCurrency(selectedLot.fees_eur, "EUR")} />
-                <Row label="Source" value={selectedLot.source} />
-                {selectedLot.closed_at && <Row label="Closed at" value={formatDate(selectedLot.closed_at, { style: "medium" })} />}
+                <Row label={tx("ISIN")} value={selectedLot.isin} mono />
+                <Row label={tx("Name")} value={selectedLot.name ?? "—"} />
+                <Row label={tx("Fund class")} value={selectedLot.fund_class} />
+                <Row label={tx("Teilfreistellung")} value={formatPercent(selectedLot.teilfreistellung_pct, { digits: 0 })} />
+                <Row label={tx("Acquired")} value={formatDate(selectedLot.acquired_at, { style: "medium" })} />
+                <Row label={tx("Quantity")} value={`${selectedLot.quantity_remaining} / ${selectedLot.quantity_initial}`} />
+                <Row label={tx("Cost basis")} value={formatCurrency(selectedLot.cost_basis_eur, "EUR")} />
+                <Row label={tx("Fees")} value={formatCurrency(selectedLot.fees_eur, "EUR")} />
+                <Row label={tx("Source")} value={selectedLot.source} />
+                {selectedLot.closed_at && <Row label={tx("Closed at")} value={formatDate(selectedLot.closed_at, { style: "medium" })} />}
               </div>
             </>
           )}
@@ -59,15 +61,15 @@ export function LotsTab() {
                 <SheetTitle>{selectedEvent.event_type} — {selectedEvent.isin ?? "N/A"}</SheetTitle>
               </SheetHeader>
               <div className="space-y-3 mt-4 text-sm">
-                <Row label="Date" value={formatDate(selectedEvent.event_date, { style: "medium" })} />
-                <Row label="Type" value={selectedEvent.event_type} />
-                <Row label="ISIN" value={selectedEvent.isin ?? "—"} mono />
-                <Row label="Gross" value={formatCurrency(selectedEvent.gross_eur, "EUR")} />
-                <Row label="Withheld" value={formatCurrency(selectedEvent.withheld_eur, "EUR")} />
-                <Row label="Foreign WHT" value={formatCurrency(selectedEvent.foreign_wht_eur, "EUR")} />
-                {selectedEvent.realised_gain_eur != null && <Row label="Realised gain" value={formatCurrency(selectedEvent.realised_gain_eur, "EUR")} />}
-                <Row label="Source" value={selectedEvent.source} />
-                {selectedEvent.notes && <Row label="Notes" value={selectedEvent.notes} />}
+                <Row label={tx("Date")} value={formatDate(selectedEvent.event_date, { style: "medium" })} />
+                <Row label={tx("Type")} value={selectedEvent.event_type} />
+                <Row label={tx("ISIN")} value={selectedEvent.isin ?? "—"} mono />
+                <Row label={tx("Gross")} value={formatCurrency(selectedEvent.gross_eur, "EUR")} />
+                <Row label={tx("Withheld")} value={formatCurrency(selectedEvent.withheld_eur, "EUR")} />
+                <Row label={tx("Foreign WHT")} value={formatCurrency(selectedEvent.foreign_wht_eur, "EUR")} />
+                {selectedEvent.realised_gain_eur != null && <Row label={tx("Realised gain")} value={formatCurrency(selectedEvent.realised_gain_eur, "EUR")} />}
+                <Row label={tx("Source")} value={selectedEvent.source} />
+                {selectedEvent.notes && <Row label={tx("Notes")} value={selectedEvent.notes} />}
               </div>
             </>
           )}

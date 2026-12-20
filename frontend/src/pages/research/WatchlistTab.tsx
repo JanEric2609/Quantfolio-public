@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ import { AddWatchlistDialog } from "./components/AddWatchlistDialog";
 type WatchlistRow = WatchlistItem & { price?: number; stale: boolean; dayChange?: number };
 
 export function WatchlistTab() {
+  const tx = useTx();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [targetInputs, setTargetInputs] = useState<Record<string, string>>({});
@@ -80,12 +82,12 @@ export function WatchlistTab() {
     <div className="space-y-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Following</CardTitle>
+          <CardTitle>{tx("Following")}</CardTitle>
           <AddWatchlistDialog />
         </CardHeader>
         <CardContent>
           {!watchlist.data?.length ? (
-            <p className="text-sm text-text-muted py-8 text-center">No watchlist items yet. Add symbols above.</p>
+            <p className="text-sm text-text-muted py-8 text-center">{tx("No watchlist items yet. Add symbols above.")}</p>
           ) : (
             <div className="space-y-3">
               {(rows ?? []).map((item) => (
@@ -126,7 +128,7 @@ export function WatchlistTab() {
                             onClick={() => setAlert.mutate({ id: item.id, targetPrice: null })}
                             disabled={setAlert.isPending}
                           >
-                            Clear alert
+                            {tx("Clear alert")}
                           </Button>
                         </div>
                       ) : (
@@ -136,7 +138,7 @@ export function WatchlistTab() {
                             inputMode="decimal"
                             aria-label={`Target price for ${item.ticker ?? item.name}`}
                             step="0.01"
-                            placeholder="Target price"
+                            placeholder={tx("Target price")}
                             value={targetInputs[item.id] ?? ""}
                             onChange={(e) => setTargetInputs((prev) => ({ ...prev, [item.id]: e.target.value }))}
                             className="w-32 sm:h-7 sm:text-xs"
@@ -156,7 +158,7 @@ export function WatchlistTab() {
                               });
                             }}
                           >
-                            Set alert
+                            {tx("Set alert")}
                           </Button>
                         </div>
                       )}
@@ -164,7 +166,7 @@ export function WatchlistTab() {
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-auto">
                     <Button size="sm" variant="accent" onClick={() => item.ticker && analyse.mutate(item.ticker)} disabled={analyse.isPending || !item.ticker}>
-                      Analyse
+                      {tx("Analyse")}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -174,11 +176,11 @@ export function WatchlistTab() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => item.ticker && navigate(`/research/stocks/${item.ticker}`)}>
-                          Research report
+                          {tx("Research report")}
                         </DropdownMenuItem>
                         {/* No "move to portfolio": holdings come from the broker sync, never a made-up unit. */}
                         <DropdownMenuItem className="text-danger" onClick={() => setDeleteId(item.id)}>
-                          Remove from watchlist
+                          {tx("Remove from watchlist")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -199,13 +201,13 @@ export function WatchlistTab() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => { if (deleteId) remove.mutate(deleteId); }}
               className="bg-danger hover:bg-danger/90"
               disabled={remove.isPending}
             >
-              Delete
+              {tx("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

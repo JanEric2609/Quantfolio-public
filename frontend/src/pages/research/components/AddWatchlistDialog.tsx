@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "../../../lib/zodResolver";
@@ -20,6 +21,7 @@ const watchlistSchema = z.object({
 type WatchlistForm = z.infer<typeof watchlistSchema>;
 
 export function AddWatchlistDialog() {
+  const tx = useTx();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const form = useForm<WatchlistForm>({ resolver: zodResolver(watchlistSchema), defaultValues: { ticker: "", name: "", horizon_tag: "mid" } });
@@ -35,14 +37,14 @@ export function AddWatchlistDialog() {
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />Add</Button></DialogTrigger>
+      <DialogTrigger asChild><Button size="sm"><Plus className="h-4 w-4" />{tx("Add")}</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Add watchlist item</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tx("Add watchlist item")}</DialogTitle></DialogHeader>
         <Form {...form}><form className="space-y-4" onSubmit={form.handleSubmit((values) => create.mutate(values))}>
-          <FormField control={form.control} name="ticker" render={({ field }) => <FormItem><FormLabel>Ticker</FormLabel><FormControl><Input {...field} className="font-mono" onChange={(event) => field.onChange(event.target.value.toUpperCase())} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="horizon_tag" render={({ field }) => <FormItem><FormLabel>Horizon</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="short">Short</SelectItem><SelectItem value="mid">Mid</SelectItem><SelectItem value="long">Long</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
-          <DialogFooter><Button type="submit" disabled={create.isPending}>Add</Button></DialogFooter>
+          <FormField control={form.control} name="ticker" render={({ field }) => <FormItem><FormLabel>{tx("Ticker")}</FormLabel><FormControl><Input {...field} className="font-mono" onChange={(event) => field.onChange(event.target.value.toUpperCase())} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>{tx("Name")}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="horizon_tag" render={({ field }) => <FormItem><FormLabel>{tx("Horizon")}</FormLabel><Select value={field.value} onValueChange={field.onChange}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="short">{tx("Short")}</SelectItem><SelectItem value="mid">{tx("Mid")}</SelectItem><SelectItem value="long">{tx("Long")}</SelectItem></SelectContent></Select><FormMessage /></FormItem>} />
+          <DialogFooter><Button type="submit" disabled={create.isPending}>{tx("Add")}</Button></DialogFooter>
         </form></Form>
       </DialogContent>
     </Dialog>
