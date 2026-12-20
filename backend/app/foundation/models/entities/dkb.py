@@ -114,3 +114,23 @@ class DkbDiagnosticRun(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
     )
+
+
+class UserDkbCredential(Base):
+    """One family member's own DKB login, encrypted with SecretBox.
+
+    ``secret_enc`` holds a single encrypted JSON blob (username, PIN and the
+    FinTS system ids). Nothing here is ever returned by an API or logged.
+    """
+
+    __tablename__ = "user_dkb_credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    secret_enc: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )

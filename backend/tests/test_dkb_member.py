@@ -1,0 +1,124 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.foundation import auth, family
+from app.foundation.core.db import get_db
+from app.foundation.core.security import create_token, hash_password
+from app.foundation.dkb import dkb_sync_service, member_credentials
+from app.foundation.dkb import service as dkb_service
+from app.foundation.models.entities import User, UserDkbCredential
+from app.foundation.settings import set_secret
+from app.main import app
+from conftest import _memory_db
+
+
+class _FakeAdapter:
+    made: list["_FakeAdapter"] = []
+
+    def __init__(self, url, blz, username, pin, **kw):
+        self.username, self.pin, self.system_id = username, pin, kw.get("system_id")
+        _FakeAdapter.made.append(self)
+
+
+@pytest.fixture()
+def env(monkeypatch):
+    db = _memory_db()
+    app.dependency_overrides[get_db] = lambda: db
+    owner = User(username="owner", password_hash=hash_password("owner-password"), role="admin")
+    db.add(owner)
+    db.commit()
+    _FakeAdapter.made = []
+    monkeypatch.setattr(dkb_service, "DkbFinTSAdapter", _FakeAdapter)
+    monkeypatch.setattr(dkb_sync_service, "_run_sync", lambda *a, **k: None)
+    monkeypatch.setattr(dkb_sync_service, "_persist_session_logs", lambda *a, **k: None)
+    yield db, owner
+    app.dependency_overrides.clear()
+
+
+def _client(db, user):
+    c = TestClient(app)
+    c.cookies.set(
+        auth.COOKIE_NAME,
+        create_token(user.id, {"username": user.username, "session_version": user.session_version or 0}),
+    )
+    return c
+
+
+def test_allow_list_has_only_the_members_own_dkb_routes():
+    assert family.is_allowed("PUT", "/api/me/dkb")
+    assert family.is_allowed("POST", "/api/me/dkb/sync")
+    assert not family.is_allowed("POST", "/api/dkb/sync")
+    assert not family.is_allowed("GET", "/api/dkb/provider/status")
+    assert not family.is_allowed("POST", "/api/dkb/diagnostics/fints/selftest")
+
+
+def test_login_is_saved_encrypted_never_returned_and_removable(env):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    assert mc.get("/api/me/dkb").json() == {"connected": False, "last_synced": None}
+    r = mc.put("/api/me/dkb", json={"username": "mum-login", "pin": "987654"})
+    assert r.status_code == 200 and r.json()["connected"] is True
+    assert "987654" not in r.text and "mum-login" not in r.text
+    stored = db.query(UserDkbCredential).one().secret_enc
+    assert "987654" not in stored and "mum-login" not in stored
+    assert member_credentials.load(db, mum.id) == ("987654", {"username": "mum-login"})
+    assert mc.delete("/api/me/dkb").status_code == 200
+    assert mc.get("/api/me/dkb").json()["connected"] is False
+    assert db.query(UserDkbCredential).count() == 0
+
+
+def test_members_are_isolated_and_the_owner_route_is_closed(env):
+    db, owner = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    dad = family.create_family_user(db, "dad", "dad-password-1")
+    _client(db, mum).put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    assert _client(db, dad).get("/api/me/dkb").json()["connected"] is False
+    assert member_credentials.load(db, dad.id) is None
+    # the owner's global endpoints are not reachable by a member
+    mc = _client(db, mum)
+    assert mc.post("/api/dkb/sync").status_code == 403
+    assert mc.get("/api/dkb/provider/status").status_code == 403
+    # and the owner has no use for the member endpoints
+    assert _client(db, owner).get("/api/me/dkb").status_code == 403
+
+
+def test_member_sync_uses_own_login_and_never_the_owners(env):
+    db, owner = env
+    set_secret(db, "dkb", "owner-pin", meta={"username": "owner-login"})
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    # no own login: fails, does NOT fall back to the owner's secret
+    r = mc.post("/api/me/dkb/sync")
+    assert r.json()["state"] == "failed" and not _FakeAdapter.made
+    mc.put("/api/me/dkb", json={"username": "mum-login", "pin": "123456"})
+    r = mc.post("/api/me/dkb/sync")
+    assert r.json()["state"] == "pending_tan" and r.json()["logs"] == []
+    assert (_FakeAdapter.made[-1].username, _FakeAdapter.made[-1].pin) == ("mum-login", "123456")
+    assert "123456" not in r.text
+    # the owner still syncs with the global login
+    dkb_sync_service.trigger(db, owner.id, force=True)
+    assert (_FakeAdapter.made[-1].username, _FakeAdapter.made[-1].pin) == ("owner-login", "owner-pin")
+
+
+def test_sync_session_can_only_be_read_by_its_starter(env):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    dad = family.create_family_user(db, "dad", "dad-password-1")
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    sid = mc.post("/api/me/dkb/sync").json()["session_id"]
+    assert mc.get("/api/me/dkb/sync/status", params={"session_id": sid}).status_code == 200
+    assert _client(db, dad).get("/api/me/dkb/sync/status", params={"session_id": sid}).status_code == 404
+
+
+def test_system_id_is_kept_per_member_and_resaving_resets_it(env):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    member_credentials.save(db, mum.id, "m", "1111")
+    member_credentials.set_system_id(db, mum.id, "fints_system_id", "SYS1")
+    assert member_credentials.load(db, mum.id)[1]["fints_system_id"] == "SYS1"
+    member_credentials.save(db, mum.id, "m", "2222")
+    assert "fints_system_id" not in member_credentials.load(db, mum.id)[1]
+    assert member_credentials.remove(db, mum.id) is True
+    assert member_credentials.remove(db, mum.id) is False

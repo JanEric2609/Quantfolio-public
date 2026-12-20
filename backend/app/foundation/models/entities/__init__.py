@@ -75,6 +75,7 @@ from .dkb import (
     DkbPosition as DkbPosition,
     DkbSyncLog as DkbSyncLog,
     DkbTransaction as DkbTransaction,
+    UserDkbCredential as UserDkbCredential,
     PositionSnapshot as PositionSnapshot,
 )
 from .data_quality import (

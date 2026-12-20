@@ -52,6 +52,7 @@ class SyncSession:
     state: SyncState
     message: str
     provider: str = "fints"
+    user_id: str | None = None
     challenge: str | None = None
     challenge_html: str | None = None
     decoupled: bool = False
