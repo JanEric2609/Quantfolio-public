@@ -10,6 +10,7 @@ import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
 import { FamilyPasskeys } from "./FamilyPasskeys";
+import { BrokerPicker } from "./BrokerPicker";
 import { SectionPicker } from "./SectionPicker";
 import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
@@ -268,6 +269,10 @@ export function FamilySettings() {
       <Card>
         <CardHeader><CardTitle>{t("lvlTitle")}</CardTitle></CardHeader>
         <CardContent><LevelPicker value={data.preferences.knowledge_level} onChange={(knowledge_level) => void apply({ knowledge_level })} lang={lang} /></CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>{t("banksTitle")}</CardTitle></CardHeader>
+        <CardContent><BrokerPicker value={data.preferences.brokers ?? []} onChange={(brokers) => void apply({ brokers })} lang={lang} /></CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>

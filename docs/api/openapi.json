@@ -8628,6 +8628,21 @@
       },
       "PreferencesIn": {
         "properties": {
+          "brokers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brokers"
+          },
           "knowledge_level": {
             "anyOf": [
               {
@@ -8696,6 +8711,14 @@
       },
       "PreferencesOut": {
         "properties": {
+          "brokers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Brokers",
+            "type": "array"
+          },
           "knowledge_level": {
             "title": "Knowledge Level",
             "type": "string"

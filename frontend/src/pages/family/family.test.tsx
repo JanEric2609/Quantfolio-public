@@ -117,14 +117,26 @@ describe("family interface", () => {
     await user.click(await screen.findByRole("button", { name: "English" }));
     await user.click(screen.getByRole("radio", { name: /Some knowledge/ }));
     await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByLabelText(/DKB/));
+    await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByLabelText(/Watchlist/));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByRole("button", { name: "Later" }));
     await waitFor(() => expect(calls.some((c) => (c.body as { onboarded?: boolean })?.onboarded === true)).toBe(true));
-    const final = calls.filter((c) => c.path === "/api/me/preferences").at(-1)!.body as { language: string; sections: string[]; knowledge_level: string };
+    const final = calls.filter((c) => c.path === "/api/me/preferences").at(-1)!.body as { language: string; sections: string[]; knowledge_level: string; brokers: string[] };
     expect(final.language).toBe("en");
     expect(final.knowledge_level).toBe("informed");
     expect(final.sections).toContain("watchlist");
+    expect(final.brokers).toEqual(["dkb"]);
+  });
+
+  it("settings lets a member add or remove a bank and a feature", async () => {
+    const user = userEvent.setup();
+    page("/family/settings");
+    await user.click(await screen.findByLabelText(/DKB/));
+    await waitFor(() => expect(calls.some((c) => JSON.stringify((c.body as { brokers?: string[] })?.brokers) === '["dkb"]')).toBe(true));
+    await user.click(screen.getByLabelText(/Watchlist|Merkliste/));
+    await waitFor(() => expect(calls.some((c) => (c.body as { sections?: string[] })?.sections?.includes("watchlist"))).toBe(true));
   });
 
   it("settings toggles the language", async () => {
