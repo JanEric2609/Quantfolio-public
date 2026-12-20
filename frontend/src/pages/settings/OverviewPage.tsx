@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
@@ -9,6 +10,7 @@ import { AREAS, PAGE_ICONS, useAttention, useSettingsModel, useSettingsValues, t
 import { differsFromDefault } from "./lib/values";
 
 export function OverviewPage() {
+  const tx = useTx();
   const attention = useAttention();
   const items = attention.data?.items ?? [];
   const problems = items.filter((item) => item.severity !== "info");
@@ -17,13 +19,13 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <h2 className="font-display text-2xl font-semibold text-text-primary">Overview</h2>
-        <p className="text-sm text-text-secondary">What needs your attention, and where everything lives.</p>
+        <h2 className="font-display text-2xl font-semibold text-text-primary">{tx("Overview")}</h2>
+        <p className="text-sm text-text-secondary">{tx("What needs your attention, and where everything lives.")}</p>
       </header>
 
       <section aria-labelledby="attention-title" className="space-y-2">
         <h3 id="attention-title" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          Needs attention
+          {tx("Needs attention")}
         </h3>
         {attention.isLoading ? (
           <Skeleton className="h-24 w-full" />
@@ -54,7 +56,7 @@ export function OverviewPage() {
       <p className="text-sm text-text-secondary">
         Set up an account for family with a simple view?{" "}
         <Link to="/settings/family" className="text-accent hover:underline">
-          Family accounts
+          {tx("Family accounts")}
         </Link>
       </p>
     </div>

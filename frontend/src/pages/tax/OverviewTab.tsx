@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, type TaxOverview } from "../../lib/api";
@@ -11,6 +12,7 @@ import { MetricGroup } from "../../components/composed/MetricGroup";
 import { KpiTile } from "../../components/composed/KpiTile";
 
 export function OverviewTab() {
+  const tx = useTx();
   const { year } = useOutletContext<{ year: number }>();
 
   const overview = useQuery({
@@ -23,7 +25,7 @@ export function OverviewTab() {
   }
 
   if (!overview.data) {
-    return <div className="text-sm text-danger">Failed to load overview.</div>;
+    return <div className="text-sm text-danger">{tx("Failed to load overview.")}</div>;
   }
 
   const o = overview.data;
@@ -64,7 +66,7 @@ export function OverviewTab() {
 
       <YearTrendChart year={year} />
 
-      <MetricGroup title="Anlage KAP mapping (estimate)">
+      <MetricGroup title={tx("Anlage KAP mapping (estimate)")}>
         {Object.entries(o.anlage_kap_mapping).map(([k, v]) => (
           <KpiTile
             key={k}
@@ -76,7 +78,7 @@ export function OverviewTab() {
       </MetricGroup>
 
       <div className="rounded-lg border border-border bg-surface p-4">
-        <div className="mb-2 text-sm font-medium text-text-primary">Provenance</div>
+        <div className="mb-2 text-sm font-medium text-text-primary">{tx("Provenance")}</div>
         <div className="text-xs text-text-secondary">
           {o.provenance.events_total} events ·
           {Object.entries(provenance).length > 0

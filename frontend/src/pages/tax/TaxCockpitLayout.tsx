@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useNavigate, useSearchParams, Outlet, useLocation } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ const NL_TABS = [
 ];
 
 export default function TaxCockpitLayout() {
+  const tx = useTx();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -41,7 +43,7 @@ export default function TaxCockpitLayout() {
 
   const isNL = jurisdiction === "NL";
   // The year travels with every tab link.
-  const tabs = (isNL ? NL_TABS : DE_TABS).map((tab) => ({ ...tab, to: `${tab.to}${location.search}` }));
+  const tabs = (isNL ? NL_TABS : DE_TABS).map((tab) => ({ ...tab, label: tx(tab.label), to: `${tab.to}${location.search}` }));
 
   const setYear = (y: string) => {
     const params = new URLSearchParams(searchParams);
@@ -52,11 +54,11 @@ export default function TaxCockpitLayout() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tax Cockpit"
+        title={tx("Tax Cockpit")}
         actions={
           <div className="flex items-center gap-3">
             <Badge variant="secondary" className="text-xs">
-              {isNL ? "Netherlands — Box 3" : "Germany — KESt / Soli"}
+              {isNL ? tx("Netherlands — Box 3") : tx("Germany — KESt / Soli")}
             </Badge>
             <Select value={String(year)} onValueChange={setYear}>
               <SelectTrigger className="w-28">
@@ -81,7 +83,7 @@ export default function TaxCockpitLayout() {
         )}
       </div>
 
-      <TabNav tabs={tabs} ariaLabel="Tax sections" />
+      <TabNav tabs={tabs} ariaLabel={tx("Tax sections")} />
 
       <Outlet context={{ year }} />
     </div>

@@ -1,11 +1,13 @@
+import { useTx } from "../../lib/pageText";
 import { Outlet } from "react-router-dom";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { SettingsNav, SettingsPagePicker } from "./components/SettingsNav";
 
 export function SettingsLayout() {
+  const tx = useTx();
   return (
     <div className="space-y-6">
-      <PageHeader title="Control Center" subtitle="Your preferences, connections, engine tuning and system health." />
+      <PageHeader title={tx("Control Center")} subtitle={tx("Your preferences, connections, engine tuning and system health.")} />
       <div className="lg:hidden">
         <SettingsPagePicker />
       </div>
