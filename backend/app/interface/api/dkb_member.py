@@ -17,7 +17,6 @@ from app.foundation.core.db import get_db
 from app.foundation.dkb import dkb_sync_service
 from app.foundation.dkb import member_credentials
 from app.foundation.models.entities import DkbAccount, DkbSyncLog, Expense, Holding, Portfolio, User
-from app.foundation.live_positions import SYNCED_HOLDING_SOURCES
 from app.foundation.schemas import DkbSyncResponse
 
 router = APIRouter(prefix="/api/me/dkb", tags=["family"])
@@ -57,7 +56,7 @@ def forget_synced_data(db: Session, user_id: str) -> None:
     entered by hand stays."""
     db.query(Holding).filter(
         Holding.portfolio_id.in_(db.query(Portfolio.id).filter(Portfolio.user_id == user_id)),
-        Holding.source.in_(SYNCED_HOLDING_SOURCES),
+        Holding.source == "dkb_sync",
     ).delete(synchronize_session=False)
     db.query(Expense).filter(Expense.user_id == user_id, Expense.source == "dkb_auto").delete(
         synchronize_session=False
