@@ -5523,6 +5523,17 @@
             "title": "Source",
             "type": "string"
           },
+          "ter_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ter Pct"
+          },
           "ticker": {
             "anyOf": [
               {

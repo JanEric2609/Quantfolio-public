@@ -304,6 +304,8 @@ export type Holding = {
   currency: string;
   source?: string;
   dkb_available: boolean;
+  /** Fund's yearly running cost in percent (0.2 = 0.2 %); null when unknown. */
+  ter_pct?: number | null;
 };
 
 export type DkbSync = {

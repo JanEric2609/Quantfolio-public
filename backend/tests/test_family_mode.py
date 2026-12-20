@@ -274,3 +274,20 @@ def test_brokers_choice_is_saved_cleaned_and_per_user(env):
     assert mc.get("/api/me").json()["preferences"]["brokers"] == ["dkb"]
     assert oc.get("/api/me").json()["preferences"]["brokers"] == []
     assert mc.put("/api/me/preferences", json={"brokers": []}).json()["brokers"] == []
+
+
+def test_holdings_carry_the_funds_ter(env):
+    from decimal import Decimal
+
+    from app.foundation.models.entities import Asset, Security
+
+    db, owner = env
+    db.add(Security(isin="IE00B4L5Y983", canonical_name="iShares Core MSCI World", ter=Decimal("0.20")))
+    db.add(Asset(isin="IE00B5BMR087", symbol="CSPX", name="iShares Core S&P 500", exchange="XETRA", currency="EUR", asset_type="etf", ter=Decimal("0.07")))
+    db.commit()
+    c = _client(db, owner)
+    for ticker, isin in (("EUNL.DE", "IE00B4L5Y983"), ("SXR8.DE", "IE00B5BMR087"), ("AAPL", "US0378331005")):
+        r = c.post("/api/portfolio/holdings", json={"ticker": ticker, "isin": isin, "name": ticker, "asset_type": "etf", "quantity": 1, "avg_buy_price": 10})
+        assert r.status_code in (200, 201), r.text
+    ter = {h["ticker"]: h["ter_pct"] for h in c.get("/api/portfolio/holdings").json()}
+    assert ter == {"EUNL.DE": 0.2, "SXR8.DE": 0.07, "AAPL": None}

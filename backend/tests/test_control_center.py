@@ -268,3 +268,28 @@ def test_stale_extract_without_a_fallback_stays_a_warning(monkeypatch):
     items = {i["id"]: i for i in attention_items(_memory_db())}
 
     assert items["extracts-stale"]["severity"] == "warning"
+
+
+def test_database_role_probe_is_silent_off_postgres():
+    db = _memory_db()
+    assert not {"db-superuser", "db-public-create"} & _ids(db)
+
+
+def test_database_role_probe_reports_superuser_and_open_public_schema(monkeypatch):
+    from app.foundation import control_center
+
+    class _Result:
+        def __init__(self, value):
+            self._value = value
+
+        def scalar(self):
+            return self._value
+
+    class _Db:
+        def execute(self, statement):
+            return _Result(True)
+
+    monkeypatch.setattr(control_center, "_is_postgres", lambda db: True)
+    items: list = []
+    control_center._database_role_items(_Db(), items)
+    assert {item.id for item in items} == {"db-superuser", "db-public-create"}

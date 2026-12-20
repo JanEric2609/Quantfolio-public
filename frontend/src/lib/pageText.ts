@@ -25,6 +25,8 @@ export const DE: Record<string, string> = {
   "Advanced settings": "Erweiterte Einstellungen",
   "Nothing to configure on this page.": "Auf dieser Seite gibt es nichts einzustellen.",
   "Research only.": "Nur Recherche.",
+  "Fund cost / yr": "Fondskosten / Jahr",
+  " / yr": " / Jahr",
   "Run history": "Verlauf der Läufe",
   "Shortlist & Dossiers": "Auswahlliste & Dossiers",
   "Run a discovery funnel to generate shortlist candidates and dossiers.": "Starte einen Entdeckungslauf, um Kandidaten und Dossiers zu erzeugen.",

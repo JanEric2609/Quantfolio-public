@@ -121,6 +121,8 @@ class HoldingOut(HoldingIn, OrmModel):
     portfolio_id: str
     avg_buy_price: Decimal | None = None
     dkb_available: bool = False
+    # Fund's yearly running cost in percent (0.20 = 0.20 %), from the instrument master; None when unknown.
+    ter_pct: float | None = None
 
 
 class ExpenseIn(BaseModel):

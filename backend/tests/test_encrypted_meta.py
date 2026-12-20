@@ -134,6 +134,8 @@ def test_telegram_webhook_secret_is_encrypted_and_verifies():
     assert get_secret(db, "telegram") == ("123:ABC", {"webhook_secret": secret})
     assert verify_webhook_secret(db, secret) is True
     assert verify_webhook_secret(db, "wrong") is False
+    # A non-ASCII header must be refused, not crash (secrets.compare_digest raises on a non-ASCII str).
+    assert verify_webhook_secret(db, "geheimnis-\u00e4\u00f6") is False
 
 
 def test_legacy_plaintext_webhook_secret_keeps_working_and_is_moved():
