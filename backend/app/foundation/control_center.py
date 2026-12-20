@@ -229,7 +229,7 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
                      if (us_open or not str(p.underlying_isin or "").upper().startswith("US"))
                      and p.last_quote_at is not None and max(p.last_quote_at if p.last_quote_at.tzinfo
                                                             else p.last_quote_at.replace(tzinfo=UTC),
-                                                            window_start) < cutoff]
+                                                            _quote_clock_floor(p, window_start, now)) < cutoff]
             if stale:
                 items.append(AttentionItem("desk-quote-lost", "warning", "Open paper position without a fresh quote",
                                            f"{len(stale)} position(s) have had no quote for 10 minutes.", href,
@@ -249,6 +249,24 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
                                        "MACRO_EVENTS_BY_YEAR in decision/desk/calendar.py.", href, "Open the desk"))
     except Exception:  # noqa: BLE001 - the list must render without this source
         logger.debug("control_center: desk items failed", exc_info=True)
+
+
+def _quote_clock_floor(p: Any, window_start: datetime, now: datetime) -> datetime:
+    """As the desk's ``quote_clock_floor``: a US position's clock starts at NYSE's open, not the 08:05 window."""
+    if not str(p.underlying_isin or "").upper().startswith("US"):
+        return window_start
+    try:
+        import pandas as pd
+
+        from app.foundation.data_backbone.bar_guard import _calendar
+
+        cal = _calendar("XNYS")
+        day = pd.Timestamp(now.astimezone(UTC).date())
+        if cal.is_session(day):
+            return max(window_start, cal.session_open(day).to_pydatetime())
+    except Exception:  # noqa: BLE001 - the list must render without this check
+        logger.debug("control_center: NYSE open unavailable", exc_info=True)
+    return window_start
 
 
 def _us_cash_session_open(now: datetime) -> bool:

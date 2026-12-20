@@ -36,3 +36,12 @@ def test_waiting_for_a_price_does_not_count_closed_nyse_hours():
     pos = _pos("US0378331005")
     assert service._quote_missing_for(pos, _berlin(9, 0)) == 0.0
     assert service._quote_missing_for(pos, _berlin(15, 40)) == Decimal("600")
+
+
+def test_the_control_center_floor_matches_the_desks_for_a_us_position():
+    from app.foundation.control_center import _quote_clock_floor
+
+    now = _berlin(15, 35).astimezone(UTC)
+    start = _berlin(8, 5)
+    assert _quote_clock_floor(SimpleNamespace(underlying_isin="US0378331005"), start, now) == _berlin(15, 30)
+    assert _quote_clock_floor(SimpleNamespace(underlying_isin="DE0007164600"), start, now) == start
