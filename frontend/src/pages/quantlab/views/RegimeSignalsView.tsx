@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { formatDate, formatNumber } from "../../../lib/format";
 import { regimeRuns, useRegimeHistory } from "../hooks/useRegimeHistory";
 import type { RegimeRun } from "../hooks/useRegimeHistory";
@@ -16,6 +17,7 @@ const colourOf = (label: string) => STATE_COLOUR[label] ?? "bg-info";
 
 /** Two years of states as one coloured bar (width = days) with the share of time in each state. */
 function Timeline({ runs }: { runs: RegimeRun[] }) {
+  const tx = useTx();
   const total = runs.reduce((n, r) => n + r.days, 0);
   if (total === 0) return null;
   const share = new Map<string, number>();
@@ -33,7 +35,7 @@ function Timeline({ runs }: { runs: RegimeRun[] }) {
           ))}
         </ul>
       </div>
-      <div className="flex h-5 overflow-hidden rounded" role="img" aria-label="Market state over time">
+      <div className="flex h-5 overflow-hidden rounded" role="img" aria-label={tx("Market state over time")}>
         {runs.map((r) => (
           <div
             key={r.from}
@@ -53,11 +55,12 @@ function Timeline({ runs }: { runs: RegimeRun[] }) {
 
 /** The last states the model was in: when each began and how long it lasted. */
 function PastStates({ runs }: { runs: RegimeRun[] }) {
+  const tx = useTx();
   const recent = runs.slice(-8).reverse();
   if (recent.length === 0) return null;
   return (
     <section data-testid="regime-history" aria-labelledby="regime-past" className="rounded-md bg-surface p-4">
-      <h2 id="regime-past" className="mb-1 text-sm font-semibold text-text-primary">Past states (jump model)</h2>
+      <h2 id="regime-past" className="mb-1 text-sm font-semibold text-text-primary">{tx("Past states (jump model)")}</h2>
       <ul className="divide-y divide-border text-sm">
         {recent.map((r) => (
           <li key={r.from} className="flex items-center justify-between gap-3 py-1.5">
@@ -76,16 +79,17 @@ function PastStates({ runs }: { runs: RegimeRun[] }) {
 }
 
 export function RegimeSignalsView() {
+  const tx = useTx();
   const { data, isLoading } = useRegimeWeights();
   const history = useRegimeHistory();
   const runs = regimeRuns(history.data ?? []);
   if (isLoading)
     return (
-      <div className="p-4 text-sm text-text-secondary">Loading regime data...</div>
+      <div className="p-4 text-sm text-text-secondary">{tx("Loading regime data...")}</div>
     );
   if (!data)
     return (
-      <div className="p-4 text-sm text-text-secondary">Regime data unavailable.</div>
+      <div className="p-4 text-sm text-text-secondary">{tx("Regime data unavailable.")}</div>
     );
 
   const label = data.regime_label ?? "unknown";

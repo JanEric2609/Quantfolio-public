@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useMemo, useState } from "react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
 import { LineChart } from "../../../components/charts/LineChart";
@@ -36,6 +37,7 @@ const inputCls = "mt-1 w-full rounded border border-line bg-bg px-2 py-1";
  * for overfitting (PBO).
  */
 export function BacktestView() {
+  const tx = useTx();
   const strategies = useBacktestStrategies();
   const backtest = useBacktest();
   const [ticker, setTicker] = useState("EUNL.DE");
@@ -74,11 +76,11 @@ export function BacktestView() {
       <form onSubmit={run} className="rounded-md bg-surface p-3 text-xs" aria-label="Backtest rule">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <label className="block">
-            <span className="text-text-muted">Ticker</span>
+            <span className="text-text-muted">{tx("Ticker")}</span>
             <input value={ticker} onChange={(e) => setTicker(e.target.value)} className={`${inputCls} w-28 uppercase`} />
           </label>
           <label className="block min-w-48">
-            <span className="text-text-muted">Rule</span>
+            <span className="text-text-muted">{tx("Rule")}</span>
             <select value={strategy} onChange={(e) => setStrategy(e.target.value)} className={inputCls}>
               {(strategies.data ?? []).map((s) => (
                 <option key={s.key} value={s.key}>{s.label}</option>
@@ -92,7 +94,7 @@ export function BacktestView() {
             </label>
           ))}
           <label className="block">
-            <span className="text-text-muted">Years</span>
+            <span className="text-text-muted">{tx("Years")}</span>
             <select value={years} onChange={(e) => setYears(Number(e.target.value))} className={`${inputCls} w-20`}>
               {[5, 10, 15, 20].map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
@@ -104,22 +106,22 @@ export function BacktestView() {
           <summary className="cursor-pointer text-text-secondary">Costs and tax ({commission} bp + {spread} bp{tax ? ", tax on" : ", tax off"})</summary>
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="text-text-muted">Commission (bp)</span>
+              <span className="text-text-muted">{tx("Commission (bp)")}</span>
               <input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={`${inputCls} w-24`} />
             </label>
             <label className="block">
-              <span className="text-text-muted">Half-spread (bp)</span>
+              <span className="text-text-muted">{tx("Half-spread (bp)")}</span>
               <input inputMode="decimal" value={spread} onChange={(e) => setSpread(e.target.value)} className={`${inputCls} w-24`} />
             </label>
             <label className="block">
-              <span className="text-text-muted">Fund type for tax</span>
+              <span className="text-text-muted">{tx("Fund type for tax")}</span>
               <select value={fundClass} onChange={(e) => setFundClass(e.target.value as typeof fundClass)} className={`${inputCls} w-64`}>
                 {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
               </select>
             </label>
             <label className="flex items-center gap-2 pb-1">
               <input type="checkbox" checked={tax} onChange={(e) => setTax(e.target.checked)} />
-              <span>Tax on sales</span>
+              <span>{tx("Tax on sales")}</span>
             </label>
           </div>
         </details>
@@ -145,6 +147,7 @@ export function BacktestView() {
 }
 
 function BacktestResultPanel({ r }: { r: BacktestRun }) {
+  const tx = useTx();
   const s = r.stats!;
   const ev = r.evidence!;
   const v = VERDICT[ev.verdict];
@@ -200,7 +203,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       </section>
 
       <section className="rounded-xl bg-surface p-4">
-        <h2 className="mb-1 text-sm font-semibold text-text-primary">How far the rule fell from its high</h2>
+        <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("How far the rule fell from its high")}</h2>
         <LineChart
           ariaLabel="Backtest drawdown"
           className="h-40"
@@ -217,7 +220,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
         <div className="rounded-md p-3 text-xs bg-surface space-y-1">
           <h2 className="mb-1 text-sm font-semibold text-text-primary">Is it more than luck?</h2>
           {ev.verdict === "reference" ? (
-            <p className="text-text-secondary">Nothing to test: this is what the timing rules are measured against.</p>
+            <p className="text-text-secondary">{tx("Nothing to test: this is what the timing rules are measured against.")}</p>
           ) : (
             <>
               <p>
@@ -255,7 +258,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
                 <th className="text-right font-normal">Total</th>
                 <th className="text-right font-normal">A year</th>
                 <th className="text-right font-normal">Vol.</th>
-                <th className="text-right font-normal">Sharpe</th>
+                <th className="text-right font-normal">{tx("Sharpe")}</th>
                 <th className="text-right font-normal">Worst fall</th>
               </tr>
             </thead>

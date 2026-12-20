@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useSearchParams } from "react-router-dom";
 import { RegressionScatter } from "../components/RegressionScatter";
 import { ReturnHistogram } from "../components/ReturnHistogram";
@@ -18,6 +19,7 @@ const pct = (value: number | null | undefined) => formatMetricPercent(value, 2, 
  * benchmark (MSCI World EUR) and the ECB deposit rate.
  */
 export function RiskView() {
+  const tx = useTx();
   const [params, setParams] = useSearchParams();
   const benchmark = params.get("benchmark") ?? "";
   const confidence = params.get("confidence") ?? "95";
@@ -104,7 +106,7 @@ export function RiskView() {
 
         <section className="flex flex-wrap items-center gap-3 rounded-md p-3 text-xs bg-surface">
           <label className="flex items-center gap-1">
-            <span className="text-text-muted">Benchmark</span>
+            <span className="text-text-muted">{tx("Benchmark")}</span>
             <input
               value={benchmark}
               placeholder={usedBenchmark || "EUNL.DE"}
@@ -114,7 +116,7 @@ export function RiskView() {
             />
           </label>
           <label className="flex items-center gap-1">
-            <span className="text-text-muted">Confidence</span>
+            <span className="text-text-muted">{tx("Confidence")}</span>
             <select
               value={confidence}
               onChange={(e) => set("confidence", e.target.value)}
@@ -125,7 +127,7 @@ export function RiskView() {
             </select>
           </label>
           <label className="flex items-center gap-1">
-            <span className="text-text-muted">Risk-free (% a year)</span>
+            <span className="text-text-muted">{tx("Risk-free (% a year)")}</span>
             <input
               value={riskFree}
               inputMode="decimal"
@@ -143,7 +145,7 @@ export function RiskView() {
 
         <section className="rounded-md p-2 bg-surface">
           <h3 className="px-2 pt-1 text-xs font-medium text-text-secondary">
-            Each dot is one trading day. The dashed line's slope is the beta.
+            {tx("Each dot is one trading day. The dashed line's slope is the beta.")}
           </h3>
           <RegressionScatter data={risk.regression_points ?? []} benchmark={usedBenchmark} />
         </section>
@@ -151,12 +153,12 @@ export function RiskView() {
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <section className="rounded-md p-2 bg-surface">
             <h3 className="px-2 pt-1 text-xs font-medium text-text-secondary">
-              Beta over the trailing 63 trading days (about three months)
+              {tx("Beta over the trailing 63 trading days (about three months)")}
             </h3>
             <RollingBetaChart timeline={risk.rolling_beta ?? []} />
           </section>
           <section className="rounded-md p-2 bg-surface">
-            <h3 className="px-2 pt-1 text-xs font-medium text-text-secondary">How large the daily moves were</h3>
+            <h3 className="px-2 pt-1 text-xs font-medium text-text-secondary">{tx("How large the daily moves were")}</h3>
             <ReturnHistogram values={risk.returns ?? []} />
           </section>
         </div>

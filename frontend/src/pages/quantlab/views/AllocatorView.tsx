@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { Info, XCircle } from "lucide-react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
@@ -29,6 +30,7 @@ const WHY: Record<string, string> = {
  * money goes to the most underweight candidate first and nothing is sold.
  */
 export function AllocatorView() {
+  const tx = useTx();
   const [cap, setCap] = useState<number | undefined>(undefined);
   const [amountText, setAmountText] = useState("");
   const [newIsin, setNewIsin] = useState("");
@@ -50,7 +52,7 @@ export function AllocatorView() {
     return (
       <EmptyState
         icon={XCircle}
-        title="Failed to load the allocator"
+        title={tx("Failed to load the allocator")}
         description={alloc.error instanceof Error ? alloc.error.message : "An unexpected error occurred."}
       />
     );
@@ -101,7 +103,7 @@ export function AllocatorView() {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Cap per fund</span>
+            <span className="text-text-muted">{tx("Cap per fund")}</span>
             <select
               className="rounded border border-line bg-surface px-2 py-1"
               value={cap ?? ""}
@@ -115,7 +117,7 @@ export function AllocatorView() {
           </label>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-text-muted">Candidate ETFs{data?.universe_is_default ? " (default: your core ETFs; adding one saves your own list)" : ""}</span>
-            <ul className="flex flex-wrap items-center gap-2" aria-label="Candidate ETFs">
+            <ul className="flex flex-wrap items-center gap-2" aria-label={tx("Candidate ETFs")}>
               {universe.map((u) => (
                 <li key={u.isin} className="flex items-center gap-2 rounded-full border border-line px-2.5 py-1" data-testid={`cand-${u.isin}`} title={u.name ?? u.isin}>
                   <span className="font-mono">{u.ticker ?? u.isin}</span>
@@ -134,8 +136,8 @@ export function AllocatorView() {
               <li className="flex items-center gap-1">
                 <input
                   className="w-36 rounded border border-line bg-surface px-2 py-1 font-mono uppercase"
-                  aria-label="ISIN to add"
-                  placeholder="Add ISIN"
+                  aria-label={tx("ISIN to add")}
+                  placeholder={tx("Add ISIN")}
                   value={newIsin}
                   onChange={(e) => setNewIsin(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addIsin()}
@@ -146,11 +148,11 @@ export function AllocatorView() {
                   disabled={save.isPending || newIsin.trim() === "" || newIsinBad}
                   onClick={addIsin}
                 >
-                  Add ETF
+                  {tx("Add ETF")}
                 </button>
               </li>
             </ul>
-            {newIsinBad && <span className="text-warn">An ISIN has 12 characters, e.g. IE00B4L5Y983.</span>}
+            {newIsinBad && <span className="text-warn">{tx("An ISIN has 12 characters, e.g. IE00B4L5Y983.")}</span>}
           </div>
         </section>
 
@@ -176,7 +178,7 @@ export function AllocatorView() {
                 value={activeKey}
                 onValueChange={(v) => v && setPicked(v)}
                 className="flex-wrap justify-start"
-                aria-label="Target mix method"
+                aria-label={tx("Target mix method")}
               >
                 {plans.map(([key, p]) => (
                   <ToggleGroupItem key={key} value={key} variant="outline" size="sm" data-testid={`method-${key}`}>
@@ -194,10 +196,10 @@ export function AllocatorView() {
                   <Table className="mt-3 w-full text-xs">
                     <thead className="text-text-muted">
                       <tr>
-                        <th className="text-left font-normal">Fund</th>
-                        <th className="w-1/3 text-left font-normal">Now vs target</th>
-                        <th className="text-right font-normal">Target</th>
-                        <th className="text-right font-normal">This month</th>
+                        <th className="text-left font-normal">{tx("Fund")}</th>
+                        <th className="w-1/3 text-left font-normal">{tx("Now vs target")}</th>
+                        <th className="text-right font-normal">{tx("Target")}</th>
+                        <th className="text-right font-normal">{tx("This month")}</th>
                         <th className="text-right font-normal">In {active.months} months</th>
                       </tr>
                     </thead>
@@ -225,7 +227,7 @@ export function AllocatorView() {
                     </tbody>
                   </Table>
                 </div>
-                <p className="mt-2 text-[11px] text-text-muted">Grey bar: weight now. Blue tick: target.</p>
+                <p className="mt-2 text-[11px] text-text-muted">{tx("Grey bar: weight now. Blue tick: target.")}</p>
               </article>
             )}
           </section>
@@ -235,7 +237,7 @@ export function AllocatorView() {
             Not solved: {Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ")}
           </p>
         )}
-        <Disclosure title="How this works" summary="A what-if on covariance only; your real plan is on This month.">
+        <Disclosure title={tx("How this works")} summary="A what-if on covariance only; your real plan is on This month.">
           <p className="text-xs text-text-muted">
             Only the candidates above are counted, not the rest of your book. Each method gives a target mix from EUR daily
             returns (covariance shrunk toward a scaled identity, Ledoit-Wolf

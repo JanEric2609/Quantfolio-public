@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { formatCurrency, formatNumber } from "../../../lib/format";
 import { fxNote } from "./fxNote";
 import { useState } from "react";
@@ -25,6 +26,7 @@ const pct = (value: number | null | undefined) => formatMetricPercent(value, 2, 
  * counted as return.
  */
 export function OverviewView() {
+  const tx = useTx();
   const summary = useQuantSummary();
   const book = useBookPerformance();
   const [logScale, setLogScale] = useState(false);
@@ -50,7 +52,7 @@ export function OverviewView() {
     return (
       <EmptyState
         icon={XCircle}
-        title="Failed to load portfolio summary"
+        title={tx("Failed to load portfolio summary")}
         description={
           summary.error instanceof Error
             ? summary.error.message
@@ -98,7 +100,7 @@ export function OverviewView() {
     return (
       <EmptyState
         icon={BarChart3}
-        title="No portfolio data available"
+        title={tx("No portfolio data available")}
         description={emptyDescription}
         actionLabel={
           backfill.isRunning ? "Backfilling..." : "Backfill prices now"
@@ -207,7 +209,7 @@ export function OverviewView() {
             <p className="py-8 text-center text-sm text-text-secondary">{perf.reason}</p>
           ) : (
             <LineChart
-              ariaLabel="Time-weighted unit value of the book against the benchmark and the simple three-asset mix"
+              ariaLabel={tx("Time-weighted unit value of the book against the benchmark and the simple three-asset mix")}
               className="h-72"
               series={[
                 { name: "Your book", data: unit },
@@ -223,9 +225,9 @@ export function OverviewView() {
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
           <section className="rounded-xl bg-surface p-4">
-            <h2 className="mb-2 text-sm font-semibold text-text-primary">Drawdown from the previous high</h2>
+            <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Drawdown from the previous high")}</h2>
             <AreaChart
-              ariaLabel="Drawdown of the book's unit value"
+              ariaLabel={tx("Drawdown of the book's unit value")}
               tone="danger"
               className="h-56"
               series={[{ name: "Drawdown", data: drawdown }]}
@@ -233,9 +235,9 @@ export function OverviewView() {
             />
           </section>
           <section className="rounded-xl bg-surface p-4">
-            <h2 className="mb-2 text-sm font-semibold text-text-primary">Allocation (EUR)</h2>
+            <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Allocation (EUR)")}</h2>
             <DonutChart
-              ariaLabel="Portfolio allocation"
+              ariaLabel={tx("Portfolio allocation")}
               className="h-56"
               slices={Object.entries(summary.data?.weights ?? {}).map(([name, value]) => ({ name, value: Number(value) }))}
             />
