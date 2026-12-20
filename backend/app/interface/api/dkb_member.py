@@ -16,7 +16,8 @@ from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.dkb import dkb_sync_service
 from app.foundation.dkb import member_credentials
-from app.foundation.models.entities import DkbAccount, User
+from app.foundation.models.entities import DkbAccount, DkbSyncLog, Expense, Holding, Portfolio, User
+from app.foundation.live_positions import SYNCED_HOLDING_SOURCES
 from app.foundation.schemas import DkbSyncResponse
 
 router = APIRouter(prefix="/api/me/dkb", tags=["family"])
@@ -42,6 +43,23 @@ class Ok(BaseModel):
     ok: bool = True
 
 
+def forget_synced_data(db: Session, user_id: str) -> None:
+    """Drop this member's DKB accounts (positions and transactions cascade), the
+    expenses and holdings that came from the sync, and the sync logs. Anything
+    entered by hand stays."""
+    db.query(Holding).filter(
+        Holding.portfolio_id.in_(db.query(Portfolio.id).filter(Portfolio.user_id == user_id)),
+        Holding.source.in_(SYNCED_HOLDING_SOURCES),
+    ).delete(synchronize_session=False)
+    db.query(Expense).filter(Expense.user_id == user_id, Expense.source == "dkb_auto").delete(
+        synchronize_session=False
+    )
+    db.query(DkbSyncLog).filter(DkbSyncLog.user_id == user_id).delete(synchronize_session=False)
+    for account in db.query(DkbAccount).filter(DkbAccount.user_id == user_id).all():
+        db.delete(account)
+    db.commit()
+
+
 def _status(db: Session, user: User) -> DkbLinkOut:
     last = (
         db.query(DkbAccount.last_synced)
@@ -65,7 +83,9 @@ def save_login(payload: DkbLoginIn, user: User = Depends(member), db: Session = 
 
 @router.delete("", response_model=Ok)
 def remove_login(user: User = Depends(member), db: Session = Depends(get_db)) -> Ok:
+    """Delete the login and everything synced from DKB for this member."""
     member_credentials.remove(db, user.id)
+    forget_synced_data(db, user.id)
     return Ok()
 
 

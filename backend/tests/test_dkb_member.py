@@ -122,3 +122,36 @@ def test_system_id_is_kept_per_member_and_resaving_resets_it(env):
     assert "fints_system_id" not in member_credentials.load(db, mum.id)[1]
     assert member_credentials.remove(db, mum.id) is True
     assert member_credentials.remove(db, mum.id) is False
+
+
+def test_sync_feeds_member_holdings_and_removal_forgets_only_synced_data(env, monkeypatch):
+    from datetime import date
+    from decimal import Decimal
+
+    from app.foundation.models.entities import DkbAccount, Expense, Holding
+    from app.foundation.portfolio_service import main_portfolio
+
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: db)
+    snapshot = {
+        "accounts": [{"iban": "DE00MUM", "type": "depot", "balance": Decimal("1000")}],
+        "transactions": [{"iban": "DE00MUM", "date": date(2026, 12, 1), "amount": Decimal("-12.5"), "reference": "Coffee"}],
+        "positions": [{"iban": "DE00MUM", "isin": "IE00B4L5Y983", "name": "World ETF", "quantity": Decimal("10"),
+                       "avg_buy_price": Decimal("80"), "current_price": Decimal("90"), "current_value": Decimal("900")}],
+    }
+    dkb_sync_service.persist_snapshot(db, mum.id, snapshot)
+    portfolio = main_portfolio(db, mum.id)
+    db.add(Holding(portfolio_id=portfolio.id, ticker="MANUAL", name="By hand", asset_type="stock",
+                   quantity=Decimal("1"), avg_buy_price=Decimal("5"), source="manual"))
+    db.commit()
+    synced = db.query(Holding).filter(Holding.source.in_(["dkb_sync", "broker_sync"])).count()
+    assert synced == 1 and db.query(Expense).filter_by(user_id=mum.id, source="dkb_auto").count() == 1
+
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    assert mc.delete("/api/me/dkb").status_code == 200
+    assert db.query(DkbAccount).filter_by(user_id=mum.id).count() == 0
+    assert db.query(Expense).filter_by(user_id=mum.id, source="dkb_auto").count() == 0
+    left = db.query(Holding).all()
+    assert [h.ticker for h in left] == ["MANUAL"]
