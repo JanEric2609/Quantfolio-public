@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ChevronRight, Info, LockKeyhole } from "lucide-react";
@@ -38,6 +39,7 @@ export function SettingsPage() {
 }
 
 function CatalogPage({ page }: { page: SettingsPageMeta }) {
+  const tx = useTx();
   const model = useSettingsModel()!;
   const values = useSettingsValues();
   const attention = useAttention();
@@ -121,7 +123,7 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
           <span>
             Saved, waiting for a worker restart: {pendingHere.map((key) => catalog[key].label).join(", ")}.{" "}
             <Link to="/settings/status" className="text-accent hover:underline">
-              Status
+              {tx("Status")}
             </Link>
           </span>
         </div>
@@ -153,7 +155,7 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
           >
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-text-secondary hover:text-text-primary">
               <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />
-              Advanced settings
+              {tx("Advanced settings")}
               <span className="text-text-muted">({advancedCount})</span>
             </summary>
             <div className="mt-4 space-y-8">{renderSections(advanced)}</div>
@@ -161,7 +163,7 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
         ) : null}
 
         {!entries.length && !connections.length ? (
-          <p className="text-sm text-text-muted">Nothing to configure on this page.</p>
+          <p className="text-sm text-text-muted">{tx("Nothing to configure on this page.")}</p>
         ) : null}
 
         <SaveBar
@@ -181,12 +183,13 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
 
 /** Page-specific context that isn't a setting. */
 function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnected: boolean }) {
+  const tx = useTx();
   if (page.group === "tax") {
     return (
       <Note icon={Info}>
         Estimates only — not tax advice. Your broker statements are the source of truth. The{" "}
         <Link to="/tax" className="text-accent hover:underline">
-          Tax Cockpit
+          {tx("Tax Cockpit")}
         </Link>{" "}
         uses these inputs.
       </Note>
@@ -215,7 +218,7 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
           <p className="text-text-secondary">
             The guided setup stores your credentials and runs the FinTS self-test. Sync history and diagnostics are on{" "}
             <Link to="/settings/status#dkb" className="text-accent hover:underline">
-              Status
+              {tx("Status")}
             </Link>
             .
           </p>
