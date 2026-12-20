@@ -84,7 +84,7 @@ export function StatusPage() {
       <JobsSection />
       <ProvidersSection />
       <AiSection />
-      <Section id="extracts" title={tx("Research extracts")} description="Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.">
+      <Section id="extracts" title={tx("Research extracts")} description={tx("Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.")}>
         <ResearchExtractsPanel />
       </Section>
       <Section id="dkb" title={tx("Bank & broker sync")} description={tx("FinTS self-test and the history of DKB syncs, then the Scalable and Trading 212 syncs.")}>
@@ -123,13 +123,13 @@ function SelfCheckSection() {
     <Section
       id="self-check"
       title={tx("Daily self-check")}
-      description="Every morning at 06:00 UTC the server checks backups, prices, jobs, broker syncs, disk space and errors, and sends any problem to Telegram. On Mondays it also confirms when everything is fine."
+      description={tx("Every morning at 06:00 UTC the server checks backups, prices, jobs, broker syncs, disk space and errors, and sends any problem to Telegram. On Mondays it also confirms when everything is fine.")}
     >
       {check.isLoading ? <Skeleton className="h-16 w-full" /> : null}
       {check.isError ? <p className="text-sm text-danger">{tx("Could not load the last self-check.")}</p> : null}
       {result && !result.ran_at ? (
         <p className="text-sm text-text-secondary">
-          {tx("It has not run yet.")} <code className="font-mono text-xs">quantfolio-update</code> installs it; it then runs the next morning.
+          {tx("It has not run yet.")} <code className="font-mono text-xs">quantfolio-update</code> {tx("installs it; it then runs the next morning.")}
         </p>
       ) : null}
       {result?.ran_at ? (
@@ -172,7 +172,7 @@ function ErrorsSection() {
     <Section
       id="errors"
       title={tx("Errors")}
-      description="Unexpected server errors and page crashes from the last 7 days. The same error is one row with a count."
+      description={tx("Unexpected server errors and page crashes from the last 7 days. The same error is one row with a count.")}
     >
       {errors.isLoading ? <Skeleton className="h-16 w-full" /> : null}
       {errors.isError ? <p className="text-sm text-danger">{tx("Could not load the error log.")}</p> : null}
@@ -257,7 +257,7 @@ function AlertsSection() {
   const q = useQuery<AlertBudget>({ queryKey: ["alert-budget"], queryFn: () => api<AlertBudget>("/api/notifications/alert-budget") });
   const d = q.data;
   return (
-    <Section id="alerts" title={tx("Alerts this week")} description="Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.">
+    <Section id="alerts" title={tx("Alerts this week")} description={tx("Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.")}>
       {q.isError ? <p className="text-sm text-danger">{tx("Could not load the alert count.")}</p> : null}
       {d ? (
         <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="alert-budget">
@@ -381,7 +381,7 @@ function JobsSection() {
             <div role="status" className="flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
               <span>
-                {tx("Saved but not active until")} <code className="font-mono text-xs">quantfolio-worker</code> restarts:{" "}
+                {tx("Saved but not active until")} <code className="font-mono text-xs">quantfolio-worker</code> {tx("restarts:")}{" "}
                 {pending.map((key) => labels.get(key) ?? key).join(", ")}.
               </span>
             </div>

@@ -9,6 +9,7 @@ import { FamilyShell } from "./FamilyShell";
 import { FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
 import { FamilyWizard } from "./FamilyWizard";
 import { FamilyAccountsPage } from "../settings/FamilyAccountsPage";
+import { useUiStore } from "../../lib/store";
 
 type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; knowledge_level?: string; onboarded: boolean } };
 let me: Me;
@@ -161,6 +162,7 @@ describe("family interface", () => {
 
 describe("owner family accounts page", () => {
   it("lists and creates accounts", async () => {
+    useUiStore.setState({ lang: "de" });
     const user = userEvent.setup();
     page("/settings/family");
     expect(await screen.findByText("mum")).toBeInTheDocument();

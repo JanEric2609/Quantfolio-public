@@ -5,6 +5,12 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.": "Stichtagsdaten hinter den Insider-, Analystenrevisions- und Faktorsignalen von Discover. Die WRDS-Exporte werden von Hand aktualisiert; ist einer veraltet, bleibt sein Signal leer.",
+  "Every morning at 06:00 UTC the server checks backups, prices, jobs, broker syncs, disk space and errors, and sends any problem to Telegram. On Mondays it also confirms when everything is fine.": "Jeden Morgen um 06:00 UTC prüft der Server Backups, Kurse, Aufgaben, Broker-Abgleiche, Speicherplatz und Fehler und meldet jedes Problem per Telegram. Montags bestätigt er außerdem, wenn alles in Ordnung ist.",
+  "Unexpected server errors and page crashes from the last 7 days. The same error is one row with a count.": "Unerwartete Serverfehler und Seitenabstürze der letzten 7 Tage. Derselbe Fehler steht als eine Zeile mit Anzahl.",
+  "Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.": "Seit Montag gesendete Telegram-Alarme. Häufige Meldungen verleiten zu mehr Handel, deshalb bleibt die Anzahl sichtbar.",
+  "installs it; it then runs the next morning.": "installiert ihn; danach läuft er am nächsten Morgen.",
+  "restarts:": "neu startet:",
   "Generate Dossiers": "Dossiers erstellen",
   "Mode": "Modus",
   "Universe": "Universum",
@@ -173,7 +179,7 @@ export const DE: Record<string, string> = {
   "Next run": "Nächster Lauf",
   "Result": "Ergebnis",
   "Could not load the job schedule.": "Der Aufgabenplan konnte nicht geladen werden.",
-  "Saved but not active until": "Gespeichert, aber erst aktiv ab",
+  "Saved but not active until": "Gespeichert, aber erst aktiv, wenn",
   "Could not load provider health.": "Der Zustand der Datenanbieter konnte nicht geladen werden.",
   "Could not load LLM health.": "Der Zustand der KI-Modelle konnte nicht geladen werden.",
   "On this page": "Auf dieser Seite",
