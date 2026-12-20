@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft, RefreshCw, Clock, TrendingUp, Wallet,
@@ -28,6 +29,7 @@ function timeAgo(iso: string): string {
 /* ---------- main component ---------- */
 
 export function PortfolioReportPage() {
+  const tx = useTx();
   const navigate = useNavigate();
 
   const { data: reportData, isLoading, refetch } = useQuery<PortfolioReportResponse>({
@@ -54,8 +56,8 @@ export function PortfolioReportPage() {
     <div className="space-y-6">
       <PageHeader
         level={2}
-        title="Portfolio Analysis"
-        subtitle="AI-powered portfolio-level analysis synthesizing all holdings"
+        title={tx("Portfolio Analysis")}
+        subtitle={tx("AI-powered portfolio-level analysis synthesizing all holdings")}
         actions={
           <div className="flex items-center gap-3">
             {reportData?.generated_at && (
@@ -72,7 +74,7 @@ export function PortfolioReportPage() {
               disabled={regenerate.isPending}
             >
               <RefreshCw size={14} className={regenerate.isPending ? "animate-spin" : ""} />
-              Regenerate
+              {tx("Regenerate")}
             </Button>
           </div>
         }
@@ -85,7 +87,7 @@ export function PortfolioReportPage() {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                 <Wallet size={14} />
-                Total Value
+                {tx("Total Value")}
               </div>
               <div className="text-2xl font-bold">
                 {formatCurrency(context.portfolio_summary.total_value, context.portfolio_summary.currency)}
@@ -99,7 +101,7 @@ export function PortfolioReportPage() {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                 <BarChart3 size={14} />
-                Securities
+                {tx("Securities")}
               </div>
               <div className="text-2xl font-bold">
                 {formatCurrency(context.portfolio_summary.security_value, context.portfolio_summary.currency)}
@@ -134,7 +136,7 @@ export function PortfolioReportPage() {
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <PieChart size={16} />
-                Asset Allocation
+                {tx("Asset Allocation")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -156,7 +158,7 @@ export function PortfolioReportPage() {
                     ))}
                 </div>
               ) : (
-                <div className="text-sm text-muted-foreground">No allocation data available</div>
+                <div className="text-sm text-muted-foreground">{tx("No allocation data available")}</div>
               )}
             </CardContent>
           </Card>
@@ -166,7 +168,7 @@ export function PortfolioReportPage() {
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
                 <Target size={16} />
-                Top Positions
+                {tx("Top Positions")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -195,7 +197,7 @@ export function PortfolioReportPage() {
                     ))}
                 </div>
               ) : (
-                <div className="text-sm text-muted-foreground">No positions found</div>
+                <div className="text-sm text-muted-foreground">{tx("No positions found")}</div>
               )}
             </CardContent>
           </Card>
@@ -207,7 +209,7 @@ export function PortfolioReportPage() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <AlertTriangle size={16} />
-            AI Portfolio Analysis
+            {tx("AI Portfolio Analysis")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -244,7 +246,7 @@ export function PortfolioReportPage() {
       {/* Back link */}
       <Button variant="ghost" size="sm" onClick={() => navigate("/discover?tab=watchlist")}>
         <ArrowLeft size={14} className="mr-1" />
-        Back to Research
+        {tx("Back to Research")}
       </Button>
     </div>
   );

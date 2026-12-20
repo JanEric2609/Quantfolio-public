@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type FamilyAccount, type InviteCreated, type InviteSummary } from "../../lib/api";
@@ -6,6 +7,7 @@ import { Input } from "../../components/ui/input";
 
 /** The owner adds, resets and removes family accounts (simple interface, own data, own language). */
 export function FamilyAccountsPage() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const accounts = useQuery({ queryKey: ["family-accounts"], queryFn: () => api<FamilyAccount[]>("/api/family/users") });
   const [username, setUsername] = useState("");
@@ -58,14 +60,14 @@ export function FamilyAccountsPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h2 className="font-display text-2xl font-semibold text-text-primary">Family accounts</h2>
+        <h2 className="font-display text-2xl font-semibold text-text-primary">{tx("Family accounts")}</h2>
         <p className="text-sm text-text-secondary">
           A simple view with its own holdings, German or English. They never see your data or your settings.
         </p>
       </header>
 
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-        {(accounts.data ?? []).length === 0 && <li className="p-4 text-sm text-text-secondary">No family accounts yet.</li>}
+        {(accounts.data ?? []).length === 0 && <li className="p-4 text-sm text-text-secondary">{tx("No family accounts yet.")}</li>}
         {accounts.data?.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
             <span>
@@ -81,7 +83,7 @@ export function FamilyAccountsPage() {
                   if (pw && pw.length >= 8) reset.mutate({ id: a.id, pw });
                 }}
               >
-                Reset password
+                {tx("Reset password")}
               </Button>
               <Button
                 variant="destructive"
@@ -90,7 +92,7 @@ export function FamilyAccountsPage() {
                   if (window.confirm(`Delete ${a.username} and all their data? This cannot be undone.`)) remove.mutate(a.id);
                 }}
               >
-                Delete
+                {tx("Delete")}
               </Button>
             </span>
           </li>
@@ -98,7 +100,7 @@ export function FamilyAccountsPage() {
       </ul>
 
       <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
-        <h3 className="font-medium">Invite link</h3>
+        <h3 className="font-medium">{tx("Invite link")}</h3>
         <p className="text-sm text-text-secondary">
           Send the link; they choose their own username and password. Works once, for 7 days.
         </p>
@@ -110,23 +112,23 @@ export function FamilyAccountsPage() {
           }}
         >
           <label className="space-y-1 text-sm">
-            Name (for your list)
+            {tx("Name (for your list)")}
             <Input value={inviteLabel} onChange={(e) => setInviteLabel(e.target.value)} maxLength={80} />
           </label>
           <label className="space-y-1 text-sm">
-            Language
+            {tx("Language")}
             <select value={inviteLanguage} onChange={(e) => setInviteLanguage(e.target.value)} className="h-10 rounded-md border border-border bg-surface px-3">
-              <option value="de">Deutsch</option>
-              <option value="en">English</option>
+              <option value="de">{tx("Deutsch")}</option>
+              <option value="en">{tx("English")}</option>
             </select>
           </label>
-          <Button type="submit" disabled={createInvite.isPending}>Create invite link</Button>
+          <Button type="submit" disabled={createInvite.isPending}>{tx("Create invite link")}</Button>
         </form>
         {inviteUrl && (
           <div className="space-y-2 rounded-md bg-surface-2 p-3 text-sm">
-            <p>Copy it now, it is shown only once:</p>
+            <p>{tx("Copy it now, it is shown only once:")}</p>
             <code className="block break-all">{inviteUrl}</code>
-            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(inviteUrl)}>Copy</Button>
+            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(inviteUrl)}>{tx("Copy")}</Button>
           </div>
         )}
         <ul className="divide-y divide-border text-sm">
@@ -135,7 +137,7 @@ export function FamilyAccountsPage() {
               <span>
                 {i.label || "Invite"} · {i.language.toUpperCase()} · until {new Date(i.expires_at).toLocaleDateString()}
               </span>
-              <Button variant="outline" size="sm" onClick={() => revokeInvite.mutate(i.id)}>Revoke</Button>
+              <Button variant="outline" size="sm" onClick={() => revokeInvite.mutate(i.id)}>{tx("Revoke")}</Button>
             </li>
           ))}
         </ul>
@@ -149,23 +151,23 @@ export function FamilyAccountsPage() {
         }}
       >
         <label className="space-y-1 text-sm">
-          Username
+          {tx("Username")}
           <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" />
         </label>
         <label className="space-y-1 text-sm">
-          Password (at least 8 characters)
+          {tx("Password (at least 8 characters)")}
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </label>
         <label className="space-y-1 text-sm">
-          Language
+          {tx("Language")}
           <select value={language} onChange={(e) => setLanguage(e.target.value)} className="h-10 w-full rounded-md border border-border bg-surface px-3">
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
+            <option value="de">{tx("Deutsch")}</option>
+            <option value="en">{tx("English")}</option>
           </select>
         </label>
         <div className="flex items-end">
           <Button type="submit" disabled={username.trim().length < 2 || password.length < 8 || create.isPending}>
-            Create account
+            {tx("Create account")}
           </Button>
         </div>
       </form>

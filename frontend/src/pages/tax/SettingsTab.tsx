@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Settings2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ type BasiszinsRate = {
 };
 
 export function SettingsTab() {
+  const tx = useTx();
   const basiszins = useQuery({
     queryKey: ["tax", "basiszins"],
     queryFn: () => api<{ items: BasiszinsRate[] }>("/api/tax/basiszins"),
@@ -26,22 +28,22 @@ export function SettingsTab() {
     <div className="space-y-4">
       <div className="flex items-center gap-2 rounded-md border border-info/40 bg-info/10 p-3 text-sm text-info">
         <AlertTriangle size={14} />
-        Estimate. Not tax advice. Broker statements are the source of truth.
+        {tx("Estimate. Not tax advice. Broker statements are the source of truth.")}
       </div>
       <TaxStatusCard />
       <TaxInputsSummary />
       <ResidencyCard />
       <Card className="border-border bg-surface">
         <CardHeader>
-          <CardTitle>Basiszins by year</CardTitle>
+          <CardTitle>{tx("Basiszins by year")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-md border border-border">
             <Table className="w-full text-sm">
               <thead className="border-b border-border bg-surface-2 text-left text-text-secondary">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Tax year</th>
-                  <th className="px-4 py-2 font-medium">Basiszins</th>
+                  <th className="px-4 py-2 font-medium">{tx("Tax year")}</th>
+                  <th className="px-4 py-2 font-medium">{tx("Basiszins")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -54,14 +56,14 @@ export function SettingsTab() {
                 {!basiszins.isPending && !basiszins.data?.items.length && (
                   <tr>
                     <td colSpan={2} className="px-4 py-6 text-center text-text-muted">
-                      No Basiszins rates available.
+                      {tx("No Basiszins rates available.")}
                     </td>
                   </tr>
                 )}
                 {basiszins.isPending && (
                   <tr>
                     <td colSpan={2} className="px-4 py-6 text-center text-text-muted">
-                      Loading Basiszins rates...
+                      {tx("Loading Basiszins rates...")}
                     </td>
                   </tr>
                 )}
@@ -76,6 +78,7 @@ export function SettingsTab() {
 
 /** Read-only view of every tax input; the rarer ones are edited in Control Center › Tax. */
 function TaxInputsSummary() {
+  const tx = useTx();
   const model = useSettingsModel();
   const values = useSettingsValues();
   const entries = model?.entriesForGroup("tax") ?? [];
@@ -83,10 +86,10 @@ function TaxInputsSummary() {
   return (
     <Card className="border-border bg-surface">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle>All tax inputs</CardTitle>
+        <CardTitle>{tx("All tax inputs")}</CardTitle>
         <Button asChild variant="outline" size="sm">
           <Link to="/settings/tax">
-            <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> Edit in Control Center
+            <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> {tx("Edit in Control Center")}
           </Link>
         </Button>
       </CardHeader>

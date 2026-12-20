@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -117,6 +118,7 @@ function buildPieChartOption(data: { name: string; value: number }[]): import("e
 /* ---------- main page ---------- */
 
 export function StockDetailPage() {
+  const tx = useTx();
   const { ticker } = useParams<{ ticker: string }>();
   const navigate = useNavigate();
   const tk = ticker?.toUpperCase() ?? "";
@@ -265,7 +267,7 @@ export function StockDetailPage() {
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-              <ArrowLeft size={14} className="mr-1" /> Back
+              <ArrowLeft size={14} className="mr-1" /> {tx("Back")}
             </Button>
             <Button
               variant="accent"
@@ -314,7 +316,7 @@ export function StockDetailPage() {
       <div data-testid="price-chart">
           <Card>
   <CardContent className="pt-6">
-    <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Chart range">
+    <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label={tx("Chart range")}>
       {CHART_RANGES.map((r) => (
         <Button
           key={r.key}
@@ -347,10 +349,10 @@ export function StockDetailPage() {
         <div className="relative max-w-full">
         <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:[mask-image:none]">
         <TabsList className="w-max">
-          <TabsTrigger value="verdicts"><Target size={14} className="mr-1" /> Outlook</TabsTrigger>
-          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> Report<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
-          <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> News</TabsTrigger>
-          <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> Fundamentals</TabsTrigger>
+          <TabsTrigger value="verdicts"><Target size={14} className="mr-1" /> {tx("Outlook")}</TabsTrigger>
+          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> {tx("Report")}<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
+          <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> {tx("News")}</TabsTrigger>
+          <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> {tx("Fundamentals")}</TabsTrigger>
           {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> ETF</TabsTrigger>}
         </TabsList>
         </div>
@@ -359,7 +361,7 @@ export function StockDetailPage() {
         <TabsContent value="verdicts" className="space-y-4">
         {riskProfile.data && (
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-[11px] text-text-muted inline-flex items-center gap-1">Risk: <InfoTooltip text="Sets the risk tolerance used for AI analysis. Conservative = capital preservation, Aggressive = growth focus." side="right" /></span>
+            <span className="text-[11px] text-text-muted inline-flex items-center gap-1">{tx("Risk:")} <InfoTooltip text="Sets the risk tolerance used for AI analysis. Conservative = capital preservation, Aggressive = growth focus." side="right" /></span>
             {(["conservative", "moderate", "aggressive"] as const).map((p) => (
               <button
                 key={p}
@@ -381,7 +383,7 @@ export function StockDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm flex items-center gap-2">
-              <Target size={14} /> <span className="inline-flex items-center gap-1.5">Multi-Horizon Verdicts <InfoTooltip text="Language-model opinions on price direction up to one year ahead. Not backtested, not calibrated, not financial advice. The model states no confidence." side="right" /></span>
+              <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Multi-Horizon Verdicts")} <InfoTooltip text="Language-model opinions on price direction up to one year ahead. Not backtested, not calibrated, not financial advice. The model states no confidence." side="right" /></span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -398,7 +400,7 @@ export function StockDetailPage() {
             ) : verdicts.length === 0 ? (
               <div className="text-sm text-text-muted flex items-center gap-3">
                 <span>{verdictsQ.data?.error === "not_found" ? "Not found: no provider has data for this ticker." : (verdictsQ.data?.error ?? "No verdicts available.")}</span>
-                <Button size="sm" variant="outline" onClick={() => verdictsQ.refetch()}>Try again</Button>
+                <Button size="sm" variant="outline" onClick={() => verdictsQ.refetch()}>{tx("Try again")}</Button>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3">
@@ -437,9 +439,9 @@ export function StockDetailPage() {
               ) : (
                 <div className="text-center py-12">
                   <AlertTriangle size={32} className="mx-auto text-text-muted mb-3" />
-                  <p className="text-sm text-text-muted mb-4">No report generated yet.</p>
+                  <p className="text-sm text-text-muted mb-4">{tx("No report generated yet.")}</p>
                   <Button variant="accent" onClick={() => reportMut.mutate()} disabled={reportMut.isPending}>
-                    Generate report
+                    {tx("Generate report")}
                   </Button>
                 </div>
               )}
@@ -455,7 +457,7 @@ export function StockDetailPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <Newspaper size={14} /> <span className="inline-flex items-center gap-1.5">Sentiment <InfoTooltip text="Net tone of the headlines of the last 21 days: positive minus negative articles, as a share of those FinBERT scored. It reads headlines only, not social media or analyst reports." side="right" /></span>
+                    <Newspaper size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Sentiment")} <InfoTooltip text="Net tone of the headlines of the last 21 days: positive minus negative articles, as a share of those FinBERT scored. It reads headlines only, not social media or analyst reports." side="right" /></span>
                     {sentData && sentData.total > 0 && (
                       <span className="text-[10px] text-text-muted font-normal">({sentData.scored ?? sentData.total} scored of {sentData.total} stored articles, 21d)</span>
                     )}
@@ -516,7 +518,7 @@ export function StockDetailPage() {
             <Card>
               <CardContent className="pt-6">
                 {newsItems.length === 0 ? (
-                  <p className="text-sm text-text-muted text-center py-8">No recent news.</p>
+                  <p className="text-sm text-text-muted text-center py-8">{tx("No recent news.")}</p>
                 ) : (
                   <div className="space-y-3">
                     {newsItems.map((n, i) => (
@@ -551,7 +553,7 @@ export function StockDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <Target size={14} /> <span className="inline-flex items-center gap-1.5">Quality checks <InfoTooltip text="Nine pass/fail checks on profitability, leverage, valuation and efficiency, from summary ratios. Not the full Piotroski F-score. A check without data is shown as not available and is not counted as failed." side="right" /></span>
+                  <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Quality checks")} <InfoTooltip text="Nine pass/fail checks on profitability, leverage, valuation and efficiency, from summary ratios. Not the full Piotroski F-score. A check without data is shown as not available and is not counted as failed." side="right" /></span>
                   <span className="text-[10px] text-text-muted font-normal">(Piotroski-inspired)</span>
                 </CardTitle>
               </CardHeader>
@@ -619,7 +621,7 @@ export function StockDetailPage() {
                 {fundamentals && Object.keys(fundamentals).length > 0 ? (
                   <FundamentalsGrid fundamentals={fundamentals} />
                 ) : (
-                  <p className="text-sm text-text-muted text-center py-8">No fundamental data available.</p>
+                  <p className="text-sm text-text-muted text-center py-8">{tx("No fundamental data available.")}</p>
                 )}
               </CardContent>
             </Card>
@@ -634,7 +636,7 @@ export function StockDetailPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <PieChart size={14} /> ETF Profile
+                    <PieChart size={14} /> {tx("ETF Profile")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -647,11 +649,11 @@ export function StockDetailPage() {
                         <div className="text-sm font-semibold mt-1">{formatPercentPoints(profile.ter, { digits: 2 })}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Size</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Size")}</div>
                         <div className="text-sm font-semibold mt-1">{formatCompact(profile.size)}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Domicile</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Domicile")}</div>
                         <div className="text-sm font-semibold mt-1">{profile.domicile ?? "—"}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
@@ -659,12 +661,12 @@ export function StockDetailPage() {
                         <div className="text-sm font-semibold mt-1">{profile.ucits ? "Yes" : "No"}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Replication</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Replication")}</div>
                         <div className="text-sm font-semibold mt-1">{profile.replication ?? "—"}</div>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-text-muted text-center py-8">No ETF profile data available.</p>
+                    <p className="text-sm text-text-muted text-center py-8">{tx("No ETF profile data available.")}</p>
                   )}
                 </CardContent>
               </Card>
@@ -673,7 +675,7 @@ export function StockDetailPage() {
               {profile && profile.top_holdings.length > 0 && (
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Top 10 Holdings</CardTitle>
+                    <CardTitle className="text-sm">{tx("Top 10 Holdings")}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <EChart
@@ -690,7 +692,7 @@ export function StockDetailPage() {
                 {profile && Object.keys(profile.sectors).length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">Sector Breakdown</CardTitle>
+                      <CardTitle className="text-sm">{tx("Sector Breakdown")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <EChart
@@ -704,7 +706,7 @@ export function StockDetailPage() {
                 {profile && Object.keys(profile.regions).length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">Geographic Breakdown</CardTitle>
+                      <CardTitle className="text-sm">{tx("Geographic Breakdown")}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <EChart
@@ -724,7 +726,7 @@ export function StockDetailPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <Target size={14} /> Tracking Stats
+                    <Target size={14} /> {tx("Tracking Stats")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -742,8 +744,8 @@ export function StockDetailPage() {
                       type="text"
                       value={indexTicker}
                       onChange={(e) => setIndexTicker(e.target.value.toUpperCase())}
-                      placeholder="Index ticker (e.g. SPY)"
-                      aria-label="Index ticker"
+                      placeholder={tx("Index ticker (e.g. SPY)")}
+                      aria-label={tx("Index ticker")}
                       className="bg-surface-2 border border-border rounded px-3 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent w-48"
                     />
                     <Button
@@ -753,17 +755,17 @@ export function StockDetailPage() {
                       disabled={!indexTicker.trim() || tracking.isFetching}
                     >
                       <RefreshCw size={14} className={`mr-1 ${tracking.isFetching ? "animate-spin" : ""}`} />
-                      Compare
+                      {tx("Compare")}
                     </Button>
                   </form>
                   {tracking.data ? (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Tracking Error</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Tracking Error")}</div>
                         <div className="text-sm font-semibold mt-1">{tracking.data.tracking_error}%</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Beta</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Beta")}</div>
                         <div className="text-sm font-semibold mt-1">{tracking.data.beta}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
@@ -771,14 +773,14 @@ export function StockDetailPage() {
                         <div className="text-sm font-semibold mt-1">{tracking.data.r_squared}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">Return Diff</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Return Diff")}</div>
                         <div className="text-sm font-semibold mt-1">{tracking.data.annualised_return_diff > 0 ? "+" : ""}{tracking.data.annualised_return_diff}%</div>
                       </div>
                     </div>
                   ) : tracking.isFetching ? (
                     <div className="animate-pulse h-16 w-full bg-surface-3 rounded" />
                   ) : (
-                    <p className="text-sm text-text-muted">Enter an index ticker to calculate tracking statistics.</p>
+                    <p className="text-sm text-text-muted">{tx("Enter an index ticker to calculate tracking statistics.")}</p>
                   )}
                 </CardContent>
               </Card>

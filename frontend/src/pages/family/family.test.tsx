@@ -164,9 +164,9 @@ describe("owner family accounts page", () => {
     const user = userEvent.setup();
     page("/settings/family");
     expect(await screen.findByText("mum")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Username"), "dad");
-    await user.type(screen.getByLabelText(/Password/), "long-password-1");
-    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await user.type(screen.getByLabelText("Benutzername"), "dad");
+    await user.type(screen.getByLabelText(/Passwort/), "long-password-1");
+    await user.click(screen.getByRole("button", { name: "Konto erstellen" }));
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/api/family/users" && c.method === "POST")).toBe(true),
     );

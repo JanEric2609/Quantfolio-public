@@ -1,3 +1,4 @@
+import { useTx } from "../../lib/pageText";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { MaintenancePanel } from "./components/MaintenancePanel";
@@ -49,12 +50,13 @@ function Section({ id, title, description, children }: { id: string; title: stri
 }
 
 export function StatusPage() {
+  const tx = useTx();
   return (
     <div className="space-y-10">
       <header className="space-y-1">
-        <h2 className="font-display text-2xl font-semibold text-text-primary">Status & jobs</h2>
-        <p className="text-sm text-text-secondary">Read-only health of everything running in the background.</p>
-        <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-sm">
+        <h2 className="font-display text-2xl font-semibold text-text-primary">{tx("Status & jobs")}</h2>
+        <p className="text-sm text-text-secondary">{tx("Read-only health of everything running in the background.")}</p>
+        <nav aria-label={tx("On this page")} className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-sm">
           {[
             ["self-check", "Self-check"],
             ["errors", "Errors"],
@@ -82,31 +84,31 @@ export function StatusPage() {
       <JobsSection />
       <ProvidersSection />
       <AiSection />
-      <Section id="extracts" title="Research extracts" description="Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.">
+      <Section id="extracts" title={tx("Research extracts")} description="Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.">
         <ResearchExtractsPanel />
       </Section>
-      <Section id="dkb" title="Bank & broker sync" description="FinTS self-test and the history of DKB syncs, then the Scalable and Trading 212 syncs.">
+      <Section id="dkb" title={tx("Bank & broker sync")} description={tx("FinTS self-test and the history of DKB syncs, then the Scalable and Trading 212 syncs.")}>
         <DkbDiagnosticsPanel />
         <div className="rounded-lg border border-border bg-surface p-4">
-          <h4 className="mb-3 text-sm font-medium">DKB sync history</h4>
+          <h4 className="mb-3 text-sm font-medium">{tx("DKB sync history")}</h4>
           <DkbSyncLogsTable />
         </div>
         <div className="rounded-lg border border-border bg-surface p-4">
-          <h4 className="mb-3 text-sm font-medium">Scalable and Trading 212 sync history</h4>
+          <h4 className="mb-3 text-sm font-medium">{tx("Scalable and Trading 212 sync history")}</h4>
           <BrokerSyncLogsTable />
         </div>
       </Section>
       <StorageSection />
-      <Section id="coverage" title="Price coverage" description="How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.">
+      <Section id="coverage" title={tx("Price coverage")} description={tx("How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.")}>
         <DataCoveragePanel />
       </Section>
-      <Section id="maintenance" title="Data jobs" description="Run a data refresh by hand when a price or macro series looks stale.">
+      <Section id="maintenance" title={tx("Data jobs")} description={tx("Run a data refresh by hand when a price or macro series looks stale.")}>
         <MaintenancePanel />
       </Section>
-      <Section id="updates" title="Updates" description="Check or run the deploy from here (admin only).">
+      <Section id="updates" title={tx("Updates")} description={tx("Check or run the deploy from here (admin only).")}>
         <UpdaterPanel />
       </Section>
-      <Section id="audit" title="Audit log" description="The latest recorded events: syncs, setting changes, trades.">
+      <Section id="audit" title={tx("Audit log")} description={tx("The latest recorded events: syncs, setting changes, trades.")}>
         <AuditPanel />
       </Section>
     </div>
@@ -114,19 +116,20 @@ export function StatusPage() {
 }
 
 function SelfCheckSection() {
+  const tx = useTx();
   const check = useQuery({ queryKey: ["errors", "self-check"], queryFn: getSelfCheck });
   const result = check.data;
   return (
     <Section
       id="self-check"
-      title="Daily self-check"
+      title={tx("Daily self-check")}
       description="Every morning at 06:00 UTC the server checks backups, prices, jobs, broker syncs, disk space and errors, and sends any problem to Telegram. On Mondays it also confirms when everything is fine."
     >
       {check.isLoading ? <Skeleton className="h-16 w-full" /> : null}
-      {check.isError ? <p className="text-sm text-danger">Could not load the last self-check.</p> : null}
+      {check.isError ? <p className="text-sm text-danger">{tx("Could not load the last self-check.")}</p> : null}
       {result && !result.ran_at ? (
         <p className="text-sm text-text-secondary">
-          It has not run yet. <code className="font-mono text-xs">quantfolio-update</code> installs it; it then runs the next morning.
+          {tx("It has not run yet.")} <code className="font-mono text-xs">quantfolio-update</code> installs it; it then runs the next morning.
         </p>
       ) : null}
       {result?.ran_at ? (
@@ -163,25 +166,26 @@ function SelfCheckSection() {
 }
 
 function ErrorsSection() {
+  const tx = useTx();
   const errors = useQuery({ queryKey: ["errors", "recent"], queryFn: () => getAppErrors(7), refetchInterval: 60_000 });
   return (
     <Section
       id="errors"
-      title="Errors"
+      title={tx("Errors")}
       description="Unexpected server errors and page crashes from the last 7 days. The same error is one row with a count."
     >
       {errors.isLoading ? <Skeleton className="h-16 w-full" /> : null}
-      {errors.isError ? <p className="text-sm text-danger">Could not load the error log.</p> : null}
-      {errors.data && errors.data.length === 0 ? <p className="text-sm text-text-secondary">No errors in the last 7 days.</p> : null}
+      {errors.isError ? <p className="text-sm text-danger">{tx("Could not load the error log.")}</p> : null}
+      {errors.data && errors.data.length === 0 ? <p className="text-sm text-text-secondary">{tx("No errors in the last 7 days.")}</p> : null}
       {errors.data && errors.data.length ? (
         <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <Table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs text-text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Error</th>
-                <th className="px-4 py-2 font-medium">Where</th>
-                <th className="px-4 py-2 font-medium">Last seen</th>
-                <th className="px-4 py-2 font-medium">Count</th>
+                <th className="px-4 py-2 font-medium">{tx("Error")}</th>
+                <th className="px-4 py-2 font-medium">{tx("Where")}</th>
+                <th className="px-4 py-2 font-medium">{tx("Last seen")}</th>
+                <th className="px-4 py-2 font-medium">{tx("Count")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -221,14 +225,15 @@ interface DbSizes { engine: string; total_bytes: number; tables: { name: string;
 const mb = (bytes: number) => `${(bytes / 1_048_576).toFixed(bytes >= 10_485_760 ? 0 : 1)} MB`;
 
 function StorageSection() {
+  const tx = useTx();
   const q = useQuery<DbSizes>({ queryKey: ["db-sizes"], queryFn: () => api<DbSizes>("/api/status/db-sizes"), staleTime: 3600_000 });
   const d = q.data;
   return (
-    <Section id="storage" title="Database size" description="The largest tables, so growth is measured before anything is optimised.">
-      {q.isError ? <p className="text-sm text-danger">Could not load the database size.</p> : null}
+    <Section id="storage" title={tx("Database size")} description={tx("The largest tables, so growth is measured before anything is optimised.")}>
+      {q.isError ? <p className="text-sm text-danger">{tx("Could not load the database size.")}</p> : null}
       {d ? (
         <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="db-sizes">
-          <p>Total <span className="font-mono tabular-nums">{mb(d.total_bytes)}</span> ({d.engine})</p>
+          <p>{tx("Total")} <span className="font-mono tabular-nums">{mb(d.total_bytes)}</span> ({d.engine})</p>
           <ul className="divide-y divide-border">
             {d.tables.map((t) => (
               <li key={t.name} className="flex justify-between gap-3 py-1.5 text-xs">
@@ -248,11 +253,12 @@ function StorageSection() {
 }
 
 function AlertsSection() {
+  const tx = useTx();
   const q = useQuery<AlertBudget>({ queryKey: ["alert-budget"], queryFn: () => api<AlertBudget>("/api/notifications/alert-budget") });
   const d = q.data;
   return (
-    <Section id="alerts" title="Alerts this week" description="Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.">
-      {q.isError ? <p className="text-sm text-danger">Could not load the alert count.</p> : null}
+    <Section id="alerts" title={tx("Alerts this week")} description="Telegram alerts sent since Monday. Frequent pushes make people trade more, so the count stays visible.">
+      {q.isError ? <p className="text-sm text-danger">{tx("Could not load the alert count.")}</p> : null}
       {d ? (
         <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="alert-budget">
           <p>
@@ -262,7 +268,7 @@ function AlertsSection() {
             ) : null}
           </p>
           <p className="text-xs text-text-muted">
-            <Link to="/settings/notes-alerts" className="text-accent hover:underline">Change the weekly budget</Link>
+            <Link to="/settings/notes-alerts" className="text-accent hover:underline">{tx("Change the weekly budget")}</Link>
           </p>
         </div>
       ) : (
@@ -289,16 +295,17 @@ function ResultBadge({ status }: { status: string | null }) {
 }
 
 function JobsTable({ jobs, retired }: { jobs: ScheduledJob[]; retired?: boolean }) {
+  const tx = useTx();
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <Table className="w-full text-sm">
         <thead className="border-b border-border text-left text-xs text-text-muted">
           <tr>
-            <th className="px-4 py-2 font-medium">Job</th>
-            {!retired ? <th className="px-4 py-2 font-medium">Schedule</th> : null}
-            <th className="px-4 py-2 font-medium">Last run</th>
-            {!retired ? <th className="px-4 py-2 font-medium">Next run</th> : null}
-            <th className="px-4 py-2 font-medium">Result</th>
+            <th className="px-4 py-2 font-medium">{tx("Job")}</th>
+            {!retired ? <th className="px-4 py-2 font-medium">{tx("Schedule")}</th> : null}
+            <th className="px-4 py-2 font-medium">{tx("Last run")}</th>
+            {!retired ? <th className="px-4 py-2 font-medium">{tx("Next run")}</th> : null}
+            <th className="px-4 py-2 font-medium">{tx("Result")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -332,6 +339,7 @@ function JobsTable({ jobs, retired }: { jobs: ScheduledJob[]; retired?: boolean 
 }
 
 function JobsSection() {
+  const tx = useTx();
   const schedule = useQuery({ queryKey: ["jobs", "schedule"], queryFn: getJobSchedule, refetchInterval: 60_000 });
   const attention = useAttention();
   const model = useSettingsModel();
@@ -344,9 +352,9 @@ function JobsSection() {
   const worker = schedule.data?.worker;
 
   return (
-    <Section id="jobs" title="Worker & jobs" description="The background worker runs every scheduled job; DKB sync stays manual.">
+    <Section id="jobs" title={tx("Worker & jobs")} description={tx("The background worker runs every scheduled job; DKB sync stays manual.")}>
       {schedule.isLoading ? <Skeleton className="h-40 w-full" /> : null}
-      {schedule.isError ? <p className="text-sm text-danger">Could not load the job schedule.</p> : null}
+      {schedule.isError ? <p className="text-sm text-danger">{tx("Could not load the job schedule.")}</p> : null}
       {schedule.data ? (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -373,7 +381,7 @@ function JobsSection() {
             <div role="status" className="flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
               <span>
-                Saved but not active until <code className="font-mono text-xs">quantfolio-worker</code> restarts:{" "}
+                {tx("Saved but not active until")} <code className="font-mono text-xs">quantfolio-worker</code> restarts:{" "}
                 {pending.map((key) => labels.get(key) ?? key).join(", ")}.
               </span>
             </div>
@@ -397,6 +405,7 @@ function JobsSection() {
 }
 
 function ProvidersSection() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const health = useQuery<{ providers: ProviderHealth[] }>({
     queryKey: ["provider-health"],
@@ -422,11 +431,11 @@ function ProvidersSection() {
   return (
     <Section
       id="providers"
-      title="Data providers"
+      title={tx("Data providers")}
       description={`Latest probe per provider and capability. Results older than ${OLD_RESULT_DAYS} days are shown faded — they describe a probe nobody re-ran.`}
     >
       {health.isLoading ? <Skeleton className="h-32 w-full" /> : null}
-      {health.isError ? <p className="text-sm text-danger">Could not load provider health.</p> : null}
+      {health.isError ? <p className="text-sm text-danger">{tx("Could not load provider health.")}</p> : null}
       {providers.length ? (
         <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
           {providers.map(([provider, rows]) => {
@@ -469,6 +478,7 @@ function ProvidersSection() {
 }
 
 function AiSection() {
+  const tx = useTx();
   const health = useQuery<LLMHealthResponse>({
     queryKey: ["llm-health"],
     queryFn: () => api<LLMHealthResponse>("/api/finagent/llm/health"),
@@ -487,8 +497,8 @@ function AiSection() {
     ["OpenAI (optional)", health.data?.openai_reachable],
   ];
   return (
-    <Section id="ai" title="AI models">
-      {health.isError ? <p className="text-sm text-danger">Could not load LLM health.</p> : null}
+    <Section id="ai" title={tx("AI models")}>
+      {health.isError ? <p className="text-sm text-danger">{tx("Could not load LLM health.")}</p> : null}
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
         {rows.map(([label, ok]) => (
           <li key={label} className="flex items-center gap-3 px-4 py-2.5 text-sm">

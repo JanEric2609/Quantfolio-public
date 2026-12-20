@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { formatFundamental } from "../../../lib/strengthScore";
 
 /** Fixed order and labels; keys not listed follow in the order the API sends them. */
@@ -50,6 +51,7 @@ const FCF_REASONS: Record<string, string> = {
 };
 
 export function FundamentalsGrid({ fundamentals }: { fundamentals: Record<string, unknown> }) {
+  const tx = useTx();
   const periodEnd = typeof fundamentals.latest_period_end === "string" ? fundamentals.latest_period_end : null;
   const months = typeof fundamentals.period_months === "number" ? fundamentals.period_months : null;
   const periodWord = months === 6 ? "half-year" : months === 3 ? "quarter" : months === 12 ? "year" : null;
@@ -80,7 +82,7 @@ export function FundamentalsGrid({ fundamentals }: { fundamentals: Record<string
             className={`rounded-md border border-border bg-surface-2 p-3 ${greyed ? "opacity-50" : ""}`}
             title={greyed ? "Book equity is too small for this ratio to mean anything (typically after years of buybacks)." : FIELD_HELP[key]}
           >
-            <div className="text-[11px] uppercase tracking-wider text-text-muted">{label}</div>
+            <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx(label)}</div>
             {naReason(key) ? (
               <div className="text-xs text-text-muted mt-1">{naReason(key)}</div>
             ) : (
