@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.foundation.auth import current_user
@@ -37,6 +37,14 @@ class DkbLinkOut(BaseModel):
 class DkbLoginIn(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     pin: str = Field(min_length=1, max_length=64)
+
+    @field_validator("username", "pin")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
+        return v
 
 
 class Ok(BaseModel):

@@ -83,7 +83,7 @@ class DkbSyncService:
         provider = str(public.get("dkb_provider") or "fints").lower()
         cached = False if force else self._cached_today(db, user_id)
         if cached:
-            session = self._session("cached", "DKB data was already synced today.", provider)
+            session = self._session("cached", "DKB data was already synced today.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
@@ -97,8 +97,8 @@ class DkbSyncService:
                 "Your DKB login is not saved yet. Connect DKB first." if member
                 else "DKB credentials are not configured. Add username and PIN in Settings first.",
                 provider,
+                user_id,
             )
-            session.user_id = user_id
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
@@ -106,7 +106,7 @@ class DkbSyncService:
         pin, meta = secret
         username = meta.get("username")
         if not username:
-            session = self._session("failed", "DKB username is missing.", provider)
+            session = self._session("failed", "DKB username is missing.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
@@ -122,17 +122,12 @@ class DkbSyncService:
             product_id = DKB_PUBLIC_TEST_PRODUCT_ID
 
         if provider != "fints":
-            session = self._session(
-                "failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider,
-            )
+            session = self._session("failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
-        session = self._session(
-            "pending_tan", "Sync started. Confirm the login in the DKB app if prompted.", provider,
-        )
-        session.user_id = user_id
+        session = self._session("pending_tan", "Sync started. Confirm the login in the DKB app if prompted.", provider, user_id)
 
         if use_test_product_id:
             session.logs.append({
@@ -178,8 +173,10 @@ class DkbSyncService:
         found = self.get(session_id)
         return found if found is not None and found.user_id == user_id else None
 
-    def _session(self, state: SyncState, message: str, provider: str) -> SyncSession:
-        session = SyncSession(str(uuid4()), state, message, provider=provider)
+    def _session(
+        self, state: SyncState, message: str, provider: str, user_id: str | None = None,
+    ) -> SyncSession:
+        session = SyncSession(str(uuid4()), state, message, provider=provider, user_id=user_id)
         session.logs.append({
             "state": state,
             "message": message,

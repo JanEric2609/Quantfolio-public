@@ -155,3 +155,23 @@ def test_sync_feeds_member_holdings_and_removal_forgets_only_synced_data(env, mo
     assert db.query(Expense).filter_by(user_id=mum.id, source="dkb_auto").count() == 0
     left = db.query(Holding).all()
     assert [h.ticker for h in left] == ["MANUAL"]
+
+
+def test_blank_login_is_refused_and_cached_session_stays_pollable(env):
+    from datetime import UTC, datetime
+
+    from app.foundation.models.entities import DkbAccount
+
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    assert mc.put("/api/me/dkb", json={"username": "   ", "pin": "1111"}).status_code == 422
+    assert mc.put("/api/me/dkb", json={"username": "m", "pin": "  "}).status_code == 422
+    assert db.query(UserDkbCredential).count() == 0
+    mc.put("/api/me/dkb", json={"username": " m ", "pin": " 1111 "})
+    assert member_credentials.load(db, mum.id) == ("1111", {"username": "m"})
+    db.add(DkbAccount(user_id=mum.id, type="depot", iban="DE1", last_synced=datetime.now(UTC)))
+    db.commit()
+    r = mc.post("/api/me/dkb/sync")
+    assert r.json()["state"] == "cached"
+    assert mc.get("/api/me/dkb/sync/status", params={"session_id": r.json()["session_id"]}).status_code == 200
