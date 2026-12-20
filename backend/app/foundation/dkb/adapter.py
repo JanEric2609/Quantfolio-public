@@ -261,6 +261,7 @@ class DkbFinTSAdapter:
         self.client_factory = client_factory
         self.sleeper = sleeper
         self.system_id_meta_key: str = "fints_system_id"
+        self.member_user_id: str | None = None
         self.debug_fints_logging: bool = False
         self.debug_log: list[str] = []
         # Populated by _configure_tan from the selected mechanism's decoupled-poll

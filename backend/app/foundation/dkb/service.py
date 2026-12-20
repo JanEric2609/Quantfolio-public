@@ -21,11 +21,13 @@ from app.foundation.models.entities import (
     DkbSyncLog,
     DkbTransaction,
     Expense,
+    User,
     now_utc,
 )
 from app.foundation.expense_rules import apply_rules
 from app.foundation.portfolio.name_resolver import resolve_position_name
 from app.foundation.settings import get_public_settings, get_secret
+from app.foundation.dkb import member_credentials
 from app.foundation.dkb.adapter import DkbFinTSAdapter
 from app.foundation.dkb.models import (
     DKB_PUBLIC_TEST_PRODUCT_ID,
@@ -81,15 +83,21 @@ class DkbSyncService:
         provider = str(public.get("dkb_provider") or "fints").lower()
         cached = False if force else self._cached_today(db, user_id)
         if cached:
-            session = self._session("cached", "DKB data was already synced today.", provider)
+            session = self._session("cached", "DKB data was already synced today.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
-        secret = get_secret(db, "dkb")
+        # A family member only ever uses their own login, never the owner's.
+        member = self._is_member(db, user_id)
+        secret = member_credentials.load(db, user_id) if member else get_secret(db, "dkb")
         if not secret:
             session = self._session(
-                "failed", "DKB credentials are not configured. Add username and PIN in Settings first.", provider,
+                "failed",
+                "Your DKB login is not saved yet. Connect DKB first." if member
+                else "DKB credentials are not configured. Add username and PIN in Settings first.",
+                provider,
+                user_id,
             )
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
@@ -98,7 +106,7 @@ class DkbSyncService:
         pin, meta = secret
         username = meta.get("username")
         if not username:
-            session = self._session("failed", "DKB username is missing.", provider)
+            session = self._session("failed", "DKB username is missing.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
@@ -114,16 +122,12 @@ class DkbSyncService:
             product_id = DKB_PUBLIC_TEST_PRODUCT_ID
 
         if provider != "fints":
-            session = self._session(
-                "failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider,
-            )
+            session = self._session("failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider, user_id)
             self._sessions[session.session_id] = session
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
-        session = self._session(
-            "pending_tan", "Sync started. Confirm the login in the DKB app if prompted.", provider,
-        )
+        session = self._session("pending_tan", "Sync started. Confirm the login in the DKB app if prompted.", provider, user_id)
 
         if use_test_product_id:
             session.logs.append({
@@ -148,6 +152,7 @@ class DkbSyncService:
         )
         if use_test_product_id:
             adapter.system_id_meta_key = "fints_system_id_test"
+        adapter.member_user_id = user_id if member else None
         adapter.debug_fints_logging = bool(public.get("dkb_debug_fints_logging", False))
         # Do not hand the request-scoped session to the daemon thread.
         thread = threading.Thread(
@@ -158,8 +163,20 @@ class DkbSyncService:
         thread.start()
         return session
 
-    def _session(self, state: SyncState, message: str, provider: str) -> SyncSession:
-        session = SyncSession(str(uuid4()), state, message, provider=provider)
+    @staticmethod
+    def _is_member(db: Session, user_id: str) -> bool:
+        user = db.get(User, user_id)
+        return user is not None and user.role == "family"
+
+    def get_for_user(self, session_id: str, user_id: str) -> SyncSession | None:
+        """A session, only if this user started it."""
+        found = self.get(session_id)
+        return found if found is not None and found.user_id == user_id else None
+
+    def _session(
+        self, state: SyncState, message: str, provider: str, user_id: str | None = None,
+    ) -> SyncSession:
+        session = SyncSession(str(uuid4()), state, message, provider=provider, user_id=user_id)
         session.logs.append({
             "state": state,
             "message": message,
@@ -198,7 +215,11 @@ class DkbSyncService:
                 if system_id and adapter.system_id != system_id:
                     persist_db = db or SessionLocal()
                     try:
-                        update_secret_meta(persist_db, "dkb", {meta_key: system_id})
+                        member_id = getattr(adapter, "member_user_id", None)
+                        if member_id:
+                            member_credentials.set_system_id(persist_db, member_id, meta_key, system_id)
+                        else:
+                            update_secret_meta(persist_db, "dkb", {meta_key: system_id})
                     finally:
                         if db is None:
                             persist_db.close()

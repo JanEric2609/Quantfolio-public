@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import { formatDate } from "../../lib/format";
+import { useT, type TextKey } from "../../lib/i18n";
+import { Button } from "../../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Input } from "../../components/ui/input";
+
+type Link = { connected: boolean; last_synced: string | null };
+type Sync = { session_id: string; state: string };
+
+const END: Record<string, TextKey> = {
+  confirmed: "dkbDone",
+  cached: "dkbCached",
+  failed: "dkbFailed",
+  expired: "dkbExpired",
+  needs_manual_tan: "dkbManual",
+};
+
+/** The member's own DKB link: save the login, update with a push approval, remove. */
+export function DkbConnect() {
+  const { t } = useT();
+  const queryClient = useQueryClient();
+  const { data } = useQuery({ queryKey: ["family-dkb"], queryFn: () => api<Link>("/api/me/dkb") });
+  const [username, setUsername] = useState("");
+  const [pin, setPin] = useState("");
+  const [note, setNote] = useState<TextKey | null>(null);
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const save = useMutation({
+    mutationFn: () => api<Link>("/api/me/dkb", { method: "PUT", body: JSON.stringify({ username, pin }) }),
+    onSuccess: (next) => {
+      setPin("");
+      setUsername("");
+      setNote(null);
+      queryClient.setQueryData(["family-dkb"], next);
+    },
+  });
+
+  const finish = (state: string) => {
+    setBusy(false);
+    setNote(END[state] ?? "dkbFailed");
+    void queryClient.invalidateQueries({ queryKey: ["family-dkb"] });
+    if (state === "confirmed") void queryClient.invalidateQueries();
+  };
+  const poll = (id: string) => {
+    timer.current = window.setTimeout(async () => {
+      try {
+        const s = await api<Sync>(`/api/me/dkb/sync/status?session_id=${encodeURIComponent(id)}`);
+        if (END[s.state]) finish(s.state);
+        else poll(id);
+      } catch {
+        finish("failed");
+      }
+    }, 3000);
+  };
+  const update = async () => {
+    setBusy(true);
+    setNote("dkbWaiting");
+    try {
+      const s = await api<Sync>("/api/me/dkb/sync", { method: "POST" });
+      if (END[s.state]) finish(s.state);
+      else poll(s.session_id);
+    } catch {
+      finish("failed");
+    }
+  };
+  const remove = async () => {
+    window.clearTimeout(timer.current);
+    await api("/api/me/dkb", { method: "DELETE" });
+    setBusy(false);
+    setNote("dkbRemoved");
+    queryClient.setQueryData(["family-dkb"], { connected: false, last_synced: null });
+  };
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>{t("dkbTitle")}</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-text-secondary">{t("dkbIntro")}</p>
+        {data?.connected ? (
+          <>
+            <p className="font-medium">{t("dkbConnected")}</p>
+            <p className="text-sm text-text-secondary">
+              {data.last_synced ? `${t("dkbLast")} ${formatDate(data.last_synced)}` : t("dkbNever")}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button className="min-h-11" disabled={busy} onClick={() => void update()}>{t("dkbUpdate")}</Button>
+              <Button className="min-h-11" variant="outline" onClick={() => void remove()}>{t("dkbRemove")}</Button>
+            </div>
+          </>
+        ) : (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate();
+            }}
+          >
+            <label className="block text-sm font-medium">
+              {t("dkbUser")}
+              <Input className="mt-1 min-h-11" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+            </label>
+            <label className="block text-sm font-medium">
+              {t("dkbPin")}
+              <Input className="mt-1 min-h-11" type="password" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
+            </label>
+            <Button className="min-h-11" type="submit" disabled={!username || !pin || save.isPending}>{t("dkbSave")}</Button>
+          </form>
+        )}
+        {note && <p role="status" className="text-sm">{t(note)}</p>}
+      </CardContent>
+    </Card>
+  );
+}

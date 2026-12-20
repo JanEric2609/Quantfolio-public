@@ -11,6 +11,7 @@ import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
 import { FamilyPasskeys } from "./FamilyPasskeys";
 import { BrokerPicker } from "./BrokerPicker";
+import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
 import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
@@ -274,6 +275,7 @@ export function FamilySettings() {
         <CardHeader><CardTitle>{t("banksTitle")}</CardTitle></CardHeader>
         <CardContent><BrokerPicker value={data.preferences.brokers ?? []} onChange={(brokers) => void apply({ brokers })} lang={lang} /></CardContent>
       </Card>
+      {(data.preferences.brokers ?? []).includes("dkb") && <DkbConnect />}
       <Card>
         <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>
         <CardContent><SectionPicker value={data.preferences.sections} onChange={(sections) => void apply({ sections })} /></CardContent>

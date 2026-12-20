@@ -43,6 +43,11 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET",), r"^/api/auth/passkey/(credentials|config)$"),
         (("DELETE",), r"^/api/auth/passkey/credentials/[^/]+$"),
         (("GET",), r"^/api/me$"),
+        # Own DKB link: every handler is scoped to the caller (own login row,
+        # own sync sessions); the owner's login is never reachable from here.
+        (("GET", "PUT", "DELETE"), r"^/api/me/dkb$"),
+        (("POST",), r"^/api/me/dkb/sync$"),
+        (("GET",), r"^/api/me/dkb/sync/status$"),
         (("GET", "POST"), _P + r"/holdings$"),
         (("PUT", "DELETE"), _P + r"/holdings/[^/]+$"),
         (("GET",), _P + r"/(performance|wealth|dividends|allocation|snapshots|benchmarks)$"),

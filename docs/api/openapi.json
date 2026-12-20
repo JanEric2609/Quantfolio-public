@@ -2668,6 +2668,53 @@
         "title": "DkbDataRepairRequest",
         "type": "object"
       },
+      "DkbLinkOut": {
+        "properties": {
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "last_synced": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced"
+          }
+        },
+        "required": [
+          "connected"
+        ],
+        "title": "DkbLinkOut",
+        "type": "object"
+      },
+      "DkbLoginIn": {
+        "properties": {
+          "pin": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pin",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "pin"
+        ],
+        "title": "DkbLoginIn",
+        "type": "object"
+      },
       "DkbProviderStatus": {
         "properties": {
           "configured": {
@@ -27231,6 +27278,149 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/dkb": {
+      "delete": {
+        "operationId": "remove_login_api_me_dkb_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Remove Login",
+        "tags": [
+          "family"
+        ]
+      },
+      "get": {
+        "operationId": "link_status_api_me_dkb_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DkbLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Link Status",
+        "tags": [
+          "family"
+        ]
+      },
+      "put": {
+        "operationId": "save_login_api_me_dkb_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DkbLoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DkbLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Login",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/dkb/sync": {
+      "post": {
+        "description": "Update now. The service skips a second run on the same day.",
+        "operationId": "sync_api_me_dkb_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DkbSyncResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/dkb/sync/status": {
+      "get": {
+        "operationId": "sync_status_api_me_dkb_sync_status_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DkbSyncResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Status",
         "tags": [
           "family"
         ]
