@@ -258,23 +258,6 @@ def test_a_composite_takes_only_the_callers_own_portfolios_once(client):
     assert {m.portfolio_id for m in db.query(CompositeMembership).all()} == {"mine"}
 
 
-def test_a_stored_mc_run_can_be_read_back(client):
-    # Found by the scan: both reads answered 500 once a run existed.
-    c, db = client
-    c.cookies.set(auth.COOKIE_NAME, _cookie(_admin(db)))
-    run = c.post("/api/quant/mc/run", json={
-        "model_params": {"S0": 100.0, "mu": 0.05, "sigma": 0.2}, "payoff_params": {"strike": 100.0},
-        "n_paths": 200, "horizon_steps": 10, "seed": 1,
-    })
-    assert run.status_code == 200, run.text
-    run_id = run.json()["ledger_ref"]
-    listed = c.get("/api/quant/mc/runs")
-    assert listed.status_code == 200, listed.text
-    assert [r["id"] for r in listed.json()] == [run_id]
-    one = c.get(f"/api/quant/mc/run/{run_id}")
-    assert one.status_code == 200 and one.json()["spec"]["n_paths"] == 200
-
-
 def test_an_unreachable_llm_is_a_503_not_a_500(client, monkeypatch):
     # Found by the scan: a refused connection to llama.cpp answered 500.
     from app.foundation.llm.base import LlmUnavailableError
@@ -344,7 +327,7 @@ if os.environ.get("SCHEMATHESIS") == "1":
             "ten examples exceed the per-test timeout"
         ),
     }
-    #: Re-run some operations only, e.g. API_SCAN_ONLY="GET /api/tax/events;POST /api/quant/mc/run".
+    #: Re-run some operations only, e.g. API_SCAN_ONLY="GET /api/tax/events;POST /api/quant/backtest/run".
     ONLY = {op.strip() for op in os.environ.get("API_SCAN_ONLY", "").split(";") if op.strip()}
 
     def _network_is_isolated() -> bool:

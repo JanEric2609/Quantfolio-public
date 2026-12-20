@@ -253,21 +253,6 @@ class StoredPlanAction(BaseModel):
     note: str = ""
 
 
-@router.post("/actions/snapshot", response_model=list[StoredPlanAction])
-def snapshot_actions(
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> list[StoredPlanAction]:
-    """Store this month's computed plan actions (idempotent per month).
-
-    A placed order the next sync finds is linked back to its action, so the
-    Decide page can show which plan action a trade fulfils (ADR 0019 §3).
-    """
-    from app.decision.monthly_plan_store import serialize, snapshot_monthly_plan
-
-    return [StoredPlanAction(**serialize(row)) for row in snapshot_monthly_plan(db, user.id)]
-
-
 @router.get("/actions", response_model=list[StoredPlanAction])
 def list_actions(
     month: str | None = None,

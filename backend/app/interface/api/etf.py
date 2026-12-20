@@ -6,31 +6,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.foundation.public_errors import scrub_failures
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.foundation.auth import current_user
-from app.foundation.etf_classification import classify_and_enrich
-from app.foundation.etf_lookup import get_etf_composition, get_etf_profile, tracking_stats
+from app.foundation.etf_lookup import get_etf_profile, tracking_stats
 from app.foundation.etf_overlap import portfolio_overlap
 
 router = APIRouter(prefix="/api/etf", tags=["etf"])
-
-
-@router.get("/{ticker}/composition")
-def get_etf_composition_endpoint(
-    ticker: str,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> dict[str, Any]:
-    """Get ETF composition data including holdings, sectors, and regions."""
-    composition = get_etf_composition(ticker)
-    if composition is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"ETF composition data not found for ticker: {ticker}"
-        )
-    return composition.model_dump()
 
 
 @router.get("/{ticker}/profile")
@@ -80,13 +62,3 @@ def get_portfolio_overlap(
             detail="No portfolio found or insufficient ETF holdings"
         )
     return result
-
-
-@router.post("/classify")
-def post_classify(
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, Any]:
-    """Trigger ETF classification and asset enrichment for the current user."""
-    result = classify_and_enrich(db, user.id)
-    return scrub_failures(result)

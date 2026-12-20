@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
@@ -53,31 +53,3 @@ def list_audit_events(
         severity=severity,
         limit=limit,
     )
-
-
-@router.get("/{event_id}", response_model=AuditEventResponse)
-def get_audit_event(
-    event_id: str,
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-) -> AuditLog:
-    """Get a specific audit event."""
-    event = audit_service.get_audit_event(db, event_id)
-    if not event or event.user_id != user.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
-    return event
-
-
-@router.get("/correlation/{correlation_id}", response_model=list[AuditEventResponse])
-def get_events_by_correlation(
-    correlation_id: str,
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-) -> list[AuditLog]:
-    """Get all events in a correlation group."""
-    events = audit_service.get_audit_events_by_correlation_id(db, correlation_id)
-    # Filter by user
-    user_events = [e for e in events if e.user_id == user.id]
-    if not user_events:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Correlation group not found")
-    return user_events

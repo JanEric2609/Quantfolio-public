@@ -789,34 +789,6 @@ def list_config_reviews(
     return [_review_to_response(r) for r in rows]
 
 
-@router.get("/configs/reviews/{review_id}", response_model=ConfigReviewResponse)
-@safe_endpoint
-def get_config_review(
-    review_id: str,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> ConfigReviewResponse:
-    """Return a single review record by id."""
-    review = db.get(DiscoveryConfigReview, review_id)
-    if review is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found")
-    return _review_to_response(review)
-
-
-@router.get("/configs/{config_id}", response_model=ConfigResponse)
-@safe_endpoint
-def get_config_endpoint(
-    config_id: str,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> ConfigResponse:
-    """Return a single config by id."""
-    cfg = get_config(db, config_id)
-    if cfg is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Config not found")
-    return _config_to_response(cfg)
-
-
 @router.post("/configs", response_model=ConfigResponse, status_code=status.HTTP_201_CREATED)
 @safe_endpoint
 def create_config_endpoint(

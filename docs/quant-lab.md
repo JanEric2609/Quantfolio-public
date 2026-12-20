@@ -31,7 +31,7 @@ The book's curve is a time-weighted unit value (GIPS) from the real position sna
 
 Rebalancing uses bands (`GET /api/quant/portfolio/real/rebalance`): new money goes to the most underweight lines first, and a line is sold only when it sits more than 5 percentage points above target and a year of contributions would not bring it back, with the tax cost of the sale shown. The monthly plan applies the same rule at sleeve level.
 
-The skfolio research endpoints (`POST /api/quant/optim/run`, `/optim/all`, `/optim/stress`) remain for exploration; they are not what the plan follows.
+The skfolio research endpoints (`/optim/*`) were removed on 2026-12-19: nothing called them, and the plan does not follow them.
 
 ## Wealth projection
 
@@ -86,7 +86,6 @@ Run both with `backend/scripts/options_lab_report.py [--margin]`.
 ## Endpoints
 
 ```
-GET  /api/quant/lab/overview
 GET  /api/quant/portfolio/real/{holdings,summary,risk,performance,rebalance}
 GET  /api/quant/portfolio/optimization?max_weight=
 GET  /api/quant/portfolio/projection?years=&goal_eur=&contribution_eur=&real_return=
@@ -94,8 +93,7 @@ GET  /api/quant/backtest/strategies
 POST /api/quant/backtest/run
 GET  /api/quant/regime/current
 GET  /api/quant/correlation-matrix, /api/quant/correlation/rolling
-GET  /api/quant/factors/{zoo,attribution,dashboard,ff3,rotation,smart-beta,pooled-ml}
-POST /api/quant/optim/{run,all,stress}
+GET  /api/quant/factors/{attribution,dashboard,rotation,smart-beta,pooled-ml}
 GET  /api/quant/goals, POST /api/quant/goals/{goal_id}/mc
 ```
 

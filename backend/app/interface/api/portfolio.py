@@ -20,7 +20,7 @@ from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Ass
 from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, TransactionUpdate, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
-from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, portfolio_performance, wealth_summary
+from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, wealth_summary
 from app.foundation.tax import german_tax_hints
 from app.interface.api.params import DaysQuery, ROWS_BOUND
 
@@ -184,13 +184,6 @@ def delete_holding(holding_id: str, user: User = Depends(current_user), db: Sess
     db.delete(holding)
     db.commit()
     return {"message": "Holding deleted"}
-
-
-@router.get("/performance")
-def performance(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    portfolio = main_portfolio(db, user.id)
-    holdings = db.query(Holding).filter(Holding.portfolio_id == portfolio.id).all()
-    return portfolio_performance(holdings)
 
 
 @router.get("/wealth")

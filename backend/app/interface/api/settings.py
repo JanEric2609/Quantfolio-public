@@ -317,7 +317,7 @@ def test_integration(
     says nothing about the credential the app actually uses.
     """
     if payload.service == "scalable":
-        # The probe runs the server-wide sc session: the same owner rule as /api/scalable/test.
+        # The probe runs the server-wide sc session: the same owner rule as the Scalable login.
         from app.interface.api.scalable import require_connection_owner
 
         require_connection_owner(db, user)

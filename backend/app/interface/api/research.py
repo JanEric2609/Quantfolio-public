@@ -56,19 +56,6 @@ class RiskProfileOut(OrmModel):
 # Endpoints
 # ---------------------------------------------------------------------------
 
-@router.get("/stock/{ticker}/report", response_model=StockReportResponse)
-@safe_endpoint
-async def get_stock_report(
-    ticker: str,
-    force: bool = Query(False, description="Force regenerate even if cached"),
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, Any]:
-    """Get or generate an LLM research report for *ticker*."""
-    from app.foundation.research import generate_report
-    result = await generate_report(db, ticker.upper(), user.id, force_refresh=force)
-    return result
-
 
 @router.post("/stock/{ticker}/report", response_model=StockReportResponse)
 @safe_endpoint

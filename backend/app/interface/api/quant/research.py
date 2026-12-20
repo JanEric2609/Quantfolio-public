@@ -118,12 +118,3 @@ def research_obsidian_sync_status(
 ) -> dict[str, Any]:
     from app.foundation.obsidian_sync import get_sync_status
     return get_sync_status(db)
-
-
-@router.post("/research/obsidian-sync")
-def research_obsidian_sync(
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, Any]:
-    from app.foundation.obsidian_sync import sync_hypotheses_to_factors
-    return sync_hypotheses_to_factors(db, user.id)
