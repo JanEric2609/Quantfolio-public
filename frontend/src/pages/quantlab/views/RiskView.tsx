@@ -59,20 +59,20 @@ export function RiskView() {
   const metrics: MetricItem[] = [
     { label: `VaR 1 day (${confidence}%)`, value: pct(risk.historical_var), metricKey: `var_${confidence}`, metricValue: risk.historical_var },
     { label: `CVaR 1 day (${confidence}%)`, value: pct(risk.historical_cvar), metricKey: `cvar_${confidence}`, metricValue: risk.historical_cvar },
-    { label: "Volatility (yearly)", value: pct(risk.annualised_volatility), metricKey: "annualised_volatility", metricValue: risk.annualised_volatility },
-    { label: "Sharpe", value: short ? "—" : num(risk.sharpe), metricKey: "sharpe", metricValue: short ? undefined : risk.sharpe, hint: sharpeHint },
-    { label: "Sortino", value: short ? "—" : num(risk.sortino), metricKey: "sortino", metricValue: short ? undefined : risk.sortino, hint: shortHint },
+    { label: tx("Volatility (yearly)"), value: pct(risk.annualised_volatility), metricKey: "annualised_volatility", metricValue: risk.annualised_volatility },
+    { label: tx("Sharpe"), value: short ? "—" : num(risk.sharpe), metricKey: "sharpe", metricValue: short ? undefined : risk.sharpe, hint: sharpeHint },
+    { label: tx("Sortino"), value: short ? "—" : num(risk.sortino), metricKey: "sortino", metricValue: short ? undefined : risk.sortino, hint: shortHint },
     {
-      label: "Beta", value: num(risk.beta), metricKey: "beta", metricValue: risk.beta ?? undefined,
+      label: tx("Beta"), value: num(risk.beta), metricKey: "beta", metricValue: risk.beta ?? undefined,
       hint: risk.beta_dimson != null ? `lead/lag-adjusted ${formatNumber(risk.beta_dimson, { digits: 2 })}` : undefined,
     },
     {
-      label: "Alpha (yearly)", value: pct(risk.alpha), metricKey: "alpha", metricValue: risk.alpha ?? undefined,
+      label: tx("Alpha (yearly)"), value: pct(risk.alpha), metricKey: "alpha", metricValue: risk.alpha ?? undefined,
       hint: alphaT != null ? `t = ${formatNumber(alphaT, { digits: 2 })}${Math.abs(alphaT) < 2 ? ", not significant" : ""}` : undefined,
     },
     { label: "R²", value: num(risk.r_squared), metricKey: "r_squared", metricValue: risk.r_squared ?? undefined },
-    { label: "Tracking error", value: pct(risk.tracking_error), metricKey: "tracking_error", metricValue: risk.tracking_error ?? undefined },
-    { label: "Calmar", value: short ? "—" : num(risk.calmar), metricKey: "calmar", metricValue: short ? undefined : risk.calmar, hint: shortHint },
+    { label: tx("Tracking error"), value: pct(risk.tracking_error), metricKey: "tracking_error", metricValue: risk.tracking_error ?? undefined },
+    { label: tx("Calmar"), value: short ? "—" : num(risk.calmar), metricKey: "calmar", metricValue: short ? undefined : risk.calmar, hint: shortHint },
   ];
 
   return (

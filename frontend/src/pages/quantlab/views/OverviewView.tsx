@@ -147,14 +147,14 @@ export function OverviewView() {
     },
     ...(perf?.simple_mix_return != null
       ? [{
-          label: "Simple mix (EUR)",
+          label: tx("Simple mix (EUR)"),
           value: pct(yearly ? perf.simple_mix_annualised : perf.simple_mix_return),
           hint: `a third each in US stocks, bonds and gold, the bar a plan should beat${fxNote(perf.fx_usd)}`,
         }]
       : []),
-    { label: "Max drawdown", value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `your real book (deposits excluded) since ${perf.start}; Portfolio > Risk uses today's holdings over a shorter window` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
+    { label: tx("Max drawdown"), value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `your real book (deposits excluded) since ${perf.start}; Portfolio > Risk uses today's holdings over a shorter window` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
     {
-      label: "Money put in",
+      label: tx("Money put in"),
       value: perf?.available ? formatCurrency((perf.value_start_eur ?? 0) + (perf.net_contributions_eur ?? 0), "EUR") : "-",
       hint: perf?.available
         ? `${formatCurrency(perf.value_start_eur ?? 0, "EUR")} at the start plus ${formatCurrency(perf.net_contributions_eur ?? 0, "EUR")} added since; worth ${formatCurrency(perf.value_end_eur ?? 0, "EUR")} now`
@@ -188,8 +188,8 @@ export function OverviewView() {
             </div>
             <div className="flex rounded border border-line p-0.5">
               {[
-                { label: "Linear", value: false },
-                { label: "Log", value: true },
+                { label: tx("Linear"), value: false },
+                { label: tx("Log"), value: true },
               ].map((opt) => (
                 <button
                   key={opt.label}
