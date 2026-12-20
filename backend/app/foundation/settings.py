@@ -186,6 +186,8 @@ DEFAULT_PUBLIC_SETTINGS: dict[str, Any] = {
     # getUpdates; no public URL needed) or "webhook" (Telegram calls the API).
     "telegram_mode": "polling",
     "alert_weekly_budget": 25,
+    # The ~20:00 "no spending logged today" Telegram nudge: opt-in (fewer pushes, see alert_weekly_budget).
+    "daily_spending_reminder": False,
     "paper_fill_spread_enabled": True,
     # Investor profile (Discover / LLM Portfolio).
     # The monthly amount is ``monthly_contribution_eur`` (one number for the

@@ -69,6 +69,9 @@ def test_the_daily_reminder_and_the_mandate_digest_count_when_delivered(monkeypa
     import app.foundation.telegram_bot as tb
 
     monkeypatch.setattr(tb, "send_telegram_message", lambda *_a, **_k: True)
+    from app.foundation.settings import upsert_public_settings
+
+    upsert_public_settings(db, {"daily_spending_reminder": True})
     worker.send_telegram_daily_reminders(db)
     assert [r.source for r in db.query(AlertLog).all()] == ["reminder"]
 

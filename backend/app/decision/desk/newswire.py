@@ -139,6 +139,9 @@ _ACTOR_AFTER = re.compile(
     r"^(?:analyst\b"
     rf"|(?:downgrades|upgrades)\s+.{{0,40}}?\bto\s+['\"]?{_RATINGS}"
     r"|(?:adjusts|initiates|maintains|reiterates|raises|cuts|lowers|trims|lifts)\s+(?:its\s+)?(?:price target|rating|coverage)"
+    r"|(?:maintains|reiterates|reaffirms|assumes|initiates|resumes|keeps)\s+(?:its\s+|a\s+|an\s+)?['\"]?"
+    r"(?:buy|sell|neutral|hold|outperform|underperform|overweight|underweight|equal.weight|market.perform)['\"]?"
+    r"(?:\s+rating)?\s+(?:on|for)\b"
     r"|files\s+(?:voting|holding|form|13)|discloses\s+(?:crossing|a\s+holding|holding|stake)|reportedly\s+consults"
     r"|reports\s+holding)"
 )

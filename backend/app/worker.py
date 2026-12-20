@@ -790,9 +790,12 @@ def send_telegram_daily_reminders(db: Any) -> dict[str, int]:
     from datetime import date
 
     from app.foundation.models.entities import Expense, TelegramAccount
+    from app.foundation.settings import get_public_settings
     from app.foundation import alert_budget
     from app.foundation.telegram_bot import send_telegram_message
 
+    if not get_public_settings(db).get("daily_spending_reminder"):
+        return {"reminded": 0}
     today = date.today()
     reminded = 0
     for account in db.query(TelegramAccount).all():

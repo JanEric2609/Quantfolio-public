@@ -489,7 +489,8 @@ def manage(db: Session, cli: ScalableCli, now: datetime, underlyings: dict[str, 
             reason = "stop"
         elif exit_at is not None and now >= exit_at:
             reason = "time"
-        elif last_at is not None and (now - last_at).total_seconds() > LIMITS.quote_lost_s:
+        elif last_at is not None and (floor := cal.quote_clock_floor(p.underlying_isin, now)) is not None \
+                and (now - max(last_at, floor)).total_seconds() > LIMITS.quote_lost_s:
             reason = "quote_lost"
         if reason is None:
             continue
