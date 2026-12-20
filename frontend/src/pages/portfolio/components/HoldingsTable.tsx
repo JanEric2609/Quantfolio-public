@@ -48,7 +48,14 @@ export type HoldingRow = Holding & {
   dayPnlPct?: number;
   weight: number;
   heldAt: string[];
+  /** Yearly fund cost in the value's currency: market value x TER; null when either is unknown. */
+  costPerYear: number | null;
 };
+
+export function yearlyFundCost(marketValue: number | null, terPct: number | null | undefined): number | null {
+  if (marketValue == null || terPct == null || !Number.isFinite(terPct)) return null;
+  return (marketValue * terPct) / 100;
+}
 
 export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
   const tx = useTx();
@@ -70,7 +77,7 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
       const quote = holding.ticker ? quotes.data?.[holding.ticker] : undefined;
       const latestPrice = resolveLatestPrice(quote?.price, holding.avg_buy_price);
       const marketValue = latestPrice != null ? Number(holding.quantity) * latestPrice : null;
-      return { ...holding, latestPrice, marketValue, valueCurrency: quote?.currency ?? holding.currency, quoteStale: quote?.stale ?? true, dayPnlPct: holding.ticker ? moves.data?.[holding.ticker]?.deltaPct : undefined, weight: 0, heldAt: heldAt(holding, depotsByIsin) };
+      return { ...holding, latestPrice, marketValue, valueCurrency: quote?.currency ?? holding.currency, quoteStale: quote?.stale ?? true, dayPnlPct: holding.ticker ? moves.data?.[holding.ticker]?.deltaPct : undefined, weight: 0, costPerYear: yearlyFundCost(marketValue, holding.ter_pct), heldAt: heldAt(holding, depotsByIsin) };
     });
     const total = valued.reduce((sum, row) => sum + (row.marketValue ?? 0), 0);
     return valued.map((row) => ({ ...row, weight: total ? (row.marketValue ?? 0) / total : 0 }));
@@ -84,6 +91,7 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
     { accessorKey: "avg_buy_price", header: "Avg buy", cell: ({ row }) => row.original.avg_buy_price != null ? formatCurrency(Number(row.original.avg_buy_price), { currency: row.original.currency }) : <span className="text-text-muted">Unknown</span> },
     { accessorKey: "marketValue", header: "Market value", cell: ({ row }) => <span className="inline-flex items-center gap-1 font-mono">{formatCurrency(row.original.marketValue, { currency: row.original.valueCurrency })}{row.original.quoteStale && <Badge variant="warning">stale</Badge>}</span> },
     { accessorKey: "dayPnlPct", header: "Day P&L %", cell: ({ row }) => row.original.dayPnlPct == null ? "—" : <DeltaText delta={formatSignedDelta(row.original.dayPnlPct, "percent")} /> },
+    { accessorKey: "costPerYear", header: "Fund cost / yr", cell: ({ row }) => row.original.costPerYear == null ? "—" : <span className="font-mono tabular-nums" title={`TER ${row.original.ter_pct} %`}>{formatCurrency(row.original.costPerYear, { currency: row.original.valueCurrency })}</span> },
     { accessorKey: "weight", header: "Weight %", cell: ({ row }) => formatPercent(row.original.weight) },
   ];
   // One card per holding below sm: the nine-column table would truncate every cell on a phone.
@@ -107,6 +115,7 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
           {formatNumber(Number(row.quantity), { digits: 4, minDigits: 0 })} × {row.avg_buy_price != null ? formatCurrency(Number(row.avg_buy_price), row.currency) : "avg buy unknown"}
         </span>
         <span className="flex items-center gap-2 tabular-nums">
+          {row.costPerYear != null && <span title={`TER ${row.ter_pct} %`}>{formatCurrency(row.costPerYear, row.valueCurrency)}{tx(" / yr")}</span>}
           <span>{formatPercent(row.weight, { digits: 1 })}</span>
           {row.dayPnlPct != null && <DeltaText delta={formatSignedDelta(row.dayPnlPct, "percent")} />}
         </span>

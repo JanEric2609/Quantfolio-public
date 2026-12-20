@@ -354,7 +354,10 @@ def verify_webhook_secret(db: Session, header_value: str | None) -> bool:
     if not secret:
         return False
     stored = secret[1].get("webhook_secret")
-    return bool(stored) and secrets.compare_digest(stored, header_value)
+    if not stored:
+        return False
+    # Bytes, not str: compare_digest raises TypeError on a non-ASCII str, and an HTTP header can carry one.
+    return secrets.compare_digest(str(stored).encode("utf-8"), header_value.encode("utf-8"))
 
 
 _FREEFORM_PATTERN = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s+(.+?)\s*$")

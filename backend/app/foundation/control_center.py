@@ -22,7 +22,7 @@ from pathlib import Path
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import (
@@ -144,6 +144,7 @@ def attention_items(db: Session, *, today: date | None = None) -> list[dict[str,
     _disk_items(items)
     _error_items(db, now, items)
     _telegram_items(db, items)
+    _database_role_items(db, items)
     _alert_budget_items(db, now, items)
     _derivative_items(db, clock, items)
     _desk_items(db, now, items)
@@ -710,6 +711,34 @@ def _backup_items(db: Session, now: datetime, items: list[AttentionItem]) -> Non
         items.append(AttentionItem(
             "backup-stale", "error", "Database backup is out of date",
             f"The last good backup finished {when}. The nightly job has stopped running.",
+            "/settings/status", "View status",
+        ))
+
+
+def _database_role_items(db: Session, items: list[AttentionItem]) -> None:
+    """Postgres only: the app should not connect as a superuser, and PUBLIC should not create objects in ``public``.
+
+    Both are CIS PostgreSQL benchmark items. A failed read says nothing, so it adds nothing.
+    """
+    if not _is_postgres(db):
+        return
+    try:
+        is_super = bool(db.execute(text("SELECT rolsuper FROM pg_roles WHERE rolname = current_user")).scalar())
+        public_create = bool(db.execute(text("SELECT has_schema_privilege('public', 'public', 'CREATE')")).scalar())
+    except Exception:  # noqa: BLE001 - a role probe must never break the attention list
+        db.rollback()
+        return
+    if is_super:
+        items.append(AttentionItem(
+            "db-superuser", "warning", "The app connects to the database as a superuser",
+            "A bug or a leaked DATABASE_URL would then reach every database on the server. Use an owner role "
+            "limited to this database (docs/runbooks/database-roles.md).",
+            "/settings/status", "View status",
+        ))
+    if public_create:
+        items.append(AttentionItem(
+            "db-public-create", "warning", "Any database role can create tables in the public schema",
+            "Run REVOKE CREATE ON SCHEMA public FROM PUBLIC (docs/runbooks/database-roles.md).",
             "/settings/status", "View status",
         ))
 
