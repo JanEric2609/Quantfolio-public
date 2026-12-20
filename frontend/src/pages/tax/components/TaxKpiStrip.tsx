@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { KpiTile } from "../../../components/composed/KpiTile";
 import { MetricGroup } from "../../../components/composed/MetricGroup";
 import { formatCurrency } from "../../../lib/format";
@@ -10,13 +11,14 @@ import type { TaxOverview } from "../../../lib/api";
  * NV certificate, each bank's Freistellungsauftrag and the Günstigerprüfung.
  */
 export function TaxKpiStrip({ overview }: { overview: TaxOverview }) {
+  const tx = useTx();
   const p = overview.position;
   const eur = (v: number | undefined | null) => formatCurrency(v ?? 0, "EUR");
   if (!p?.applicable) {
     return (
       <MetricGroup>
-        <KpiTile label="Tax at the flat rate" value={eur(overview.tax.total_tax_due_eur)} tone="warn" />
-        <KpiTile label="Vorabpauschale (taxable)" value={eur(overview.lines.vorabpauschale_taxable_eur)} glossaryKey="vorabpauschale" />
+        <KpiTile label={tx("Tax at the flat rate")} value={eur(overview.tax.total_tax_due_eur)} tone="warn" />
+        <KpiTile label={tx("Vorabpauschale (taxable)")} value={eur(overview.lines.vorabpauschale_taxable_eur)} glossaryKey="vorabpauschale" />
       </MetricGroup>
     );
   }
@@ -31,17 +33,17 @@ export function TaxKpiStrip({ overview }: { overview: TaxOverview }) {
         {p.headline}
       </div>
       <MetricGroup>
-        <KpiTile label="Tax owed for the year" value={eur(owed)} tone={owed > 0 ? "warn" : "good"} />
-        <KpiTile label="Withheld by your banks" value={eur(p.withheld_by_banks_eur)} tone={(p.withheld_by_banks_eur ?? 0) > 0 ? "warn" : "neutral"} />
-        <KpiTile label="Back with a tax return" value={eur(refund)} tone={refund > 0 ? "good" : "neutral"} />
-        <KpiTile label="Capital income (projected)" value={eur(p.projected_capital_income_eur)} />
-        <KpiTile label="Vorabpauschale (taxable)" value={eur(overview.lines.vorabpauschale_taxable_eur)} glossaryKey="vorabpauschale" />
+        <KpiTile label={tx("Tax owed for the year")} value={eur(owed)} tone={owed > 0 ? "warn" : "good"} />
+        <KpiTile label={tx("Withheld by your banks")} value={eur(p.withheld_by_banks_eur)} tone={(p.withheld_by_banks_eur ?? 0) > 0 ? "warn" : "neutral"} />
+        <KpiTile label={tx("Back with a tax return")} value={eur(refund)} tone={refund > 0 ? "good" : "neutral"} />
+        <KpiTile label={tx("Capital income (projected)")} value={eur(p.projected_capital_income_eur)} />
+        <KpiTile label={tx("Vorabpauschale (taxable)")} value={eur(overview.lines.vorabpauschale_taxable_eur)} glossaryKey="vorabpauschale" />
       </MetricGroup>
       <p className="text-xs text-text-muted">
         {p.use_guenstigerpruefung
-          ? "The personal tariff is lower than the flat 25 % here, so the return should tick the Günstigerprüfung in Anlage KAP."
-          : "The flat 25 % (Abgeltungsteuer) is the final tax here."}{" "}
-        Projected income includes the interest, dividends and January Vorabpauschale still expected this year.
+          ? tx("The personal tariff is lower than the flat 25 % here, so the return should tick the Günstigerprüfung in Anlage KAP.")
+          : tx("The flat 25 % (Abgeltungsteuer) is the final tax here.")}{" "}
+        {tx("Projected income includes the interest, dividends and January Vorabpauschale still expected this year.")}
       </p>
     </div>
   );

@@ -372,8 +372,7 @@ function JobsSection() {
               </span>
             ) : (
               <span className="text-text-secondary">
-                The worker hasn't published its schedule yet — it does after its next restart. Until then every job name ever
-                recorded is listed.
+                {tx("The worker hasn't published its schedule yet — it does after its next restart. Until then every job name ever recorded is listed.")}
               </span>
             )}
           </div>
@@ -459,7 +458,7 @@ function ProvidersSection() {
                 </div>
                 <Button type="button" variant="outline" size="sm" disabled={test.isPending} onClick={() => test.mutate(provider)}>
                   {test.isPending && test.variables === provider ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
-                  Test
+                  {tx("Test")}
                 </Button>
               </li>
             );
@@ -467,9 +466,9 @@ function ProvidersSection() {
         </ul>
       ) : null}
       <p className="text-xs text-text-muted">
-        Keys and priority are set under{" "}
+        {tx("Keys and priority are set under")}{" "}
         <Link to="/settings/market-data" className="text-accent hover:underline">
-          Connections › Market data
+          {tx("Connections › Market data")}
         </Link>
         .
       </p>

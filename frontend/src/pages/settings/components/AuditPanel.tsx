@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
@@ -18,6 +19,7 @@ const tone = (s: string) => (s === "error" || s === "critical" ? "danger" : s ==
 
 /** The most recent audit events, filterable by severity. */
 export function AuditPanel() {
+  const tx = useTx();
   const [severity, setSeverity] = useState("all");
   const events = useQuery({
     queryKey: ["audit", severity],
@@ -25,7 +27,7 @@ export function AuditPanel() {
   });
   return (
     <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
-      <div className="flex gap-1.5" role="group" aria-label="Severity">
+      <div className="flex gap-1.5" role="group" aria-label={tx("Severity")}>
         {SEVERITIES.map((s) => (
           <button
             key={s}
@@ -39,7 +41,7 @@ export function AuditPanel() {
         ))}
       </div>
       {events.isError ? (
-        <p role="alert" className="text-sm text-danger">Couldn't load the audit log.</p>
+        <p role="alert" className="text-sm text-danger">{tx("Couldn't load the audit log.")}</p>
       ) : events.isPending ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : (events.data ?? []).length === 0 ? (

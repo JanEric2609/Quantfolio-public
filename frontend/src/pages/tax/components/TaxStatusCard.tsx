@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ const fieldClass = "rounded border border-border bg-surface px-2 py-1 text-sm";
  * and an NV end date that is not a 31 December.
  */
 export function TaxStatusCard() {
+  const tx = useTx();
   const qc = useQueryClient();
   // Same key and shape as TaxCockpitLayout: the cache holds the unwrapped settings.
   const settings = useQuery({
@@ -62,20 +64,20 @@ export function TaxStatusCard() {
   const until = draft.tax_nv_valid_until ?? "";
   const badUntil = nv && until !== "" && !until.endsWith("-12-31");
 
-  if (settings.isLoading) return <div className="text-sm text-text-secondary">Loading tax status…</div>;
+  if (settings.isLoading) return <div className="text-sm text-text-secondary">{tx("Loading tax status…")}</div>;
 
   return (
     <Card className="border-border bg-surface" data-testid="tax-status-card">
       <CardHeader>
-        <CardTitle>Your tax status</CardTitle>
+        <CardTitle>{tx("Your tax status")}</CardTitle>
         <CardDescription>
-          Each bank applies only what it has on file: a copy of your NV certificate, or a Freistellungsauftrag.
-          Together the orders may not exceed {allowance.toLocaleString("de-DE")} €.
+          {tx("Each bank applies only what it has on file: a copy of your NV certificate, or a Freistellungsauftrag.")}{" "}
+          {tx("Together the orders may not exceed")} {allowance.toLocaleString("de-DE")} €{tx(" in total.")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5 text-sm">
         <fieldset className="space-y-2">
-          <legend className="font-medium text-text-primary">NV certificate (Nichtveranlagungsbescheinigung)</legend>
+          <legend className="font-medium text-text-primary">{tx("NV certificate (Nichtveranlagungsbescheinigung)")}</legend>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -83,11 +85,11 @@ export function TaxStatusCard() {
               onChange={(e) => set({ tax_nv_certificate: e.target.checked })}
               aria-label="I have an NV certificate"
             />
-            I have one from the Finanzamt
+            {tx("I have one from the Finanzamt")}
           </label>
           {nv && (
             <label className="flex flex-wrap items-center gap-2">
-              <span className="text-text-secondary">Valid until</span>
+              <span className="text-text-secondary">{tx("Valid until")}</span>
               <input
                 type="date"
                 className={fieldClass}
@@ -95,7 +97,7 @@ export function TaxStatusCard() {
                 onChange={(e) => set({ tax_nv_valid_until: e.target.value })}
                 aria-label="NV certificate valid until"
               />
-              {badUntil && <span className="text-xs text-danger">An NV certificate always ends on 31 December.</span>}
+              {badUntil && <span className="text-xs text-danger">{tx("An NV certificate always ends on 31 December.")}</span>}
             </label>
           )}
         </fieldset>
@@ -104,9 +106,9 @@ export function TaxStatusCard() {
           <Table className="w-full text-sm">
             <thead className="text-left text-text-secondary">
               <tr className="border-b border-border">
-                <th className="py-1.5 pr-3 font-medium">Bank</th>
-                {nv && <th className="py-1.5 pr-3 font-medium">NV copy on file</th>}
-                <th className="py-1.5 pr-3 font-medium">Freistellungsauftrag (€)</th>
+                <th className="py-1.5 pr-3 font-medium">{tx("Bank")}</th>
+                {nv && <th className="py-1.5 pr-3 font-medium">{tx("NV copy on file")}</th>}
+                <th className="py-1.5 pr-3 font-medium">{tx("Freistellungsauftrag (€)")}</th>
               </tr>
             </thead>
             <tbody>
@@ -124,9 +126,9 @@ export function TaxStatusCard() {
                           onChange={(e) => set({ [filedKey]: fromTri(e.target.value as Tri) })}
                           aria-label={`NV copy at ${b.label}`}
                         >
-                          <option value="unknown">Not answered (assumed yes)</option>
-                          <option value="yes">Yes</option>
-                          <option value="no">No</option>
+                          <option value="unknown">{tx("Not answered (assumed yes)")}</option>
+                          <option value="yes">{tx("Yes")}</option>
+                          <option value="no">{tx("No")}</option>
                         </select>
                       </td>
                     )}
@@ -135,7 +137,7 @@ export function TaxStatusCard() {
                         inputMode="decimal"
                         className={`${fieldClass} w-28`}
                         value={draft[fsaKey] ?? ""}
-                        placeholder="none"
+                        placeholder={tx("none")}
                         onChange={(e) => set({ [fsaKey]: num(e.target.value) })}
                         aria-label={`Freistellungsauftrag at ${b.label}`}
                       />
@@ -144,14 +146,14 @@ export function TaxStatusCard() {
                 );
               })}
               <tr>
-                <td className="py-1.5 pr-3">Other banks</td>
+                <td className="py-1.5 pr-3">{tx("Other banks")}</td>
                 {nv && <td className="py-1.5 pr-3 text-text-muted">—</td>}
                 <td className="py-1.5 pr-3">
                   <input
                     inputMode="decimal"
                     className={`${fieldClass} w-28`}
                     value={draft.freistellungsauftrag_other_banks_eur ?? ""}
-                    placeholder="none"
+                    placeholder={tx("none")}
                     onChange={(e) => set({ freistellungsauftrag_other_banks_eur: num(e.target.value) })}
                     aria-label="Freistellungsaufträge at other banks"
                   />
@@ -161,21 +163,20 @@ export function TaxStatusCard() {
           </Table>
           {over && (
             <p className="mt-1 text-xs text-danger">
-              The orders add up to {orders.toLocaleString("de-DE")} €, more than the {allowance.toLocaleString("de-DE")} € allowance.
+              {tx("The orders add up to")} {orders.toLocaleString("de-DE")} €, {tx("more than the")} {allowance.toLocaleString("de-DE")} € {tx("allowance")}.
             </p>
           )}
           {nv && (
             <p className="mt-1 text-xs text-text-muted">
-              A bank with an NV copy withholds nothing, so its Freistellungsauftrag sits idle there; give it to the
-              bank without a copy instead.
+              {tx("A bank with an NV copy withholds nothing, so its Freistellungsauftrag sits idle there; give it to the bank without a copy instead.")}
             </p>
           )}
         </div>
 
         <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <legend className="mb-1 font-medium text-text-primary">Your situation</legend>
+          <legend className="mb-1 font-medium text-text-primary">{tx("Your situation")}</legend>
           <label className="flex flex-col gap-1">
-            <span className="text-text-secondary">Other income this year (€, after Werbungskosten)</span>
+            <span className="text-text-secondary">{tx("Other income this year (€, after Werbungskosten)")}</span>
             <input
               inputMode="decimal"
               className={fieldClass}
@@ -186,17 +187,17 @@ export function TaxStatusCard() {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-text-secondary">Health insurance</span>
+            <span className="text-text-secondary">{tx("Health insurance")}</span>
             <select
               className={fieldClass}
               value={draft.tax_health_insurance ?? "unknown"}
               onChange={(e) => set({ tax_health_insurance: e.target.value as TaxSettings["tax_health_insurance"] })}
               aria-label="Health insurance"
             >
-              <option value="unknown">Not set</option>
-              <option value="de_family">German family insurance</option>
-              <option value="de_own">Own German insurance</option>
-              <option value="foreign">Co-insured abroad (e.g. Austrian ÖGK)</option>
+              <option value="unknown">{tx("Not set")}</option>
+              <option value="de_family">{tx("German family insurance")}</option>
+              <option value="de_own">{tx("Own German insurance")}</option>
+              <option value="foreign">{tx("Co-insured abroad (e.g. Austrian ÖGK)")}</option>
             </select>
           </label>
           <label className="flex items-center gap-2">
@@ -206,7 +207,7 @@ export function TaxStatusCard() {
               onChange={(e) => set({ tax_bafoeg: e.target.checked })}
               aria-label="Receiving BAföG"
             />
-            Receiving BAföG
+            {tx("Receiving BAföG")}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -215,15 +216,15 @@ export function TaxStatusCard() {
               onChange={(e) => set({ tax_spouse_allowance: e.target.checked })}
               aria-label="Married, filing jointly"
             />
-            Married, filing jointly
+            {tx("Married, filing jointly")}
           </label>
         </fieldset>
 
         <div className="flex items-center gap-3">
           <Button size="sm" onClick={() => save.mutate(draft)} disabled={over || badUntil || save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
+            {save.isPending ? tx("Saving…") : tx("Save")}
           </Button>
-          <span className="text-xs text-text-muted">Estimate, not tax advice. Your banks' statements are the source of truth.</span>
+          <span className="text-xs text-text-muted">{tx("Estimate, not tax advice. Your banks' statements are the source of truth.")}</span>
         </div>
       </CardContent>
     </Card>
