@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Eye, ShieldAlert, Home, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, Eye, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
@@ -15,6 +15,7 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "dividends", to: "/family/dividends", key: "navDividends", icon: Wallet },
   { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
   { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
+  { id: "goal", to: "/family/goal", key: "navGoal", icon: Target },
   { id: "learn", to: "/family/learn", key: "navLearn", icon: BookOpen },
 ];
 

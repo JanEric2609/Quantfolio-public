@@ -241,3 +241,24 @@ def test_instrument_search_ignores_a_blank_query(env):
     db, owner = env
     mum = family.create_family_user(db, "mum", "mum-password-1")
     assert _client(db, mum).get("/api/portfolio/instrument-search", params={"q": "   "}).json() == []
+
+
+def test_family_target_mix_is_the_callers_own_and_the_drift_view_stays_closed(env):
+    db, owner = env
+    mum = family.create_family_user(db, "mum2", "mum-password-1")
+    mc, oc = _client(db, mum), _client(db, owner)
+    mix = [
+        {"asset_type": "equities", "target_pct": 70, "tolerance_pct": 5},
+        {"asset_type": "bonds", "target_pct": 20, "tolerance_pct": 5},
+        {"asset_type": "cash", "target_pct": 10, "tolerance_pct": 5},
+    ]
+    assert mc.put("/api/portfolio/target-allocation", json=mix).status_code == 200
+    assert {a["asset_type"]: a["target_pct"] for a in mc.get("/api/portfolio/target-allocation").json()["allocations"]} == {
+        "equities": 70, "bonds": 20, "cash": 10,
+    }
+    assert oc.get("/api/portfolio/target-allocation").json()["allocations"] == []
+    bad = [{"asset_type": "equities", "target_pct": 50, "tolerance_pct": 5}]
+    assert mc.put("/api/portfolio/target-allocation", json=bad).status_code == 400
+    # The drift view also reads the owner's plan sleeves: stays closed to members.
+    assert mc.get("/api/portfolio/target-allocation/drift").status_code == 403
+    assert "goal" in family.SECTIONS and "goal" not in family.DEFAULT_SECTIONS
