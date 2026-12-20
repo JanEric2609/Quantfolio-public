@@ -136,6 +136,23 @@ def underlying_session_open(exchange: str, now: datetime) -> bool:
     return bool(times and times[0] <= now.astimezone(UTC) <= times[1])
 
 
+def quote_clock_floor(underlying_isin: str | None, now: datetime) -> datetime | None:
+    """The time from which a missing quote counts as lost, or ``None`` while it cannot be counted.
+
+    A US underlying has no quote outside NYSE hours (the reference is the cash session), so the clock
+    never runs while NYSE is closed and starts at NYSE's open, not at the desk's 08:00 window start.
+    Every other underlying counts from the window start."""
+    local = now.astimezone(BERLIN)
+    floor = window_start_at(local.date())
+    if str(underlying_isin or "").upper().startswith("US"):
+        if not underlying_session_open("XNYS", now):
+            return None
+        times = session_times(now.astimezone(_cal("XNYS").tz).date(), "XNYS")
+        if times:
+            floor = max(floor, times[0].astimezone(BERLIN))
+    return floor
+
+
 def macro_events_between(start: date, end: date) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for year in {start.year, end.year}:

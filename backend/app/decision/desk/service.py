@@ -733,7 +733,9 @@ def _quote_missing_for(p: DeskPosition, now: datetime) -> float:
     seen = _aware(p.last_quote_at or p.entry_at)
     if seen is None:
         return float("inf")
-    opened = cal.window_start_at(now.astimezone(cal.BERLIN).date())
+    opened = cal.quote_clock_floor(p.underlying_isin, now)
+    if opened is None:
+        return 0.0  # NYSE closed: nothing to wait for or lose
     return (now - max(seen, opened)).total_seconds()
 
 

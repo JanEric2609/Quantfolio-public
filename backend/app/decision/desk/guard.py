@@ -122,7 +122,9 @@ def check_exit(position: Any, bid: Decimal | None, now: datetime, *, halted: boo
         seen = _aware(position.last_quote_at or position.entry_at)
         # Counted inside today's window only: an overnight position's last quote is from last night,
         # and the issuers' first quotes of the morning may take a few minutes.
-        opened = cal.window_start_at(local.date())
+        opened = cal.quote_clock_floor(getattr(position, "underlying_isin", None), now)
+        if opened is None:
+            return None  # a US underlying while NYSE is closed has no quote to lose
         if seen is not None and seen < opened:
             seen = opened
         if seen is not None and now - seen >= timedelta(seconds=LIMITS.quote_lost_s):
