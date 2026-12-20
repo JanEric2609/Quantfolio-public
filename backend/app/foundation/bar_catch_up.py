@@ -47,6 +47,16 @@ GRACE = pd.Timedelta(hours=3)
 MAX_MISS_STREAK = 100
 #: How far back to look for the last closed session.
 _LOOKBACK_DAYS = 10
+#: 2026-12-18: Yahoo sent that Friday for ~680 ETFs with open, high, low and volume but an empty close, and had not
+#: filled it two days later. Those series are asked again every run (the close may arrive any hour), but an empty
+#: close is the provider's gap, not a slow provider, so it does not feed the miss streak. Meanwhile the backup
+#: provider may fill the close, at most this many series a run: EOD's free tier is 20 calls a day.
+MAX_FILLS_PER_RUN = 8
+#: The backup provider's close must lie inside the session's own high-low range (Yahoo sent both), within this slack.
+FILL_RANGE_SLACK = 0.002
+#: ... and within this fraction of the previous stored close.
+FILL_MAX_JUMP = 0.25
+FILL_PROVIDER = "eod"
 
 
 def _as_date(value: Any) -> date | None:
@@ -154,12 +164,16 @@ def catch_up_lagging_bars(
     now: datetime | None = None,
     max_seconds: float = 900.0,
     ingest: Callable[[str, str], dict[str, Any]] | None = None,
+    fill: Callable[[str, date, dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Fetch the missing days of every lagging series, within *max_seconds*.
 
-    Returns ``{lagging, tried, caught_up, still_lagging, stopped_early, examples}``;
+    Returns ``{lagging, tried, caught_up, still_lagging, no_close, stopped_early, examples}``;
     ``examples`` names up to ten series still behind and ``reasons`` counts why
     the ones still behind stayed behind (the ingest message, or none newer).
+    ``no_close`` counts series whose provider sent the expected session with an empty close: that is the
+    provider's gap, not a slow or throttled run, so it does not feed the miss streak (and is asked again next
+    run); ``filled`` counts those whose close the backup provider supplied within the session's range.
     """
     started = time.monotonic()
     lagging = lagging_series(db, now)
@@ -169,12 +183,18 @@ def catch_up_lagging_bars(
         ingester = DataIngester(db)
 
         def _ingest(symbol: str, start: str) -> dict[str, Any]:
-            return ingester.ingest_bar_prices(symbol, start_date=start)
+            result = ingester.ingest_bar_prices(symbol, start_date=start)
+            return {**result, "nan_close": list(getattr(ingester, "last_nan_close", [])),
+                    "nan_rows": dict(getattr(ingester, "last_nan_rows", {}))}
+
+        if fill is None:
+            def fill(symbol: str, day: date, row: dict[str, Any]) -> bool:
+                return fill_missing_close(db, ingester, symbol, day, row)
 
         ingest = _ingest
 
     report: dict[str, Any] = {
-        "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0,
+        "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0, "no_close": 0, "filled": 0,
         "stopped_early": False, "examples": [], "reasons": {},
     }
     ordered = sorted(lagging.items())
@@ -182,6 +202,7 @@ def catch_up_lagging_bars(
         shift = (now or datetime.now(UTC)).hour * 97 % len(ordered)
         ordered = ordered[shift:] + ordered[:shift]
     misses = 0
+    no_close: list[tuple[str, date, dict[str, Any]]] = []
     for symbol, (newest, expected) in ordered:
         if time.monotonic() - started > max_seconds:
             report["stopped_early"] = True
@@ -195,8 +216,13 @@ def catch_up_lagging_bars(
         report["tried"] += 1
         start = (newest - timedelta(days=1)).isoformat()
         reason: str | None = None
+        nan_days: list[str] = []
+        nan_rows: dict[str, Any] = {}
         try:
             result = ingest(symbol, start)
+            if isinstance(result, dict):
+                nan_days = [str(d) for d in result.get("nan_close") or []]
+                nan_rows = dict(result.get("nan_rows") or {})
             if isinstance(result, dict) and result.get("success") is False:
                 reason = str(result.get("message") or "no data").rsplit("): ", 1)[-1][:60]  # drop the fixed "pinned provider X failed (...)" prefix
         except Exception as exc:  # noqa: BLE001 - one series never stops the rest
@@ -210,6 +236,13 @@ def catch_up_lagging_bars(
         if after is not None and after >= expected:
             report["caught_up"] += 1
             misses = 0
+        elif expected.isoformat() in nan_days:
+            # The provider answered and has the session, only without a close: its gap, not a miss.
+            no_close.append((symbol, expected, nan_rows.get(expected.isoformat()) or {}))
+            report["no_close"] += 1
+            report["reasons"]["session sent without a close"] = report["reasons"].get("session sent without a close", 0) + 1
+            if len(report["examples"]) < 10:
+                report["examples"].append(f"{symbol} {after or newest} < {expected} (no close)")
         else:
             misses += 1
             report["still_lagging"] += 1
@@ -217,8 +250,84 @@ def catch_up_lagging_bars(
             report["reasons"][key] = report["reasons"].get(key, 0) + 1
             if len(report["examples"]) < 10:
                 report["examples"].append(f"{symbol} {after or newest} < {expected}")
+    if no_close and fill is not None:
+        held = _held_symbols(db)
+        for symbol, expected, row in sorted(no_close, key=lambda item: (item[0] not in held, item[0]))[:MAX_FILLS_PER_RUN]:
+            try:
+                if fill(symbol, expected, row):
+                    report["filled"] += 1
+            except Exception as exc:  # noqa: BLE001 - a failed fill leaves the series for the next run
+                logger.warning("bar_catch_up: fill of %s %s failed: %s", symbol, expected, exc)
+                try:
+                    db.rollback()
+                except Exception:  # noqa: BLE001
+                    pass
     logger.info("bar_catch_up: %s", report)
     return report
+
+
+def _held_symbols(db: Session) -> set[str]:
+    """Tickers of the real book and of every paper sleeve: the ones whose missing close matters first."""
+    from app.foundation.models.entities import Holding, PaperHolding
+
+    out: set[str] = set()
+    for model in (Holding, PaperHolding):
+        out |= {str(t).upper() for (t,) in db.query(model.ticker).filter(model.ticker.isnot(None), model.quantity > 0).distinct().all()}
+    return out
+
+
+def close_within_session(close: float | None, row: dict[str, Any], previous_close: float | None) -> bool:
+    """A backup close is believed only when it lies inside the provider's own high-low of that session.
+
+    ``row`` is what the primary provider sent for the day (open, high, low; its close was empty). The close must also be
+    within :data:`FILL_MAX_JUMP` of the previous stored close.
+    """
+    try:
+        low, high = float(row["low"]), float(row["high"])
+        value = float(close)  # type: ignore[arg-type]
+    except (KeyError, TypeError, ValueError):
+        return False
+    if not (value > 0 and low > 0 and high >= low) or any(x != x for x in (low, high, value)):
+        return False
+    if not (low * (1 - FILL_RANGE_SLACK) <= value <= high * (1 + FILL_RANGE_SLACK)):
+        return False
+    if previous_close and abs(value / previous_close - 1) > FILL_MAX_JUMP:
+        return False
+    return True
+
+
+def fill_missing_close(db: Session, ingester: Any, symbol: str, day: date, row: dict[str, Any]) -> bool:
+    """Store *day*'s bar with the backup provider's close, tagged with that provider; ``False`` when not believed.
+
+    The bar's open, high, low and volume are the primary provider's. The next ingest from the primary provider
+    overwrites the bar (``ON CONFLICT (symbol, ts) DO UPDATE``) as soon as it publishes a real close.
+    """
+    if not row:
+        return False
+    result = ingester.registry.get_price_history(
+        symbol, start=day.isoformat(), end=(day + timedelta(days=1)).isoformat(), provider=FILL_PROVIDER,
+    )
+    if not result.get("ok"):
+        return False
+    close = None
+    for item in result.get("data") or []:
+        if _as_date(item.get("date") or item.get("timestamp")) == day:
+            close = item.get("close")
+    prev = db.execute(
+        text("SELECT close, currency FROM bar_prices WHERE symbol = :s AND ts < :d ORDER BY ts DESC LIMIT 1"),
+        {"s": symbol, "d": datetime.combine(day, datetime.min.time())},
+    ).first()
+    if prev is None or not close_within_session(close, row, float(prev[0])):
+        return False
+    frame = pd.DataFrame([{
+        "symbol": symbol, "ts": pd.Timestamp(row.get("ts") or day), "open": row.get("open"), "high": row.get("high"),
+        "low": row.get("low"), "close": float(close), "volume": row.get("volume") or 0,
+        "currency": prev[1], "provider": FILL_PROVIDER,
+    }])
+    ingester._upsert_bars(frame, FILL_PROVIDER)
+    db.commit()
+    logger.info("bar_catch_up: %s %s closed at %s from %s (primary provider sent no close)", symbol, day, close, FILL_PROVIDER)
+    return True
 
 
 #: A ``split_unadjusted`` series is re-pulled again once its last re-pull is this old.

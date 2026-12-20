@@ -354,3 +354,47 @@ def test_bar_catch_up_job_is_degraded_only_when_stuck_or_late_in_the_day(monkeyp
     result = captured["fn"]()
     assert result["status"] == status and _Db.closed
     assert result["quarantine"] == {"retried": 0, "cleared": [], "still": []}
+
+
+def test_a_session_sent_without_a_close_is_the_providers_gap_not_a_miss():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    for i in range(bcu.MAX_MISS_STREAK + 30):
+        _bar(db, f"S{i:03d}.DE", date(2026, 11, 17))
+    asked: list[str] = []
+
+    def ingest(symbol: str, start: str) -> dict:
+        asked.append(symbol)
+        return {"success": True, "nan_close": ["2026-11-18"], "nan_rows": {"2026-11-18": {"low": 9.0, "high": 11.0}}}
+
+    filled: list[str] = []
+
+    def fill(symbol: str, day: date, row: dict) -> bool:
+        filled.append(symbol)
+        return symbol == "S000.DE"
+
+    report = bcu.catch_up_lagging_bars(db, now=NOW, ingest=ingest, fill=fill)
+    n = bcu.MAX_MISS_STREAK + 30
+    assert len(asked) == n  # no miss streak: the provider answered every time
+    assert report["no_close"] == n and report["still_lagging"] == 0
+    assert report["stopped_early"] is False and "provider_slow" not in report
+    assert report["reasons"] == {"session sent without a close": n}
+    assert len(filled) == bcu.MAX_FILLS_PER_RUN and report["filled"] == 1
+
+    again = bcu.catch_up_lagging_bars(db, now=NOW + timedelta(hours=1), ingest=ingest, fill=fill)
+    assert again["tried"] == n  # asked again every run: the close may arrive any hour
+
+
+def test_a_backup_close_is_believed_only_inside_the_sessions_own_range():
+    from app.foundation.bar_catch_up import close_within_session
+
+    row = {"low": 127.65, "high": 130.155}
+    assert close_within_session(130.155, row, 127.705)
+    assert close_within_session(127.65, row, 127.705)
+    assert not close_within_session(131.0, row, 127.705)  # above the day's high
+    assert not close_within_session(100.0, row, 127.705)
+    assert not close_within_session(None, row, 127.705)
+    assert not close_within_session(float("nan"), row, 127.705)
+    assert not close_within_session(130.0, {}, 127.705)  # no range from the primary provider: nothing to check against
+    assert not close_within_session(130.0, row, 90.0)  # a 44 % jump from the last stored close
