@@ -685,6 +685,9 @@ _reg(CatalogEntry("alert_weekly_budget", "notes_alerts", "Telegram alerts per we
     "How many alerts the system may send in a week before the Control Center says it is too many. "
     "Nothing is blocked; studies of trading apps find that frequent pushes make people trade more.",
     input_type="number", min=1, section="Alerts"))
+_reg(CatalogEntry("daily_spending_reminder", "notes_alerts", "Evening spending reminder",
+    "At about 20:00 UTC the bot asks you to log spending, only on days you logged nothing. Off by default.",
+    input_type="boolean", section="Alerts"))
 _reg(CatalogEntry("smtp_host", "notes_alerts", "Server", "SMTP host name.",
     placeholder="smtp.gmail.com", connection="smtp"))
 _reg(CatalogEntry("smtp_port", "notes_alerts", "Port", "587 for STARTTLS, 465 for SSL.",
