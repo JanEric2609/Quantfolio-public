@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ const COUNTRIES = [
 
 /** Tax residency periods: which country's rules apply from which date. Estimate only. */
 export function ResidencyCard() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [country, setCountry] = useState("DE");
   const [from, setFrom] = useState("");
@@ -40,7 +42,7 @@ export function ResidencyCard() {
       queryClient.invalidateQueries({ queryKey: ["tax"] });
       setFrom("");
       setTo("");
-      toast.success("Residency period added");
+      toast.success(tx("Residency period added"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -50,22 +52,22 @@ export function ResidencyCard() {
   return (
     <Card className="border-border bg-surface">
       <CardHeader>
-        <CardTitle>Tax residency</CardTitle>
+        <CardTitle>{tx("Tax residency")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {periods.isError ? (
-          <p role="alert" className="text-sm text-danger">Couldn't load residency periods.</p>
+          <p role="alert" className="text-sm text-danger">{tx("Couldn't load residency periods.")}</p>
         ) : periods.isPending ? (
-          <p className="text-sm text-text-muted">Loading…</p>
+          <p className="text-sm text-text-muted">{tx("Loading…")}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-text-muted">No periods recorded: Germany is assumed.</p>
+          <p className="text-sm text-text-muted">{tx("No periods recorded: Germany is assumed.")}</p>
         ) : (
-          <ul className="divide-y divide-border text-sm" aria-label="Residency periods">
+          <ul className="divide-y divide-border text-sm" aria-label={tx("Residency periods")}>
             {rows.map((p) => (
               <li key={p.id} className="flex justify-between py-1.5">
-                <span>{COUNTRIES.find((c) => c.value === p.country)?.label ?? p.country}</span>
+                <span>{tx(COUNTRIES.find((c) => c.value === p.country)?.label ?? p.country)}</span>
                 <span className="font-mono text-text-secondary">
-                  {formatDate(p.valid_from)} – {p.valid_to ? formatDate(p.valid_to) : "now"}
+                  {formatDate(p.valid_from)} – {p.valid_to ? formatDate(p.valid_to) : tx("now")}
                 </span>
               </li>
             ))}
@@ -79,14 +81,14 @@ export function ResidencyCard() {
           }}
         >
           <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger aria-label="Residency country" className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>{COUNTRIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger aria-label={tx("Residency country")} className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>{COUNTRIES.map((c) => <SelectItem key={c.value} value={c.value}>{tx(c.label)}</SelectItem>)}</SelectContent>
           </Select>
-          <Input aria-label="Valid from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
-          <Input aria-label="Valid to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
-          <Button type="submit" size="sm" disabled={add.isPending || badRange}>Add period</Button>
+          <Input aria-label={tx("Valid from")} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+          <Input aria-label={tx("Valid to")} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+          <Button type="submit" size="sm" disabled={add.isPending || badRange}>{tx("Add period")}</Button>
         </form>
-        <p className="text-xs text-text-muted">Estimate. Not tax advice. Leave "valid from" empty for today.</p>
+        <p className="text-xs text-text-muted">{tx('Estimate. Not tax advice. Leave "valid from" empty for today.')}</p>
       </CardContent>
     </Card>
   );

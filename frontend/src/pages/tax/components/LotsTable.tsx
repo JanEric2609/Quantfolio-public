@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, type TaxLot } from "../../../lib/api";
@@ -18,6 +19,7 @@ const columns: ColumnDef<TaxLot>[] = [
 ];
 
 export function LotsTable({ onRowClick }: { onRowClick?: (lot: TaxLot) => void }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
 
   const lots = useQuery({
@@ -43,10 +45,10 @@ export function LotsTable({ onRowClick }: { onRowClick?: (lot: TaxLot) => void }
       onRowClick={onRowClick}
       enableFilter
       csvFilename="tax-lots.csv"
-      emptyState={<span>No lots yet. Seed from the activity ledger or add lots manually via the API.</span>}
+      emptyState={<span>{tx("No lots yet. Seed from the activity ledger or add lots manually via the API.")}</span>}
       rightSlot={
         <Button variant="outline" size="sm" onClick={() => seedLots.mutate()} disabled={seedLots.isPending}>
-          {seedLots.isPending ? "Seeding…" : "Seed from activity ledger"}
+          {seedLots.isPending ? tx("Seeding…") : tx("Seed from activity ledger")}
         </Button>
       }
     />

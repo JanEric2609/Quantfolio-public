@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,6 +77,7 @@ const columns: ColumnDef<TaxEvent>[] = [
 ];
 
 export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (event: TaxEvent) => void }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const events = useQuery({
@@ -137,15 +139,15 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
           <DialogTrigger asChild>
             <Button size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
-              Add event
+              {tx("Add event")}
             </Button>
           </DialogTrigger>
         }
       />
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add tax event</DialogTitle>
-          <DialogDescription>Record a manual tax event for the tax ledger.</DialogDescription>
+          <DialogTitle>{tx("Add tax event")}</DialogTitle>
+          <DialogDescription>{tx("Record a manual tax event for the tax ledger.")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit((values) => createEvent.mutate(values))} className="space-y-4">
@@ -217,17 +219,17 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
               />
               <TextField control={form.control} name="isin" label="ISIN" />
               <TextField control={form.control} name="name" label="Name" />
-              <NumberField control={form.control} name="gross_eur" label="Gross (EUR)" />
-              <NumberField control={form.control} name="withheld_eur" label="Withheld (EUR)" />
-              <NumberField control={form.control} name="foreign_wht_eur" label="Foreign WHT (EUR)" />
+              <NumberField control={form.control} name="gross_eur" label={tx("Gross (EUR)")} />
+              <NumberField control={form.control} name="withheld_eur" label={tx("Withheld (EUR)")} />
+              <NumberField control={form.control} name="foreign_wht_eur" label={tx("Foreign WHT (EUR)")} />
               <FormField
                 control={form.control}
                 name="realised_gain_eur"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Realised gain (EUR)</FormLabel>
+                    <FormLabel>{tx("Realised gain (EUR)")}</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} placeholder="Optional" />
+                      <Input type="number" step="0.01" {...field} placeholder={tx("Optional")} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -239,9 +241,9 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes</FormLabel>
+                  <FormLabel>{tx("Notes")}</FormLabel>
                   <FormControl>
-                    <Textarea {...field} placeholder="Optional source notes" />
+                    <Textarea {...field} placeholder={tx("Optional source notes")} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -249,7 +251,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
             />
             <DialogFooter>
               <Button type="submit" disabled={createEvent.isPending}>
-                {createEvent.isPending ? "Adding..." : "Add event"}
+                {createEvent.isPending ? tx("Adding...") : tx("Add event")}
               </Button>
             </DialogFooter>
           </form>

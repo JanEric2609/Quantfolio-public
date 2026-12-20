@@ -21,7 +21,7 @@ export function OverviewTab() {
   });
 
   if (overview.isLoading) {
-    return <div className="text-sm text-text-secondary">Computing overview…</div>;
+    return <div className="text-sm text-text-secondary">{tx("Computing overview…")}</div>;
   }
 
   if (!overview.data) {
@@ -41,20 +41,19 @@ export function OverviewTab() {
 
       {o.vorabpauschale_estimate?.estimated_from_holdings && (
         <div className="rounded-lg border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-          Vorabpauschale is auto-estimated from your current fund/ETF holdings
-          ({o.vorabpauschale_estimate.items.length} fund
-          {o.vorabpauschale_estimate.items.length === 1 ? "" : "s"}, Basiszins{" "}
+          {tx("Vorabpauschale is auto-estimated from your current fund/ETF holdings")}
+          {" "}({o.vorabpauschale_estimate.items.length}{" "}
+          {tx(o.vorabpauschale_estimate.items.length === 1 ? "fund" : "funds")}, {tx("Basiszins")}{" "}
           {o.vorabpauschale_estimate.items[0]?.basiszins != null
             ? formatPercent(o.vorabpauschale_estimate.items[0].basiszins, { digits: 2 })
             : "—"}
-          ) because no Vorabpauschale events were recorded for {o.tax_year}. Estimate
-          only — your broker's Steuerbescheinigung is authoritative.
+          ) {tx("because no Vorabpauschale events were recorded for")} {o.tax_year}. {tx("Estimate only — your broker's Steuerbescheinigung is authoritative.")}
         </div>
       )}
 
       {(o.vorabpauschale_estimate?.not_estimated?.length ?? 0) > 0 && (
         <div className="rounded-lg border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-          Not included in the Vorabpauschale estimate, so it is too low:{" "}
+          {tx("Not included in the Vorabpauschale estimate, so it is too low:")}{" "}
           {o.vorabpauschale_estimate!.not_estimated!
             .map((f) => `${f.name || f.ticker || f.isin} (${f.reason})`)
             .join("; ")}
@@ -80,10 +79,10 @@ export function OverviewTab() {
       <div className="rounded-lg border border-border bg-surface p-4">
         <div className="mb-2 text-sm font-medium text-text-primary">{tx("Provenance")}</div>
         <div className="text-xs text-text-secondary">
-          {o.provenance.events_total} events ·
+          {o.provenance.events_total} {tx("events")} ·
           {Object.entries(provenance).length > 0
             ? Object.entries(provenance).map(([src, count]) => ` ${src}=${count}`).join(" ·")
-            : " no events yet"}
+            : ` ${tx("no events yet")}`}
         </div>
       </div>
     </div>

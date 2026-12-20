@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ const WORDS: Record<string, string> = {
 
 /** Admin-only: queue a host-side check or update. The browser only ever sends a mode. */
 export function UpdaterPanel() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<Mode | null>(null);
   const q = useQuery({
@@ -42,7 +44,7 @@ export function UpdaterPanel() {
     mutationFn: (mode: Mode) => api<UpdaterState>("/api/admin/updater/run", { method: "POST", body: JSON.stringify({ mode }) }),
     onSuccess: (data) => {
       queryClient.setQueryData(["updater"], data);
-      toast.success("Request sent to the host");
+      toast.success(tx("Request sent to the host"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -60,28 +62,28 @@ export function UpdaterPanel() {
   return (
     <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
       <p className="text-sm">
-        <span className="font-medium">{WORDS[s.state] ?? s.state}</span>
+        <span className="font-medium">{WORDS[s.state] ? tx(WORDS[s.state]) : s.state}</span>
         {s.status?.message ? <span className="text-text-secondary"> · {s.status.message}</span> : null}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" disabled={disabled} onClick={() => start("check")}>
-          Check only
+          {tx("Check only")}
         </Button>
         <Button size="sm" disabled={disabled} onClick={() => start("update")}>
-          {confirming === "update" ? "Press again to update now" : "Update app"}
+          {confirming === "update" ? tx("Press again to update now") : tx("Update app")}
         </Button>
         <Button variant="outline" size="sm" disabled={disabled} onClick={() => start("update_llm")}>
-          {confirming === "update_llm" ? "Press again to update with LLM" : "Update with LLM"}
+          {confirming === "update_llm" ? tx("Press again to update with LLM") : tx("Update with LLM")}
         </Button>
       </div>
       {!s.configured ? (
-        <p className="text-sm text-text-secondary">Install the host timer once: docs/runbooks/in-app-updater.md.</p>
+        <p className="text-sm text-text-secondary">{tx("Install the host timer once: docs/runbooks/in-app-updater.md.")}</p>
       ) : (
-        <p className="text-sm text-text-secondary">A preflight runs first; if it fails nothing changes. The database is backed up before an update.</p>
+        <p className="text-sm text-text-secondary">{tx("A preflight runs first; if it fails nothing changes. The database is backed up before an update.")}</p>
       )}
       {s.status?.log_tail ? (
         <details>
-          <summary className="cursor-pointer text-sm text-text-secondary">Log</summary>
+          <summary className="cursor-pointer text-sm text-text-secondary">{tx("Log")}</summary>
           <pre className="mt-2 max-h-64 overflow-auto rounded bg-surface-2 p-2 text-xs">{s.status.log_tail}</pre>
         </details>
       ) : null}

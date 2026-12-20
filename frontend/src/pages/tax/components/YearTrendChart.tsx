@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useQueries } from "@tanstack/react-query";
 import { LineChart } from "../../../components/charts/LineChart";
 import { api, type TaxOverview } from "../../../lib/api";
@@ -5,6 +6,7 @@ import { api, type TaxOverview } from "../../../lib/api";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function YearTrendChart({ year }: { year: number }) {
+  const tx = useTx();
   const years = [year - 4, year - 3, year - 2, year - 1, year];
 
   const results = useQueries({
@@ -27,11 +29,11 @@ export function YearTrendChart({ year }: { year: number }) {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium text-text-secondary">Tax trend (5 years)</h3>
+      <h3 className="text-sm font-medium text-text-secondary">{tx("Tax trend (5 years)")}</h3>
       <LineChart
-        series={[{ name: "Total tax (EUR)", data }]}
+        series={[{ name: tx("Total tax (EUR)"), data }]}
         xType="category"
-        ariaLabel="Year-over-year tax estimate trend"
+        ariaLabel={tx("Year-over-year tax estimate trend")}
         height={280}
       />
     </div>

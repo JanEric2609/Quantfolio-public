@@ -77,9 +77,9 @@ export default function TaxCockpitLayout() {
       <div className="flex items-center gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">
         <AlertTriangle size={14} />
         {isNL ? (
-          <span>Estimate only. Official Belastingdienst assessment remains the source of truth. Not tax advice.</span>
+          <span>{tx("Estimate only. Official Belastingdienst assessment remains the source of truth. Not tax advice.")}</span>
         ) : (
-          <span>Estimate only. Broker statements (Steuerbescheinigung, Erträgnisaufstellung) remain the source of truth. This cockpit is not tax advice.</span>
+          <span>{tx("Estimate only. Broker statements (Steuerbescheinigung, Erträgnisaufstellung) remain the source of truth. This cockpit is not tax advice.")}</span>
         )}
       </div>
 

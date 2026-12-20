@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDataCoverage, listSymbols, type DataCoverage } from "../../../lib/api";
@@ -5,6 +6,7 @@ import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 
 export function DataCoveragePanel() {
+  const tx = useTx();
   const [selectedSymbol, setSelectedSymbol] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -33,9 +35,9 @@ export function DataCoveragePanel() {
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
 
-    if (diffDays > 0) return `${diffDays}d ago`;
-    if (diffHours > 0) return `${diffHours}h ago`;
-    return "just now";
+    if (diffDays > 0) return `${diffDays}${tx("d ago")}`;
+    if (diffHours > 0) return `${diffHours}${tx("h ago")}`;
+    return tx("just now");
   };
 
   return (
@@ -43,7 +45,7 @@ export function DataCoveragePanel() {
 
       <div className="space-y-2">
         <Input
-          placeholder="Search symbols..."
+          placeholder={tx("Search symbols...")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="h-8"
@@ -71,24 +73,24 @@ export function DataCoveragePanel() {
               <span className="font-mono font-medium">{coverage.data.symbol}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-muted">First data:</span>
+              <span className="text-text-muted">{tx("First data:")}</span>
               <span>{formatDate(coverage.data.first_ts)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-muted">Latest:</span>
+              <span className="text-text-muted">{tx("Latest:")}</span>
               <span>{formatDate(coverage.data.last_ts)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-muted">Bars:</span>
+              <span className="text-text-muted">{tx("Bars:")}</span>
               <span>{coverage.data.bar_count}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-muted">Provider:</span>
+              <span className="text-text-muted">{tx("Provider:")}</span>
               <span className="font-mono text-xs">{coverage.data.last_provider}</span>
             </div>
             {coverage.data.gaps_count >= 0 && (
               <div className="flex justify-between">
-                <span className="text-text-muted">Business day gaps:</span>
+                <span className="text-text-muted">{tx("Business day gaps:")}</span>
                 <span className={coverage.data.gaps_count > 5 ? "text-warn" : ""}>
                   {coverage.data.gaps_count}
                 </span>
@@ -98,12 +100,12 @@ export function DataCoveragePanel() {
         </div>
       )}
 
-      {symbols.isLoading && <p className="text-sm text-text-muted">Loading symbols…</p>}
+      {symbols.isLoading && <p className="text-sm text-text-muted">{tx("Loading symbols…")}</p>}
       {symbols.error && (
-        <p className="text-sm text-danger">Error loading data coverage: {String(symbols.error)}</p>
+        <p className="text-sm text-danger">{tx("Error loading data coverage:")} {String(symbols.error)}</p>
       )}
       {coverage.error && (
-        <p className="text-sm text-danger">Error loading coverage: {String(coverage.error)}</p>
+        <p className="text-sm text-danger">{tx("Error loading coverage:")} {String(coverage.error)}</p>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { useTx } from "../../../lib/pageText";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { DataTable } from "../../../components/composed/DataTable";
@@ -13,6 +14,7 @@ type SyncLog = {
 };
 
 export function DkbSyncLogsTable() {
+  const tx = useTx();
   const logs = useQuery<SyncLog[]>({
     queryKey: ["dkb-sync-logs"],
     queryFn: () => api<SyncLog[]>("/api/dkb/sync/logs"),
@@ -21,23 +23,23 @@ export function DkbSyncLogsTable() {
   const columns: ColumnDef<SyncLog>[] = [
     {
       accessorKey: "created_at",
-      header: "Date",
+      header: tx("Date"),
       cell: ({ getValue }) => new Date(getValue() as string).toLocaleString(),
     },
     {
       accessorKey: "session_id",
-      header: "Session ID",
+      header: tx("Session ID"),
       cell: ({ getValue }) => (
         <span className="font-mono text-xs">{(getValue() as string).slice(0, 8)}…</span>
       ),
     },
     {
       accessorKey: "provider",
-      header: "Provider",
+      header: tx("Provider"),
     },
     {
       accessorKey: "state",
-      header: "State",
+      header: tx("State"),
       cell: ({ getValue }) => {
         const state = getValue() as string;
         return (
@@ -55,17 +57,17 @@ export function DkbSyncLogsTable() {
     },
     {
       accessorKey: "message",
-      header: "Message",
+      header: tx("Message"),
       cell: ({ getValue }) => <span className="line-clamp-1">{getValue() as string}</span>,
     },
   ];
 
   return (
     <div>
-      {logs.isLoading && <div className="text-sm text-text-muted">Loading sync logs…</div>}
+      {logs.isLoading && <div className="text-sm text-text-muted">{tx("Loading sync logs…")}</div>}
       {logs.isError && (
         <div className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          Failed to load sync logs
+          {tx("Failed to load sync logs")}
         </div>
       )}
       {!logs.isLoading && !logs.isError && (
