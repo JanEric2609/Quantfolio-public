@@ -4789,6 +4789,7 @@ export type FamilyPreferences = {
   ui_mode: "simple" | "full";
   sections: string[];
   knowledge_level: "beginner" | "informed" | "expert";
+  brokers?: string[];
   onboarded: boolean;
 };
 export type MeResponse = { username: string; role: string; preferences: FamilyPreferences };

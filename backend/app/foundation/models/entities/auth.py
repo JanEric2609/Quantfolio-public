@@ -64,6 +64,7 @@ class UserPreference(Base):
     ui_mode: Mapped[str] = mapped_column(String(8), default="full")
     sections_json: Mapped[str | None] = mapped_column(Text)
     knowledge_level: Mapped[str | None] = mapped_column(String(10))
+    brokers_json: Mapped[str | None] = mapped_column(Text)
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 

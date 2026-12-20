@@ -262,3 +262,15 @@ def test_family_target_mix_is_the_callers_own_and_the_drift_view_stays_closed(en
     # The drift view also reads the owner's plan sleeves: stays closed to members.
     assert mc.get("/api/portfolio/target-allocation/drift").status_code == 403
     assert "goal" in family.SECTIONS and "goal" not in family.DEFAULT_SECTIONS
+
+
+def test_brokers_choice_is_saved_cleaned_and_per_user(env):
+    db, owner = env
+    mum = family.create_family_user(db, "mum3", "mum-password-1")
+    mc, oc = _client(db, mum), _client(db, owner)
+    assert mc.get("/api/me").json()["preferences"]["brokers"] == []
+    r = mc.put("/api/me/preferences", json={"brokers": ["dkb", "nonsense", "dkb"]})
+    assert r.status_code == 200 and r.json()["brokers"] == ["dkb"]
+    assert mc.get("/api/me").json()["preferences"]["brokers"] == ["dkb"]
+    assert oc.get("/api/me").json()["preferences"]["brokers"] == []
+    assert mc.put("/api/me/preferences", json={"brokers": []}).json()["brokers"] == []

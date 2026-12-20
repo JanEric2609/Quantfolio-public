@@ -24,6 +24,9 @@ UI_MODES = ("simple", "full")
 #: How much the person knows about investing; sets how deep explanations go (never hides a section).
 LEVELS = ("beginner", "informed", "expert")
 
+#: Banks and brokers a person can say they use (a choice only; nothing is connected by it).
+BROKERS = ("dkb", "other")
+
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
 SECTIONS = ("overview", "holdings", "dividends", "watchlist", "risk", "goal", "learn")
 DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "learn")
@@ -67,6 +70,7 @@ def default_preferences(user: User) -> dict:
         "ui_mode": "simple" if family else "full",
         "sections": list(DEFAULT_SECTIONS) if family else list(SECTIONS),
         "knowledge_level": "beginner" if family else "expert",
+        "brokers": [],
         "onboarded": not family,
     }
 
@@ -79,6 +83,11 @@ def get_preferences(db: Session, user: User) -> dict:
     out["language"] = row.language if row.language in LANGUAGES else out["language"]
     out["ui_mode"] = row.ui_mode if row.ui_mode in UI_MODES else out["ui_mode"]
     out["knowledge_level"] = row.knowledge_level if row.knowledge_level in LEVELS else out["knowledge_level"]
+    if row.brokers_json:
+        try:
+            out["brokers"] = _clean_brokers(json.loads(row.brokers_json))
+        except ValueError:
+            pass
     if row.sections_json:
         try:
             out["sections"] = _clean_sections(json.loads(row.sections_json))
@@ -94,6 +103,11 @@ def _clean_sections(raw: object) -> list[str]:
     return [s for s in SECTIONS if s in wanted]
 
 
+def _clean_brokers(raw: object) -> list[str]:
+    wanted = {s for s in raw if isinstance(s, str)} if isinstance(raw, list) else set()
+    return [b for b in BROKERS if b in wanted]
+
+
 def save_preferences(
     db: Session,
     user: User,
@@ -102,6 +116,7 @@ def save_preferences(
     ui_mode: str | None = None,
     sections: list[str] | None = None,
     knowledge_level: str | None = None,
+    brokers: list[str] | None = None,
     onboarded: bool | None = None,
 ) -> dict:
     if language is not None and language not in LANGUAGES:
@@ -125,6 +140,8 @@ def save_preferences(
         row.ui_mode = ui_mode
     if knowledge_level is not None:
         row.knowledge_level = knowledge_level
+    if brokers is not None:
+        row.brokers_json = json.dumps(_clean_brokers(brokers))
     if sections is not None:
         row.sections_json = json.dumps(_clean_sections(sections))
     if onboarded:
