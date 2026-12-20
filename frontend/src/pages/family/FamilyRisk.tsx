@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 import { useMe, useT } from "../../lib/i18n";
 import { formatCurrency, formatPercent } from "../../lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { FamilyDownturn, FamilyFallQuestion } from "./FamilyDownturn";
 
 interface Row { name: string; weight: number }
 interface View { rows: Row[]; covered: number }
@@ -84,6 +85,8 @@ export function FamilyRisk() {
           </CardContent>
         </Card>
       ) : null}
+      <FamilyFallQuestion />
+      <FamilyDownturn />
     </>
   );
 }
