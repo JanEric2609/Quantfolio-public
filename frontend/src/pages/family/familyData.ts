@@ -27,3 +27,19 @@ export function shareByType(positions: WealthPosition[]): { type: string; value:
     .map(([type, value]) => ({ type, value, share: total > 0 ? value / total : 0 }))
     .sort((a, b) => b.value - a.value);
 }
+
+export type Bucket = "equities" | "bonds" | "cash";
+const BUCKET_OF: Record<string, Bucket> = { stock: "equities", etf: "equities", fund: "equities", bond: "bonds", bond_etf: "bonds", cash: "cash" };
+
+/** Current share (0..100) of each bucket; positions of other types are left out of the total. */
+export function currentMix(positions: WealthPosition[]): Record<Bucket, number> {
+  const sums: Record<Bucket, number> = { equities: 0, bonds: 0, cash: 0 };
+  for (const p of positions) {
+    const b = BUCKET_OF[p.asset_type ?? ""];
+    if (b) sums[b] += p.current_value;
+  }
+  const total = sums.equities + sums.bonds + sums.cash;
+  return total > 0
+    ? { equities: (sums.equities / total) * 100, bonds: (sums.bonds / total) * 100, cash: (sums.cash / total) * 100 }
+    : sums;
+}
