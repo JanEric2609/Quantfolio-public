@@ -2424,7 +2424,17 @@ export interface TargetAllocationResponse {
   allocations: TargetAllocationItem[];
 }
 
+/** The second yardstick: 60 % MSCI World, 40 % bonds, bought at inception and not rebalanced. */
+export interface PaperMix6040 {
+  label: string;
+  start: string;
+  available: boolean;
+  total_return_pct?: number;
+  excess_return_pct?: number;
+}
+
 export interface PaperPortfolioSummary {
+  benchmark_6040?: PaperMix6040;
   id: string;
   name: string;
   currency: string;

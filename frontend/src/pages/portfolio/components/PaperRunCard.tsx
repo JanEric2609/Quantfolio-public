@@ -74,6 +74,16 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
               <span className="text-text-muted">no MSCI World EUR prices for the start date yet</span>
             )}
           </p>
+          {s.benchmark_6040?.available && (
+            <p className="text-text-muted" data-testid="paper-mix-6040">
+              Against a plain {s.benchmark_6040.label} mix from the same day: it made{" "}
+              <span className="tabular-nums">{pct(s.benchmark_6040.total_return_pct)}</span>; this run against it:{" "}
+              <span className={(s.benchmark_6040.excess_return_pct ?? 0) < 0 ? "text-danger" : "text-success"}>
+                {pct(s.benchmark_6040.excess_return_pct)}
+              </span>
+              .
+            </p>
+          )}
           {(s.stale_quotes?.length ?? 0) > 0 && (
             <p className="text-warn">
               No current price for {s.stale_quotes!.join(", ")}: valued at the last known price, not traded until it updates.
