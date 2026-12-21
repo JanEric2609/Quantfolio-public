@@ -89,6 +89,7 @@ from .forward_lab import (
     ForwardLabDaily as ForwardLabDaily,
     ForwardLabSnapshot as ForwardLabSnapshot,
     NewsToneScore as NewsToneScore,
+    OptionChainSnapshot as OptionChainSnapshot,
 )
 from .goal import Goal as Goal
 from .jobs import AppError as AppError, JobRun as JobRun

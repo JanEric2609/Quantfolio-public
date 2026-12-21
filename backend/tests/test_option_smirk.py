@@ -170,3 +170,31 @@ def test_collect_skips_a_name_that_times_out():
     now = datetime(2026, 11, 24, 4, 30, tzinfo=UTC)
     out = om.collect(db, P(), ["SLOW", "AAA"], now, bucket=om.TokenBucket(10_000))
     assert out == {"names": 1, "asked": 2, "stopped": None}
+
+
+def test_liquid_rows_keep_two_sided_quotes_near_the_money_and_json_dates():
+    good = {**_row("call", 0.5, 0.25), "bid": 1.0, "ask": 1.2}
+    far = {**_row("call", 0.01, 0.9), "bid": 0.01, "ask": 0.02}
+    crossed = {**_row("put", -0.3, 0.3), "bid": 2.0, "ask": 1.0}
+    nobid = _row("put", -0.4, 0.3)
+    out = om.liquid_rows([far, crossed, nobid, good])
+    assert len(out) == 1 and out[0]["expiration"] == (TODAY.replace(day=24) + __import__("datetime").timedelta(days=40)).isoformat()
+    assert out[0]["bid"] == 1.0
+
+
+def test_collect_keeps_a_snapshot_for_the_chosen_names_once_per_day():
+    from app.foundation.models.entities import OptionChainSnapshot
+
+    db = _memory_db()
+    chain = [{**_row("put", -0.25, 0.3), "bid": 1.0, "ask": 1.1}, {**_row("call", 0.5, 0.25), "bid": 2.0, "ask": 2.2}]
+
+    class P:
+        def option_chain(self, sym, a, b, before_request=None):
+            return chain
+
+    now = datetime(2026, 11, 24, 4, 30, tzinfo=UTC)
+    with patch("app.foundation.market.latest_cached_close", return_value=101.5):
+        om.collect(db, P(), ["AAPL", "ZZZ"], now, bucket=om.TokenBucket(10_000))
+        om.collect(db, P(), ["AAPL"], now, bucket=om.TokenBucket(10_000))
+    rows = db.query(OptionChainSnapshot).all()
+    assert [(r.symbol, r.spot, len(r.rows_json)) for r in rows] == [("AAPL", 101.5, 2)]

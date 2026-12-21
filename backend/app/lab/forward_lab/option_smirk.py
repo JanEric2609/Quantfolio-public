@@ -26,6 +26,10 @@ from app.foundation.settings import get_setting_row, upsert_public_settings
 logger = logging.getLogger(__name__)
 
 KEY = "forward_lab_option_smirk_json"
+#: Names whose liquid quotes are also kept for the smile fit (S1): ten large, heavily traded US names.
+SNAPSHOT_NAMES = ("AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "JPM", "XOM", "JNJ")
+SNAPSHOT_MAX_ROWS = 400
+SNAPSHOT_DELTA = (0.05, 0.95)
 MIN_DAYS, MAX_DAYS, TARGET_DAYS = 20, 60, 40
 PUT_DELTA, CALL_DELTA = 0.25, 0.5
 REQUESTS_PER_MINUTE = 150
@@ -95,6 +99,31 @@ def smirk_score(chain: list[dict[str, Any]], today: date) -> float | None:
     return None
 
 
+def liquid_rows(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Quotes with a two-sided market and a delta that is neither deep in nor far out of the money, nearest the
+    money first, as plain JSON (dates as text). At most ``SNAPSHOT_MAX_ROWS``."""
+    lo, hi = SNAPSHOT_DELTA
+    keep = [r for r in chain if "bid" in r and "ask" in r and r["ask"] >= r["bid"] > 0
+            and lo <= abs(float(r["delta"])) <= hi]
+    keep.sort(key=lambda r: abs(abs(float(r["delta"])) - 0.5))
+    return [{"expiration": r["expiration"].isoformat(), "type": r["type"], "strike": r["strike"], "iv": r["iv"],
+             "delta": r["delta"], "bid": r["bid"], "ask": r["ask"]} for r in keep[:SNAPSHOT_MAX_ROWS]]
+
+
+def save_snapshot(db: Session, symbol: str, today: date, chain: list[dict[str, Any]]) -> bool:
+    """Keep tonight's liquid quotes of *symbol* with its last cached close (once per name and day)."""
+    from app.foundation import market
+    from app.foundation.models.entities import OptionChainSnapshot
+
+    rows = liquid_rows(chain)
+    if not rows:
+        return False
+    if db.query(OptionChainSnapshot).filter_by(as_of=today, symbol=symbol).first() is not None:
+        return False
+    db.add(OptionChainSnapshot(as_of=today, symbol=symbol, spot=market.latest_cached_close(db, symbol), rows_json=rows))
+    return True
+
+
 def collect(db: Session, provider: AlpacaProvider, symbols: list[str], now: datetime,
             bucket: TokenBucket | None = None, deadline_s: float = DEADLINE_S,
             clock: Callable[[], float] = time.monotonic) -> dict[str, Any]:
@@ -125,6 +154,8 @@ def collect(db: Session, provider: AlpacaProvider, symbols: list[str], now: date
                 break
             logger.debug("option chain failed for a symbol: %s", type(exc).__name__)
             continue
+        if sym in SNAPSHOT_NAMES:
+            save_snapshot(db, sym, today, chain)
         value = smirk_score(chain, today)
         if value is not None:
             scores[sym] = round(value, 6)
