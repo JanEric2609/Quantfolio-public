@@ -191,13 +191,14 @@ def catch_up_lagging_bars(
             result = ingester.ingest_bar_prices(symbol, start_date=start)
             return {**result, "nan_close": list(getattr(ingester, "last_nan_close", []))}
 
-        if fill is None:
-            def fill(symbol: str, day: date, row: dict[str, Any]) -> bool:
-                return fill_missing_close(db, ingester, symbol, day, row)
+        def _fill(symbol: str, day: date, row: dict[str, Any]) -> bool:
+            return fill_missing_close(db, ingester, symbol, day, row)
 
-        if last_print is None:
-            def last_print(symbol: str, day: date, row: dict[str, Any]) -> bool:
-                return fill_from_last_print(db, ingester, symbol, day, row)
+        def _last_print(symbol: str, day: date, row: dict[str, Any]) -> bool:
+            return fill_from_last_print(db, ingester, symbol, day, row)
+
+        fill = fill or _fill
+        last_print = last_print or _last_print
 
         if session_bars is None:
             session_bars = yahoo_session_bars
@@ -333,7 +334,8 @@ def yahoo_session_bars(symbol: str, day: date) -> dict[str, Any] | None:
     hours = yf.Ticker(symbol).history(period="1mo", interval="1h", auto_adjust=False)
     if hours is None or hours.empty:
         return None
-    day_rows = hours[[stamp.date() == day for stamp in hours.index]].dropna(subset=["Close"])
+    day_rows = hours.loc[[stamp.date() == day for stamp in hours.index]]
+    day_rows = day_rows[day_rows["Close"].notna()]
     if day_rows.empty:
         return None
     return {
