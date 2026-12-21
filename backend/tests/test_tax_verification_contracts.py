@@ -328,16 +328,6 @@ def _c_tax_basiszins(client, user):
 # --- tax: reports & overview ---
 
 
-@case("tax_kap_filled", seed=_seed_tax_world)
-def _c_tax_kap_filled(client, user):
-    return {"GET /reports/kap (filled)": _drive(client, "get", "/api/tax/reports/kap?year=2025")}
-
-
-@case("tax_kap_disabled", seed=_seed_tax_disabled)
-def _c_tax_kap_disabled(client, user):
-    return {"GET /reports/kap (disabled)": _drive(client, "get", "/api/tax/reports/kap?year=2025")}
-
-
 @case("tax_overview_de_filled", seed=_seed_tax_world)
 def _c_tax_overview_de(client, user):
     return {"GET /overview (DE filled)": _drive(client, "get", "/api/tax/overview?year=2025&jurisdiction=DE")}
@@ -484,36 +474,7 @@ def _c_tax_sale_fifo_disabled(client, user):
     return {"POST /sales/fifo (disabled)": _drive(client, "post", "/api/tax/sales/fifo", json_body=payload)}
 
 
-@case("tax_vorab_enabled", seed=_seed_tax_user)
-def _c_tax_vorab(client, user):
-    payload = {
-        "isin": "IE00B4BNMY34",
-        "fund_value_start_of_year_eur": 1000.0,
-        "fund_value_end_of_year_eur": 1050.0,
-        "distributions_during_year_eur": 0.0,
-        "tax_year": 2025,
-        "fund_class": "aktien",
-    }
-    return {"POST /vorabpauschale/estimate (enabled)": _drive(client, "post", "/api/tax/vorabpauschale/estimate", json_body=payload)}
-
-
-@case("tax_vorab_disabled", seed=_seed_tax_disabled)
-def _c_tax_vorab_disabled(client, user):
-    payload = {
-        "isin": "IE00B4BNMY34",
-        "fund_value_start_of_year_eur": 1000.0,
-        "fund_value_end_of_year_eur": 1050.0,
-        "tax_year": 2025,
-    }
-    return {"POST /vorabpauschale/estimate (disabled)": _drive(client, "post", "/api/tax/vorabpauschale/estimate", json_body=payload)}
-
-
 # --- tax: jurisdictions & residency ---
-
-
-@case("tax_jurisdictions", seed=_seed_tax_user)
-def _c_tax_jurisdictions(client, user):
-    return {"GET /jurisdictions": _drive(client, "get", "/api/tax/jurisdictions")}
 
 
 @case("tax_residency_post", seed=_seed_tax_user)
@@ -532,42 +493,6 @@ def _c_tax_residency_filled(client, user):
     return {"GET /residency (filled)": _drive(client, "get", "/api/tax/residency")}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 @case("tax_harvest_disabled", seed=_seed_tax_world)
 def _c_tax_harvest_disabled(client, user):
     return {"GET /harvest (no NV certificate)": _drive(client, "get", "/api/tax/harvest?year=2026")}
@@ -583,8 +508,6 @@ def _c_tax_harvest_nv(client, user):
     }
     _drive(client, "put", "/api/tax/settings", json_body=payload)
     return {"GET /harvest (NV certificate)": _drive(client, "get", "/api/tax/harvest?year=2026")}
-
-
 
 
 def _run_all_cases() -> dict[str, Any]:
@@ -690,12 +613,12 @@ def test_golden_response_parity(frozen_today: None) -> None:
 
 
 def test_every_tax_route_has_response_model() -> None:
-    """All 20 /api/tax routes must declare a typed response_model."""
+    """All 17 /api/tax routes must declare a typed response_model."""
     from app.interface.api.tax import router as tax_router
 
     routes = [route for route in tax_router.routes if isinstance(route, APIRoute)]
     paths = sorted({route.path for route in routes})
-    assert len(routes) == 20, f"expected 20 tax routes, found {len(routes)}: {paths}"
+    assert len(routes) == 17, f"expected 17 tax routes, found {len(routes)}: {paths}"
     untyped = sorted(f"{sorted(route.methods)} {route.path}" for route in routes if route.response_model is None)
     assert untyped == [], f"{len(untyped)} tax routes still lack response_model: {untyped}"
 
@@ -704,9 +627,9 @@ def test_every_tax_route_has_response_model() -> None:
 
     # Safety contract stays enforced at the type level: every POST model carries
     # both mandated flags.
-    from app.foundation.schemas import GainHarvestOut, TaxMutationOut, TaxOverviewOut, VorabpauschaleEstimateOut
+    from app.foundation.schemas import GainHarvestOut, TaxMutationOut, TaxOverviewOut
 
-    for model in (TaxMutationOut, VorabpauschaleEstimateOut, TaxOverviewOut, GainHarvestOut):
+    for model in (TaxMutationOut, TaxOverviewOut, GainHarvestOut):
         assert model.model_fields["estimate"].default is True
         assert model.model_fields["not_tax_advice"].default is True
 

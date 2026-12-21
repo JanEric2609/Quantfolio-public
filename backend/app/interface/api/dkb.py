@@ -10,11 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import (
-    DkbAccount,
     DkbDiagnosticRun,
-    DkbPosition,
     DkbSyncLog,
-    DkbTransaction,
     User,
 )
 from app.foundation.schemas import DkbProviderStatus, DkbSyncResponse
@@ -227,27 +224,6 @@ def sync_logs(db: Session = Depends(get_db), user: User = Depends(current_user))
     )
 
 
-@router.get("/accounts", response_model=None)
-def accounts(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[DkbAccount]:
-    return db.query(DkbAccount).filter(DkbAccount.user_id == user.id).all()
-
-
-@router.get("/transactions", response_model=None)
-def transactions(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[DkbTransaction]:
-    account_ids = [row.id for row in db.query(DkbAccount.id).filter(DkbAccount.user_id == user.id).all()]
-    if not account_ids:
-        return []
-    return db.query(DkbTransaction).filter(DkbTransaction.account_id.in_(account_ids)).all()
-
-
-@router.get("/positions", response_model=None)
-def positions(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[DkbPosition]:
-    account_ids = [row.id for row in db.query(DkbAccount.id).filter(DkbAccount.user_id == user.id).all()]
-    if not account_ids:
-        return []
-    return db.query(DkbPosition).filter(DkbPosition.account_id.in_(account_ids)).all()
-
-
 class PositionCostIn(BaseModel):
     einstandswert_eur: Decimal = Field(gt=0, description="Total cost of the units held now, as the DKB app shows it.")
 
@@ -269,19 +245,6 @@ def set_position_cost(
     if result is None:
         raise HTTPException(status_code=404, detail="Unknown DKB position")
     return {**result, "estimate": True, "not_tax_advice": True}
-
-
-@router.delete("/positions/{position_id}/cost", response_model=None)
-def clear_position_cost(
-    position_id: str,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, Any]:
-    from app.foundation.portfolio.cost_basis import clear_manual_cost
-
-    if not clear_manual_cost(db, user.id, position_id):
-        raise HTTPException(status_code=404, detail="Unknown DKB position")
-    return {"cleared": True}
 
 
 def _diagnostic_to_dict(row: DkbDiagnosticRun) -> dict[str, Any]:

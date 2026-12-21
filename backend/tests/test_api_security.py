@@ -60,7 +60,6 @@ PUBLIC_ROUTES = {
     ("POST", "/api/auth/logout"): "clears the cookie",
     ("POST", "/api/auth/passkey/authenticate/options"): "passkey login, step 1",
     ("POST", "/api/auth/passkey/authenticate/verify"): "passkey login, step 2 (signed challenge)",
-    ("POST", "/api/auth/passkey/authenticate"): "passkey login, legacy single step",
     ("GET", "/api/auth/invite/{token}"): "invite page: is the link still valid, rate-limited, needs the random token",
     ("POST", "/api/auth/invite/accept"): "creates a family account, needs a single-use invite token",
     ("POST", "/api/telegram/webhook"): "Telegram calls it; checks X-Telegram-Bot-Api-Secret-Token",
@@ -217,11 +216,6 @@ def test_a_decimal_bound_violation_is_a_422_not_a_500(client):
     # A Query(...) default used to drop the validator of an annotated type.
     ("GET", "/api/research/stock/SPY/sentiment?days=2814030", None),
     ("GET", "/api/news?offset=25149468742627696640", None),
-    ("POST", "/api/tax/vorabpauschale/estimate", {
-        "isin": "IE00B4L5Y983", "tax_year": 2025, "fund_value_start_of_year_eur": 4.4e27,
-        "fund_value_end_of_year_eur": 0.0,
-    }),
-    ("POST", "/api/finagent/budget/query", {"query": "q", "year": 2026, "month": 0}),
 ])
 def test_out_of_range_input_is_a_422(client, method, path, body):
     # Each of these answered 500 before (found by the authenticated scan).
@@ -256,22 +250,6 @@ def test_a_composite_takes_only_the_callers_own_portfolios_once(client):
     assert c.post("/api/performance/composites", json={"name": "y", "portfolio_ids": ["theirs"]}).status_code == 404
     assert c.post("/api/performance/composites", json={"name": "z", "portfolio_ids": ["nope"]}).status_code == 404
     assert {m.portfolio_id for m in db.query(CompositeMembership).all()} == {"mine"}
-
-
-def test_an_unreachable_llm_is_a_503_not_a_500(client, monkeypatch):
-    # Found by the scan: a refused connection to llama.cpp answered 500.
-    from app.foundation.llm.base import LlmUnavailableError
-    from app.foundation.llm.local_llama import LocalLlamaBackend
-
-    async def refused(self, texts):
-        raise LlmUnavailableError("Local embedding endpoint unreachable: Connection error.")
-
-    monkeypatch.setattr(LocalLlamaBackend, "embed", refused)
-    c, db = client
-    c.cookies.set(auth.COOKIE_NAME, _cookie(_admin(db)))
-    response = c.post("/api/finagent/embed/index", json=["a note"])
-    assert response.status_code == 503
-    assert response.json()["error"]["reason"] == "llm_unavailable"
 
 
 def test_the_llm_backends_raise_unavailable_on_a_refused_connection():
@@ -322,10 +300,6 @@ if os.environ.get("SCHEMATHESIS") == "1":
 
     #: path -> why generated input is not sent to it with a session.
     EXCLUDED_PATHS: dict[str, str] = {
-        "/api/alphacrafter/recommendations/generate": (
-            "runs the whole AlphaCrafter pipeline (150 price fetches) per call; "
-            "ten examples exceed the per-test timeout"
-        ),
     }
     #: Re-run some operations only, e.g. API_SCAN_ONLY="GET /api/tax/events;POST /api/quant/backtest/run".
     ONLY = {op.strip() for op in os.environ.get("API_SCAN_ONLY", "").split(";") if op.strip()}

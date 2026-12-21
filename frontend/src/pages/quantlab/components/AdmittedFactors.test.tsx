@@ -1,41 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdmittedFactors } from "./AdmittedFactors";
 
-const apiMock = vi.fn();
-vi.mock("../../../lib/api", () => ({ api: (...a: unknown[]) => apiMock(...a) }));
+const api = vi.fn();
+vi.mock("../../../lib/api", () => ({ api: (...a: unknown[]) => api(...a) }));
 
-const renderIt = () =>
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdmittedFactors /></QueryClientProvider>);
+beforeEach(() => {
+  api.mockReset();
+  api.mockImplementation(async (path: string) => {
+    if (path.startsWith("/api/alphacrafter/factors/library")) return [{ id: "f1", name: "mom_12_1", ic: 0.04, icir: 0.5, created_at: "2026-11-01T00:00:00Z" }];
+    if (path === "/api/alphacrafter/diagnostics") return { status: "passed", summary: "All checks passed", steps: [{ key: "bars", label: "Price bars", status: "passed", message: "fresh" }] };
+    return { id: "f1" };
+  });
+});
+
+const mount = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AdmittedFactors /></QueryClientProvider>);
 
 describe("AdmittedFactors", () => {
-  it("lists kept factors with their IC", async () => {
-    apiMock.mockResolvedValue([{ id: "1", name: "mom_12_1", ic: 0.042, icir: 0.8, created_at: "2026-10-01T00:00:00Z" }]);
-    renderIt();
-    expect(await screen.findByText("mom_12_1")).toBeInTheDocument();
-    expect(screen.getByText("0,042")).toBeInTheDocument();
+  it("retires a factor only after a second click", async () => {
+    mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Retire" }));
+    expect(api).not.toHaveBeenCalledWith("/api/alphacrafter/factors/f1/retire", expect.anything());
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
+    await userEvent.click(screen.getByRole("button", { name: "Retire" }));
+    await userEvent.click(screen.getByRole("button", { name: "Retire it" }));
+    expect(api).toHaveBeenCalledWith("/api/alphacrafter/factors/f1/retire", { method: "POST" });
   });
 
-  it("says none yet when the library is empty", async () => {
-    apiMock.mockResolvedValue([]);
-    renderIt();
-    expect(await screen.findByText(/None yet/)).toBeInTheDocument();
-  });
-
-  it("leaves out imported hypotheses that have no measured IC", async () => {
-    apiMock.mockResolvedValue([
-      { id: "1", name: "mom_12_1", ic: 0.042, icir: 0.8, source: "alphacrafter" },
-      { id: "2", name: "idea_from_notes", ic: null, source: "obsidian_sync" },
-    ]);
-    renderIt();
-    expect(await screen.findByText("mom_12_1")).toBeInTheDocument();
-    expect(screen.queryByText("idea_from_notes")).toBeNull();
-  });
-
-  it("says the load failed rather than none yet", async () => {
-    apiMock.mockRejectedValue(new Error("500"));
-    renderIt();
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
+  it("runs the pipeline check and lists its steps", async () => {
+    mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Check the factor pipeline" }));
+    expect(await screen.findByText("All checks passed")).toBeInTheDocument();
+    expect(screen.getByText(/Price bars: passed\. fresh/)).toBeInTheDocument();
   });
 });

@@ -593,7 +593,7 @@ export const DE: Record<string, string> = {
   "Residency country": "Wohnsitzland",
   "Valid from": "Gültig ab",
   "Valid to": "Gültig bis",
-  "No lots yet. Seed from the activity ledger or add lots manually via the API.": "Noch keine Lots. Aus dem Aktivitätsprotokoll übernehmen oder über die API manuell anlegen.",
+  "No lots yet. Seed from the activity ledger or add a lot by hand.": "Noch keine Lots. Aus dem Aktivitätsprotokoll übernehmen oder von Hand anlegen.",
   "Seeding…": "Wird übernommen…",
   "Seed from activity ledger": "Aus Aktivitätsprotokoll übernehmen",
   "Add event": "Ereignis hinzufügen",

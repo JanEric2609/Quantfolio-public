@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "../../components/ui/button";
 import { Link } from "react-router-dom";
 import { Card } from "../../components/ui/card";
 import { api, type AdvisorCycleResponse } from "../../lib/api";
@@ -23,6 +25,24 @@ const ACTION_VARIANT: Record<string, "success" | "danger" | "secondary"> = {
 const fmt = (v: number | null | undefined, digits = 3) => formatMetricNumber(v, digits, "pending");
 const pct = (v: number | null | undefined) => formatMetricPercent(v, 2, "pending");
 
+/** Run today's advisor cycle now instead of waiting for the daily job (POST /api/advisor/cycle/run, once per day). */
+function RunCycleNow() {
+  const queryClient = useQueryClient();
+  const run = useMutation({
+    mutationFn: () => api<{ status?: string }>("/api/advisor/cycle/run", { method: "POST" }),
+    onSuccess: (res) => {
+      toast.success(res?.status ? `Cycle: ${res.status}` : "Cycle finished");
+      queryClient.invalidateQueries({ queryKey: ["advisor-cycle-latest"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+  return (
+    <Button type="button" size="sm" variant="outline" disabled={run.isPending} onClick={() => run.mutate()} title="Runs today's paper cycle if it has not run yet. Paper only.">
+      {run.isPending ? "Running…" : "Run today's cycle now"}
+    </Button>
+  );
+}
+
 export function AdvisorLoopTab() {
   const query = useQuery({
     queryKey: ["advisor-cycle-latest"],
@@ -38,6 +58,7 @@ export function AdvisorLoopTab() {
       <Card className="p-6 text-sm text-text-muted">
         No advisor cycle has run yet. The autonomous paper-trade cycle runs once per
         trading day; its first run seeds the paper portfolio from your real book.
+        <div className="mt-3"><RunCycleNow /></div>
       </Card>
     );
   }
@@ -55,6 +76,7 @@ export function AdvisorLoopTab() {
         <Link to="/advisor/evolution" className="rounded-full border border-border px-2.5 py-1 hover:border-accent">Champion vs challenger</Link>
         <span aria-hidden="true">→</span>
         <Link to="/graduation" className="rounded-full border border-border px-2.5 py-1 hover:border-accent">Capital ladder</Link>
+        <RunCycleNow />
         <span className="ml-auto text-text-muted">Paper only. Your real book moves only via <Link to="/plan" className="text-accent hover:underline">This month</Link>.</span>
       </div>
       <PaperRunCard portfolioId={data.portfolio_id} invalidate={[["advisor-cycle-latest"]]} />

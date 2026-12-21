@@ -350,75 +350,6 @@
       ]
     }
   },
-  "tax_jurisdictions": {
-    "GET /jurisdictions": {
-      "estimate": true,
-      "jurisdictions": [
-        {
-          "code": "DE",
-          "label": "German income tax (KESt/Soli)",
-          "name": "Germany"
-        },
-        {
-          "code": "NL",
-          "label": "Dutch asset tax (Box 3)",
-          "name": "Netherlands"
-        }
-      ],
-      "not_tax_advice": true
-    }
-  },
-  "tax_kap_disabled": {
-    "GET /reports/kap (disabled)": {
-      "disabled": true,
-      "estimate": true,
-      "form": "Anlage KAP",
-      "lines": [],
-      "not_tax_advice": true,
-      "provenance": {},
-      "reason": "Tax estimation is disabled. Enable 'tax_estimation_enabled' in Control Center.",
-      "tax": {},
-      "tax_year": 2025
-    }
-  },
-  "tax_kap_filled": {
-    "GET /reports/kap (filled)": {
-      "allowance": {
-        "amount_eur": 1000.0,
-        "remaining_after_eur": 1000.0,
-        "used_before_eur": 0.0,
-        "used_now_eur": 0.0
-      },
-      "carryforward": {
-        "aktien_loss_eur": 5800.0,
-        "sonstige_loss_eur": 50.0
-      },
-      "estimate": true,
-      "form": "Anlage KAP",
-      "lines": {
-        "form": "Anlage KAP",
-        "line_19_vorabpauschale": -580.0,
-        "line_37_kest_paid": 10.0,
-        "line_41_anrechenbare_auslaendische_steuer": 15.0,
-        "line_7_kapitalertraege": -430.0,
-        "line_8_gewinne_aktien": 0.0,
-        "year_hint": "2025-form layout (Anlage KAP-INV) \u2014 verify against the current year's form."
-      },
-      "not_tax_advice": true,
-      "tax": {
-        "church_tax_eur": 0.0,
-        "church_tax_rate": 0.0,
-        "kest_after_foreign_wht_eur": 0.0,
-        "kest_already_paid_eur": 10.0,
-        "kest_due_eur": 0.0,
-        "kest_rate": 0.25,
-        "settlement_eur": -10.0,
-        "soli_eur": 0.0,
-        "total_tax_due_eur": 0.0
-      },
-      "tax_year": 2025
-    }
-  },
   "tax_lots_create": {
     "POST /lots": {
       "estimate": true,
@@ -757,40 +688,6 @@
         "tax_residency_country": "DE",
         "tax_spouse_allowance": false
       }
-    }
-  },
-  "tax_vorab_disabled": {
-    "POST /vorabpauschale/estimate (disabled)": {
-      "disabled": true,
-      "estimate": true,
-      "lines": [],
-      "not_tax_advice": true,
-      "provenance": {},
-      "reason": "Tax estimation is disabled. Enable 'tax_estimation_enabled' in Control Center.",
-      "tax": {}
-    }
-  },
-  "tax_vorab_enabled": {
-    "POST /vorabpauschale/estimate (enabled)": {
-      "basisertrag_eur": 17.71,
-      "basiszins": 0.0253,
-      "basiszins_known": true,
-      "classification": {
-        "source": "user",
-        "value": "aktien"
-      },
-      "confidence": "estimate",
-      "distributions_eur": 0.0,
-      "estimate": true,
-      "fund_class": "aktien",
-      "fund_gain_eur": 50.0,
-      "isin": "IE00B4BNMY34",
-      "months_held": 12,
-      "not_tax_advice": true,
-      "tax_year": 2025,
-      "taxable_after_teilfreistellung_eur": 12.4,
-      "teilfreistellung_pct": 0.3,
-      "vorabpauschale_eur": 17.71
     }
   }
 }

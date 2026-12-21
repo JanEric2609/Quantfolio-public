@@ -114,14 +114,6 @@ def create_experiment(payload: QuantExperimentIn, db: Session = Depends(get_db),
     return _experiment_to_dict(row)
 
 
-@router.get("/experiments/{experiment_id}")
-def get_experiment(experiment_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    row = db.get(QuantExperiment, experiment_id)
-    if row is None or row.user_id != user.id:
-        raise HTTPException(status_code=404, detail="Not found")
-    return _experiment_to_dict(row)
-
-
 @router.post("/experiments/{experiment_id}/run")
 def run_experiment(experiment_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
     from app.foundation.quant_experiments import run_experiment_once

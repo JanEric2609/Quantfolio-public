@@ -31,6 +31,16 @@ export function InvoicesTab() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const editInvoice = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: InvoiceFormData & { paid: boolean } }) =>
+      api(`/api/budget/invoices/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ ...data, due_date: data.due_date || null, notes: data.notes || null }),
+      }),
+    onSuccess: () => { refresh(); toast.success("Invoice updated"); },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   const markPaid = useMutation({
     mutationFn: (id: string) =>
       api(`/api/budget/invoices/${id}/mark-paid`, {
@@ -74,6 +84,7 @@ export function InvoicesTab() {
         onMarkPaid={(id) => markPaid.mutate(id)}
         onMarkUnpaid={(id) => markUnpaid.mutate(id)}
         onDelete={(id) => deleteInvoice.mutate(id)}
+        onEdit={(id, data) => editInvoice.mutate({ id, data })}
         loading={invoices.isLoading}
         rightSlot={
           <AddInvoiceDialog onSave={(data) => createInvoice.mutate(data)} />

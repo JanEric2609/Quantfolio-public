@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../../components/ui/sheet";
+import { DeleteRow } from "./components/ManualTaxDialogs";
 import { LotsTable } from "./components/LotsTable";
 import { EventsTable } from "./components/EventsTable";
 import { formatCurrency, formatDate, formatPercent } from "../../lib/format";
@@ -47,6 +48,7 @@ export function LotsTab() {
                 <Row label={tx("Fees")} value={formatCurrency(selectedLot.fees_eur, "EUR")} />
                 <Row label={tx("Source")} value={selectedLot.source} />
                 {selectedLot.closed_at && <Row label={tx("Closed at")} value={formatDate(selectedLot.closed_at, { style: "medium" })} />}
+                <DeleteRow kind="lot" id={selectedLot.id} onDone={() => setSelectedLot(null)} />
               </div>
             </>
           )}
@@ -70,6 +72,7 @@ export function LotsTab() {
                 {selectedEvent.realised_gain_eur != null && <Row label={tx("Realised gain")} value={formatCurrency(selectedEvent.realised_gain_eur, "EUR")} />}
                 <Row label={tx("Source")} value={selectedEvent.source} />
                 {selectedEvent.notes && <Row label={tx("Notes")} value={selectedEvent.notes} />}
+                <DeleteRow kind="event" id={selectedEvent.id} onDone={() => setSelectedEvent(null)} />
               </div>
             </>
           )}

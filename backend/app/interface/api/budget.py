@@ -16,7 +16,6 @@ from app.foundation.schemas import (
     BudgetSummaryOut,
     BufferMetricOut,
     CategorizeRunOut,
-    CashflowMonthOut,
     CategoryIn,
     CategoryOut,
     EnvelopeBudgetSetOut,
@@ -43,7 +42,6 @@ from app.foundation.budget import (
     mark_invoice_paid,
     mark_subscription_paid,
     money_to_budget,
-    monthly_cashflow,
     monthly_summary,
     subscription_suggestions,
 )
@@ -340,11 +338,6 @@ def categories(db: Session = Depends(get_db), user: User = Depends(current_user)
     return ensure_default_categories(db, user.id)
 
 
-@router.post("/categories/seed", response_model=list[CategoryOut])
-def seed_categories(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[Category]:
-    return ensure_default_categories(db, user.id)
-
-
 @router.post("/categories", response_model=CategoryOut)
 def create_category(payload: CategoryIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> Category:
     row = Category(user_id=user.id, **payload.model_dump())
@@ -384,11 +377,6 @@ def delete_category(category_id: str, db: Session = Depends(get_db), user: User 
     db.delete(row)
     db.commit()
     return {"message": "Category deleted"}
-
-
-@router.get("/cashflow", response_model=list[CashflowMonthOut])
-def cashflow(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[dict[str, Any]]:
-    return monthly_cashflow(db, user.id)
 
 
 class ExpenseRuleIn(BaseModel):

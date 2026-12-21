@@ -12,7 +12,7 @@ from app.foundation.core.db import Base
 from app.foundation.core.security import SecretBox
 from app.interface.api.settings import settings_schema
 from app.interface.api.settings import test_integration as run_integration_test
-from app.interface.api.tax import TaxSaleIn, record_sale, report_kap, seed_from_activity
+from app.interface.api.tax import TaxSaleIn, record_sale, seed_from_activity
 from app.foundation.models.entities import ActivityLedgerEntry, LlmAuditEvent, QuantExperiment, TaxLedgerEvent, TaxLot, User
 from app.foundation.llm.router import RouterConfig
 from app.foundation.llm_audit import apply_prompt_retention_policy
@@ -260,21 +260,6 @@ def test_tax_overview_auto_non_de_non_nl_returns_disabled_payload():
 
     assert result.get("disabled") is True
     assert "not supported" in result.get("reason", "")
-
-
-def test_tax_kap_report_returns_disabled_payload_without_shape_error():
-    db = _memory_db()
-    user = _user(db)
-    upsert_public_settings(db, {
-        "tax_estimation_enabled": False,
-        "tax_residency_country": "DE",
-    })
-
-    result = report_kap(year=2024, db=db, user=user)
-
-    assert result["form"] == "Anlage KAP"
-    assert result.get("disabled") is True
-    assert result.get("estimate") is True
 
 
 def test_tax_hints_uncomputed_sections_flagged_not_implemented():

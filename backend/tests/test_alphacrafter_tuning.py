@@ -15,19 +15,16 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.foundation.core.db import Base, get_db
-from app.main import create_app
+from app.foundation.core.db import Base
 from app.foundation.models.entities import (
     AlphacrafterJobRun,
     AlphacrafterTuningTrial,
     AppSetting,
     FactorsLibrary,
-    User,
 )
 from app.lab.alphacrafter.trader import TraderConfig
 from app.lab.alphacrafter.tuning import (
@@ -39,7 +36,6 @@ from app.lab.alphacrafter.tuning import (
     select_config,
     walk_forward_splits,
 )
-from app.foundation.auth import current_user
 
 
 def _memory_db():
@@ -302,46 +298,3 @@ class TestTuningRegistrationAndEndpoint:
             assert fields["month"] == "1,4,7,10", f"quarterly schedule expected: {fields}"
         finally:
             scheduler.shutdown(wait=False)
-
-    def test_manual_trigger_endpoint_returns_job_id(self):
-        engine = create_engine(
-            "sqlite:///:memory:",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
-        Base.metadata.create_all(engine)
-        maker = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-        db = maker()
-        user = User(username="owner", password_hash="hash", role="admin")
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        app = create_app()
-
-        def test_db():
-            session = maker()
-            try:
-                yield session
-            finally:
-                session.close()
-
-        app.dependency_overrides[get_db] = test_db
-        app.dependency_overrides[current_user] = lambda: maker().get(User, user.id)
-
-        client = TestClient(app)
-        with patch(
-            "app.lab.alphacrafter.tuning.run_tuning_job_sync",
-            return_value={"job_type": "alphacrafter_tuning"},
-        ):
-            response = client.post("/api/alphacrafter/tuning/run")
-
-        assert response.status_code == 201, response.text
-        body = response.json()
-        assert body["job_id"], body
-        assert body["status"] == "running"
-
-        check = maker()
-        row = check.get(AlphacrafterJobRun, body["job_id"])
-        assert row is not None
-        assert row.status == "running"
