@@ -123,7 +123,7 @@ export function Box3Tab() {
         <AlertTriangle size={14} className="mt-0.5 shrink-0" />
         <span>
           {tx("Estimate only. Official Belastingdienst aanslag remains the source of truth.")}
-          Not tax advice — always consult a certified Dutch tax adviser (belastingadviseur).
+          {tx("Not tax advice — always consult a certified Dutch tax adviser (belastingadviseur).")}
         </span>
         <Badge variant="secondary" className="ml-auto shrink-0 text-xs">{tx("estimate")}</Badge>
         <Badge variant="secondary" className="shrink-0 text-xs">{tx("not tax advice")}</Badge>

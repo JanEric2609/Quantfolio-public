@@ -658,7 +658,7 @@ export function StockDetailPage() {
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
                         <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("UCITS")}</div>
-                        <div className="text-sm font-semibold mt-1">{profile.ucits ? "Yes" : "No"}</div>
+                        <div className="text-sm font-semibold mt-1">{profile.ucits ? tx("Yes") : tx("No")}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
                         <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("Replication")}</div>

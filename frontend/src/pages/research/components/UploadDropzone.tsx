@@ -34,7 +34,7 @@ export function UploadDropzone({ ticker, horizon, onSuccess }: UploadDropzonePro
       <Upload className="h-8 w-8 text-text-muted" />
       <div className="text-sm text-text-secondary">
         <button type="button" className="text-accent hover:underline" onClick={() => inputRef.current?.click()}>{tx("Click to upload")}</button>
-        {" or drag and drop"}
+        {" "}{tx("or drag and drop")}
       </div>
       <p className="text-xs text-text-muted">{tx(".md or .txt files")}</p>
       <input ref={inputRef} type="file" accept=".md,.txt,text/markdown,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); }} />
