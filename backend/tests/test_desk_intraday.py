@@ -56,7 +56,7 @@ def test_board_fields_one_failing_index_and_the_daily_context_is_cached():
     assert dax["t212_name"] == "Germany 40 (GER40)" and dax["session"]["status"] == "open"
     assert dax["enter_at"].startswith("2026-11-18T17:00") and dax["exit_at"].startswith("2026-11-18T17:27")
     assert Decimal(dax["move_pct"]) == Decimal("0.5") and Decimal(dax["index_level_est"]) == Decimal("25125.0")
-    assert Decimal(dax["sigma_points"]) > 0 and Decimal(dax["spread_points"]) == Decimal("0.5") / 10000 * Decimal("25125.0")
+    assert Decimal(dax["sigma_points"]) > 0 and Decimal(dax["spread_points"]) == cfd.T212["spread_bp"]["DAX"] / 10000 * Decimal("25125.0")
     assert dax["eur_per_unit"] == "1" and dax["cfd_today"] is None and dax["skip_reason"] is None
     # The US indices have no Alpaca key here: they fail alone, the others stay intact.
     assert by["SPX"]["error"] == "no_data" and "index_level_est" not in by["SPX"]
@@ -138,7 +138,7 @@ def test_get_intraday_shape(api):
     p = _journal_row(db, admin)
     body = client.get("/api/desk/intraday").json()
     assert body["board"] is None and body["board_age_s"] is None
-    assert body["t212"]["margin_rate"] == "0.05" and body["t212"]["spread_bp"]["DAX"] == "0.5"
+    assert body["t212"]["margin_rate"] == "0.05" and body["t212"]["spread_bp"]["DAX"] == "0.85"
     assert body["t212"]["quantity_decimals"] == "4"
     row = body["journal"][0]
     assert row["position_id"] == p.id and row["status"] == "sent" and row["quantity_suggested"] == "0.02000000"
@@ -171,3 +171,17 @@ def test_another_admins_trade_is_404(api):
     p = _journal_row(db, admin)
     state["user"] = make_user(db, "admin", "second")
     assert client.post(f"/api/desk/cfd/{p.id}/journal", json={"action": "skipped"}).status_code == 404
+
+
+def test_t212_spread_readings_are_points_of_the_mid_and_paper_spreads_stay_frozen():
+    from decimal import Decimal
+
+    from app.decision.desk import cfd
+
+    # 21 Dec 2026, 11:24 Berlin, read off the owner's ticket: GER40 25923.9 / 25926.1
+    assert cfd.spread_bp_from_quote(Decimal("25923.9"), Decimal("25926.1")) == Decimal("0.85")
+    assert cfd.spread_bp_from_quote(Decimal("6193.3"), Decimal("6195.7")) == Decimal("3.87")
+    assert cfd.T212["spread_bp"]["ES50"] == Decimal("3.87")
+    # the pre-registered paper spreads are not touched by a new reading
+    assert cfd.SPREAD_BP == {k: Decimal(v) for k, v in cfd.SPEC["spread_bp"].items()}
+    assert cfd.SPREAD_BP["DAX"] == Decimal("2") and cfd.SPREAD_BP["ES50"] == Decimal("4")  # wider than the real ticket: paper is cautious

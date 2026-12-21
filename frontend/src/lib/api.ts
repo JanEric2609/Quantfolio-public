@@ -4701,6 +4701,8 @@ export interface T212Facts {
   spread_bp: Record<string, string>; margin_rate: string; overnight_rate: string; fx_fee_on_result: string;
   min_order_eur: string; quantity_decimals: string; observed: string;
 }
+/** One dated reading of the Trading 212 ticket: the quoted spread per market, in bp of the mid and in points. */
+export interface T212SpreadReading { date: string; time: string; spread_bp: Record<string, string>; spread_points: Record<string, string> }
 export interface IntradayCfdToday {
   position_id: string; status: string; direction: string; entry_price: string | null;
   paper_pnl_before_costs: string | null; paper_net_eur: string | null; journal_status: string | null;
@@ -4724,6 +4726,7 @@ export interface CfdJournalRow {
 }
 export interface IntradayDto {
   board: IntradayBoard | null; board_age_s: number | null; t212: T212Facts; journal: CfdJournalRow[];
+  t212_readings?: T212SpreadReading[]; paper_spread_bp?: Record<string, string>;
 }
 export interface CfdJournalAction {
   action: "entered" | "skipped" | "closed"; level?: string | null; quantity?: string | null; note?: string | null;

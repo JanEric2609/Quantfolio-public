@@ -211,7 +211,10 @@ def intraday_view(db: Session, user_id: str) -> dict[str, Any]:
     t212 = {k: ({a: str(b) for a, b in v.items()} if isinstance(v, dict) else str(v)) for k, v in cfd.T212.items()}
     rows = db.query(DeskCfdJournal).filter(DeskCfdJournal.user_id == user_id) \
         .order_by(DeskCfdJournal.created_at.desc()).limit(30).all()
-    return {"board": board, "board_age_s": age, "t212": t212, "journal": [_journal_dict(db, j) for j in rows]}
+    readings = [{"date": d, "time": t, "spread_bp": {k: str(cfd.spread_bp_from_quote(*q)) for k, q in quotes.items()},
+                 "spread_points": {k: str(q[1] - q[0]) for k, q in quotes.items()}} for d, t, quotes in cfd.T212_READINGS]
+    return {"board": board, "board_age_s": age, "t212": t212, "t212_readings": readings,
+            "paper_spread_bp": {k: str(v) for k, v in cfd.SPREAD_BP.items()}, "journal": [_journal_dict(db, j) for j in rows]}
 
 
 def journal_action(db: Session, user_id: str, position_id: str, action: str, level: Any, quantity: Any,

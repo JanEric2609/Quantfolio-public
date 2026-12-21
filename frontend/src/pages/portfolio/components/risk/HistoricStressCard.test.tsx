@@ -44,3 +44,18 @@ it("explains an empty book and an error", async () => {
   wrap();
   expect(await screen.findByRole("alert")).toBeTruthy();
 });
+
+it("says whether a shock was measured or rounded", async () => {
+  api.mockResolvedValue({
+    available: true, fx: [], reverse: null,
+    scenarios: [
+      { id: "rates_2022", label: "2022 rate shock", shock: -0.17, loss_eur: 1700, value_after_eur: 8300, source: "measured",
+        rounded_shock: -0.25, series: "EUNL.DE (benchmark)", peak: "2022-01-04", trough: "2022-10-12" },
+      { id: "gfc_2008", label: "2008 financial crisis", shock: -0.5, loss_eur: 5000, value_after_eur: 5000, source: "rounded", rounded_shock: -0.5 },
+      { id: "mild", label: "An ordinary bad year", shock: -0.15, loss_eur: 1500, value_after_eur: 8500, source: "rounded", rounded_shock: -0.15 },
+    ],
+  });
+  wrap();
+  expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Measured on EUNL.DE.*2022-01-04 to 2022-10-12.*old rounded figure was/);
+  expect(screen.getAllByText(/Rounded figure: our history does not reach back/)).toHaveLength(1);
+});

@@ -46,7 +46,7 @@ def test_context_values_and_quantity_rounds_down(monkeypatch):
     assert ctx.index_level_est == Decimal("25000") and ctx.exposure_eur == Decimal("500.00")
     # 500 / 25000 = 0.02 -> 0.0200; stop = 1 % of the level; margin 5 %
     assert ctx.quantity_t212 == Decimal("0.0200") and ctx.stop_points == Decimal("250")
-    assert ctx.margin_eur == Decimal("25") and ctx.spread_points == Decimal("1.25")
+    assert ctx.margin_eur == Decimal("25") and ctx.spread_points == cfd.T212["spread_bp"]["DAX"] / Decimal(10000) * ctx.index_level_est
     odd = _ctx(monkeypatch, index_prev="25432.1")
     assert odd.quantity_t212 == Decimal("0.0196")  # 500 / 25432.1 = 0.019660 -> down, not 0.0197
 

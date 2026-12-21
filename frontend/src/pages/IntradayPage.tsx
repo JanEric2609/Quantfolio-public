@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { PageHeader } from "../components/composed/PageHeader";
 import {
   getIntraday, postCfdJournal,
-  type CfdJournalRow, type IntradayDto, type IntradayIndex, type T212Facts,
+  type CfdJournalRow, type IntradayDto, type IntradayIndex, type T212Facts, type T212SpreadReading,
 } from "../lib/api";
 import { calcPosition, countdown } from "../lib/cfdCalc";
 import { stacked } from "../lib/stackedTable";
@@ -86,7 +86,9 @@ function IndexCard({ idx, now }: { idx: IntradayIndex; now: number }) {
   );
 }
 
-function Calculator({ board, facts }: { board: IntradayDto["board"]; facts: T212Facts }) {
+function Calculator({ board, facts, readings, paper }: {
+  board: IntradayDto["board"]; facts: T212Facts; readings?: T212SpreadReading[]; paper?: Record<string, string>;
+}) {
   const keys = ["DAX", "ES50", "SPX", "NDX"];
   const [key, setKey] = useState("DAX");
   const [direction, setDirection] = useState<"long" | "short">("long");
@@ -146,6 +148,13 @@ function Calculator({ board, facts }: { board: IntradayDto["board"]; facts: T212
           </div>
         ) : <p>Enter a risk, a stop and a level (the board fills them while it has data).</p>}
         <p className="text-muted-foreground">Trading 212 facts observed {facts.observed}.</p>
+        {readings && readings.length > 0 && paper ? (
+          <p className="text-muted-foreground" data-testid="spread-check">
+            Spread now {readings[readings.length - 1].time}: {Object.entries(readings[readings.length - 1].spread_bp)
+              .map(([k, v]) => `${k} ${fmt(v, 2)} bp (paper cells use ${fmt(paper[k] ?? "0", 2)})`).join(", ")}.
+            One reading is one moment; spreads widen at the open and close.
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -258,8 +267,8 @@ export function IntradayPage() {
         </>
       ) : <p className="text-sm">The board is empty until the desk monitor has run (every five minutes in the trading hours).</p>}
       {data && (board?.indices?.length
-        ? <Calculator board={board} facts={data.t212} />
-        : <details><summary className="cursor-pointer text-sm text-accent">Position calculator (no board data yet)</summary><Calculator board={board} facts={data.t212} /></details>)}
+        ? <Calculator board={board} facts={data.t212} readings={data.t212_readings} paper={data.paper_spread_bp} />
+        : <details><summary className="cursor-pointer text-sm text-accent">Position calculator (no board data yet)</summary><Calculator board={board} facts={data.t212} readings={data.t212_readings} paper={data.paper_spread_bp} /></details>)}
       <Card>
         <CardHeader>
           <CardTitle>Your journal</CardTitle>

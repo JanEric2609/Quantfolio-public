@@ -16,6 +16,16 @@ def _memory_db():
     return sessionmaker(bind=engine, autoflush=False, autocommit=False)()
 
 
+@pytest.fixture(autouse=True)
+def _no_network_history(monkeypatch):
+    """The episode gatherer reads price history; in these tests it finds none and falls back to rounded figures."""
+    from app.foundation import eur_prices, stress_episodes
+
+    monkeypatch.setattr(eur_prices, "eur_closes", lambda *a, **k: {})
+    monkeypatch.setattr(eur_prices, "benchmark_ticker", lambda db: "EUNL.DE")
+    stress_episodes.reset_memo()
+
+
 def test_losses_scale_with_the_shock():
     out = ss.stress_from(10_000.0, 0.5, 8_000.0)
     by = {s["id"]: s for s in out["scenarios"]}
@@ -97,3 +107,63 @@ def test_stress_endpoint_needs_a_session_and_returns_the_table(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert body == {"available": False, "user": "u1"}
+
+
+def _series(points):
+    return {d: v for d, v in points}
+
+
+def test_peak_to_trough_measures_the_worst_fall_inside_the_window():
+    from app.foundation.stress_episodes import peak_to_trough
+
+    closes = _series([("2022-01-03", 100.0), ("2022-01-10", 110.0), ("2022-03-01", 99.0), ("2022-04-01", 105.0),
+                      ("2022-06-01", 88.0), ("2022-06-30", 95.0)])
+    hit = peak_to_trough(closes, "2022-01-01", "2022-07-01")
+    assert hit == {"shock": -0.2, "peak": "2022-01-10", "trough": "2022-06-01"}
+
+
+def test_peak_to_trough_refuses_a_series_that_misses_the_window_edges():
+    from app.foundation.stress_episodes import peak_to_trough
+
+    late = _series([(f"2009-0{m}-0{d}", 100.0 - m - d) for m in range(3, 8) for d in (1, 2)])
+    assert peak_to_trough(late, "2007-10-01", "2009-03-31") is None  # series starts after the window
+    short = _series([("2020-02-03", 100.0), ("2020-03-20", 70.0)])
+    assert peak_to_trough(short, "2020-02-01", "2020-03-31") is None  # fewer than five bars
+    early_end = _series([(f"2020-02-{d:02d}", 100.0 - d) for d in range(3, 12)])
+    assert peak_to_trough(early_end, "2020-02-01", "2020-03-31") is None  # ends weeks before the window ends
+
+
+def test_a_rising_window_is_not_a_measurement():
+    from app.foundation import stress_episodes as se
+
+    rising = _series([(f"2022-0{m}-15", 100.0 + m) for m in range(1, 10)] + [("2021-12-02", 99.0), ("2022-10-30", 120.0)])
+    assert se.peak_to_trough(rising, "2021-12-01", "2022-10-31")["shock"] == 0.0
+
+
+def test_measured_episodes_prefer_a_measurement_and_label_the_fallback(monkeypatch):
+    from app.foundation import eur_prices, stress_episodes as se
+
+    drop = {f"2022-{m:02d}-15": 100.0 - 17 * (m - 1) / 9 for m in range(1, 11)}
+    drop["2021-12-02"] = 100.0
+    drop["2022-10-30"] = 83.0
+
+    def fake(db, symbol, days=0, **k):
+        return drop if symbol == "EUNL.DE" else {}
+
+    monkeypatch.setattr(eur_prices, "eur_closes", fake)
+    se.reset_memo()
+    rows = {r["id"]: r for r in se.measured_episodes(_memory_db())}
+    r22 = rows["rates_2022"]
+    assert r22["source"] == "measured" and r22["shock"] == pytest.approx(-0.17, abs=0.001)
+    assert r22["rounded_shock"] == -0.25 and r22["series"].startswith("EUNL.DE")
+    assert rows["gfc_2008"]["source"] == "rounded" and rows["gfc_2008"]["shock"] == -0.50
+    assert "tariffs_2025" not in rows  # no measurement and never a rounded figure: left out, not invented
+
+
+def test_stress_from_uses_measured_rows_for_the_loss():
+    rows = [{"id": "rates_2022", "label": "x", "shock": -0.17, "rounded_shock": -0.25, "source": "measured",
+             "series": "EUNL.DE", "peak": "2022-01-04", "trough": "2022-10-12"}]
+    out = ss.stress_from(10_000.0, 0.0, None, rows)
+    by = {s["id"]: s for s in out["scenarios"]}
+    assert by["rates_2022"]["loss_eur"] == 1700.0 and by["rates_2022"]["rounded_shock"] == -0.25
+    assert by["mild"]["source"] == "rounded"
