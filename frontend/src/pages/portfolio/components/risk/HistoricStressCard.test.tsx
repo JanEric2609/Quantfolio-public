@@ -12,7 +12,7 @@ const wrap = () => render(
   </QueryClientProvider>,
 );
 
-beforeEach(() => api.mockReset());
+beforeEach(() => { api.mockReset(); });
 
 it("shows the scenarios and the fall back to the money put in", async () => {
   api.mockResolvedValue({
@@ -58,4 +58,19 @@ it("says whether a shock was measured or rounded", async () => {
   wrap();
   expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Measured on EUNL.DE.*2022-01-04 to 2022-10-12.*old rounded figure was/);
   expect(screen.getAllByText(/Rounded figure: our history does not reach back/)).toHaveLength(1);
+});
+
+it("shows the replay of today's weights with how much of it is the holdings' own prices", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay")
+    ? { available: true, note: "Not a forecast.", episodes: [
+        { id: "covid_2020", label: "Covid crash", available: true, book_fall: -0.31, worst_day: -0.09, worst_week: -0.18,
+          days_peak_to_recovery: 140, own_history_share: 0.7, proxy_share: 0.3, uncovered_share: 0 },
+        { id: "gfc_2008", label: "2008", available: false } ] }
+    : { available: true, scenarios: [], fx: [], reverse: null });
+  wrap();
+  const box = await screen.findByTestId("book-replay");
+  expect(box.textContent).toMatch(/Covid crash/);
+  expect(box.textContent).toMatch(/back at the peak after 140 days/);
+  expect(box.textContent).toMatch(/70% on the holdings' own prices, 30% on a stand-in index/);
+  expect(box.textContent).not.toMatch(/2008/);
 });

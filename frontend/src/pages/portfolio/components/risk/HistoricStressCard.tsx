@@ -19,12 +19,23 @@ export interface BookStress {
   note?: string;
 }
 
+export interface BookReplay {
+  available: boolean;
+  episodes?: {
+    id: string; label: string; available: boolean; book_fall?: number | null; worst_day?: number | null; worst_week?: number | null;
+    days_peak_to_recovery?: number | null; own_history_share?: number; proxy_share?: number; uncovered_share?: number;
+  }[];
+  note?: string;
+}
+
 const eur = (v: number) => formatCurrency(v, "EUR");
 
 /** Known bad markets in euros, a dollar move, and the fall back to the money put in. */
 export function HistoricStressCard() {
   const q = useQuery({ queryKey: ["portfolio", "stress"], queryFn: () => api<BookStress>("/api/portfolio/stress"), staleTime: 3600_000 });
+  const replay = useQuery({ queryKey: ["portfolio", "stress-replay"], queryFn: () => api<BookReplay>("/api/portfolio/stress/replay"), staleTime: 3600_000 });
   const d = q.data;
+  const rows = replay.data?.available ? (replay.data.episodes ?? []).filter((e) => e.available) : [];
   return (
     <Card data-testid="historic-stress">
       <CardHeader className="pb-3">
@@ -72,6 +83,26 @@ export function HistoricStressCard() {
                   ? `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). The book is worth less than that today.`
                   : `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). A fall of ${formatPercent(d.reverse.fall_to_money_in)} would wipe out everything the book has earned.`}
               </p>
+            ) : null}
+            {rows.length > 0 ? (
+              <div data-testid="book-replay" className="space-y-1 border-t border-border pt-3">
+                <p className="text-xs font-medium text-text-secondary">Your current weights through those episodes</p>
+                <ul className="space-y-1">
+                  {rows.map((e) => (
+                    <li key={e.id} className="text-sm text-text-primary">
+                      {e.label}: <span className="font-mono tabular-nums text-danger">{formatPercent(e.book_fall ?? 0)}</span>
+                      <span className="block text-[11px] text-text-muted">
+                        worst day {formatPercent(e.worst_day ?? 0)}, worst week {formatPercent(e.worst_week ?? 0)};{" "}
+                        {e.days_peak_to_recovery != null ? `back at the peak after ${e.days_peak_to_recovery} days` : "not back at the peak inside the window"};{" "}
+                        {Math.round((e.own_history_share ?? 0) * 100)}% on the holdings' own prices
+                        {(e.proxy_share ?? 0) > 0 ? `, ${Math.round((e.proxy_share ?? 0) * 100)}% on a stand-in index` : ""}
+                        {(e.uncovered_share ?? 0) > 0 ? `, ${Math.round((e.uncovered_share ?? 0) * 100)}% not covered` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {replay.data?.note ? <p className="text-[11px] italic text-text-muted">{replay.data.note}</p> : null}
+              </div>
             ) : null}
             {d.note ? <p className="text-[11px] italic text-text-muted">{d.note}</p> : null}
           </>

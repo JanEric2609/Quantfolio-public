@@ -225,6 +225,14 @@ def stress(user: User = Depends(current_user), db: Session = Depends(get_db)) ->
     return book_stress(db, user.id)
 
 
+@router.get("/stress/replay")
+def stress_replay(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Today's weights replayed through past crises, each holding on its own prices where we have them (Portfolio > Risk stress card)."""
+    from app.foundation.book_replay import book_replay
+
+    return book_replay(db, user.id)
+
+
 @router.get("/dividends")
 def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""
