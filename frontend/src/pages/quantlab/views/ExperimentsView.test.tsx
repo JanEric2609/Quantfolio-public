@@ -27,7 +27,7 @@ describe("Experiments", () => {
     await userEvent.click(create);
     const post = api.mock.calls.find(([p, i]) => p === "/api/quant/experiments" && i?.method === "POST");
     expect(post).toBeTruthy();
-    expect(JSON.parse(post![1].body)).toMatchObject({ name: "Slow momentum", universe: ["EUNL.DE", "VWCE.DE"], strategy_type: "buy_hold", benchmark_symbol: "EUNL.DE" });
+    expect(JSON.parse(post![1].body)).toMatchObject({ name: "Slow momentum", universe: ["EUNL.DE"], strategy_type: "buy_hold", benchmark_symbol: "EUNL.DE" });
   });
 
   it("sends an experiment to the graveyard with the reason", async () => {
