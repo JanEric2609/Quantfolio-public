@@ -64,7 +64,7 @@ export function PortfolioReportPage() {
               <span className="text-sm text-muted-foreground flex items-center gap-1">
                 <Clock size={14} />
                 {timeAgo(reportData.generated_at)}
-                {reportData.cached && <Badge variant="outline" className="ml-1 text-xs">cached</Badge>}
+                {reportData.cached && <Badge variant="outline" className="ml-1 text-xs">{tx("cached")}</Badge>}
               </span>
             )}
             <Button

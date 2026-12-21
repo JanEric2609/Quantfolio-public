@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
 import { usePasskeyRegister } from "./usePasskeyRegister";
 import { toast } from "sonner";
+import { useTx } from "../../../lib/pageText";
 
 export type PasskeyCredential = {
   id: string;
@@ -15,6 +16,7 @@ export type PasskeyCredential = {
 };
 
 export function PasskeyList() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const addPasskey = usePasskeyRegister();
 
@@ -47,12 +49,12 @@ export function PasskeyList() {
       </CardHeader>
       <CardContent className="space-y-2">
         {passkeys.isLoading && (
-          <div className="text-sm text-text-muted">Loading passkeys…</div>
+          <div className="text-sm text-text-muted">{tx("Loading passkeys…")}</div>
         )}
         {passkeys.isError && (
           <div className="flex items-center gap-2 text-sm text-danger">
             <AlertTriangle size={14} />
-            Failed to load passkeys
+            {tx("Failed to load passkeys")}
           </div>
         )}
         {(passkeys.data ?? []).map((key) => (
@@ -78,7 +80,7 @@ export function PasskeyList() {
               </AlertDialogTrigger>
               <AlertDialogContent className="bg-surface border-border">
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete passkey?</AlertDialogTitle>
+                  <AlertDialogTitle>{tx("Delete passkey?")}</AlertDialogTitle>
                   <AlertDialogDescription>
                     This will permanently remove "{key.name}". This action cannot be undone.
                   </AlertDialogDescription>
@@ -98,7 +100,7 @@ export function PasskeyList() {
         ))}
         {!passkeys.data?.length && !passkeys.isLoading && (
           <div className="rounded-md border border-dashed border-border p-4 text-sm text-text-muted">
-            No passkeys yet. Add one to sign in without a password.
+            {tx("No passkeys yet. Add one to sign in without a password.")}
           </div>
         )}
       </CardContent>

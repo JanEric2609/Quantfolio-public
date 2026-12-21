@@ -307,7 +307,7 @@ export function StockDetailPage() {
         {data?.report?.generated_at && (
           <span className="text-xs text-text-muted mb-1 flex items-center gap-1">
             <Clock size={12} /> Report {timeAgo(data.report.generated_at)}
-            {data.report.cached && <Badge variant="outline" className="text-[10px] ml-1">cached</Badge>}
+            {data.report.cached && <Badge variant="outline" className="text-[10px] ml-1">{tx("cached")}</Badge>}
           </span>
         )}
       </div>
@@ -353,7 +353,7 @@ export function StockDetailPage() {
           <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> {tx("Report")}<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
           <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> {tx("News")}</TabsTrigger>
           <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> {tx("Fundamentals")}</TabsTrigger>
-          {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> ETF</TabsTrigger>}
+          {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> {tx("ETF")}</TabsTrigger>}
         </TabsList>
         </div>
         </div>
@@ -430,7 +430,7 @@ export function StockDetailPage() {
                   <div className="h-3 bg-surface-2 rounded animate-pulse w-full" />
                   <div className="h-3 bg-surface-2 rounded animate-pulse w-5/6" />
                   <div className="h-3 bg-surface-2 rounded animate-pulse w-2/3" />
-                  <p className="text-xs text-text-muted pt-2">Generating AI report… this may take a minute.</p>
+                  <p className="text-xs text-text-muted pt-2">{tx("Generating AI report… this may take a minute.")}</p>
                 </div>
               ) : report?.text ? (
                 <article className="prose prose-invert prose-sm max-w-none">
@@ -554,7 +554,7 @@ export function StockDetailPage() {
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Quality checks")} <InfoTooltip text="Nine pass/fail checks on profitability, leverage, valuation and efficiency, from summary ratios. Not the full Piotroski F-score. A check without data is shown as not available and is not counted as failed." side="right" /></span>
-                  <span className="text-[10px] text-text-muted font-normal">(Piotroski-inspired)</span>
+                  <span className="text-[10px] text-text-muted font-normal">{tx("(Piotroski-inspired)")}</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -645,7 +645,7 @@ export function StockDetailPage() {
                   ) : profile ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">TER</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("TER")}</div>
                         <div className="text-sm font-semibold mt-1">{formatPercentPoints(profile.ter, { digits: 2 })}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
@@ -657,7 +657,7 @@ export function StockDetailPage() {
                         <div className="text-sm font-semibold mt-1">{profile.domicile ?? "—"}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">
-                        <div className="text-[11px] uppercase tracking-wider text-text-muted">UCITS</div>
+                        <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx("UCITS")}</div>
                         <div className="text-sm font-semibold mt-1">{profile.ucits ? "Yes" : "No"}</div>
                       </div>
                       <div className="rounded-md border border-border bg-surface-2 p-3">

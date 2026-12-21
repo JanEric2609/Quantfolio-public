@@ -36,10 +36,10 @@ export function UploadDropzone({ ticker, horizon, onSuccess }: UploadDropzonePro
         <button type="button" className="text-accent hover:underline" onClick={() => inputRef.current?.click()}>{tx("Click to upload")}</button>
         {" or drag and drop"}
       </div>
-      <p className="text-xs text-text-muted">.md or .txt files</p>
+      <p className="text-xs text-text-muted">{tx(".md or .txt files")}</p>
       <input ref={inputRef} type="file" accept=".md,.txt,text/markdown,text/plain" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); }} />
       {upload.isPending && <p className="text-xs text-text-secondary">{tx("Uploading...")}</p>}
-      {upload.isSuccess && <p className="text-xs text-success">Uploaded successfully!</p>}
+      {upload.isSuccess && <p className="text-xs text-success">{tx("Uploaded successfully!")}</p>}
       {upload.isError && <p className="text-xs text-danger">{tx("Upload failed")}</p>}
     </div>
   );

@@ -91,7 +91,7 @@ export function FundamentalsGrid({ fundamentals }: { fundamentals: Record<string
                 {MONEY_KEYS.has(key) && currency ? ` ${currency}` : ""}
               </div>
             )}
-            {greyed && <div className="text-[10px] text-text-muted mt-1">not meaningful: book equity too small</div>}
+            {greyed && <div className="text-[10px] text-text-muted mt-1">{tx("not meaningful: book equity too small")}</div>}
           </div>
         );
       })}

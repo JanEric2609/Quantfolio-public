@@ -122,11 +122,11 @@ export function Box3Tab() {
       <div className="flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">
         <AlertTriangle size={14} className="mt-0.5 shrink-0" />
         <span>
-          Estimate only. Official Belastingdienst aanslag remains the source of truth.
+          {tx("Estimate only. Official Belastingdienst aanslag remains the source of truth.")}
           Not tax advice — always consult a certified Dutch tax adviser (belastingadviseur).
         </span>
-        <Badge variant="secondary" className="ml-auto shrink-0 text-xs">estimate</Badge>
-        <Badge variant="secondary" className="shrink-0 text-xs">not tax advice</Badge>
+        <Badge variant="secondary" className="ml-auto shrink-0 text-xs">{tx("estimate")}</Badge>
+        <Badge variant="secondary" className="shrink-0 text-xs">{tx("not tax advice")}</Badge>
       </div>
 
       {/* Optional manual wealth input */}
@@ -146,15 +146,15 @@ export function Box3Tab() {
         </div>
         {!manualOverride && (
           <p className="text-xs text-text-secondary">
-            By default, wealth is derived from your tracked portfolio holdings.
-            Use manual override to model a specific scenario.
+            {tx("By default, wealth is derived from your tracked portfolio holdings.")}
+            {tx("Use manual override to model a specific scenario.")}
           </p>
         )}
         {manualOverride && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1">
-                <Label htmlFor="box3-bank">Bank / Savings deposits (€)</Label>
+                <Label htmlFor="box3-bank">{tx("Bank / Savings deposits (€)")}</Label>
                 <Input
                   id="box3-bank"
                   type="number"
@@ -164,10 +164,10 @@ export function Box3Tab() {
                   value={bankDeposits}
                   onChange={(e) => setBankDeposits(e.target.value)}
                 />
-                <p className="text-xs text-text-muted">Bucket 1 — savings rate ~1.44%</p>
+                <p className="text-xs text-text-muted">{tx("Bucket 1 — savings rate ~1.44%")}</p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="box3-investments">Investments — beleggingen (€)</Label>
+                <Label htmlFor="box3-investments">{tx("Investments — beleggingen (€)")}</Label>
                 <Input
                   id="box3-investments"
                   type="number"
@@ -177,10 +177,10 @@ export function Box3Tab() {
                   value={investments}
                   onChange={(e) => setInvestments(e.target.value)}
                 />
-                <p className="text-xs text-text-muted">Bucket 2 — investment rate ~5.88%</p>
+                <p className="text-xs text-text-muted">{tx("Bucket 2 — investment rate ~5.88%")}</p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="box3-debts">Debts / Liabilities (€)</Label>
+                <Label htmlFor="box3-debts">{tx("Debts / Liabilities (€)")}</Label>
                 <Input
                   id="box3-debts"
                   type="number"
@@ -190,7 +190,7 @@ export function Box3Tab() {
                   value={debts}
                   onChange={(e) => setDebts(e.target.value)}
                 />
-                <p className="text-xs text-text-muted">Bucket 3 — deductible at ~2.62%</p>
+                <p className="text-xs text-text-muted">{tx("Bucket 3 — deductible at ~2.62%")}</p>
               </div>
             </div>
             <div className="flex gap-2">
@@ -218,7 +218,7 @@ export function Box3Tab() {
 
       {/* Loading / error states */}
       {box3.isLoading && (
-        <div className="text-sm text-text-secondary">Computing Box 3…</div>
+        <div className="text-sm text-text-secondary">{tx("Computing Box 3…")}</div>
       )}
       {box3.isError && (
         <div className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
@@ -407,7 +407,7 @@ export function Box3Tab() {
 
           <p className="text-xs text-text-muted">
             Rates sourced from Belastingdienst published rates for {result.tax_year}.
-            Final assessment may differ. Always consult a qualified tax adviser.
+            {tx("Final assessment may differ. Always consult a qualified tax adviser.")}
           </p>
         </div>
       )}

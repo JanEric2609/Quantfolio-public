@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { getResearchExtracts, type ResearchExtract } from "../../../lib/api";
 import { Card, CardContent } from "../../../components/ui/card";
+import { useTx } from "../../../lib/pageText";
 
 function ageLabel(extract: ResearchExtract): string {
   if (!extract.newest) return "Not loaded";
@@ -10,6 +11,7 @@ function ageLabel(extract: ResearchExtract): string {
 }
 
 export function ResearchExtractsPanel() {
+  const tx = useTx();
   const extracts = useQuery({
     queryKey: ["research-extracts"],
     queryFn: getResearchExtracts,
@@ -25,7 +27,7 @@ export function ResearchExtractsPanel() {
         {extracts.isLoading && <div className="text-sm text-text-muted">Loading…</div>}
         {extracts.isError && (
           <div className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-            Failed to load research extracts
+            {tx("Failed to load research extracts")}
           </div>
         )}
         {staleCount > 0 && (
@@ -39,9 +41,9 @@ export function ResearchExtractsPanel() {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{e.label}</span>
                 {e.stale ? (
-                  <AlertTriangle className="h-4 w-4 text-warn" aria-label="stale" />
+                  <AlertTriangle className="h-4 w-4 text-warn" aria-label={tx("stale")} />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 text-success" aria-label="current" />
+                  <CheckCircle2 className="h-4 w-4 text-success" aria-label={tx("current")} />
                 )}
               </div>
               <div className={`mt-1 text-xs ${e.stale ? "text-warn" : "text-text-secondary"}`}>{ageLabel(e)}</div>

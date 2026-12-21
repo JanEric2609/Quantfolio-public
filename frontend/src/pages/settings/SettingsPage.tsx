@@ -214,7 +214,7 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="text-sm">
-          <p className="font-medium">First time connecting DKB?</p>
+          <p className="font-medium">{tx("First time connecting DKB?")}</p>
           <p className="text-text-secondary">
             The guided setup stores your credentials and runs the FinTS self-test. Sync history and diagnostics are on{" "}
             <Link to="/settings/status#dkb" className="text-accent hover:underline">

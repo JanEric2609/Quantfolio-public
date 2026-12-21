@@ -45,7 +45,7 @@ export function AuditPanel() {
       ) : events.isPending ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : (events.data ?? []).length === 0 ? (
-        <p className="text-sm text-text-muted">No events.</p>
+        <p className="text-sm text-text-muted">{tx("No events.")}</p>
       ) : (
         <ul className="divide-y divide-border text-sm">
           {(events.data ?? []).map((e) => (

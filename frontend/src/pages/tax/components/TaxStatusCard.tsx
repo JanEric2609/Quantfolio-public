@@ -83,7 +83,7 @@ export function TaxStatusCard() {
               type="checkbox"
               checked={nv}
               onChange={(e) => set({ tax_nv_certificate: e.target.checked })}
-              aria-label="I have an NV certificate"
+              aria-label={tx("I have an NV certificate")}
             />
             {tx("I have one from the Finanzamt")}
           </label>
@@ -95,7 +95,7 @@ export function TaxStatusCard() {
                 className={fieldClass}
                 value={until}
                 onChange={(e) => set({ tax_nv_valid_until: e.target.value })}
-                aria-label="NV certificate valid until"
+                aria-label={tx("NV certificate valid until")}
               />
               {badUntil && <span className="text-xs text-danger">{tx("An NV certificate always ends on 31 December.")}</span>}
             </label>
@@ -155,7 +155,7 @@ export function TaxStatusCard() {
                     value={draft.freistellungsauftrag_other_banks_eur ?? ""}
                     placeholder={tx("none")}
                     onChange={(e) => set({ freistellungsauftrag_other_banks_eur: num(e.target.value) })}
-                    aria-label="Freistellungsaufträge at other banks"
+                    aria-label={tx("Freistellungsaufträge at other banks")}
                   />
                 </td>
               </tr>
@@ -183,7 +183,7 @@ export function TaxStatusCard() {
               value={draft.tax_other_income_eur ?? ""}
               placeholder="0"
               onChange={(e) => set({ tax_other_income_eur: num(e.target.value) ?? 0 })}
-              aria-label="Other income this year"
+              aria-label={tx("Other income this year")}
             />
           </label>
           <label className="flex flex-col gap-1">

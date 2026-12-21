@@ -38,7 +38,7 @@ export function OverviewPage() {
         ) : (
           <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-sm">
             <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
-            <span>All good — nothing needs fixing.</span>
+            <span>{tx("All good — nothing needs fixing.")}</span>
           </div>
         )}
         {suggestions.length ? (
