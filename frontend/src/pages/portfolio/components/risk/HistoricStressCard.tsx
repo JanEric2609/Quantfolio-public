@@ -38,7 +38,7 @@ export interface BookReplay {
 }
 
 export interface BookTail {
-  available: boolean; reason?: string; days?: number; history_years?: number; note?: string; own_history_share?: number;
+  available: boolean; reason?: string; days?: number; history_years?: number; note?: string; own_history_share?: number; uncovered_share?: number;
   rows?: { measure: string; confidence: number; one_day: number; low: number; high: number; one_day_eur: number; low_eur: number; high_eur: number }[];
   backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
 }
@@ -144,6 +144,11 @@ export function HistoricStressCard() {
                     {f("Check: a rolling 95% loss limit was exceeded on {n} of {days} days (about {exp} expected)", { n: t.backtest_95.breaches, days: t.backtest_95.days, exp: Math.round(t.backtest_95.expected) })}
                     {t.backtest_95.p_value != null && t.backtest_95.p_value < 0.05
                       ? tx("; that is more than chance, so treat the tail numbers as too low") : tx("; consistent with chance")}.
+                  </p>
+                ) : null}
+                {(t.uncovered_share ?? 0) > 0.0005 ? (
+                  <p role="alert" className="text-[11px] text-amber-600" data-testid="tail-uncovered">
+                    {f("{pct}% of the book has no price history and is left out of these numbers.", { pct: Math.round((t.uncovered_share ?? 0) * 100) })}
                   </p>
                 ) : null}
                 {t.own_history_share != null && t.own_history_share < 0.9995 ? (

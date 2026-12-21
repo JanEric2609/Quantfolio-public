@@ -77,6 +77,6 @@ def book_factor_stress(db: Session, user_id: str) -> dict[str, Any]:
         return {**base, "available": False, "reason": inp["reason"]}
     out = factor_report(inp["weights"], inp["series"], inp["bench"], inp["total"])
     own_share = sum(v for k, v in inp["weights"].items() if k in inp["own_keys"])
-    return {**base, **out, "own_history_share": round(own_share, 4),
+    return {**base, **out, "own_history_share": round(own_share, 4), "uncovered_share": inp.get("uncovered_share", 0.0),
             "note": "Each holding falls by its own measured sensitivity to the benchmark. 'Everything at once' sets every holding's "
                     "bad day on the same day. About ten years of euro returns; no rates or credit factor is modelled."}

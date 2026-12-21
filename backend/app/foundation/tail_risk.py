@@ -120,7 +120,9 @@ def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
     if not series:
         return {"ok": False, "reason": "Not enough price history."}
     weights = {p.key: float(p.value) / total for p in positions if p.key in series}
-    return {"ok": True, "total": total, "weights": weights, "series": series, "own_keys": own_keys, "bench": bench}
+    # A holding with neither own history nor a stand-in is left out; its share is reported, never silently dropped.
+    return {"ok": True, "total": total, "weights": weights, "series": series, "own_keys": own_keys, "bench": bench,
+            "uncovered_share": round(max(0.0, 1.0 - sum(weights.values())), 4)}
 
 
 def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
@@ -137,5 +139,6 @@ def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
     if out.get("available"):
         own_share = sum(w[k] for k in inp["own_keys"] if k in w)
         out.update({"from": common[0], "to": common[-1], "own_history_share": round(own_share, 4),
+                    "uncovered_share": inp.get("uncovered_share", 0.0),
                     "history_years": round((date.fromisoformat(common[-1]) - date.fromisoformat(common[0])).days / 365.25, 1)})
     return {**base, **out}
