@@ -458,6 +458,8 @@ export const DE: Record<string, string> = {
   "Withheld (projected)": "Einbehalten (Hochrechnung)",
   "Suggested order": "Empfohlener Auftrag",
   "not entered": "nicht eingetragen",
+  "or drag and drop": "oder per Drag-and-drop",
+  "Not tax advice — always consult a certified Dutch tax adviser (belastingadviseur).": "Keine Steuerberatung – ziehen Sie stets eine zugelassene niederländische Steuerberatung (belastingadviseur) hinzu.",
   "Yes": "Ja",
   "No": "Nein",
   "covers": "deckt ab",
