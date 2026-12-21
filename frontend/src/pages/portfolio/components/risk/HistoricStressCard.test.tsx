@@ -108,3 +108,23 @@ it("shows the loss ladder and the fall that equals a year of saving", async () =
   expect((await screen.findByTestId("loss-ladder")).textContent).toMatch(/1\.?\d*.*2.?000/s);
   expect((await screen.findByTestId("year-of-saving")).textContent).toMatch(/as much as a year of your saving/);
 });
+
+it("renders the new risk lines in German with the numbers in place", async () => {
+  const { useUiStore } = await import("../../../../lib/store");
+  useUiStore.setState({ lang: "de" });
+  try {
+    api.mockImplementation(async (url: string) => url.endsWith("/replay") || url.endsWith("/tail") ? { available: false }
+      : { available: true, scenarios: [{ id: "rates_2022", label: "2022 rate shock", shock: -0.17, loss_eur: 1700, value_after_eur: 8300,
+          source: "measured", series: "EUNL.DE", peak: "2022-01-04", trough: "2022-10-12", rounded_shock: -0.25 }],
+        fx: [], reverse: null, ladder: [{ fall: 0.1, loss_eur: 1000 }], saving_per_year_eur: 1200, fall_equal_to_a_year_of_saving: 0.12,
+        concentration: { available: true, top1_weight: 0.96, effective_holdings: 1.08, largest_is_fund: true,
+          shocks: [{ id: "largest_holding", label: "x", weight: 0.96, shock: -0.5, loss_eur: 17000, kind: "holding", name: "Welt-ETF" }] } });
+    wrap();
+    expect(await screen.findByText("Schlechte Märkte in Euro")).toBeTruthy();
+    expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Gemessen an EUNL\.DE, 2022-01-04 bis 2022-10-12/);
+    expect((await screen.findByTestId("year-of-saving")).textContent).toMatch(/so viel kosten wie ein Jahr Ihres Sparens/);
+    expect((await screen.findByTestId("concentration")).textContent).toMatch(/Größte Position \(Welt-ETF\) fällt um/);
+  } finally {
+    useUiStore.setState({ lang: "en" });
+  }
+});

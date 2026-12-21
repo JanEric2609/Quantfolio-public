@@ -32,14 +32,15 @@ def concentration_from(
         "id": "largest_holding",
         "label": f"Largest holding ({top_name}) falls {abs(HOLDING_SHOCK):.0%}",
         "weight": round(weights[0], 4), "shock": HOLDING_SHOCK, "loss_eur": round(-HOLDING_SHOCK * top_value, 2),
-        "is_fund": top_is_fund,
+        "is_fund": top_is_fund, "kind": "holding", "name": top_name,
     }]
     for sid, kind, view in (("largest_country", "country", country_view), ("largest_sector", "sector", sector_view)):
         row = _top_group(view)
         if row is not None:
             w = float(row["weight"])
             shocks.append({"id": sid, "label": f"Largest {kind} ({row['name']}) falls {abs(GROUP_SHOCK):.0%}", "weight": round(w, 4),
-                           "shock": GROUP_SHOCK, "loss_eur": round(-GROUP_SHOCK * w * value, 2), "is_fund": None})
+                           "shock": GROUP_SHOCK, "loss_eur": round(-GROUP_SHOCK * w * value, 2), "is_fund": None,
+                           "kind": kind, "name": row["name"]})
     return {
         "available": True, "holdings": len(ranked), "top1_weight": round(weights[0], 4),
         "top3_weight": round(sum(weights[:3]), 4), "effective_holdings": round(1 / sum(w * w for w in weights), 2),
