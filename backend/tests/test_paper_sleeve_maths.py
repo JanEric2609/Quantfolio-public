@@ -356,6 +356,28 @@ def test_benchmark_end_falls_back_to_the_last_close_when_the_quote_is_stale():
     assert abs(b["total_return_pct"] - 0.05) < 1e-12
 
 
+def test_the_60_40_mix_weights_both_legs_and_reports_the_excess():
+    from app.decision.paper_portfolio import passive_mix_6040
+
+    db = _memory_db()
+    p = _paper(db, _user(db).id)
+    start = p.inception_at.date().isoformat()
+    today = date.today().isoformat()
+
+    def fake(_db, symbol, days=730, **_kw):
+        # equity +10 %, bonds -5 %: 0.6 * 0.10 + 0.4 * -0.05 = 0.04
+        return {start: 100.0, today: 110.0} if symbol == "EUNL.DE" else {start: 100.0, today: 95.0}
+
+    with patch("app.foundation.eur_prices.eur_closes", side_effect=fake), \
+            patch("app.foundation.eur_prices.benchmark_ticker", return_value="EUNL.DE"):
+        out = passive_mix_6040(db, p, 0.07)
+        assert out["available"] and abs(out["total_return_pct"] - 0.04) < 1e-12
+        assert abs(out["excess_return_pct"] - 0.03) < 1e-12
+    with patch("app.foundation.eur_prices.eur_closes", return_value={}), \
+            patch("app.foundation.eur_prices.benchmark_ticker", return_value="EUNL.DE"):
+        assert passive_mix_6040(db, p, 0.07)["available"] is False
+
+
 def test_reset_stamps_the_benchmark_base_and_archives_the_final_nav():
     from app.decision.paper_portfolio import reset_portfolio
 

@@ -1777,7 +1777,17 @@ export interface TrustScanChecks {
   news_reaction?: TrustNewsReaction | null;
 }
 
+export interface TrustAlarmQuality {
+  alarms: number;
+  hits: number;
+  false_alarms: number;
+  pending: number;
+  hit_rate: number | null;
+  false_alarms_per_year: number | null;
+}
+
 export interface TrustRegimeSide {
+  alarms?: TrustAlarmQuality;
   days_flagged: number;
   flips_per_year: number | null;
   overlay_max_drawdown: number | null;
@@ -2414,7 +2424,17 @@ export interface TargetAllocationResponse {
   allocations: TargetAllocationItem[];
 }
 
+/** The second yardstick: 60 % MSCI World, 40 % bonds, bought at inception and not rebalanced. */
+export interface PaperMix6040 {
+  label: string;
+  start: string;
+  available: boolean;
+  total_return_pct?: number;
+  excess_return_pct?: number;
+}
+
 export interface PaperPortfolioSummary {
+  benchmark_6040?: PaperMix6040;
   id: string;
   name: string;
   currency: string;

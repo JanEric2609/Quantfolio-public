@@ -957,6 +957,30 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
     return credited
 
 
+#: The second yardstick (roadmap P3): 60 % MSCI World, 40 % global bonds (AGG in EUR), bought on the inception date
+#: and not rebalanced, so a sleeve is also read against what a plain balanced mix would have done.
+MIX_6040 = (("EUNL.DE", 0.6), ("AGG", 0.4))
+
+
+def passive_mix_6040(db: Session, portfolio: PaperPortfolio, total_return_pct: float) -> dict[str, Any]:
+    """Return of the 60/40 mix from the inception date to the latest cached closes, and the sleeve's excess over it."""
+    from app.foundation.eur_prices import benchmark_ticker, eur_closes
+
+    start = inception_date(portfolio)
+    legs = (((benchmark_ticker(db).upper()), MIX_6040[0][1]), (MIX_6040[1][0], MIX_6040[1][1]))
+    out: dict[str, Any] = {"label": "60 % MSCI World, 40 % bonds", "start": start.isoformat(), "available": False}
+    ret = 0.0
+    for symbol, weight in legs:
+        closes = eur_closes(db, symbol, days=(date.today() - start).days + 15)
+        keys = sorted(closes)
+        before = [k for k in keys if k <= start.isoformat()]
+        if not before or not keys or (start - date.fromisoformat(before[-1])).days > 5:
+            return out
+        ret += weight * (closes[keys[-1]] / closes[before[-1]] - 1.0)
+    out.update({"available": True, "total_return_pct": ret, "excess_return_pct": total_return_pct - ret})
+    return out
+
+
 def passive_benchmark(
     db: Session, portfolio: PaperPortfolio, baseline: Decimal | float, *, series: bool = False,
 ) -> dict[str, Any]:
@@ -1070,6 +1094,7 @@ def get_summary(db: Session, portfolio_id: str) -> dict[str, Any]:
     benchmark = passive_benchmark(db, portfolio, baseline)
     if benchmark.get("available"):
         benchmark["excess_return_pct"] = total_return_pct - benchmark["total_return_pct"]
+    mix_6040 = passive_mix_6040(db, portfolio, total_return_pct)
     return {
         "id": portfolio.id,
         "name": portfolio.name,
@@ -1077,6 +1102,7 @@ def get_summary(db: Session, portfolio_id: str) -> dict[str, Any]:
         "inception_at": inception_date(portfolio).isoformat(),
         "dividends_eur": float(_cash_flows_total(db, portfolio.id)),
         "benchmark": benchmark,
+        "benchmark_6040": mix_6040,
         "initial_cash": float(portfolio.initial_cash),
         "baseline_value": float(baseline),
         "total_value": float(total_value),

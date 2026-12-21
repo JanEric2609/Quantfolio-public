@@ -96,4 +96,27 @@ describe("ForwardLabPanel", () => {
     renderPanel();
     expect(await screen.findByText("The forward-test lab is unavailable right now.")).toBeInTheDocument();
   });
+
+  it("shows how many regime alarms were followed by a real fall", async () => {
+    const side = (alarms: object) => ({ days_flagged: 10, flips_per_year: 2, overlay_max_drawdown: -0.1, overlay_ann_vol: 0.1, alarms });
+    apiMock.mockResolvedValue({
+      ...data,
+      checks: {
+        news_follow: { nights: 0 },
+        dispersion: { latest: { dispersion: null } },
+        regime_rule: {
+          status: "ok", start: "2026-12-14", rule_flagged_now: false, model_flagged_now: false, common_days: 100,
+          common: {
+            days: 100, agreement: 0.9, buy_hold: { max_drawdown: -0.2, ann_vol: 0.15 },
+            rule: side({ alarms: 4, hits: 1, false_alarms: 2, pending: 1, hit_rate: 1 / 3, false_alarms_per_year: 5 }),
+            model: side({ alarms: 0, hits: 0, false_alarms: 0, pending: 0, hit_rate: null, false_alarms_per_year: null }),
+          },
+        },
+      },
+    });
+    renderPanel();
+    const line = await screen.findByTestId("regime-alarms");
+    expect(line).toHaveTextContent("4 alarms, 33 % of 3 hit, 5,0 false alarms a year, 1 still open");
+    expect(line).toHaveTextContent("no alarms yet");
+  });
 });

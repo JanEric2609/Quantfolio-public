@@ -58,3 +58,34 @@ def test_compare_collects_until_enough_common_days_then_reports():
     assert out["common"]["rule"]["days_flagged"] > 0
     assert out["common"]["agreement"] > 0.7
     assert out["common"]["rule"]["overlay_max_drawdown"] >= out["common"]["buy_hold"]["max_drawdown"]
+
+
+def test_alarm_quality_counts_hits_false_alarms_and_pending():
+    import pandas as pd
+
+    from app.lab.forward_lab import regime_rule as rr
+
+    n = 120
+    idx = [f"d{i:03d}" for i in range(n)]
+    close = [100.0] * n
+    for i in range(11, 20):  # a real fall of 10 % right after the first alarm (day 10)
+        close[i] = 90.0
+    flag = [False] * n
+    flag[10] = True        # alarm 1: hit
+    flag[50] = True        # alarm 2: nothing follows -> false alarm
+    flag[n - 3] = True     # alarm 3: fewer than 21 days left -> pending
+    bench = pd.Series(close, index=idx)
+    out = rr.alarm_quality(bench, pd.Series(flag, index=idx))
+    assert (out["alarms"], out["hits"], out["false_alarms"], out["pending"]) == (3, 1, 1, 1)
+    assert out["hit_rate"] == 0.5
+    assert abs(out["false_alarms_per_year"] - 1 / (n / 252)) < 1e-9
+
+
+def test_alarm_quality_with_no_alarms_has_no_rate():
+    import pandas as pd
+
+    from app.lab.forward_lab import regime_rule as rr
+
+    bench = pd.Series([100.0] * 30, index=[f"d{i:02d}" for i in range(30)])
+    out = rr.alarm_quality(bench, pd.Series([False] * 30, index=bench.index))
+    assert out["alarms"] == 0 and out["hit_rate"] is None

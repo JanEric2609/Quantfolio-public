@@ -1,5 +1,5 @@
 import { FlaskConical } from "lucide-react";
-import type { TrustEtfRules, TrustNewsReaction, TrustRegimeRule, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
+import type { TrustAlarmQuality, TrustEtfRules, TrustNewsReaction, TrustRegimeRule, TrustForwardLab, TrustForwardLabSignal, TrustScanChecks } from "../../lib/api";
 import { Badge } from "../../components/ui/badge";
 import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
@@ -108,6 +108,14 @@ function EtfRules({ rules }: { rules: TrustEtfRules }) {
   );
 }
 
+function alarmLine(a: TrustAlarmQuality): string {
+  const decided = a.hits + a.false_alarms;
+  if (a.alarms === 0) return "no alarms yet";
+  const rate = a.hit_rate == null ? "no verdict yet" : `${formatNumber(a.hit_rate * 100, { digits: 0 })} % of ${decided}`;
+  const fa = a.false_alarms_per_year == null ? "" : `, ${formatNumber(a.false_alarms_per_year, { digits: 1 })} false alarms a year`;
+  return `${a.alarms} alarm${a.alarms === 1 ? "" : "s"}, ${rate} hit${fa}${a.pending ? `, ${a.pending} still open` : ""}`;
+}
+
 function RegimeRule({ r }: { r: TrustRegimeRule }) {
   const c = r.common;
   const flag = (v: boolean | null | undefined) => (v == null ? "—" : v ? "bear" : "not bear");
@@ -126,6 +134,12 @@ function RegimeRule({ r }: { r: TrustRegimeRule }) {
           {pct1(c.rule.overlay_max_drawdown)}, model {pct1(c.model.overlay_max_drawdown)}, buy and hold {pct1(c.buy_hold?.max_drawdown)}.
         </p>
       )}
+      {c?.rule?.alarms && c.model?.alarms ? (
+        <p className="text-xs text-text-secondary" data-testid="regime-alarms">
+          Alarms that were followed by a 5 % fall within 21 trading days: rule {alarmLine(c.rule.alarms)}, model{" "}
+          {alarmLine(c.model.alarms)}.
+        </p>
+      ) : null}
       <p className="text-[11px] text-text-muted">Shadow only. The regime chip is unchanged.</p>
     </div>
   );

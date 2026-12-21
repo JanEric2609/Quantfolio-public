@@ -112,6 +112,16 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
   );
 }
 
+/**
+ * One e-value for "neither candidate has skill" (roadmap P2). The mean of e-values is an e-value under any dependence
+ * between them, so the two candidates' shared market days do not matter. Display only: the ladder's own stages still
+ * use each candidate's own e-process.
+ */
+export function jointSkillE(candidates: { e_skill: number }[]): number | null {
+  const e = candidates.map((c) => c.e_skill).filter((v) => Number.isFinite(v));
+  return e.length >= 2 ? e.reduce((a, b) => a + b, 0) / e.length : null;
+}
+
 export function LadderCards({ state }: { state: LadderState }) {
   const g = state.epoch_guarantee;
   return (
@@ -139,6 +149,13 @@ export function LadderCards({ state }: { state: LadderState }) {
             )}{" "}
             Stage changes take effect at the next monthly plan.
           </p>
+          {jointSkillE(state.candidates) != null && (
+            <p className="text-xs text-text-muted" data-testid="ladder-joint-e">
+              Both candidates together: joint skill e-value {formatNumber(jointSkillE(state.candidates) ?? 0, { digits: 2 })} (the
+              average of the two, valid however closely they move together; 20 is the usual bar). Shown for reading only,
+              it moves no stage.
+            </p>
+          )}
           <p className="text-xs text-text-muted">
             A candidate with no skill reaches Earned in its first epoch with a chance of at most{" "}
             {pct(g.earned_epoch1 / 2, 0)}, Proven at most {pct(g.proven_epoch1 / 2, 1)}; over every epoch of both slots
