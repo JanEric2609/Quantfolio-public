@@ -73,3 +73,20 @@ class NewsToneScore(Base):
     #: Where the headlines came from: ``finnhub`` (US) or ``gdelt`` (the rest).
     source: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class OptionChainSnapshot(Base):
+    """One night's liquid option quotes of one underlying, kept so a volatility smile can be fitted later.
+
+    Rows are ``{expiration, type, strike, iv, delta, bid, ask}`` with a bid and an ask, and ``spot`` is the
+    underlying's last cached close (the chain is indicative and carries no forward). Written once per name and day.
+    """
+    __tablename__ = "option_chain_snapshots"
+    __table_args__ = (UniqueConstraint("as_of", "symbol", name="uq_option_chain_snapshot"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
+    as_of: Mapped[date] = mapped_column(Date, index=True)
+    symbol: Mapped[str] = mapped_column(String(32))
+    spot: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rows_json: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
