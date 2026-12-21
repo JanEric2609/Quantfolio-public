@@ -354,3 +354,205 @@ def test_bar_catch_up_job_is_degraded_only_when_stuck_or_late_in_the_day(monkeyp
     result = captured["fn"]()
     assert result["status"] == status and _Db.closed
     assert result["quarantine"] == {"retried": 0, "cleared": [], "still": []}
+
+
+def test_a_session_sent_without_a_close_is_the_providers_gap_not_a_miss():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    for i in range(bcu.MAX_MISS_STREAK + 30):
+        _bar(db, f"S{i:03d}.DE", date(2026, 11, 17))
+    asked: list[str] = []
+
+    def ingest(symbol: str, start: str) -> dict:
+        asked.append(symbol)
+        return {"success": True, "nan_close": ["2026-11-18"]}
+
+    report = bcu.catch_up_lagging_bars(db, now=NOW, ingest=ingest)
+    n = bcu.MAX_MISS_STREAK + 30
+    assert len(asked) == n  # no miss streak: the provider answered every time
+    assert report["no_close"] == n and report["still_lagging"] == 0
+    assert report["stopped_early"] is False and "provider_slow" not in report
+    assert report["reasons"] == {"session sent without a close": n}
+
+    again = bcu.catch_up_lagging_bars(db, now=NOW + timedelta(hours=1), ingest=ingest)
+    assert again["tried"] == n  # asked again every run: the close may arrive any hour
+
+
+def test_a_backup_close_is_believed_only_inside_the_sessions_own_range():
+    from app.foundation.bar_catch_up import close_within_session
+
+    row = {"low": 127.65, "high": 130.155}
+    assert close_within_session(130.155, row, 127.705)
+    assert close_within_session(127.65, row, 127.705)
+    assert not close_within_session(131.0, row, 127.705)  # above the day's high
+    assert not close_within_session(100.0, row, 127.705)
+    assert not close_within_session(None, row, 127.705)
+    assert not close_within_session(float("nan"), row, 127.705)
+    assert not close_within_session(130.0, {}, 127.705)  # no range from the primary provider: nothing to check against
+    assert not close_within_session(130.0, row, 90.0)  # a 44 % jump from the last stored close
+
+
+def test_old_gaps_get_a_true_close_while_the_backup_quota_lasts_then_the_last_print():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    n = bcu.MAX_FILLS_PER_RUN + 4
+    for i in range(n):
+        _bar(db, f"S{i:03d}.DE", date(2026, 11, 16))
+    now = datetime(2026, 11, 19, 10, 0, tzinfo=UTC)  # the expected session is 11-18: one day old, below FILL_AFTER_DAYS
+    backup_asked: list[str] = []
+    printed: list[str] = []
+
+    def ingest(symbol: str, start: str) -> dict:
+        return {"success": True}  # Yahoo leaves the day out altogether
+
+    def fill(symbol: str, day: date, row: dict) -> bool:
+        backup_asked.append(symbol)
+        return symbol == "S000.DE"
+
+    def last_print(symbol: str, day: date, row: dict) -> bool:
+        printed.append(symbol)
+        return True
+
+    def bars(symbol: str, day: date) -> dict:
+        return {"open": 10.0, "high": 11.0, "low": 9.0, "volume": 5, "close": 10.5}
+
+    report = bcu.catch_up_lagging_bars(db, now=now, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert backup_asked == [] and printed == []  # too recent: Yahoo may simply be late
+
+    later = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)  # 11-19 expected now; 11-18 would be two days old
+    report = bcu.catch_up_lagging_bars(db, now=later, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert backup_asked == [] and printed == []  # the expected session is yesterday's: still recent
+
+    much_later = datetime(2026, 11, 23, 10, 0, tzinfo=UTC)  # Monday; expected Friday 11-20, three days old
+    report = bcu.catch_up_lagging_bars(db, now=much_later, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert len(backup_asked) == bcu.MAX_FILLS_PER_RUN  # the backup quota is respected
+    assert "S000.DE" not in printed  # a true close is not overwritten by a last print
+    assert report["filled"] == 1 and report["filled_last_print"] == n - 1
+    assert report["still_lagging"] == 0  # filled series are no longer behind
+
+
+def test_a_session_without_any_trading_data_is_left_alone():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    _bar(db, "AAA.DE", date(2026, 11, 20))
+    report = bcu.catch_up_lagging_bars(
+        db, now=datetime(2026, 11, 25, 10, 0, tzinfo=UTC), ingest=lambda s, d: {"success": True},
+        fill=lambda *a: pytest.fail("filled a day with no data"), last_print=lambda *a: pytest.fail("filled a day with no data"),
+        session_bars=lambda s, d: None,
+    )
+    assert report["filled"] == 0 and report["filled_last_print"] == 0
+
+
+# --- The fill helpers on their own ---------------------------------------------------------------
+
+
+class _FakeRegistry:
+    def __init__(self, close, ok=True):
+        self.close, self.ok, self.asked = close, ok, []
+
+    def get_price_history(self, symbol, start, end, provider):
+        self.asked.append((symbol, provider))
+        return {"ok": self.ok, "data": [{"date": start, "close": self.close}, {"date": "2020-01-01", "close": 1.0}]}
+
+
+class _FakeIngester:
+    def __init__(self, db=None, close=10.4, ok=True):
+        self.registry = _FakeRegistry(close, ok)
+        self.frames: list = []
+        self.last_nan_close: list[str] = []
+
+    def ingest_bar_prices(self, symbol, start_date=None):
+        return {"success": True}
+
+    def _upsert_bars(self, frame, provider):
+        self.frames.append((frame, provider))
+
+
+_ROW = {"open": 10.0, "high": 11.0, "low": 9.0, "volume": 5}
+
+
+def test_a_backup_close_is_stored_with_its_provider_tag():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    _bar(db, "AAA.DE", date(2026, 11, 17), close=10.0)
+    ingester = _FakeIngester()
+    assert bcu.fill_missing_close(db, ingester, "AAA.DE", date(2026, 11, 18), _ROW) is True
+    frame, provider = ingester.frames[0]
+    assert provider == "eod" and float(frame["close"].iloc[0]) == 10.4 and frame["currency"].iloc[0] == "EUR"
+    assert ingester.registry.asked == [("AAA.DE", "eod")]
+
+
+def test_a_backup_close_outside_the_range_or_without_data_is_not_stored():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    _bar(db, "AAA.DE", date(2026, 11, 17), close=10.0)
+    day = date(2026, 11, 18)
+    assert bcu.fill_missing_close(db, _FakeIngester(close=14.0), "AAA.DE", day, _ROW) is False  # above the day's high
+    assert bcu.fill_missing_close(db, _FakeIngester(ok=False), "AAA.DE", day, _ROW) is False  # backup has no answer
+    assert bcu.fill_missing_close(db, _FakeIngester(), "AAA.DE", day, {}) is False  # nothing to check it against
+    assert bcu.fill_missing_close(db, _FakeIngester(), "NEW.DE", day, _ROW) is False  # no earlier bar to compare with
+
+
+def test_the_last_print_is_stored_tagged_so_the_real_close_can_replace_it():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    _bar(db, "AAA.DE", date(2026, 11, 17), close=10.0)
+    ingester = _FakeIngester()
+    assert bcu.fill_from_last_print(db, ingester, "AAA.DE", date(2026, 11, 18), {**_ROW, "close": 10.2}) is True
+    frame, provider = ingester.frames[0]
+    assert provider == bcu.LAST_PRINT_PROVIDER and float(frame["close"].iloc[0]) == 10.2
+
+
+def test_yahoo_session_bars_reads_one_day_out_of_the_hourly_bars(monkeypatch):
+    import sys
+    import types
+
+    import pandas as pd
+
+    import app.foundation.bar_catch_up as bcu
+
+    index = pd.DatetimeIndex(
+        ["2026-11-17 09:00", "2026-11-18 09:00", "2026-11-18 10:00", "2026-11-18 11:00"], tz="Europe/Berlin",
+    )
+    hours = pd.DataFrame(
+        {"Open": [1.0, 10.0, 10.5, 10.6], "High": [1.0, 10.8, 11.0, 10.9], "Low": [1.0, 9.9, 10.4, 10.2],
+         "Close": [1.0, 10.5, 10.7, float("nan")], "Volume": [1, 2, 3, 0]}, index=index,
+    )
+    fake = types.SimpleNamespace(Ticker=lambda symbol: types.SimpleNamespace(history=lambda **kw: hours))
+    monkeypatch.setitem(sys.modules, "yfinance", fake)
+    assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 18)) == {
+        "open": 10.0, "high": 11.0, "low": 9.9, "volume": 5.0, "close": 10.7,
+    }
+    assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 19)) is None  # a day Yahoo has no hours for
+    empty = types.SimpleNamespace(Ticker=lambda symbol: types.SimpleNamespace(history=lambda **kw: hours.iloc[0:0]))
+    monkeypatch.setitem(sys.modules, "yfinance", empty)
+    assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 18)) is None
+
+
+def test_the_default_run_wires_the_real_helpers_and_survives_a_failing_fill(monkeypatch):
+    import app.foundation.bar_catch_up as bcu
+    import app.foundation.data_backbone.ingest as ingest_module
+
+    db = _memory_db()
+    _bar(db, "HELD.DE", date(2026, 11, 14), close=10.0)
+    _bar(db, "OTHER.DE", date(2026, 11, 14), close=10.0)
+    _paper_holding(db, "HELD.DE")
+    ingester = _FakeIngester()
+    monkeypatch.setattr(ingest_module, "DataIngester", lambda session: ingester)
+
+    def bars(symbol, day):
+        if symbol == "OTHER.DE":
+            raise RuntimeError("yahoo down")  # one failing series never stops the rest
+        return {**_ROW, "close": 10.2}
+
+    monkeypatch.setattr(bcu, "yahoo_session_bars", bars)
+    report = bcu.catch_up_lagging_bars(db, now=datetime(2026, 11, 23, 10, 0, tzinfo=UTC))
+    held_first = [frame["symbol"].iloc[0] for frame, _ in ingester.frames]
+    assert held_first == ["HELD.DE"]  # filled; the failing one left for the next run
+    assert report["filled"] == 1 and bcu._held_symbols(db) == {"HELD.DE"}

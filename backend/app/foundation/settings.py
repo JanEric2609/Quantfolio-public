@@ -173,15 +173,6 @@ DEFAULT_PUBLIC_SETTINGS: dict[str, Any] = {
     # Bar-history vintage tolerance in calendar days (audit F16/F21): newest bar
     # older than this flags market.history rows stale. Clamped to [1, 30].
     "history_stale_days": 7,
-    # SMTP email delivery for nudge/alert notifications.
-    "smtp_host": "",
-    "smtp_port": 587,
-    "smtp_use_tls": True,
-    "smtp_from_address": "noreply@quantfolio.local",
-    "smtp_username": "",
-    # Refuse to send (and to log in) over an unencrypted SMTP connection unless
-    # this is explicitly true — a plaintext hop exposes the password and the mail.
-    "smtp_allow_plaintext": False,
     # How the Telegram bot receives messages: "polling" (the worker long-polls
     # getUpdates; no public URL needed) or "webhook" (Telegram calls the API).
     "telegram_mode": "polling",
@@ -280,7 +271,7 @@ DEFAULT_PUBLIC_SETTINGS: dict[str, Any] = {
 
 
 SENSITIVE_INTEGRATIONS = {
-    "alphavantage", "finnhub", "fred", "eod", "obsidian", "dkb", "smtp",
+    "alphavantage", "finnhub", "fred", "eod", "obsidian", "dkb",
     "llm", "anthropic", "openai", "massive",
     "twelvedata", "databento", "alpaca", "tiingo", "telegram", "trading212",
 }

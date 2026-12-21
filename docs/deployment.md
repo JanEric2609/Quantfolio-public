@@ -278,7 +278,6 @@ sit in old journal and log files. After deploying:
 * Cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` that the browser marks cross-site (`Sec-Fetch-Site: cross-site`,
   or an `Origin` that is neither the request's own host nor in `FRONTEND_ORIGIN`) are answered `403`. curl and
   other clients that send neither header are unaffected, as is Telegram's webhook.
-* `smtp_allow_plaintext` (Control Center → E-mail, advanced) is off: mail is only sent over STARTTLS or SSL.
 * systemd sandboxing: the API and worker units set `ProtectSystem=full` and `ProtectControlGroups=true`; the llama
   unit adds `ProtectKernelTunables`, `RestrictSUIDSGID`, `PrivateTmp` and `NoNewPrivileges`. The API and worker
   deliberately omit `NoNewPrivileges`, `ProtectHome`, `ProtectSystem=strict`, `RestrictSUIDSGID` (they

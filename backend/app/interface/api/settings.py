@@ -33,7 +33,6 @@ from app.foundation.settings import (
     upsert_public_settings,
 )
 from app.foundation.settings_catalog import CONNECTIONS, PAGES, get_catalog, get_connections, validate_public_settings
-from app.foundation.email import send_test_email
 from app.foundation.providers.alphavantage_provider import AlphaVantageProvider
 from app.foundation.providers.databento_provider import DatabentoProvider
 from app.foundation.providers.ecb_provider import EcbProvider
@@ -326,7 +325,7 @@ def test_integration(
 
         require_t212_owner(db, user)
     result = _probe_integration(payload, db)
-    if payload.value is None or payload.service == "smtp":
+    if payload.value is None:
         result.tested_at = record_connection_test(
             db, result.service, result.ok, result.message, reason=result.reason, probe_symbol=result.probe_symbol,
         )
@@ -585,19 +584,6 @@ def _probe_integration(payload: IntegrationTestRequest, db: Session) -> Integrat
             return IntegrationTestResponse(service="rss", ok=ok, message=message)
         except Exception as exc:
             return IntegrationTestResponse(service="rss", ok=False, message=str(exc))
-
-    if payload.service == "smtp":
-        try:
-            # value is an optional recipient; anything else (the old UI sent the
-            # typed SMTP password here) falls back to the From address.
-            to_address = payload.value if payload.value and "@" in payload.value else None
-            if not to_address:
-                public = get_public_settings(db)
-                to_address = public.get("smtp_from_address") or "noreply@quantfolio.local"
-            ok, message = send_test_email(db, to_address)
-            return IntegrationTestResponse(service="smtp", ok=ok, message=message)
-        except Exception as exc:
-            return IntegrationTestResponse(service="smtp", ok=False, message=str(exc))
 
     if payload.service == "telegram":
         token = payload.value or (get_secret(db, "telegram") or ("", {}))[0]

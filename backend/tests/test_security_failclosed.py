@@ -10,6 +10,7 @@ import base64
 import hashlib
 
 import pytest
+from cryptography.fernet import Fernet, InvalidToken
 
 from app.foundation.core.config import Settings
 from app.foundation.core.security import SecretBox
@@ -68,7 +69,9 @@ def test_dev_fallback_key_is_not_raw_sha256_of_jwt():
 
     # Old, insecure derivation that this issue removes.
     raw_sha = base64.urlsafe_b64encode(hashlib.sha256(b"some-dev-secret").digest())
-    assert box.fernet._signing_key + box.fernet._encryption_key != base64.urlsafe_b64decode(raw_sha)
+    # (cryptography 51 hides the Fernet key parts, so test it by behaviour: the old key must not open what the box seals.)
+    with pytest.raises(InvalidToken):
+        Fernet(raw_sha).decrypt(box.encrypt("dkb-pin").encode("ascii"))
 
     # Still a working key: round-trips.
     assert box.decrypt(box.encrypt("dkb-pin")) == "dkb-pin"
