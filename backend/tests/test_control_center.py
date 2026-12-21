@@ -293,3 +293,13 @@ def test_database_role_probe_reports_superuser_and_open_public_schema(monkeypatc
     items: list = []
     control_center._database_role_items(_Db(), items)
     assert {item.id for item in items} == {"db-superuser", "db-public-create"}
+
+
+def test_tax_tables_item_appears_when_the_year_has_no_values():
+    from datetime import date
+
+    db = _memory_db()
+    assert "tax-tables-year" not in _ids(db, today=date(2026, 12, 31))
+    item = next(i for i in attention_items(db, today=date(2027, 1, 2)) if i["id"] == "tax-tables-year")
+    assert item["severity"] == "info"
+    assert "Basiszins" in item["detail"] and "2027" in item["title"]
