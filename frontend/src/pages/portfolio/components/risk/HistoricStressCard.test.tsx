@@ -74,3 +74,16 @@ it("shows the replay of today's weights with how much of it is the holdings' own
   expect(box.textContent).toMatch(/70% on the holdings' own prices, 30% on a stand-in index/);
   expect(box.textContent).not.toMatch(/2008/);
 });
+
+it("shows the concentration lens with the effective number of holdings", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay")
+    ? { available: false }
+    : { available: true, scenarios: [], fx: [], reverse: null, concentration: {
+        available: true, holdings: 3, top1_weight: 0.96, top3_weight: 1, effective_holdings: 1.08, largest_is_fund: true,
+        shocks: [{ id: "largest_holding", label: "Largest holding (World fund) falls 50%", weight: 0.96, shock: -0.5, loss_eur: 17000 }] } });
+  wrap();
+  const box = await screen.findByTestId("concentration");
+  expect(box.textContent).toMatch(/1\.1 equal-sized holdings/);
+  expect(box.textContent).toMatch(/itself spread over many companies/);
+  expect(box.textContent).toMatch(/Largest holding \(World fund\) falls 50%/);
+});

@@ -76,7 +76,9 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
     from app.foundation.stress_episodes import measured_episodes
 
     out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions, measured_episodes(db))
+    from app.foundation.concentration_stress import book_concentration
+
     return {
-        **base, "available": True, **out,
+        **base, "available": True, **out, "concentration": book_concentration(db, user_id, xray),
         "note": "Measured peak-to-trough falls of a broad stock index (where our price history reaches back; otherwise a rounded figure, marked) applied to the whole book. Not a forecast; bonds, gold and hedges are not modelled.",
     }

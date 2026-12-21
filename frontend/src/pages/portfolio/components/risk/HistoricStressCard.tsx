@@ -15,6 +15,11 @@ export interface BookStress {
     peak?: string | null; trough?: string | null;
   }[];
   fx?: { id: string; label: string; change_eur: number }[];
+  concentration?: {
+    available: boolean; holdings?: number; top1_weight?: number; top3_weight?: number; effective_holdings?: number;
+    largest_is_fund?: boolean; note?: string;
+    shocks?: { id: string; label: string; weight: number; shock: number; loss_eur: number }[];
+  };
   reverse?: { contributions_eur: number; fall_to_money_in: number; already_below: boolean } | null;
   note?: string;
 }
@@ -83,6 +88,24 @@ export function HistoricStressCard() {
                   ? `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). The book is worth less than that today.`
                   : `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). A fall of ${formatPercent(d.reverse.fall_to_money_in)} would wipe out everything the book has earned.`}
               </p>
+            ) : null}
+            {d.concentration?.available ? (
+              <div data-testid="concentration" className="space-y-1 border-t border-border pt-3">
+                <p className="text-xs font-medium text-text-secondary">How much rides on one thing</p>
+                <p className="text-sm text-text-primary">
+                  The biggest holding is {formatPercent(d.concentration.top1_weight ?? 0)} of the book; the book behaves like{" "}
+                  {(d.concentration.effective_holdings ?? 0).toFixed(1)} equal-sized holdings
+                  {d.concentration.largest_is_fund ? " (the biggest is a fund, so it is itself spread over many companies)" : ""}.
+                </p>
+                <ul className="divide-y divide-border">
+                  {d.concentration.shocks?.map((c) => (
+                    <li key={c.id} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                      <span className="min-w-0 truncate text-text-primary">{c.label} <span className="text-text-muted">({formatPercent(c.weight)} of the book)</span></span>
+                      <span className="shrink-0 font-mono tabular-nums text-danger">-{eur(c.loss_eur)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
             {rows.length > 0 ? (
               <div data-testid="book-replay" className="space-y-1 border-t border-border pt-3">
