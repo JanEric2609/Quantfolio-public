@@ -1777,7 +1777,17 @@ export interface TrustScanChecks {
   news_reaction?: TrustNewsReaction | null;
 }
 
+export interface TrustAlarmQuality {
+  alarms: number;
+  hits: number;
+  false_alarms: number;
+  pending: number;
+  hit_rate: number | null;
+  false_alarms_per_year: number | null;
+}
+
 export interface TrustRegimeSide {
+  alarms?: TrustAlarmQuality;
   days_flagged: number;
   flips_per_year: number | null;
   overlay_max_drawdown: number | null;

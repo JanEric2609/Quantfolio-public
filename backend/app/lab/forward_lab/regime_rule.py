@@ -9,6 +9,10 @@ before any result is read; changing a constant is a new trial.
   the ledger started, so the comparison window is the days both flags exist.
 * **Overlay**: on the day after a flag the portfolio holds 50 % of the benchmark ETF and 50 % cash at 0 %, else 100 %
   benchmark; no costs (the comparison is of the flags, not of a strategy).
+* **Alarm quality** (added 21 Dec 2026, frozen like the rest): an *alarm* is a day the flag turns on. It is a *hit* when
+  the benchmark closes at least 5 % below the alarm day's close within the next 21 trading days, a *false alarm* when
+  it does not, and *pending* while fewer than 21 days follow it. Reported per flag: alarms, hits, false alarms,
+  hit rate (hits over decided alarms) and false alarms a year.
 * **Read-outs** over the common window (forward = days from START): days flagged, flips per year, share of days the two
   agree, and worst fall and volatility of each overlay against buy-and-hold. Judged on explainability first: if the plain
   rule keeps up on worst fall with fewer flips, it wins.
@@ -35,6 +39,8 @@ VIX_CARRY_DAYS = 5
 OVERLAY_WEIGHT = 0.5
 BEAR = "bear"
 MIN_DAYS = 60
+ALARM_FALL = 0.05
+ALARM_HORIZON = 21
 
 
 def rule_flags(bench: pd.Series, vix: pd.Series) -> pd.Series:
@@ -50,6 +56,27 @@ def flips_per_year(flag: pd.Series) -> float | None:
         return None
     changes = int((flag.astype(int).diff().abs().dropna() > 0).sum())
     return changes / (len(flag) / 252)
+
+
+def alarm_quality(bench: pd.Series, flag: pd.Series) -> dict[str, Any]:
+    """Hit rate and false alarms a year of a flag: every day it turns on is an alarm (see the module docstring)."""
+    f = flag.reindex(bench.index).fillna(False).astype(bool)
+    closes = bench.astype(float).to_numpy()
+    starts = [i for i in range(len(f)) if f.iloc[i] and (i == 0 or not f.iloc[i - 1])]
+    hits = false = pending = 0
+    for i in starts:
+        window = closes[i + 1: i + 1 + ALARM_HORIZON]
+        if len(window) and float(window.min()) <= closes[i] * (1 - ALARM_FALL):
+            hits += 1
+        elif len(window) < ALARM_HORIZON:
+            pending += 1
+        else:
+            false += 1
+    decided = hits + false
+    years = len(f) / 252
+    return {"alarms": len(starts), "hits": hits, "false_alarms": false, "pending": pending,
+            "hit_rate": hits / decided if decided else None,
+            "false_alarms_per_year": false / years if years else None}
 
 
 def overlay_returns(bench: pd.Series, flag: pd.Series) -> pd.Series:
@@ -88,8 +115,10 @@ def compare(bench: pd.Series, vix: pd.Series, labels: dict[str, str], start: dat
         return {
             "days": len(idx),
             "rule": {"days_flagged": int(r_flag.reindex(idx).sum()), "flips_per_year": flips_per_year(r_flag.reindex(idx)),
+                     "alarms": alarm_quality(sub_b, r_flag.reindex(idx)),
                      **{f"overlay_{k}": v for k, v in _stats(overlay_returns(sub_b, r_flag.reindex(idx))).items() if k != "days"}},
             "model": {"days_flagged": int(m_flag.reindex(idx).sum()), "flips_per_year": flips_per_year(m_flag.reindex(idx)),
+                      "alarms": alarm_quality(sub_b, m_flag.reindex(idx)),
                       **{f"overlay_{k}": v for k, v in _stats(overlay_returns(sub_b, m_flag.reindex(idx))).items() if k != "days"}},
             "agreement": float((r_flag.reindex(idx) == m_flag.reindex(idx)).mean()),
             "buy_hold": _stats(sub_b.pct_change()),
