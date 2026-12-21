@@ -31,7 +31,7 @@ def load_eur_closes(db: Session, symbol: str, days: int, refresh: bool) -> dict[
             market.refresh_stale_bars(db, symbol, max_age_days=1.5)
         except Exception as exc:  # noqa: BLE001 - a failed catch-up leaves the stored bars
             logger.warning("ledger_prices: catch-up for %s failed: %s", symbol, exc)
-    return eur_prices.eur_closes(db, symbol, days=days, allow_live=refresh)
+    return eur_prices.eur_closes(db, symbol, days=days, allow_live=refresh, final_only=True)
 
 
 class EurSeries:

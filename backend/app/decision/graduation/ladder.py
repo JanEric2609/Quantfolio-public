@@ -495,7 +495,7 @@ def paired_excess(
     if bench_closes is None:
         from app.foundation.eur_prices import benchmark_ticker, eur_closes
 
-        bench_closes = eur_closes(db, benchmark_ticker(db), days=(end - start).days + 10)
+        bench_closes = eur_closes(db, benchmark_ticker(db), days=(end - start).days + 10, final_only=True)
     bench = {date.fromisoformat(k): float(v) for k, v in bench_closes.items() if v and float(v) > 0}
     days = sorted(d for d in nav if d in bench and start <= d <= end)
     out_days, xs = [], []
