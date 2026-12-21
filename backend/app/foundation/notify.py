@@ -79,7 +79,7 @@ def _send_bell(db: Session, user_id: str, nudge: Nudge) -> bool:
     """Send in-app bell notification as a dedicated Notification row.
 
     Appears in the NotificationCenter bell popover. Payload details remain
-    available via the email/telegram channels; the bell keeps title+severity.
+    available via the Telegram channel; the bell keeps title+severity.
     """
     try:
         create_notification(
