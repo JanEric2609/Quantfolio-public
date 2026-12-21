@@ -1201,6 +1201,8 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
             db.close()
         tried, left = int(report.get("tried") or 0), int(report.get("still_lagging") or 0)
         caught = int(report.get("caught_up") or 0)
+        # Series the provider sent without a close (report["no_close"]) are its gap, not ours: they are not in
+        # still_lagging, so they neither stall the run nor flag the day; the count stays visible in the report.
         # Degraded when a run moved nothing (and the provider was answering), or when the day's last run (12:40 UTC) still leaves over a
         # quarter behind. An earlier run that caught some up is a provider publishing late, not a fault:
         # 2026-12-02 yfinance had 12-01 for 87 of ~600 Xetra series at 06:40 and ~330 more per hour.

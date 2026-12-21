@@ -148,6 +148,8 @@ class DataIngester:
     def __init__(self, db: Session):
         self.db = db
         self.registry = build_provider_registry(db)
+        #: Days of the last bar call that came back with a NaN close (the provider sent the session, no close).
+        self.last_nan_close: list[str] = []
 
     def _resolve_currency(self, symbol: str) -> str:
         """Quote unit for bars a provider returned without one.
@@ -251,6 +253,8 @@ class DataIngester:
                 # A NaN on the newest row alone is the provider's still-open session (re-pulled after the close):
                 # routine, not a data fault. Older NaN rows are a real gap and stay a warning.
                 only_newest = nan_count == 1 and bool(nan_mask.iloc[-1])
+                # Kept for callers that must tell "the provider has no such day" from "it sent the day without a close".
+                self.last_nan_close = [str(pd.Timestamp(t).date()) for t in df.loc[nan_mask, "ts"]]
                 logger.log(
                     logging.DEBUG if only_newest else logging.WARNING,
                     "Symbol %s: rejecting %d rows with NaN close prices",
@@ -449,6 +453,7 @@ class DataIngester:
         Returns:
             Dict with counts and provider info.
         """
+        self.last_nan_close = []
         pin = self._pin(symbol)
         pinned: str | None = pin.provider if pin is not None else None
         full_window = not start_date and bool(days) and int(days or 0) >= 365 * 4
