@@ -14,7 +14,8 @@ The rule (pre-stated before the result was read, one primary arm; the other arms
 * cost: round-trip spread in bp (default 3, what Tech100 cost on Trading 212 in November), nothing else.
 
 Arms for context: ``all_days`` (same entry and exit on every day, in the direction of r) shows whether the strong-day
-filter adds anything; ``fade`` is the opposite direction on strong days. Half days and sessions without the needed bars
+filter adds anything; ``fade`` is the opposite direction on strong days; ``follow_90`` (roadmap P5) is the plain baseline the strong-day cell
+must beat: on every day, enter at the 11:00 bar close in the direction of the move since the previous close, same stops. Half days and sessions without the needed bars
 are skipped. Reports per symbol and pooled: trades, net mean bp, hit rate, payoff, t-statistic, long and short split and
 per year. A positive mean is not proof: it is the expectation the forward paper cell is then scored against.
 """
@@ -31,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 NY = ZoneInfo("America/New_York")
 T_OPEN, T_DECIDE, T_CONFIRM, T_LAST = time(9, 30), time(10, 0), time(10, 30), time(15, 30)
+T_FOLLOW = time(11, 0)  # the plain baseline enters here, 1.5 hours after the open
 K_STRONG, K_STOP, GIVEBACK = 1.0, 0.3, 0.25
 
 
@@ -57,7 +59,7 @@ def trade(path: list[float], entry: float, sign: int, stop_frac: float) -> float
 
 
 def run(bars: list[dict], cost_bp: float) -> dict[str, list[tuple[date, int, float]]]:
-    out: dict[str, list[tuple[date, int, float]]] = {"primary": [], "all_days": [], "fade": []}
+    out: dict[str, list[tuple[date, int, float]]] = {"primary": [], "all_days": [], "fade": [], "follow_90": []}
     closes: list[float] = []
     for d, b in sessions(bars):
         need = [T_OPEN, T_DECIDE, T_CONFIRM, T_LAST]
@@ -81,6 +83,14 @@ def run(bars: list[dict], cost_bp: float) -> dict[str, list[tuple[date, int, flo
                         out["primary"].append((d, sign, net))
                     if strong:
                         out["fade"].append((d, -sign, trade(path, entry, -sign, stop) * 1e4 - cost_bp))
+        if closes and T_FOLLOW in b and T_LAST in b:
+            rets = [math.log(closes[j] / closes[j - 1]) for j in range(max(1, len(closes) - 20), len(closes))]
+            sigma = statistics.stdev(rets) if len(rets) >= 20 else None
+            r = b[T_FOLLOW] / closes[-1] - 1
+            path = [b[k] for k in sorted(b) if k > T_FOLLOW]
+            if sigma and sigma > 0 and r and path:
+                sign = 1 if r > 0 else -1
+                out["follow_90"].append((d, sign, trade(path, b[T_FOLLOW], sign, K_STOP * sigma) * 1e4 - cost_bp))
         if max(b) == T_LAST:
             closes.append(b[T_LAST])
     return out

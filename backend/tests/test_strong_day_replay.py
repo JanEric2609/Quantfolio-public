@@ -90,3 +90,14 @@ def test_cli_accepts_the_dump_shape(tmp_path, monkeypatch, capsys):
     mod.main()
     out = json.loads(capsys.readouterr().out)
     assert out["SPY"]["primary"]["n"] == 1 and out["pooled"]["primary"]["n"] == 1
+
+
+def test_follow_90_baseline_enters_at_1100_in_the_direction_of_the_move_on_any_day():
+    bars, level, d = _history()
+    # a weak +0.4 % day (not strong): the baseline still follows it from the 11:00 close (index 3)
+    bars += _day(d, _closes(level, 0.004, 0.004, [0.005, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006]))
+    res = mod.run(bars, 3.0)
+    assert res["primary"] == [] or res["primary"][-1][0] != d
+    last = res["follow_90"][-1]
+    assert last[0] == d and last[1] == 1
+    assert abs(last[2] - (((level * 1.006) / (level * 1.005) - 1) * 1e4 - 3.0)) < 1e-6
