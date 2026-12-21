@@ -29375,6 +29375,30 @@
         ]
       }
     },
+    "/api/portfolio/stress/factors": {
+      "get": {
+        "description": "Market falls by each holding's own sensitivity, and every holding's bad day on the same day (Portfolio > Risk stress card).",
+        "operationId": "stress_factors_api_portfolio_stress_factors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Stress Factors Api Portfolio Stress Factors Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stress Factors",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/stress/replay": {
       "get": {
         "description": "Today's weights replayed through past crises, each holding on its own prices where we have them (Portfolio > Risk stress card).",

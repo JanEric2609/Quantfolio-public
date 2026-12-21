@@ -241,6 +241,14 @@ def stress_tail(user: User = Depends(current_user), db: Session = Depends(get_db
     return book_tail_risk(db, user.id)
 
 
+@router.get("/stress/factors")
+def stress_factors(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Market falls by each holding's own sensitivity, and every holding's bad day on the same day (Portfolio > Risk stress card)."""
+    from app.foundation.factor_stress import book_factor_stress
+
+    return book_factor_stress(db, user.id)
+
+
 @router.get("/dividends")
 def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""

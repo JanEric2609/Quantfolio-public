@@ -85,8 +85,12 @@ def tail_report(returns: Sequence[float], value_eur: float) -> dict[str, Any]:
                     "the far tail; this is an estimate, not a limit."}
 
 
-def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
-    """Gather today's weights, build ~10 years of daily returns with a stand-in index where needed, and report."""
+def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
+    """Today's weights and each holding's daily euro returns (~10 years), a stand-in index where history is short.
+
+    Returns ``{"ok": False, "reason": ...}`` or ``{"ok": True, "total", "weights", "series", "own_keys", "bench"}``;
+    ``bench`` is the benchmark's daily returns (empty if unavailable). Shared by the tail and factor-stress views.
+    """
     from app.foundation.eur_prices import benchmark_ticker, eur_closes, returns_by_date
     from app.foundation.live_positions import asset_type_for, combined_positions
     from app.foundation.stress_episodes import PROXY_SYMBOLS
@@ -94,32 +98,44 @@ def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
     positions = [p for p in combined_positions(db, user_id, include_unreconciled=True)
                  if p.value > 0 and asset_type_for(p.security_type) != "derivative"]
     total = float(sum(p.value for p in positions))
-    base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
     if total <= 0:
-        return {**base, "available": False, "reason": "No synced securities yet."}
+        return {"ok": False, "reason": "No synced securities yet."}
     days = 3650
+    bench_symbol = benchmark_ticker(db)
+    bench = returns_by_date(eur_closes(db, bench_symbol, days=days))
     proxy: dict[str, float] = {}
-    for sym in (benchmark_ticker(db), *(s for s, _ in PROXY_SYMBOLS)):
-        proxy = returns_by_date(eur_closes(db, sym, days=days))
+    for sym in (bench_symbol, *(s for s, _ in PROXY_SYMBOLS)):
+        proxy = bench if sym == bench_symbol else returns_by_date(eur_closes(db, sym, days=days))
         if len(proxy) >= MIN_DAYS:
             break
     series: dict[str, dict[str, float]] = {}
-    own_share = 0.0
+    own_keys: set[str] = set()
     for p in positions:
         r = returns_by_date(eur_closes(db, p.ticker, days=days)) if p.ticker else {}
         if len(r) >= MIN_DAYS:
             series[p.key] = r
-            own_share += float(p.value) / total
+            own_keys.add(p.key)
         elif len(proxy) >= MIN_DAYS:
             series[p.key] = proxy
     if not series:
-        return {**base, "available": False, "reason": "Not enough price history."}
-    w = {p.key: float(p.value) / total for p in positions if p.key in series}
+        return {"ok": False, "reason": "Not enough price history."}
+    weights = {p.key: float(p.value) / total for p in positions if p.key in series}
+    return {"ok": True, "total": total, "weights": weights, "series": series, "own_keys": own_keys, "bench": bench}
+
+
+def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
+    """Build ~10 years of daily returns of today's weights and report the tail table."""
+    base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
+    inp = book_return_inputs(db, user_id)
+    if not inp["ok"]:
+        return {**base, "available": False, "reason": inp["reason"]}
+    w, series = inp["weights"], inp["series"]
     wsum = sum(w.values())
     common = sorted(set.intersection(*(set(s) for s in series.values())))
     rets = [sum(w[k] / wsum * series[k][d] for k in w) for d in common]
-    out = tail_report(rets, total)
+    out = tail_report(rets, inp["total"])
     if out.get("available"):
+        own_share = sum(w[k] for k in inp["own_keys"] if k in w)
         out.update({"from": common[0], "to": common[-1], "own_history_share": round(own_share, 4),
                     "history_years": round((date.fromisoformat(common[-1]) - date.fromisoformat(common[0])).days / 365.25, 1)})
     return {**base, **out}

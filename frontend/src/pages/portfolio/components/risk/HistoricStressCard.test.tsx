@@ -128,3 +128,15 @@ it("renders the new risk lines in German with the numbers in place", async () =>
     useUiStore.setState({ lang: "en" });
   }
 });
+
+it("shows per-holding market falls and the everything-at-once comparison", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/factors")
+    ? { available: true, market: { book_sensitivity: 0.9, covered_share: 1, rows: [{ fall: 0.2, loss_eur: 6000, loss_pct: 0.18 }] },
+        everything_at_once: { together_pct: 0.05, measured_pct: 0.04, together_eur: 1500, measured_eur: 1200, diversification_worth_pct: 0.2 } }
+    : url.endsWith("/replay") || url.endsWith("/tail") ? { available: false } : { available: true, scenarios: [], fx: [], reverse: null });
+  wrap();
+  const box = await screen.findByTestId("factor-stress");
+  expect(box.textContent).toMatch(/0\.90 times as much as the benchmark/);
+  expect(box.textContent).toMatch(/20.*market.*6.?000/);
+  expect(screen.getByTestId("everything-at-once").textContent).toMatch(/same day/);
+});

@@ -43,6 +43,12 @@ export interface BookTail {
   backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
 }
 
+export interface BookFactors {
+  available: boolean; note?: string;
+  market?: { book_sensitivity: number; covered_share: number; rows: { fall: number; loss_eur: number; loss_pct: number }[] } | null;
+  everything_at_once?: { together_pct: number; measured_pct: number; together_eur: number; measured_eur: number; diversification_worth_pct: number | null } | null;
+}
+
 const eur = (v: number) => formatCurrency(v, "EUR");
 
 /** Known bad markets in euros, a dollar move, and the fall back to the money put in. */
@@ -54,6 +60,8 @@ export function HistoricStressCard() {
   const q = useQuery({ queryKey: ["portfolio", "stress"], queryFn: () => api<BookStress>("/api/portfolio/stress"), staleTime: 3600_000 });
   const replay = useQuery({ queryKey: ["portfolio", "stress-replay"], queryFn: () => api<BookReplay>("/api/portfolio/stress/replay"), staleTime: 3600_000 });
   const tail = useQuery({ queryKey: ["portfolio", "stress-tail"], queryFn: () => api<BookTail>("/api/portfolio/stress/tail"), staleTime: 3600_000 });
+  const factors = useQuery({ queryKey: ["portfolio", "stress-factors"], queryFn: () => api<BookFactors>("/api/portfolio/stress/factors"), staleTime: 3600_000 });
+  const fx5 = factors.data?.available ? factors.data : null;
   const t = tail.data?.available ? tail.data : null;
   const d = q.data;
   const rows = replay.data?.available ? (replay.data.episodes ?? []).filter((e) => e.available) : [];
@@ -139,6 +147,29 @@ export function HistoricStressCard() {
                   </p>
                 ) : null}
                 {t.note ? <p className="text-[11px] italic text-text-muted">{tx(t.note)}</p> : null}
+              </div>
+            ) : null}
+            {fx5 && (fx5.market || fx5.everything_at_once) ? (
+              <div data-testid="factor-stress" className="space-y-1 border-t border-border pt-3">
+                <p className="text-xs font-medium text-text-secondary">{tx("If the market falls, holding by holding")}</p>
+                {fx5.market ? (
+                  <>
+                    <p className="text-sm text-text-primary">
+                      {f("Your book has moved {n} times as much as the benchmark in the past.", { n: fx5.market.book_sensitivity.toFixed(2) })}
+                    </p>
+                    <p className="text-sm text-text-primary">
+                      {fx5.market.rows.map((r) => `${formatPercent(-r.fall)} ${tx("market")}: -${eur(r.loss_eur)}`).join("  ·  ")}
+                    </p>
+                  </>
+                ) : null}
+                {fx5.everything_at_once ? (
+                  <p className="text-sm text-text-primary" data-testid="everything-at-once">
+                    {f("If every holding had its bad day on the same day you would lose about {together} ({eur}); measured on your actual mix the bad day costs {measured} ({eurm}).",
+                      { together: formatPercent(fx5.everything_at_once.together_pct), eur: eur(fx5.everything_at_once.together_eur),
+                        measured: formatPercent(fx5.everything_at_once.measured_pct), eurm: eur(fx5.everything_at_once.measured_eur) })}
+                  </p>
+                ) : null}
+                {fx5.note ? <p className="text-[11px] italic text-text-muted">{tx(fx5.note)}</p> : null}
               </div>
             ) : null}
             {d.concentration?.available ? (

@@ -5,6 +5,11 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "If the market falls, holding by holding": "Wenn der Markt fällt, Position für Position",
+  "Your book has moved {n} times as much as the benchmark in the past.": "Ihr Depot hat sich in der Vergangenheit {n}-mal so stark bewegt wie der Vergleichsindex.",
+  "market": "Markt",
+  "If every holding had its bad day on the same day you would lose about {together} ({eur}); measured on your actual mix the bad day costs {measured} ({eurm}).": "Hätte jede Position ihren schlechten Tag am selben Tag, verlören Sie etwa {together} ({eur}); gemessen an Ihrer tatsächlichen Mischung kostet der schlechte Tag {measured} ({eurm}).",
+  "Each holding falls by its own measured sensitivity to the benchmark. 'Everything at once' sets every holding's bad day on the same day. About ten years of euro returns; no rates or credit factor is modelled.": "Jede Position fällt um ihre eigene gemessene Empfindlichkeit gegenüber dem Vergleichsindex. „Alles auf einmal“ legt den schlechten Tag jeder Position auf denselben Tag. Etwa zehn Jahre Euro-Renditen; kein Zins- oder Kreditfaktor ist modelliert.",
   "Bad markets in euros": "Schlechte Märkte in Euro",
   "The scenarios could not be loaded. Reload to try again.": "Die Szenarien konnten nicht geladen werden. Seite neu laden und erneut versuchen.",
   "Needs synced securities.": "Benötigt synchronisierte Wertpapiere.",
