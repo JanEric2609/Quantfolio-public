@@ -233,6 +233,14 @@ def stress_replay(user: User = Depends(current_user), db: Session = Depends(get_
     return book_replay(db, user.id)
 
 
+@router.get("/stress/tail")
+def stress_tail(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """One-day VaR and expected shortfall of today's weights with bootstrap ranges and a VaR backtest (Portfolio > Risk stress card)."""
+    from app.foundation.tail_risk import book_tail_risk
+
+    return book_tail_risk(db, user.id)
+
+
 @router.get("/dividends")
 def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""

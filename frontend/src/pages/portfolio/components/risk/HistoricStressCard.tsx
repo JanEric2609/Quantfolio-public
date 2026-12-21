@@ -33,12 +33,20 @@ export interface BookReplay {
   note?: string;
 }
 
+export interface BookTail {
+  available: boolean; reason?: string; days?: number; history_years?: number; note?: string;
+  rows?: { measure: string; confidence: number; one_day: number; low: number; high: number; one_day_eur: number; low_eur: number; high_eur: number }[];
+  backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
+}
+
 const eur = (v: number) => formatCurrency(v, "EUR");
 
 /** Known bad markets in euros, a dollar move, and the fall back to the money put in. */
 export function HistoricStressCard() {
   const q = useQuery({ queryKey: ["portfolio", "stress"], queryFn: () => api<BookStress>("/api/portfolio/stress"), staleTime: 3600_000 });
   const replay = useQuery({ queryKey: ["portfolio", "stress-replay"], queryFn: () => api<BookReplay>("/api/portfolio/stress/replay"), staleTime: 3600_000 });
+  const tail = useQuery({ queryKey: ["portfolio", "stress-tail"], queryFn: () => api<BookTail>("/api/portfolio/stress/tail"), staleTime: 3600_000 });
+  const t = tail.data?.available ? tail.data : null;
   const d = q.data;
   const rows = replay.data?.available ? (replay.data.episodes ?? []).filter((e) => e.available) : [];
   return (
@@ -88,6 +96,29 @@ export function HistoricStressCard() {
                   ? `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). The book is worth less than that today.`
                   : `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). A fall of ${formatPercent(d.reverse.fall_to_money_in)} would wipe out everything the book has earned.`}
               </p>
+            ) : null}
+            {t?.rows ? (
+              <div data-testid="tail-risk" className="space-y-1 border-t border-border pt-3">
+                <p className="text-xs font-medium text-text-secondary">A bad day, with a range ({t.history_years} years of today's weights)</p>
+                <ul className="divide-y divide-border">
+                  {t.rows.map((r) => (
+                    <li key={`${r.measure}-${r.confidence}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                      <span className="text-text-primary">{r.measure === "VaR" ? "Loss on the worst" : "Average loss on the worst"} {formatPercent(1 - r.confidence)} of days</span>
+                      <span className="shrink-0 font-mono tabular-nums text-danger">
+                        {formatPercent(r.one_day)} <span className="text-text-muted">({formatPercent(r.low)} to {formatPercent(r.high)})</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {t.backtest_95 ? (
+                  <p className="text-[11px] text-text-muted" data-testid="tail-backtest">
+                    Check: a rolling 95% loss limit was exceeded on {t.backtest_95.breaches} of {t.backtest_95.days} days
+                    (about {Math.round(t.backtest_95.expected)} expected){t.backtest_95.p_value != null && t.backtest_95.p_value < 0.05
+                      ? "; that is more than chance, so treat the tail numbers as too low" : "; consistent with chance"}.
+                  </p>
+                ) : null}
+                {t.note ? <p className="text-[11px] italic text-text-muted">{t.note}</p> : null}
+              </div>
             ) : null}
             {d.concentration?.available ? (
               <div data-testid="concentration" className="space-y-1 border-t border-border pt-3">

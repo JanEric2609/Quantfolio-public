@@ -87,3 +87,15 @@ it("shows the concentration lens with the effective number of holdings", async (
   expect(box.textContent).toMatch(/itself spread over many companies/);
   expect(box.textContent).toMatch(/Largest holding \(World fund\) falls 50%/);
 });
+
+it("shows the bad-day table with its range and the backtest verdict", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/tail")
+    ? { available: true, history_years: 9.6, backtest_95: { days: 2000, breaches: 140, expected: 100, p_value: 0.001 },
+        rows: [{ measure: "VaR", confidence: 0.95, one_day: 0.014, low: 0.012, high: 0.016, one_day_eur: 500, low_eur: 430, high_eur: 570 }] }
+    : url.endsWith("/replay") ? { available: false } : { available: true, scenarios: [], fx: [], reverse: null });
+  wrap();
+  const box = await screen.findByTestId("tail-risk");
+  expect(box.textContent).toMatch(/9\.6 years/);
+  expect(box.textContent).toMatch(/Loss on the worst/);
+  expect((await screen.findByTestId("tail-backtest")).textContent).toMatch(/140 of 2000 days.*too low/);
+});
