@@ -17,7 +17,7 @@ Analysis waits for about twelve weeks of rows (mid-March 2027); until then the t
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import numpy as np
@@ -88,13 +88,31 @@ def table(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+#: An item counts as forward-time only if we stored (and rated) it within a day of its publication. A later
+#: arrival is a backfill: the model may have seen the outcome in its training text, so it is no evidence.
+MAX_RECORD_LAG = timedelta(hours=24)
+
+
+def recorded_in_time(published_at: datetime, received_at: datetime | None) -> bool:
+    """True when the item was recorded within ``MAX_RECORD_LAG`` of its publication (a missing time is not)."""
+    if received_at is None:
+        return False
+    a = published_at if published_at.tzinfo else published_at.replace(tzinfo=UTC)
+    b = received_at if received_at.tzinfo else received_at.replace(tzinfo=UTC)
+    return b - a <= MAX_RECORD_LAG
+
+
 def compute(db: Session, panel: pd.DataFrame, bench: pd.Series) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     seen = 0
+    backfilled = 0
     q = db.query(NewsWireItem).filter(NewsWireItem.event_type.isnot(None), NewsWireItem.published_at.isnot(None))
     for item in q.all():
         syms = [s for s in (item.symbols or "").split(",") if s]
         if len(syms) != 1 or item.about_symbols is False or item.published_at is None:
+            continue
+        if not recorded_in_time(item.published_at, item.received_at):
+            backfilled += 1
             continue
         seen += 1
         pub_day, include_day = entry(syms[0], item.published_at)
@@ -104,10 +122,11 @@ def compute(db: Session, panel: pd.DataFrame, bench: pd.Series) -> dict[str, Any
     return {
         "items_with_event_type": seen,
         "items_complete": len(rows),
+        "items_backfilled_excluded": backfilled,
         "by_event_type": table(rows),
         "reading": (
             "Mean absolute move beyond the benchmark over sessions 0, 1 and 2 after the publication date, per event "
-            "type. Measured from the last close before the item was published. A ranking of alert importance, not a trading "
+            "type. Measured from the last close before the item was published. Only items stored within a day of publication count (a later arrival is a backfill, not forward evidence). A ranking of alert importance, not a trading "
             f"signal; types under {MIN_ITEMS} items are counts only. Analysis due mid-March 2027."
         ),
     }
