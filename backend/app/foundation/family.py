@@ -52,7 +52,7 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("PUT", "DELETE"), _P + r"/holdings/[^/]+$"),
         (("GET",), _P + r"/(performance|wealth|dividends|allocation|snapshots|benchmarks)$"),
         # Handlers read only the caller's own book (user_id is passed down).
-        (("GET",), _P + r"/(xray|stress)$"),
+        (("GET",), _P + r"/(xray|stress|stress/replay|stress/tail)$"),
         # Own target mix: both handlers filter on the caller's user_id.
         (("GET", "PUT"), _P + r"/target-allocation$"),
         # Public instrument names, ISINs and symbols only; nothing of the owner's book.

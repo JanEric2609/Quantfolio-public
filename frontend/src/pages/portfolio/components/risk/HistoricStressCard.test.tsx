@@ -12,7 +12,7 @@ const wrap = () => render(
   </QueryClientProvider>,
 );
 
-beforeEach(() => api.mockReset());
+beforeEach(() => { api.mockReset(); });
 
 it("shows the scenarios and the fall back to the money put in", async () => {
   api.mockResolvedValue({
@@ -58,4 +58,53 @@ it("says whether a shock was measured or rounded", async () => {
   wrap();
   expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Measured on EUNL.DE.*2022-01-04 to 2022-10-12.*old rounded figure was/);
   expect(screen.getAllByText(/Rounded figure: our history does not reach back/)).toHaveLength(1);
+});
+
+it("shows the replay of today's weights with how much of it is the holdings' own prices", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay")
+    ? { available: true, note: "Not a forecast.", episodes: [
+        { id: "covid_2020", label: "Covid crash", available: true, book_fall: -0.31, worst_day: -0.09, worst_week: -0.18,
+          days_peak_to_recovery: 140, own_history_share: 0.7, proxy_share: 0.3, uncovered_share: 0 },
+        { id: "gfc_2008", label: "2008", available: false } ] }
+    : { available: true, scenarios: [], fx: [], reverse: null });
+  wrap();
+  const box = await screen.findByTestId("book-replay");
+  expect(box.textContent).toMatch(/Covid crash/);
+  expect(box.textContent).toMatch(/back at the peak after 140 days/);
+  expect(box.textContent).toMatch(/70% on the holdings' own prices, 30% on a stand-in index/);
+  expect(box.textContent).not.toMatch(/2008/);
+});
+
+it("shows the concentration lens with the effective number of holdings", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay")
+    ? { available: false }
+    : { available: true, scenarios: [], fx: [], reverse: null, concentration: {
+        available: true, holdings: 3, top1_weight: 0.96, top3_weight: 1, effective_holdings: 1.08, largest_is_fund: true,
+        shocks: [{ id: "largest_holding", label: "Largest holding (World fund) falls 50%", weight: 0.96, shock: -0.5, loss_eur: 17000 }] } });
+  wrap();
+  const box = await screen.findByTestId("concentration");
+  expect(box.textContent).toMatch(/1\.1 equal-sized holdings/);
+  expect(box.textContent).toMatch(/itself spread over many companies/);
+  expect(box.textContent).toMatch(/Largest holding \(World fund\) falls 50%/);
+});
+
+it("shows the bad-day table with its range and the backtest verdict", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/tail")
+    ? { available: true, history_years: 9.6, backtest_95: { days: 2000, breaches: 140, expected: 100, p_value: 0.001 },
+        rows: [{ measure: "VaR", confidence: 0.95, one_day: 0.014, low: 0.012, high: 0.016, one_day_eur: 500, low_eur: 430, high_eur: 570 }] }
+    : url.endsWith("/replay") ? { available: false } : { available: true, scenarios: [], fx: [], reverse: null });
+  wrap();
+  const box = await screen.findByTestId("tail-risk");
+  expect(box.textContent).toMatch(/9\.6 years/);
+  expect(box.textContent).toMatch(/Loss on the worst/);
+  expect((await screen.findByTestId("tail-backtest")).textContent).toMatch(/140 of 2000 days.*too low/);
+});
+
+it("shows the loss ladder and the fall that equals a year of saving", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay") || url.endsWith("/tail") ? { available: false }
+    : { available: true, scenarios: [], fx: [], reverse: null, ladder: [{ fall: 0.1, loss_eur: 1000 }, { fall: 0.2, loss_eur: 2000 }],
+        saving_per_year_eur: 1200, fall_equal_to_a_year_of_saving: 0.12 });
+  wrap();
+  expect((await screen.findByTestId("loss-ladder")).textContent).toMatch(/1\.?\d*.*2.?000/s);
+  expect((await screen.findByTestId("year-of-saving")).textContent).toMatch(/as much as a year of your saving/);
 });

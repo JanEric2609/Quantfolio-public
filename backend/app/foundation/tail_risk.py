@@ -1,0 +1,125 @@
+"""Tail risk of today's weights with honest error bars (roadmap R4, 21 Dec 2026).
+
+Takes a long daily return series of the book's present weights (each holding on its own prices, a stand-in index
+where it has too little history), then reports one-day historical VaR and expected shortfall at 95 and 97.5 %
+with moving-block bootstrap intervals, and a backtest of the 95 % VaR on that same history (Kupiec proportion-of-
+failures test): did a rolling 250-day VaR get exceeded about 5 % of days? The VaR and ES kernels are the owners'
+in ``quant_metrics``; this module adds only the intervals and the exceedance test. Estimates, not forecasts.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from datetime import date
+from typing import Any
+
+import numpy as np
+from scipy.stats import chi2
+from sqlalchemy.orm import Session
+
+from app.foundation.quant_metrics import historical_cvar, historical_var
+
+MIN_DAYS = 500
+BACKTEST_WINDOW = 250
+BOOT_RUNS = 400
+BLOCK = 10
+
+
+def bootstrap_interval(
+    returns: Sequence[float], stat: Callable[[Sequence[float]], float], *, block: int = BLOCK, runs: int = BOOT_RUNS, seed: int = 7,
+) -> tuple[float, float]:
+    """5th and 95th percentile of ``stat`` over moving-block resamples (blocks keep volatility clustering)."""
+    arr = np.asarray(returns, dtype=float)
+    n = len(arr)
+    if n < 2 * block:
+        v = stat(list(arr))
+        return v, v
+    rng = np.random.default_rng(seed)
+    n_blocks = math.ceil(n / block)
+    starts = rng.integers(0, n - block + 1, size=(runs, n_blocks))
+    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(runs, -1)[:, :n]
+    vals = [stat(list(arr[row])) for row in idx]
+    lo, hi = np.percentile(vals, [5, 95])
+    return float(lo), float(hi)
+
+
+def kupiec_pof(breaches: int, n: int, p: float) -> dict[str, Any]:
+    """Kupiec proportion-of-failures test: are ``breaches`` out of ``n`` days consistent with probability ``p``?"""
+    if n <= 0 or not 0 < p < 1:
+        return {"p_value": None}
+    x = breaches
+    rate = x / n
+
+    def ll(q: float) -> float:
+        return (n - x) * math.log(1 - q) + (x * math.log(q) if x else 0.0)
+
+    stat = 2.0 * ((ll(rate) if 0 < rate < 1 else (0.0 if x in (0, n) else ll(rate))) - ll(p))
+    return {"p_value": round(float(chi2.sf(max(stat, 0.0), 1)), 4), "rate": round(rate, 4)}
+
+
+def var_backtest(returns: Sequence[float], confidence: float = 0.95, window: int = BACKTEST_WINDOW) -> dict[str, Any] | None:
+    """Rolling historical VaR against the next day's return; None when the series is too short."""
+    rs = list(returns)
+    if len(rs) < window + 100:
+        return None
+    breaches = sum(1 for t in range(window, len(rs)) if -rs[t] > historical_var(rs[t - window:t], confidence))
+    n = len(rs) - window
+    return {"days": n, "breaches": breaches, "expected": round(n * (1 - confidence), 1), **kupiec_pof(breaches, n, 1 - confidence)}
+
+
+def tail_report(returns: Sequence[float], value_eur: float) -> dict[str, Any]:
+    """The tail table for a daily return series and a book worth ``value_eur`` (pure)."""
+    rs = [float(r) for r in returns]
+    if len(rs) < MIN_DAYS:
+        return {"available": False, "reason": f"Needs about {MIN_DAYS} trading days of history; found {len(rs)}."}
+    rows = []
+    for conf in (0.95, 0.975):
+        for label, fn in (("VaR", historical_var), ("Expected shortfall", historical_cvar)):
+            point = fn(rs, conf)
+            lo, hi = bootstrap_interval(rs, lambda s, fn=fn, c=conf: fn(s, c))
+            rows.append({"measure": label, "confidence": conf, "one_day": round(point, 4), "low": round(lo, 4), "high": round(hi, 4),
+                         "one_day_eur": round(point * value_eur, 2), "low_eur": round(lo * value_eur, 2), "high_eur": round(hi * value_eur, 2)})
+    bt = var_backtest(rs)
+    return {"available": True, "days": len(rs), "rows": rows, "backtest_95": bt,
+            "note": "One-day losses of today's weights on past prices, 90% bootstrap range. Overlapping or short samples understate "
+                    "the far tail; this is an estimate, not a limit."}
+
+
+def book_tail_risk(db: Session, user_id: str) -> dict[str, Any]:
+    """Gather today's weights, build ~10 years of daily returns with a stand-in index where needed, and report."""
+    from app.foundation.eur_prices import benchmark_ticker, eur_closes, returns_by_date
+    from app.foundation.live_positions import asset_type_for, combined_positions
+    from app.foundation.stress_episodes import PROXY_SYMBOLS
+
+    positions = [p for p in combined_positions(db, user_id, include_unreconciled=True)
+                 if p.value > 0 and asset_type_for(p.security_type) != "derivative"]
+    total = float(sum(p.value for p in positions))
+    base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
+    if total <= 0:
+        return {**base, "available": False, "reason": "No synced securities yet."}
+    days = 3650
+    proxy: dict[str, float] = {}
+    for sym in (benchmark_ticker(db), *(s for s, _ in PROXY_SYMBOLS)):
+        proxy = returns_by_date(eur_closes(db, sym, days=days))
+        if len(proxy) >= MIN_DAYS:
+            break
+    series: dict[str, dict[str, float]] = {}
+    own_share = 0.0
+    for p in positions:
+        r = returns_by_date(eur_closes(db, p.ticker, days=days)) if p.ticker else {}
+        if len(r) >= MIN_DAYS:
+            series[p.key] = r
+            own_share += float(p.value) / total
+        elif len(proxy) >= MIN_DAYS:
+            series[p.key] = proxy
+    if not series:
+        return {**base, "available": False, "reason": "Not enough price history."}
+    w = {p.key: float(p.value) / total for p in positions if p.key in series}
+    wsum = sum(w.values())
+    common = sorted(set.intersection(*(set(s) for s in series.values())))
+    rets = [sum(w[k] / wsum * series[k][d] for k in w) for d in common]
+    out = tail_report(rets, total)
+    if out.get("available"):
+        out.update({"from": common[0], "to": common[-1], "own_history_share": round(own_share, 4),
+                    "history_years": round((date.fromisoformat(common[-1]) - date.fromisoformat(common[0])).days / 365.25, 1)})
+    return {**base, **out}
