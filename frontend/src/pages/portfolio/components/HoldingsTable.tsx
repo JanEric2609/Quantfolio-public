@@ -57,6 +57,25 @@ export function yearlyFundCost(marketValue: number | null, terPct: number | null
   return (marketValue * terPct) / 100;
 }
 
+/**
+ * Weight of each row in the book, in euros. A row's market value is in its quote currency (USD, CAD ...), so
+ * summing those would overweight every CAD line by about 1.5x; the synced positions already carry a euro value
+ * per ISIN, which is used when there is one. Without it a euro-quoted row falls back to its own market value and
+ * a foreign one to nothing (it is left out rather than counted at the wrong rate).
+ */
+export function euroWeights(
+  rows: { isin?: string | null; marketValue: number | null; valueCurrency: string }[],
+  eurByIsin: Map<string, number>,
+): number[] {
+  const basis = rows.map((row) => {
+    const synced = row.isin ? eurByIsin.get(row.isin) : undefined;
+    if (synced != null) return synced;
+    return row.valueCurrency === "EUR" && row.marketValue != null ? row.marketValue : 0;
+  });
+  const total = basis.reduce((sum, value) => sum + value, 0);
+  return basis.map((value) => (total ? value / total : 0));
+}
+
 export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
   const tx = useTx();
   const [selected, setSelected] = useState<Holding | null>(null);
