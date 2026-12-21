@@ -64,6 +64,9 @@ stored statistic, the mean absolute excess move over the benchmark on day 0, 1 a
   budget stays). A type with no separation keeps its current rank. No type changes any trade, plan or rating.
 * **Look-ahead.** Only rows measured under the 17 December 2026 entry rule are used; rows are never re-measured with
   hindsight.
+* **Forward time only (21 December 2026).** Only items stored within 24 hours of their publication count
+  (`news_reaction.MAX_RECORD_LAG`); the table reports how many later arrivals it left out. A backfilled row was rated
+  by a model that may have read the outcome in its training text, so a date-masked rerun of it is not evidence either.
 
 ## What the March write-up must contain
 

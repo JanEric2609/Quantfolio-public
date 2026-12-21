@@ -39,9 +39,9 @@ def test_compute_counts_types_and_ignores_multi_symbol_items():
     db = _memory_db()
     when = datetime(2026, 12, 9, 10, tzinfo=UTC)
     db.add_all([
-        NewsWireItem(id="a:1", source="alpaca", published_at=when, headline="x", symbols="AAA", event_type="earnings", direction="up"),
-        NewsWireItem(id="a:2", source="alpaca", published_at=when, headline="y", symbols="AAA,BBB", event_type="earnings"),
-        NewsWireItem(id="a:3", source="alpaca", published_at=when, headline="z", symbols="AAA", event_type=None),
+        NewsWireItem(id="a:1", source="alpaca", published_at=when, received_at=when, headline="x", symbols="AAA", event_type="earnings", direction="up"),
+        NewsWireItem(id="a:2", source="alpaca", published_at=when, received_at=when, headline="y", symbols="AAA,BBB", event_type="earnings"),
+        NewsWireItem(id="a:3", source="alpaca", published_at=when, received_at=when, headline="z", symbols="AAA", event_type=None),
     ])
     db.commit()
     out = nr.compute(db, panel, bench)
@@ -62,3 +62,19 @@ def test_entry_after_open_is_measured_from_that_days_close():
     assert nr.entry("SAP.DE", datetime(2026, 12, 9, 8, tzinfo=UTC))[1] is True
     assert nr.entry("SAP.DE", datetime(2026, 12, 9, 6, tzinfo=UTC))[1] is False
     assert nr.entry("7203.T", datetime(2026, 12, 9, 0, 30, tzinfo=UTC))[1] is True
+
+
+def test_items_stored_long_after_publication_are_backfills_and_do_not_count():
+    panel, bench = _panel()
+    db = _memory_db()
+    when = datetime(2026, 12, 9, 10, tzinfo=UTC)
+    db.add_all([
+        NewsWireItem(id="a:1", source="alpaca", published_at=when, received_at=when + timedelta(hours=2),
+                     headline="live", symbols="AAA", event_type="earnings"),
+        NewsWireItem(id="a:2", source="alpaca", published_at=when, received_at=when + timedelta(days=9),
+                     headline="late", symbols="AAA", event_type="earnings"),
+    ])
+    db.commit()
+    out = nr.compute(db, panel, bench)
+    assert out["items_with_event_type"] == 1 and out["items_backfilled_excluded"] == 1
+    assert nr.recorded_in_time(when, None) is False
