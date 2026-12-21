@@ -135,6 +135,7 @@ def attention_items(db: Session, *, today: date | None = None) -> list[dict[str,
     _scalable_items(db, settings, items)
     _trading212_items(db, settings, items)
     _setting_items(settings, clock, items)
+    _tax_table_items(clock, items)
     _backup_items(db, now, items)
     _price_items(db, now, items)
     _cross_check_items(db, now, items)
@@ -680,6 +681,31 @@ def _setting_items(settings: dict[str, Any], clock: date, items: list[AttentionI
                 "The stored value is not a JSON object, so it is ignored. Re-enter or clear it.",
                 _page("market_data"), "Fix",
             ))
+
+
+def _tax_table_items(clock: date, items: list[AttentionItem]) -> None:
+    """January chore: the yearly tax tables must carry the current year (AGENTS.md, Tax cockpit)."""
+    from app.foundation.tax_calc.jurisdictions.de.gain_harvest import (
+        FAMILIENVERSICHERUNG_MONTHLY_LIMIT_BY_YEAR,
+        GRUNDFREIBETRAG_BY_YEAR,
+    )
+    from app.foundation.tax_calc.jurisdictions.de.income_tax import TARIFF_BY_YEAR
+    from app.foundation.tax_calc.jurisdictions.de.vorabpauschale import BASISZINS_BY_YEAR
+
+    tables = {
+        "Basiszins": BASISZINS_BY_YEAR,
+        "Grundfreibetrag": GRUNDFREIBETRAG_BY_YEAR,
+        "income-tax tariff": TARIFF_BY_YEAR,
+        "Familienversicherung limit": FAMILIENVERSICHERUNG_MONTHLY_LIMIT_BY_YEAR,
+    }
+    missing = [name for name, table in tables.items() if clock.year not in table]
+    if missing:
+        items.append(AttentionItem(
+            "tax-tables-year", "info", f"Tax tables lack {clock.year}",
+            f"No {clock.year} value for: {', '.join(missing)}. The cockpit uses the latest known year and "
+            "marks it as assumed. See docs/tax-tables-2027-prep.md for the January steps.",
+            _page("tax"), "Open tax",
+        ))
 
 
 def _parse_date(value: Any) -> date | None:
