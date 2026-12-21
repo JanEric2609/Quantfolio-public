@@ -157,7 +157,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
                 name="event_type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Event type</FormLabel>
+                    <FormLabel>{tx("Event type")}</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>

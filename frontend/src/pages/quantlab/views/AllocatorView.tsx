@@ -93,7 +93,7 @@ export function AllocatorView() {
       <div className="space-y-4 pt-4">
         <section className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-md bg-surface p-3 text-xs">
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Amount (€)</span>
+            <span className="text-text-muted">{tx("Amount (€)")}</span>
             <input
               className="w-24 rounded border border-line bg-surface px-2 py-1"
               inputMode="decimal"
@@ -116,12 +116,12 @@ export function AllocatorView() {
             </select>
           </label>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-text-muted">Candidate ETFs{data?.universe_is_default ? " (default: your core ETFs; adding one saves your own list)" : ""}</span>
+            <span className="text-text-muted">{tx("Candidate ETFs")}{data?.universe_is_default ? ` ${tx("(default: your core ETFs; adding one saves your own list)")}` : ""}</span>
             <ul className="flex flex-wrap items-center gap-2" aria-label={tx("Candidate ETFs")}>
               {universe.map((u) => (
                 <li key={u.isin} className="flex items-center gap-2 rounded-full border border-line px-2.5 py-1" data-testid={`cand-${u.isin}`} title={u.name ?? u.isin}>
                   <span className="font-mono">{u.ticker ?? u.isin}</span>
-                  {!u.ticker && <span className="text-warn">no ticker</span>}
+                  {!u.ticker && <span className="text-warn">{tx("no ticker")}</span>}
                   <button
                     type="button"
                     aria-label={`Remove ${u.isin}`}
@@ -186,7 +186,7 @@ export function AllocatorView() {
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <span className="text-[11px] text-text-muted">figure = yearly volatility of the target mix</span>
+              <span className="text-[11px] text-text-muted">{tx("figure = yearly volatility of the target mix")}</span>
             </div>
             {active && (
               <article className="p-3" data-testid={`plan-${activeKey}`}>
@@ -237,13 +237,12 @@ export function AllocatorView() {
             Not solved: {Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ")}
           </p>
         )}
-        <Disclosure title={tx("How this works")} summary="A what-if on covariance only; your real plan is on This month.">
+        <Disclosure title={tx("How this works")} summary={tx("A what-if on covariance only; your real plan is on This month.")}>
           <p className="text-xs text-text-muted">
-            Only the candidates above are counted, not the rest of your book. Each method gives a target mix from EUR daily
-            returns (covariance shrunk toward a scaled identity, Ledoit-Wolf
-            {data?.covariance ? `, intensity ${formatNumber(data.covariance.shrinkage, { digits: 2 })}` : ""}); no expected
-            returns are used. The money goes to the funds furthest below target and nothing is sold. "In {active?.months ?? 12} months"
-            assumes the same amount every month and ignores price moves.
+            {tx("Only the candidates above are counted, not the rest of your book. Each method gives a target mix from EUR daily returns (covariance shrunk toward a scaled identity, Ledoit-Wolf")}
+            {data?.covariance ? `, ${tx("intensity")} ${formatNumber(data.covariance.shrinkage, { digits: 2 })}` : ""}
+            {tx("); no expected returns are used. The money goes to the funds furthest below target and nothing is sold.")}{" "}
+            {tx("“In {n} months” assumes the same amount every month and ignores price moves.").replace("{n}", String(active?.months ?? 12))}
           </p>
         </Disclosure>
       </div>

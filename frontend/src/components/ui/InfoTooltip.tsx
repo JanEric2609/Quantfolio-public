@@ -1,5 +1,6 @@
 import { HelpCircle } from "lucide-react";
 import { TapTooltip } from "../composed/TapTooltip";
+import { useTx } from "../../lib/pageText";
 
 interface Props {
   text: string;
@@ -7,11 +8,12 @@ interface Props {
 }
 
 export function InfoTooltip({ text, side = "top" }: Props) {
+  const tx = useTx();
   return (
     <TapTooltip
-      content={text}
+      content={tx(text)}
       side={side}
-      ariaLabel="More info"
+      ariaLabel={tx("More info")}
       hitArea
       className="ml-1 inline-flex items-center text-text-muted hover:text-text-secondary"
       contentClassName="text-sm"

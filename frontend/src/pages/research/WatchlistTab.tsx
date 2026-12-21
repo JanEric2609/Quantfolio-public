@@ -105,7 +105,7 @@ export function WatchlistTab() {
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <span className="inline-flex gap-1 font-mono">
                         {formatCurrency(item.price)}
-                        {item.stale && <Badge variant="warning">stale</Badge>}
+                        {item.stale && <Badge variant="warning">{tx("stale")}</Badge>}
                       </span>
                       {item.dayChange == null ? (
                         <span className="text-text-muted">—</span>
@@ -195,9 +195,9 @@ export function WatchlistTab() {
       <AlertDialog open={deleteId !== null} onOpenChange={(v) => !v && setDeleteId(null)}>
         <AlertDialogContent className="bg-surface border-border">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete watchlist item?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Delete watchlist item?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove this item from your watchlist. This action cannot be undone.
+              {tx("This will permanently remove this item from your watchlist. This action cannot be undone.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

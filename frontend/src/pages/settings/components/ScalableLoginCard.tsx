@@ -12,6 +12,7 @@ import {
   type ScalableLogin,
 } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 const SETUP_COMMAND = "bash /opt/quantfolio/infra/scalable/install.sh";
 const SETUP_FIX = { text: "Run the one-time setup on the app server:", command: SETUP_COMMAND, label: "Copy setup command" };
@@ -64,6 +65,7 @@ function CopyableCommand({ command, label }: { command: string; label: string })
 }
 
 function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; onCancel: () => void; cancelling: boolean }) {
+  const tx = useTx();
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface p-3" role="status" aria-live="polite">
       {login.user_code ? (
@@ -76,7 +78,7 @@ function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; o
             variant="ghost"
             size="sm"
             onClick={() => copyText(login.user_code ?? "", "Code copied")}
-            aria-label="Copy code"
+            aria-label={tx("Copy code")}
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -94,7 +96,7 @@ function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; o
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-accent hover:underline"
         >
-          Open the Scalable approval page
+          {tx("Open the Scalable approval page")}
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       ) : login.verification_host ? (
@@ -112,6 +114,7 @@ function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; o
 }
 
 function ResultPanel({ login }: { login: ScalableLogin }) {
+  const tx = useTx();
   if (login.state === "succeeded") {
     return (
       <div className="space-y-1 rounded-md border border-success/40 bg-success/10 p-3" role="status">
@@ -120,7 +123,7 @@ function ResultPanel({ login }: { login: ScalableLogin }) {
             ? "Logged in. The session is read-only: Quantfolio cannot trade or change anything at Scalable."
             : login.message ?? "Logged in."}
         </p>
-        <p className="text-text-secondary">Press Test to check the connection.</p>
+        <p className="text-text-secondary">{tx("Press Test to check the connection.")}</p>
       </div>
     );
   }
@@ -151,6 +154,7 @@ function ResultPanel({ login }: { login: ScalableLogin }) {
  * Unix user; the app never sees it.
  */
 export function ScalableLoginCard() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const status = useScalableStatus();
   // An old finished login would be stale news: only show results of a login
@@ -243,7 +247,7 @@ export function ScalableLoginCard() {
       </div>
 
       {start.isPending ? (
-        <p className="text-text-secondary">Starting the login on the server. This can take up to 20 seconds.</p>
+        <p className="text-text-secondary">{tx("Starting the login on the server. This can take up to 20 seconds.")}</p>
       ) : null}
       {startError ? (
         <p className="rounded-md border border-danger/40 bg-danger/10 p-3 text-text-primary" role="alert">

@@ -5,6 +5,7 @@ import type { AttentionItem, SettingsPageMeta } from "../../../lib/api";
 import { Input } from "../../../components/ui/input";
 import { cn } from "../../../lib/utils";
 import { AREAS, PAGE_ICONS, attentionByPath, useAttention, useSettingsModel, type SettingsModel } from "../lib/schema";
+import { useTx } from "../../../lib/pageText";
 
 type SearchResult = { id: string; title: string; context: string; to: string };
 
@@ -84,6 +85,7 @@ function NavItem({ page, items, end }: { page: Pick<SettingsPageMeta, "path" | "
 }
 
 export function SettingsNav() {
+  const tx = useTx();
   const model = useSettingsModel();
   const attention = useAttention();
   const [query, setQuery] = useState("");
@@ -102,12 +104,12 @@ export function SettingsNav() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => event.key === "Escape" && setQuery("")}
-          placeholder="Search settings"
+          placeholder={tx("Search settings")}
           className="pl-8 pr-8"
           autoComplete="off"
         />
         {query ? (
-          <button type="button" onClick={() => setQuery("")} aria-label="Clear search"
+          <button type="button" onClick={() => setQuery("")} aria-label={tx("Clear search")}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary">
             <X className="h-4 w-4" />
           </button>
@@ -115,7 +117,7 @@ export function SettingsNav() {
       </div>
 
       {query ? (
-        <ul className="space-y-0.5" aria-label="Search results">
+        <ul className="space-y-0.5" aria-label={tx("Search results")}>
           {results.map((result) => (
             <li key={result.id}>
               <Link to={result.to} onClick={() => setQuery("")} className="block rounded-md px-2.5 py-1.5 hover:bg-surface-2">
@@ -149,6 +151,7 @@ export function SettingsNav() {
 
 /** Compact page picker for narrow screens, where the sidebar is hidden. */
 export function SettingsPagePicker() {
+  const tx = useTx();
   const model = useSettingsModel();
   const location = useLocation();
   const navigate = useNavigate();
@@ -157,7 +160,7 @@ export function SettingsPagePicker() {
   return (
     <div>
       <label htmlFor="settings-page-picker" className="sr-only">
-        Control Center page
+        {tx("Control Center page")}
       </label>
       <select
         id="settings-page-picker"

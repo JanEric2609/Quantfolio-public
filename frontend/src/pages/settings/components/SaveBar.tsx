@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
+import { useTx } from "../../../lib/pageText";
 
 export function SaveBar({
   changes,
@@ -14,11 +15,12 @@ export function SaveBar({
   onSave: () => void;
   onDiscard: () => void;
 }) {
+  const tx = useTx();
   if (!changes) return null;
   return (
     <div
       role="region"
-      aria-label="Unsaved changes"
+      aria-label={tx("Unsaved changes")}
       className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-2/95 px-4 py-3 shadow-lg backdrop-blur animate-in fade-in slide-in-from-bottom-2"
     >
       <p className="text-sm text-text-primary">

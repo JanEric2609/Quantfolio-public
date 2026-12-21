@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { getProviderChain, type ProviderChainEntry } from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { cn } from "../../../lib/utils";
+import { useTx } from "../../../lib/pageText";
 
 function parseOrder(value: string): string[] {
   try {
@@ -19,6 +20,7 @@ function parseOrder(value: string): string[] {
  * live registry supplies each provider's enabled/available state.
  */
 export function ProviderChainControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const tx = useTx();
   const chain = useQuery({ queryKey: ["provider-chain"], queryFn: getProviderChain });
   const [dragging, setDragging] = useState<number | null>(null);
 
@@ -45,7 +47,7 @@ export function ProviderChainControl({ value, onChange }: { value: string; onCha
   }
 
   return (
-    <ol className="w-full space-y-1.5 sm:w-96" aria-label="Provider order">
+    <ol className="w-full space-y-1.5 sm:w-96" aria-label={tx("Provider order")}>
       {order.map((name, index) => {
         const provider: ProviderChainEntry | undefined = status.get(name);
         return (

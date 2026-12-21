@@ -5,6 +5,7 @@ import { cn } from "../../../lib/utils";
 import { differsFromDefault, formatValue, fromDraft, type DraftValue } from "../lib/values";
 import { HelpPopover } from "./HelpPopover";
 import { SettingControl } from "./SettingControl";
+import { useTx } from "../../../lib/pageText";
 
 const WIDE_INPUTS = new Set(["json", "provider_chain"]);
 
@@ -33,6 +34,7 @@ export function SettingRow({
   stacked?: boolean;
   onChange: (value: DraftValue) => void;
 }) {
+  const tx = useTx();
   const helpId = `setting-${entry.key}-help`;
   const errorId = `setting-${entry.key}-error`;
   const parsed = fromDraft(entry, value);
@@ -55,10 +57,10 @@ export function SettingRow({
           <label htmlFor={`setting-${entry.key}`} className="text-sm font-medium text-text-primary">
             {entry.label}
           </label>
-          {dirty ? <span className="h-1.5 w-1.5 rounded-full bg-warn" title="Unsaved change" aria-label="Unsaved change" /> : null}
+          {dirty ? <span className="h-1.5 w-1.5 rounded-full bg-warn" title={tx("Unsaved change")} aria-label={tx("Unsaved change")} /> : null}
           {entry.status === "needs_worker_restart" ? (
-            <Badge variant="outline" className="border-warn/40 px-1.5 py-0 text-[10px] font-normal text-warn" title="Takes effect after the background worker restarts">
-              Applies after worker restart
+            <Badge variant="outline" className="border-warn/40 px-1.5 py-0 text-[10px] font-normal text-warn" title={tx("Takes effect after the background worker restarts")}>
+              {tx("Applies after worker restart")}
             </Badge>
           ) : null}
           {entry.status === "experimental" ? (

@@ -3,8 +3,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/button";
 import { IntegrationCard } from "./IntegrationCard";
 import { createTelegramPairingCode, getTelegramLinkStatus, sendTelegramTestMessage } from "../../../lib/api";
+import { useTx } from "../../../lib/pageText";
 
 export function TelegramPairingCard() {
+  const tx = useTx();
   // The code and the link time when it was made: once the link time changes, '/start CODE' has been used.
   const [pairing, setPairing] = useState<{ code: string; linkedAt: string | null } | null>(null);
 
@@ -27,8 +29,8 @@ export function TelegramPairingCard() {
 
   return (
     <IntegrationCard
-      title="Telegram Account Linking"
-      description="Link your Telegram chat to receive the daily self-check and crash-guard alerts and to log expenses."
+      title={tx("Telegram Account Linking")}
+      description={tx("Link your Telegram chat to receive the daily self-check and crash-guard alerts and to log expenses.")}
     >
       {linked ? (
         <p className="text-sm text-text-secondary">
@@ -36,7 +38,7 @@ export function TelegramPairingCard() {
           below to re-link a different chat.
         </p>
       ) : (
-        <p className="text-sm text-text-secondary">Not linked yet: alerts reach only the bell in this app.</p>
+        <p className="text-sm text-text-secondary">{tx("Not linked yet: alerts reach only the bell in this app.")}</p>
       )}
 
       {pairingCode && (
@@ -67,7 +69,7 @@ export function TelegramPairingCard() {
       )}
       {test.isError && (
         <p role="status" className="text-sm text-danger">
-          The test message could not be sent.
+          {tx("The test message could not be sent.")}
         </p>
       )}
     </IntegrationCard>

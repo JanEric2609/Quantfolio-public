@@ -20,6 +20,7 @@ import { MaskedInput } from "./MaskedInput";
 import { SettingRow } from "./SettingRow";
 import { ScalableLoginCard } from "./ScalableLoginCard";
 import { TelegramPairingCard } from "./TelegramPairingCard";
+import { useTx } from "../../../lib/pageText";
 
 /** Meta that the settings API echoes as a public value, so the drawer can prefill it. */
 const PREFILLED_META: Record<string, Record<string, string>> = {
@@ -39,6 +40,7 @@ export function ConnectionDrawer({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const entries = useMemo(
     () => connection.settings.map((key) => catalog[key]).filter((entry): entry is SettingsCatalogEntry => !!entry && !entry.sensitive),
@@ -193,7 +195,7 @@ export function ConnectionDrawer({
                 <label htmlFor={`secret-${connection.id}`} className="text-sm font-medium">
                   {connection.secret_label}
                 </label>
-                {connection.secret_optional ? <span className="text-xs text-text-muted">optional</span> : null}
+                {connection.secret_optional ? <span className="text-xs text-text-muted">{tx("optional")}</span> : null}
               </div>
               <p className="text-sm text-text-secondary">{secretEntry.help}</p>
               <MaskedInput
@@ -212,7 +214,7 @@ export function ConnectionDrawer({
                   {credentialError}
                 </p>
               ) : null}
-              <p className="text-xs text-text-muted">Stored encrypted. It is never shown again after saving.</p>
+              <p className="text-xs text-text-muted">{tx("Stored encrypted. It is never shown again after saving.")}</p>
             </div>
           ) : null}
 
@@ -257,7 +259,7 @@ export function ConnectionDrawer({
           {setupSteps.length || docUrl ? (
             <details className="group py-4" open={!credentialStored && status.state === "missing"}>
               <summary className="cursor-pointer text-sm font-medium text-text-secondary hover:text-text-primary">
-                How to set up
+                {tx("How to set up")}
               </summary>
               {setupSteps.length ? (
                 <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-text-secondary">
