@@ -677,7 +677,7 @@ def run_ladder(
         try:
             from app.foundation.eur_prices import benchmark_ticker, eur_closes
 
-            bench = eur_closes(db, benchmark_ticker(db), days=(365 * AUTHORISATION_MONTHS) // 12 + 30)
+            bench = eur_closes(db, benchmark_ticker(db), days=(365 * AUTHORISATION_MONTHS) // 12 + 30, final_only=True)
         except Exception:  # noqa: BLE001 - no benchmark: nothing to measure tonight
             logger.warning("ladder: benchmark closes unavailable", exc_info=True)
             bench = {}
