@@ -68,7 +68,12 @@ def test_dev_fallback_key_is_not_raw_sha256_of_jwt():
 
     # Old, insecure derivation that this issue removes.
     raw_sha = base64.urlsafe_b64encode(hashlib.sha256(b"some-dev-secret").digest())
-    assert box.fernet._signing_key + box.fernet._encryption_key != base64.urlsafe_b64decode(raw_sha)
+    # A box keyed that way could read this ciphertext; ours must not. (Checked through the
+    # public Fernet API: the key halves are private and gone from newer cryptography wheels.)
+    from cryptography.fernet import Fernet, InvalidToken
+
+    with pytest.raises(InvalidToken):
+        Fernet(raw_sha).decrypt(box.encrypt("probe").encode())
 
     # Still a working key: round-trips.
     assert box.decrypt(box.encrypt("dkb-pin")) == "dkb-pin"
