@@ -198,3 +198,12 @@ def test_collect_keeps_a_snapshot_for_the_chosen_names_once_per_day():
         om.collect(db, P(), ["AAPL"], now, bucket=om.TokenBucket(10_000))
     rows = db.query(OptionChainSnapshot).all()
     assert [(r.symbol, r.spot, len(r.rows_json)) for r in rows] == [("AAPL", 101.5, 2)]
+
+
+def test_liquid_rows_thin_a_long_expiry_across_all_strikes_not_just_the_money():
+    chain = [{**_row("call", 0.95 - i * 0.0009, 0.2 + i * 0.001), "strike": 50.0 + i, "bid": 1.0, "ask": 1.1}
+             for i in range(100)]
+    out = om.liquid_rows(chain)
+    assert len(out) == om.SNAPSHOT_PER_EXPIRY
+    strikes = [r["strike"] for r in out]
+    assert strikes[0] == 50.0 and strikes[-1] == 149.0  # both wings kept
