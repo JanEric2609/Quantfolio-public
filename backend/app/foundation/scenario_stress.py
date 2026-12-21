@@ -2,8 +2,8 @@
 
 Deliberately simple and labelled as such: one market shock applied to the value of the securities (funds and stocks;
 a warrant is excluded), the US-dollar leg of a euro move from the X-ray's currency view, and one reverse stress: the fall
-that takes the book back to the money in since tracking began (its first snapshot's value plus later deposits). The shocks are rounded, hand-set peak-to-trough moves of a broad world stock
-index, not a model; the page says so. Nothing here forecasts.
+that takes the book back to the money in since tracking began (its first snapshot's value plus later deposits). Named episodes are measured peak-to-trough falls of the benchmark in euros (``stress_episodes``), with the old rounded
+figure as a labelled fallback where history does not reach back; the page says which is which. Nothing here forecasts.
 """
 from __future__ import annotations
 
@@ -11,13 +11,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-#: (id, label, market shock). Rounded peak-to-trough moves of a broad world stock index, in euros.
-MARKET_SCENARIOS: tuple[tuple[str, str, float], ...] = (
-    ("gfc_2008", "2008 financial crisis", -0.50),
-    ("covid_2020", "Covid crash, Feb to Mar 2020", -0.34),
-    ("rates_2022", "2022 rate shock", -0.25),
-    ("mild", "An ordinary bad year", -0.15),
-)
+#: The one scenario that is not a named episode, so it is never measured: an ordinary bad year.
+MILD_SCENARIO: dict[str, Any] = {"id": "mild", "label": "An ordinary bad year", "shock": -0.15, "rounded_shock": -0.15,
+                                 "source": "rounded", "series": None, "peak": None, "trough": None}
 #: A stronger or weaker euro against the dollar, applied only to the dollar share of the book.
 FX_MOVE = 0.10
 
@@ -30,11 +26,22 @@ def _usd_share(xray: dict[str, Any]) -> float:
     return 0.0
 
 
-def stress_from(value: float, usd_share: float, contributions: float | None) -> dict[str, Any]:
-    """The stress table for a book worth *value* euros (pure; the rest of this module only gathers inputs)."""
+def stress_from(
+    value: float, usd_share: float, contributions: float | None, episodes: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The stress table for a book worth *value* euros (pure; the rest of this module only gathers inputs).
+
+    ``episodes`` are rows from :func:`app.foundation.stress_episodes.measured_episodes`; without them only the
+    rounded figures are used (``source: "rounded"``).
+    """
+    if episodes is None:
+        from app.foundation.stress_episodes import EPISODES
+
+        episodes = [{"id": e.id, "label": e.label, "shock": e.rounded, "rounded_shock": e.rounded, "source": "rounded",
+                     "series": None, "peak": None, "trough": None} for e in EPISODES if e.rounded is not None]
     scenarios = [
-        {"id": sid, "label": label, "shock": shock, "loss_eur": round(-shock * value, 2), "value_after_eur": round(value * (1 + shock), 2)}
-        for sid, label, shock in MARKET_SCENARIOS
+        {**ep, "loss_eur": round(-ep["shock"] * value, 2), "value_after_eur": round(value * (1 + ep["shock"]), 2)}
+        for ep in [*episodes, MILD_SCENARIO]
     ]
     # EUR up 10 % cuts a dollar asset by 1 - 1/1.1; EUR down 10 % lifts it by 1/0.9 - 1.
     fx = [
@@ -66,8 +73,10 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
         float(perf.get("value_start_eur") or 0.0) + float(perf.get("net_contributions_eur") or 0.0)
         if perf.get("available") else None
     )
-    out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions)
+    from app.foundation.stress_episodes import measured_episodes
+
+    out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions, measured_episodes(db))
     return {
         **base, "available": True, **out,
-        "note": "Rounded peak-to-trough moves of a broad world stock index applied to the whole book. Not a forecast; bonds, gold and hedges are not modelled.",
+        "note": "Measured peak-to-trough falls of a broad stock index (where our price history reaches back; otherwise a rounded figure, marked) applied to the whole book. Not a forecast; bonds, gold and hedges are not modelled.",
     }
