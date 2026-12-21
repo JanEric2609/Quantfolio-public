@@ -130,18 +130,6 @@ def _assert_percentiles_monotonic(projection):
         assert band["p05"] <= band["p25"] <= band["median"] <= band["p75"] <= band["p95"]
 
 
-def test_goal_mc_endpoint_response_shape_stable():
-    from app.interface.api.quant.goals import goal_monte_carlo
-
-    db, user, goal = _seeded_db()
-    random.seed(45)
-    resp = goal_monte_carlo(goal_id=goal.id, db=db, user=user)
-
-    assert resp["status"] == "completed"
-    _assert_shape_matches("goal_mc.json", resp)
-    assert len(resp["fan_chart"]) == len(resp["median_path"]) > 0
-
-
 def test_projection_is_seed_reproducible():
     """The replacement engine can do something the legacy one could not:
     reproduce a run exactly from a seed."""

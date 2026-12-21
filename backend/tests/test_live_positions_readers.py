@@ -23,7 +23,6 @@ DKB_POSITION_ALLOWED = {
     "foundation/portfolio/isin_resolver.py",
     "foundation/portfolio_service.py",
     "interface/api/admin_repair.py",
-    "interface/api/dkb.py",
 }
 
 BROKER_POSITION_ALLOWED = {
