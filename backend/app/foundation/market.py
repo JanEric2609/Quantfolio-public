@@ -78,6 +78,9 @@ def quote(db: Session, ticker: str) -> dict[str, Any]:
     live_result = build_provider_registry(db).get_quote(ticker)
     live = live_result.get("data") if live_result.get("ok") else None
     if live and _is_valid_close(live.get("close")):
+        dead = _dead_quote_bar(db, ticker, live)
+        if dead is not None:
+            return dead
         _upsert_price(db, ticker, live)
         return {
             "ticker": ticker,
@@ -105,6 +108,46 @@ def quote(db: Session, ticker: str) -> dict[str, Any]:
         "source": "unavailable",
         "stale": True,
         "message": "; ".join(live_result.get("quality", {}).get("warnings", [])) or "No quote is cached and live market data is unavailable.",
+    }
+
+
+#: A live quote with no volume that sits this far from the newest stored bar is a stale flat line, not a price.
+DEAD_QUOTE_DEVIATION = 0.02
+#: ... judged against a bar no older than this.
+DEAD_QUOTE_BAR_DAYS = 7
+
+
+def _dead_quote_bar(db: Session, ticker: str, live: dict[str, Any]) -> dict[str, Any] | None:
+    """The newest stored bar as the quote, when Yahoo's live quote is a flat line with no volume.
+
+    2026-12-21: Yahoo's LWLD.PA quote sat at 5.526 with zero volume for days while the fund traded at about 5.15
+    (bars and the broker agree), so the held fund was valued about 7 % too high. A zero-volume quote more than
+    :data:`DEAD_QUOTE_DEVIATION` away from a bar from the last :data:`DEAD_QUOTE_BAR_DAYS` days is not cached or
+    returned; the bar's close is, marked stale. Without a recent bar there is nothing to judge it by and the quote stands.
+    """
+    try:
+        volume = live.get("volume")
+        if volume is None or float(volume) != 0.0:
+            return None
+        price = float(live["close"])
+        bars = BarStore(db).get_bars(ticker, start=datetime.now(UTC) - timedelta(days=DEAD_QUOTE_BAR_DAYS))
+        if bars is None or bars.empty:
+            return None
+        last = bars.iloc[-1]
+        bar_close = float(last["close"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    if not (bar_close > 0 and abs(price / bar_close - 1) > DEAD_QUOTE_DEVIATION):
+        return None
+    logger.warning("quote %s: live %s has no volume and is %.1f%% from the last bar %s; using the bar", ticker, price, (price / bar_close - 1) * 100, bar_close)
+    return {
+        "ticker": ticker,
+        "price": bar_close,
+        "currency": last.get("currency") or live.get("currency") or _resolve_quote_currency(db, ticker),
+        "source": str(last.get("provider") or "bar"),
+        "stale": True,
+        "as_of": str(last["ts"]),
+        "message": f"Live quote {price:g} had no volume and was {abs(price / bar_close - 1):.0%} from the last bar; showing the bar close.",
     }
 
 
