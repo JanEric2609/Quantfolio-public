@@ -1,7 +1,6 @@
 """Portfolio risk API endpoints (Portfolio -> Risk).
 
 GET /api/verification/risk/{portfolio_id}   — VaR, drawdown, concentration, currency look-through, alerts
-GET /api/verification/stress/{portfolio_id} — what-if scenarios (market drop, FX)
 
 ``portfolio_id`` may be the literal ``main`` for the signed-in user's main
 portfolio, so the page does not need a separate lookup.
@@ -20,12 +19,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.decision.verification.risk import risk_assessment_with_alerts
-from app.decision.verification.stress import run_stress_test
 from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import Portfolio, User
 from app.foundation.portfolio_service import main_portfolio
-from app.foundation.schemas import RiskAssessmentOut, StressTestResultOut
+from app.foundation.schemas import RiskAssessmentOut
 
 logger = logging.getLogger(__name__)
 
@@ -64,17 +62,3 @@ def get_risk_assessment(
     result = asdict(assessment)
     result["alerts"] = [asdict(a) for a in alerts]
     return result
-
-
-@router.get("/stress/{portfolio_id}", response_model_exclude_unset=True, response_model=StressTestResultOut)
-def get_stress_test(
-    portfolio_id: str,
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    """What-if scenarios on today's holdings: a market drop and two FX scenarios.
-
-    Illustrations of exposure, not forecasts — no probabilities are attached.
-    """
-    portfolio = _resolve_portfolio(portfolio_id, user, db)
-    return asdict(run_stress_test(portfolio.id, db))

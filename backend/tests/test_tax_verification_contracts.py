@@ -6,7 +6,7 @@ harness pattern todo 32 established for the budget router.
 
 The verification half of this harness (confidence, attribution, compare,
 report, summary, audit-logs, alerts) was removed in 2026-10 together with those
-endpoints; the surviving verification routes (risk, stress) are covered by
+endpoints; the surviving verification route (risk) are covered by
 test_verification_risk.py / test_verification_alerts.py, and the trust routes
 by test_trust_verdict.py.
 
@@ -712,12 +712,12 @@ def test_every_tax_route_has_response_model() -> None:
 
 
 def test_verification_routes_have_response_models() -> None:
-    """Both remaining /api/verification routes (risk, stress) declare a response_model."""
+    """The one remaining /api/verification route (risk) declares a response_model."""
     from app.interface.api.verification import router as ver_router
 
     routes = [route for route in ver_router.routes if isinstance(route, APIRoute)]
     paths = sorted({route.path for route in routes})
-    assert paths == ["/api/verification/risk/{portfolio_id}", "/api/verification/stress/{portfolio_id}"]
+    assert paths == ["/api/verification/risk/{portfolio_id}"]
 
     untyped = sorted(f"{sorted(route.methods)} {route.path}" for route in routes if route.response_model is None)
     assert untyped == [], f"verification routes lack response_model: {untyped}"

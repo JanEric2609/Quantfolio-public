@@ -14,7 +14,7 @@ from uuid import uuid4
 import pytest
 from conftest import _memory_db
 
-from app.decision.verification.stress import PREDEFINED_SCENARIOS, _apply_scenario_to_holding
+from app.foundation.etf_currency import exposure_for_holding
 from app.foundation.etf_currency import (
     ETF_INDEX,
     SEED,
@@ -165,13 +165,11 @@ def test_refresh_stores_each_index_and_survives_a_failure():
     assert db.get(IndexCurrencyWeights, "msci_em") is None  # the seed still answers for it
 
 
-def test_dollar_slump_hits_the_foreign_share_of_an_index_etf():
-    """EUNL.DE used to escape every FX scenario because it is quoted in EUR."""
+def test_an_index_etf_quoted_in_euros_still_has_a_foreign_share():
+    """EUNL.DE used to escape every FX scenario because it is quoted in EUR; the stress card's dollar share uses this."""
     db = _memory_db()
-    slump = next(s for s in PREDEFINED_SCENARIOS if s.name == "Dollar Slump")
-    shock = _apply_scenario_to_holding(_holding(WORLD, "EUNL.DE"), slump, "EUR", db)
     foreign = 1 - SEED["msci_world"]["EUR"] / sum(SEED["msci_world"].values())
-    assert shock == pytest.approx(-slump.currency_shock_pct * foreign)
+    assert exposure_for_holding(db, _holding(WORLD, "EUNL.DE")).foreign_share("EUR") == pytest.approx(foreign)
 
 
 def test_every_mapped_isin_names_a_known_index():

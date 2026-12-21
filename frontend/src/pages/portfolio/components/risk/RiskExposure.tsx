@@ -3,7 +3,7 @@ import { Badge } from "../../../../components/ui/badge";
 import { BarChart } from "../../../../components/charts/BarChart";
 import { DonutChart } from "../../../../components/charts/DonutChart";
 import { Skeleton } from "../../../../components/ui/skeleton";
-import type { RiskAssessment, VerificationStressResult } from "../../../../lib/api";
+import type { RiskAssessment } from "../../../../lib/api";
 import { formatNumber } from "../../../../lib/format";
 
 const pct = (v: number, digits = 1) => `${formatNumber((v * 100), { digits: digits })} %`;
@@ -140,43 +140,3 @@ export function AssetTypeCard({ risk }: { risk: RiskAssessment }) {
 
 const eur = (v: number) =>
   new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
-
-/** What-if scenarios: a market drop and two currency moves. Illustrations of exposure, not forecasts. */
-export function StressCard({ stress, loading }: { stress: VerificationStressResult | undefined; loading: boolean }) {
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">What-if scenarios</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {loading ? (
-          [0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full" />)
-        ) : !stress || stress.scenarios.length === 0 ? (
-          <p className="py-4 text-center text-sm text-text-muted">No scenarios yet: they need at least one holding with a value.</p>
-        ) : (
-          <>
-            <ul className="divide-y divide-border">
-              {stress.scenarios.map((s) => {
-                const down = s.portfolio_impact_pct < 0;
-                return (
-                  <li key={s.scenario_name} className="space-y-1 py-3 first:pt-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-medium text-text-primary">{s.scenario_name}</span>
-                      <span className={`font-mono text-sm font-semibold tabular-nums ${down ? "text-danger" : "text-success"}`}>
-                        {s.portfolio_impact_pct > 0 ? "+" : ""}
-                        {formatNumber(s.portfolio_impact_pct, { digits: 1 })} %
-                      </span>
-                    </div>
-                    <p className="text-xs text-text-secondary">{s.description}</p>
-                    <p className="font-mono text-[11px] text-text-muted">Largest single-holding loss {eur(s.worst_case_loss)}</p>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-[11px] italic text-text-muted">{stress.note}</p>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
