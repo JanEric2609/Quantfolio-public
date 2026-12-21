@@ -150,8 +150,6 @@ class DataIngester:
         self.registry = build_provider_registry(db)
         #: Days of the last bar call that came back with a NaN close (the provider sent the session, no close).
         self.last_nan_close: list[str] = []
-        #: The same days with what the provider did send for them: ``{day: {ts, open, high, low, volume}}``.
-        self.last_nan_rows: dict[str, dict[str, Any]] = {}
 
     def _resolve_currency(self, symbol: str) -> str:
         """Quote unit for bars a provider returned without one.
@@ -257,10 +255,6 @@ class DataIngester:
                 only_newest = nan_count == 1 and bool(nan_mask.iloc[-1])
                 # Kept for callers that must tell "the provider has no such day" from "it sent the day without a close".
                 self.last_nan_close = [str(pd.Timestamp(t).date()) for t in df.loc[nan_mask, "ts"]]
-                self.last_nan_rows = {
-                    str(pd.Timestamp(r["ts"]).date()): {k: (r.get(k) if k == "ts" else _finite(r.get(k))) for k in ("ts", "open", "high", "low", "volume") if k in r}
-                    for _, r in df.loc[nan_mask].iterrows()
-                }
                 logger.log(
                     logging.DEBUG if only_newest else logging.WARNING,
                     "Symbol %s: rejecting %d rows with NaN close prices",
@@ -460,7 +454,6 @@ class DataIngester:
             Dict with counts and provider info.
         """
         self.last_nan_close = []
-        self.last_nan_rows = {}
         pin = self._pin(symbol)
         pinned: str | None = pin.provider if pin is not None else None
         full_window = not start_date and bool(days) and int(days or 0) >= 365 * 4

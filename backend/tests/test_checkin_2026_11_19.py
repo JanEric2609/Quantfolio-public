@@ -366,23 +366,16 @@ def test_a_session_sent_without_a_close_is_the_providers_gap_not_a_miss():
 
     def ingest(symbol: str, start: str) -> dict:
         asked.append(symbol)
-        return {"success": True, "nan_close": ["2026-11-18"], "nan_rows": {"2026-11-18": {"low": 9.0, "high": 11.0}}}
+        return {"success": True, "nan_close": ["2026-11-18"]}
 
-    filled: list[str] = []
-
-    def fill(symbol: str, day: date, row: dict) -> bool:
-        filled.append(symbol)
-        return symbol == "S000.DE"
-
-    report = bcu.catch_up_lagging_bars(db, now=NOW, ingest=ingest, fill=fill)
+    report = bcu.catch_up_lagging_bars(db, now=NOW, ingest=ingest)
     n = bcu.MAX_MISS_STREAK + 30
     assert len(asked) == n  # no miss streak: the provider answered every time
     assert report["no_close"] == n and report["still_lagging"] == 0
     assert report["stopped_early"] is False and "provider_slow" not in report
     assert report["reasons"] == {"session sent without a close": n}
-    assert len(filled) == bcu.MAX_FILLS_PER_RUN and report["filled"] == 1
 
-    again = bcu.catch_up_lagging_bars(db, now=NOW + timedelta(hours=1), ingest=ingest, fill=fill)
+    again = bcu.catch_up_lagging_bars(db, now=NOW + timedelta(hours=1), ingest=ingest)
     assert again["tried"] == n  # asked again every run: the close may arrive any hour
 
 
@@ -398,3 +391,56 @@ def test_a_backup_close_is_believed_only_inside_the_sessions_own_range():
     assert not close_within_session(float("nan"), row, 127.705)
     assert not close_within_session(130.0, {}, 127.705)  # no range from the primary provider: nothing to check against
     assert not close_within_session(130.0, row, 90.0)  # a 44 % jump from the last stored close
+
+
+def test_old_gaps_get_a_true_close_while_the_backup_quota_lasts_then_the_last_print():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    n = bcu.MAX_FILLS_PER_RUN + 4
+    for i in range(n):
+        _bar(db, f"S{i:03d}.DE", date(2026, 11, 16))
+    now = datetime(2026, 11, 19, 10, 0, tzinfo=UTC)  # the expected session is 11-18: one day old, below FILL_AFTER_DAYS
+    backup_asked: list[str] = []
+    printed: list[str] = []
+
+    def ingest(symbol: str, start: str) -> dict:
+        return {"success": True}  # Yahoo leaves the day out altogether
+
+    def fill(symbol: str, day: date, row: dict) -> bool:
+        backup_asked.append(symbol)
+        return symbol == "S000.DE"
+
+    def last_print(symbol: str, day: date, row: dict) -> bool:
+        printed.append(symbol)
+        return True
+
+    def bars(symbol: str, day: date) -> dict:
+        return {"open": 10.0, "high": 11.0, "low": 9.0, "volume": 5, "close": 10.5}
+
+    report = bcu.catch_up_lagging_bars(db, now=now, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert backup_asked == [] and printed == []  # too recent: Yahoo may simply be late
+
+    later = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)  # 11-19 expected now; 11-18 would be two days old
+    report = bcu.catch_up_lagging_bars(db, now=later, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert backup_asked == [] and printed == []  # the expected session is yesterday's: still recent
+
+    much_later = datetime(2026, 11, 23, 10, 0, tzinfo=UTC)  # Monday; expected Friday 11-20, three days old
+    report = bcu.catch_up_lagging_bars(db, now=much_later, ingest=ingest, fill=fill, last_print=last_print, session_bars=bars)
+    assert len(backup_asked) == bcu.MAX_FILLS_PER_RUN  # the backup quota is respected
+    assert "S000.DE" not in printed  # a true close is not overwritten by a last print
+    assert report["filled"] == 1 and report["filled_last_print"] == n - 1
+    assert report["still_lagging"] == 0  # filled series are no longer behind
+
+
+def test_a_session_without_any_trading_data_is_left_alone():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    _bar(db, "AAA.DE", date(2026, 11, 20))
+    report = bcu.catch_up_lagging_bars(
+        db, now=datetime(2026, 11, 25, 10, 0, tzinfo=UTC), ingest=lambda s, d: {"success": True},
+        fill=lambda *a: pytest.fail("filled a day with no data"), last_print=lambda *a: pytest.fail("filled a day with no data"),
+        session_bars=lambda s, d: None,
+    )
+    assert report["filled"] == 0 and report["filled_last_print"] == 0
