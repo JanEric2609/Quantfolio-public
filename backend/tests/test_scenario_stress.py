@@ -214,3 +214,18 @@ def test_the_saving_rate_needs_a_long_enough_record():
              patch("app.foundation.live_positions.combined_positions", return_value=[]):
             got = ss.book_stress(db, "u1")["saving_per_year_eur"]
         assert got == (None if expect is None else round(expect, 2))
+
+
+def test_rounded_fallback_rows_are_asked_again_after_ten_minutes_not_twelve_hours(monkeypatch):
+    import time as _time
+
+    from app.foundation import eur_prices, stress_episodes as se
+
+    monkeypatch.setattr(eur_prices, "eur_closes", lambda db, symbol, days=0, **k: {})
+    se.reset_memo()
+    db = _memory_db()
+    assert any(r["source"] == "rounded" for r in se.measured_episodes(db))
+    now = _time.monotonic()
+    monkeypatch.setattr(se.time, "monotonic", lambda: now + 601)
+    stamp = next(iter(se._memo.values()))[0]
+    assert now + 601 - stamp >= se._TTL_SECONDS  # expired: the next call measures again

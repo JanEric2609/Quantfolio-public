@@ -129,10 +129,14 @@ def eur_closes(
     *,
     allow_live: bool = True,
     rate_cache: dict[str, dict[str, float] | None] | None = None,
+    final_only: bool = False,
 ) -> dict[str, float]:
-    """``{YYYY-MM-DD: close in EUR}`` over the last ``days`` calendar days."""
+    """``{YYYY-MM-DD: close in EUR}`` over the last ``days`` calendar days.
+
+    ``final_only`` leaves out placeholder bars (``market.PROVISIONAL_PROVIDERS``): set it where the series scores
+    evidence."""
     try:
-        bars = market_service.history(db, symbol, days=days, allow_live=allow_live)
+        bars = market_service.history(db, symbol, days=days, allow_live=allow_live, final_only=final_only)
     except Exception as exc:  # noqa: BLE001 - a provider outage means no series
         logger.warning("eur_closes: history for %s failed: %s", symbol, exc)
         return {}

@@ -207,3 +207,22 @@ def test_liquid_rows_thin_a_long_expiry_across_all_strikes_not_just_the_money():
     assert len(out) == om.SNAPSHOT_PER_EXPIRY
     strikes = [r["strike"] for r in out]
     assert strikes[0] == 50.0 and strikes[-1] == 149.0  # both wings kept
+
+
+def test_liquid_rows_drop_a_quote_with_a_missing_or_nan_iv():
+    ok = {**_row("call", 0.5, 0.25), "bid": 1.0, "ask": 1.2}
+    nan = {**_row("call", 0.5, float("nan")), "bid": 1.0, "ask": 1.2}
+    none = {**_row("put", -0.3, None), "bid": 1.0, "ask": 1.2}
+    assert [r["iv"] for r in om.liquid_rows([nan, none, ok])] == [0.25]
+
+
+def test_a_second_snapshot_of_the_same_night_is_a_no_op_not_an_error():
+    from app.foundation.models.entities import OptionChainSnapshot
+
+    db = _memory_db()
+    chain = [{**_row("call", 0.5, 0.25), "bid": 1.0, "ask": 1.2}]
+    with patch("app.foundation.market.latest_cached_close", return_value=100.0):
+        assert om.save_snapshot(db, "AAPL", TODAY, chain) is True
+        db.commit()
+        assert om.save_snapshot(db, "AAPL", TODAY, chain) is False
+    assert db.query(OptionChainSnapshot).count() == 1

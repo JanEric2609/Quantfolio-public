@@ -77,6 +77,10 @@ def replay_window(
     wsum = sum(weights[k] for k in paths)
     if wsum <= 0:
         return {"id": episode.id, "label": episode.label, "available": False}
+    # A holding whose first bar came too late to follow is not covered: count shares from what was actually replayed.
+    own = {k: v for k, v in own.items() if k in paths}
+    proxied = [k for k in proxied if k in paths]
+    covered = sum(weights[k] for k in paths)
     value = {d: sum(weights[k] / wsum * paths[k][d] for k in paths) for d in days}
     dd = peak_to_trough(value, episode.start, episode.end)
     ordered = [value[d] for d in days]

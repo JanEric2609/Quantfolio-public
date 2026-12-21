@@ -135,3 +135,20 @@ def test_risk_series_joins_a_dated_benchmark():
         [0.01, 0.02, 0.03], ["d1", "d2", "d3"], benchmark_returns={"d2": 0.2, "d3": 0.3, "d9": 9.0},
     )
     assert out["regression_points"] == [[0.2, 0.02], [0.3, 0.03]]
+
+
+def test_final_only_leaves_out_placeholder_bars(monkeypatch):
+    from app.foundation import eur_prices, market
+
+    rows = [{"date": "2026-12-01", "close": 10.0, "source": "yahoo"},
+            {"date": "2026-12-02", "close": 11.0, "source": "yahoo_last_print"}]
+    monkeypatch.setattr(market, "_history_rows", lambda *a, **k: list(rows))
+    monkeypatch.setattr(eur_prices, "to_eur", lambda db, sym, closes, **k: (closes, None))
+    assert set(eur_prices.eur_closes(None, "XYZ")) == {"2026-12-01", "2026-12-02"}
+    assert set(eur_prices.eur_closes(None, "XYZ", final_only=True)) == {"2026-12-01"}
+
+
+def test_the_placeholder_provider_tag_matches_the_catch_up_job():
+    from app.foundation import bar_catch_up, market
+
+    assert bar_catch_up.LAST_PRINT_PROVIDER in market.PROVISIONAL_PROVIDERS

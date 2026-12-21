@@ -218,6 +218,16 @@ def _no_live_revenue_confirmation(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_return_memo():
+    """tail_risk keeps daily returns ten minutes per engine and symbol; a test must not see another's."""
+    from app.foundation import tail_risk
+
+    tail_risk.reset_inputs_memo()
+    yield
+    tail_risk.reset_inputs_memo()
+
+
+@pytest.fixture(autouse=True)
 def _no_live_isin_lookup(monkeypatch):
     """A mandate buy of a never-held ticker asks yfinance for its ISIN; offline in tests."""
     from app.decision.llm_portfolio import review
