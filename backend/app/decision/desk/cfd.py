@@ -52,16 +52,31 @@ SPEC = prereg.SPEC["cfd"]
 SPREAD_BP: dict[str, Decimal] = {k: Decimal(v) for k, v in SPEC["spread_bp"].items()}
 FX_FEE = Decimal(SPEC["fx_fee_on_result"])
 MAX_EXPOSURE_EUR = Decimal(SPEC["max_exposure_eur"])
-#: Trading 212 CFD facts as the owner's app showed them on 2026-11-23 (about 17:40 Berlin). Display
+#: Trading 212 CFD facts as the owner's app showed them (spreads: latest reading above; the rest 2026-11-23). Display
 #: and the owner's calculator only: paper scoring keeps the pre-registered SPREAD_BP and FX_FEE.
+#: Dated spread readings from the owner's Trading 212 ticket, oldest first: ``(date, time label, {market: (sell, buy)})``
+#: in index points (the display quote). The newest reading feeds ``T212["spread_bp"]`` below. One reading is a point in
+#: the day, not a spread: spreads widen at the open and the close, so add readings at EU open, midday and US open.
+T212_READINGS: tuple[tuple[str, str, dict[str, tuple[Decimal, Decimal]]], ...] = (
+    ("2026-12-21", "11:24 Berlin", {
+        "DAX": (Decimal("25923.9"), Decimal("25926.1")), "ES50": (Decimal("6193.3"), Decimal("6195.7")),
+        "SPX": (Decimal("7404.61"), Decimal("7405.15")), "NDX": (Decimal("28309.21"), Decimal("28311.04"))}),
+)
+
+
+def spread_bp_from_quote(sell: Decimal, buy: Decimal) -> Decimal:
+    """The quoted spread as basis points of the mid price, to two decimals."""
+    return ((buy - sell) / ((buy + sell) / 2) * Decimal(10000)).quantize(Decimal("0.01"))
+
+
 T212 = {
-    "spread_bp": {"DAX": Decimal("0.5"), "ES50": Decimal("3.8"), "SPX": Decimal("0.75"), "NDX": Decimal("0.6")},
+    "spread_bp": {k: spread_bp_from_quote(*q) for k, q in T212_READINGS[-1][2].items()},
     "margin_rate": Decimal("0.05"),  # 1:20 on major indices (ESMA retail)
     "overnight_rate": Decimal("0.000083"),  # 0.0083 % of the position value per night
     "fx_fee_on_result": Decimal("0.005"),  # USD markets, charged on the P&L at close
     "min_order_eur": Decimal("20"),  # minimum order value (TECH100: 0.000816 units)
     "quantity_decimals": 4,
-    "observed": "2026-11-23",
+    "observed": f"{T212_READINGS[-1][0]} ({T212_READINGS[-1][1]}, one reading per market; margin, overnight and FX fee as of 2026-11-23)",
 }
 EVENT_OWNER_CLOSE: Any = None  # set by events.py (a hook, so that cfd never imports the event engine)
 SESSION_MINUTES = {"XETR": 510, "XNYS": 390}  # 09:00-17:30 Berlin, 09:30-16:00 New York
