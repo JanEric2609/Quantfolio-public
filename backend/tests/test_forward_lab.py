@@ -120,7 +120,7 @@ def lab(monkeypatch):
     db.commit()
     state = {"cutoff": days[-1]}
 
-    def fake_closes(_db, symbol, days=0, allow_live=True, rate_cache=None):
+    def fake_closes(_db, symbol, days=0, allow_live=True, rate_cache=None, final_only=False):
         series = bench if symbol == "EUNL.DE" else closes.get(symbol, {})
         return {d: v for d, v in series.items() if d <= state["cutoff"]}
 

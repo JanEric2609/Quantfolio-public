@@ -69,13 +69,13 @@ THRESHOLD = 1.0 / rb.ALPHA
 def _load_panel(db: Session, symbols: list[str], bench: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
     """(closes carried at most FFILL_LIMIT days, real-bar mask, benchmark closes) on the benchmark's days."""
     rate_cache: dict[str, dict[str, float] | None] = {}
-    bench_closes = eur_prices.eur_closes(db, bench, days=HISTORY_DAYS, allow_live=False, rate_cache=rate_cache)
+    bench_closes = eur_prices.eur_closes(db, bench, days=HISTORY_DAYS, allow_live=False, rate_cache=rate_cache, final_only=True)
     if not bench_closes:
         return pd.DataFrame(), pd.DataFrame(), pd.Series(dtype=float)
     days = sorted(bench_closes)
     raw: dict[str, pd.Series] = {}
     for sym in symbols:
-        closes = eur_prices.eur_closes(db, sym, days=HISTORY_DAYS, allow_live=False, rate_cache=rate_cache)
+        closes = eur_prices.eur_closes(db, sym, days=HISTORY_DAYS, allow_live=False, rate_cache=rate_cache, final_only=True)
         if closes:
             raw[sym] = pd.Series(closes, dtype=float)
     frame = pd.DataFrame(raw).reindex(days)

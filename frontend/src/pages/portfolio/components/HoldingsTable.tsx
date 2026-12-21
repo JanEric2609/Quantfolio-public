@@ -98,8 +98,13 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
       const marketValue = latestPrice != null ? Number(holding.quantity) * latestPrice : null;
       return { ...holding, latestPrice, marketValue, valueCurrency: quote?.currency ?? holding.currency, quoteStale: quote?.stale ?? true, dayPnlPct: holding.ticker ? moves.data?.[holding.ticker]?.deltaPct : undefined, weight: 0, costPerYear: yearlyFundCost(marketValue, holding.ter_pct), heldAt: heldAt(holding, depotsByIsin) };
     });
-    const total = valued.reduce((sum, row) => sum + (row.marketValue ?? 0), 0);
-    return valued.map((row) => ({ ...row, weight: total ? (row.marketValue ?? 0) / total : 0 }));
+    // Each synced position carries its euro value; summing quote-currency values would overweight USD/CAD lines.
+    const eurByIsin = new Map<string, number>();
+    for (const position of wealth.data?.positions ?? []) {
+      if (position.isin && brokerOf(position.source)) eurByIsin.set(position.isin, (eurByIsin.get(position.isin) ?? 0) + position.current_value);
+    }
+    const weights = euroWeights(valued.map((row) => ({ isin: row.isin, marketValue: row.marketValue, valueCurrency: row.valueCurrency })), eurByIsin);
+    return valued.map((row, i) => ({ ...row, weight: weights[i] }));
   }, [holdings.data, moves.data, quotes.data, wealth.data]);
   const columns: ColumnDef<HoldingRow>[] = [
     { accessorKey: "ticker", header: "Ticker", cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span> },

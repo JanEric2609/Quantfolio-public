@@ -9,6 +9,7 @@ in ``quant_metrics``; this module adds only the intervals and the exceedance tes
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Callable, Sequence
 from datetime import date
 from typing import Any
@@ -85,13 +86,36 @@ def tail_report(returns: Sequence[float], value_eur: float) -> dict[str, Any]:
                     "the far tail; this is an estimate, not a limit."}
 
 
+_RETURNS_TTL_S = 600
+_returns_memo: dict[tuple[int, str, int], tuple[float, dict[str, float]]] = {}
+
+
+def reset_inputs_memo() -> None:
+    _returns_memo.clear()
+
+
+def _daily_returns(db: Session, symbol: str, days: int) -> dict[str, float]:
+    """A symbol's daily euro returns, kept ten minutes: the tail, replay and factor views each read ten years of
+    prices per holding, and a cold cache may reach the provider. Weights are never kept, so a sync shows at once."""
+    from app.foundation.eur_prices import eur_closes, returns_by_date
+
+    key = (id(db.get_bind()), symbol, days)
+    hit = _returns_memo.get(key)
+    if hit and time.monotonic() - hit[0] < _RETURNS_TTL_S:
+        return hit[1]
+    out = returns_by_date(eur_closes(db, symbol, days=days))
+    if out:
+        _returns_memo[key] = (time.monotonic(), out)
+    return out
+
+
 def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
     """Today's weights and each holding's daily euro returns (~10 years), a stand-in index where history is short.
 
     Returns ``{"ok": False, "reason": ...}`` or ``{"ok": True, "total", "weights", "series", "own_keys", "bench"}``;
     ``bench`` is the benchmark's daily returns (empty if unavailable). Shared by the tail and factor-stress views.
     """
-    from app.foundation.eur_prices import benchmark_ticker, eur_closes, returns_by_date
+    from app.foundation.eur_prices import benchmark_ticker
     from app.foundation.live_positions import asset_type_for, combined_positions
     from app.foundation.stress_episodes import PROXY_SYMBOLS
 
@@ -102,16 +126,16 @@ def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
         return {"ok": False, "reason": "No synced securities yet."}
     days = 3650
     bench_symbol = benchmark_ticker(db)
-    bench = returns_by_date(eur_closes(db, bench_symbol, days=days))
+    bench = _daily_returns(db, bench_symbol, days)
     proxy: dict[str, float] = {}
     for sym in (bench_symbol, *(s for s, _ in PROXY_SYMBOLS)):
-        proxy = bench if sym == bench_symbol else returns_by_date(eur_closes(db, sym, days=days))
+        proxy = bench if sym == bench_symbol else _daily_returns(db, sym, days)
         if len(proxy) >= MIN_DAYS:
             break
     series: dict[str, dict[str, float]] = {}
     own_keys: set[str] = set()
     for p in positions:
-        r = returns_by_date(eur_closes(db, p.ticker, days=days)) if p.ticker else {}
+        r = _daily_returns(db, p.ticker, days) if p.ticker else {}
         if len(r) >= MIN_DAYS:
             series[p.key] = r
             own_keys.add(p.key)

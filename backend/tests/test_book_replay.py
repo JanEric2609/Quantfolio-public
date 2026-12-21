@@ -85,3 +85,12 @@ def test_book_replay_gathers_weights_and_skips_derivatives(monkeypatch):
     assert out["available"] is False and len(out["episodes"]) == 4  # no prices anywhere: honest "unavailable"
     monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: [])
     assert br.book_replay(_memory_db(), "u1")["available"] is False
+
+
+def test_a_holding_whose_first_bar_is_too_late_to_follow_is_not_counted_as_covered():
+    early = _fall_series()
+    late = {d: v for d, v in _fall_series().items() if d >= "2022-01-20"}
+    out = br.replay_window({"A": 0.5, "B": 0.5}, {"A": early, "B": late}, None, EP)
+    assert out["available"]
+    assert out["own_history_share"] + out["proxy_share"] + out["uncovered_share"] == pytest.approx(1.0, abs=0.001)
+    assert out["own_history_share"] == 0.5 and out["uncovered_share"] == 0.5

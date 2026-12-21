@@ -12,12 +12,14 @@ requests a minute (Basic allows 200), and kept in one internal ``app_settings`` 
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation.providers.alpaca_provider import AlpacaProvider, DataUnavailable
@@ -105,7 +107,7 @@ def liquid_rows(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
     (``SNAPSHOT_PER_EXPIRY`` per type) instead of being cut at the money."""
     lo, hi = SNAPSHOT_DELTA
     keep = [r for r in chain if "bid" in r and "ask" in r and r["ask"] >= r["bid"] > 0
-            and lo <= abs(float(r["delta"])) <= hi]
+            and lo <= abs(float(r["delta"])) <= hi and _finite(r.get("iv")) and _finite(r["bid"]) and _finite(r["ask"])]
     groups: dict[tuple[Any, str], list[dict[str, Any]]] = {}
     for r in keep:
         groups.setdefault((r["expiration"], r["type"]), []).append(r)
@@ -120,6 +122,13 @@ def liquid_rows(chain: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _finite(value: Any) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
 def save_snapshot(db: Session, symbol: str, today: date, chain: list[dict[str, Any]]) -> bool:
     """Keep tonight's liquid quotes of *symbol* with its last cached close (once per name and day)."""
     from app.foundation import market
@@ -130,7 +139,11 @@ def save_snapshot(db: Session, symbol: str, today: date, chain: list[dict[str, A
         return False
     if db.query(OptionChainSnapshot).filter_by(as_of=today, symbol=symbol).first() is not None:
         return False
-    db.add(OptionChainSnapshot(as_of=today, symbol=symbol, spot=market.latest_cached_close(db, symbol), rows_json=rows))
+    try:
+        with db.begin_nested():
+            db.add(OptionChainSnapshot(as_of=today, symbol=symbol, spot=market.latest_cached_close(db, symbol), rows_json=rows))
+    except IntegrityError:
+        return False  # a second run of the same night got there first
     return True
 
 

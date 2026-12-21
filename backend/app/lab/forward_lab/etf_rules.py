@@ -132,7 +132,7 @@ def compute(db: Any, bench: pd.Series) -> dict[str, Any]:
     }
     if len(risk) < MIN_DAYS:
         return {**result, "status": "not_enough_history", "days": len(risk)}
-    cash_map = eur_prices.eur_closes(db, CASH_TICKER, days=HISTORY_DAYS, allow_live=False)
+    cash_map = eur_prices.eur_closes(db, CASH_TICKER, days=HISTORY_DAYS, allow_live=False, final_only=True)
     cash = pd.Series(cash_map, dtype=float) if cash_map else None
     return {**result, "status": "ok", "cash_leg": "priced" if cash is not None else "none_zero_percent",
             **evaluate(risk, cash, START)}

@@ -491,10 +491,10 @@ def run_daily(db: Session, today: date | None = None) -> dict[str, Any]:
 
         def series(ticker: str) -> dict[str, float]:
             if ticker not in closes:
-                closes[ticker] = eur_prices.eur_closes(db, ticker, days=days, allow_live=False)
+                closes[ticker] = eur_prices.eur_closes(db, ticker, days=days, allow_live=False, final_only=True)
             return closes[ticker]
 
-        bench = eur_prices.eur_closes(db, eur_prices.benchmark_ticker(db), days=days, allow_live=False)
+        bench = eur_prices.eur_closes(db, eur_prices.benchmark_ticker(db), days=days, allow_live=False, final_only=True)
         for trade in trades:
             traded_on = _utc(trade.date).date()
             due = [c for c in open_checks if not c.resolved and c.horizon_end < traded_on]

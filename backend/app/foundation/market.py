@@ -139,10 +139,18 @@ def dividend_history(db: Session, ticker: str, start: date, *, strict: bool = Fa
 history_as_of: contextvars.ContextVar[str | None] = contextvars.ContextVar("history_as_of", default=None)
 
 
+#: Bars stored as a stand-in until the provider's own close arrives (``bar_catch_up.LAST_PRINT_PROVIDER``). Fine for a
+#: price display; evidence readers pass ``final_only=True`` so an outcome is never scored on a placeholder.
+PROVISIONAL_PROVIDERS = frozenset({"yahoo_last_print"})
+
+
 def history(
-    db: Session, ticker: str, days: int = 365, allow_live: bool = True
+    db: Session, ticker: str, days: int = 365, allow_live: bool = True, *, final_only: bool = False
 ) -> list[dict[str, Any]]:
-    """OHLCV history for ``ticker`` as :func:`_history_rows` returns it, capped at ``history_as_of`` when set."""
+    """OHLCV history for ``ticker`` as :func:`_history_rows` returns it, capped at ``history_as_of`` when set.
+
+    ``final_only`` drops bars from :data:`PROVISIONAL_PROVIDERS` (the evidence readers: forward lab, trade check,
+    Discover resolution)."""
     if not (ticker or "").strip():
         return []  # no symbol: never ask the provider chain for ""
     # Bars and the cache sit under the bare symbol; the providers get the spelling the caller used (EOD wants
@@ -150,6 +158,8 @@ def history(
     provider_symbol = (ticker or "").strip().upper()
     ticker = canonical_symbol(ticker)
     rows = _history_rows(db, ticker, days=days, allow_live=allow_live, provider_symbol=provider_symbol)
+    if final_only:
+        rows = [r for r in rows if r.get("source") not in PROVISIONAL_PROVIDERS]
     cap = history_as_of.get()
     if cap is None:
         return rows

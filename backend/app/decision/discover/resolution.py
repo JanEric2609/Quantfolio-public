@@ -79,7 +79,7 @@ def load_closes(db: Session, symbol: str, days: int) -> Series:
     grace window would have been recorded as ``delisted``. Catch it up first.
     """
     market.refresh_stale_bars(db, symbol, max_age_days=1.5)
-    rows = market.history(db, symbol, days=days, allow_live=True)
+    rows = market.history(db, symbol, days=days, allow_live=True, final_only=True)
     out: dict[date, float] = {}
     for row in rows:
         close, day = row.get("close"), row.get("date")

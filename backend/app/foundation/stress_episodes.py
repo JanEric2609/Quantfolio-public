@@ -21,6 +21,7 @@ EDGE_TOLERANCE_DAYS = 10
 #: Proxies tried after the configured benchmark, in order. Each is restated in euros by ``eur_prices``.
 PROXY_SYMBOLS: tuple[tuple[str, str], ...] = (("^GSPC", "S&P 500 in euros"),)
 _TTL_SECONDS = 12 * 3600
+_RETRY_SECONDS = 600
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,11 @@ def measured_episodes(db: Session) -> list[dict[str, Any]]:
         elif ep.rounded is not None:
             rows.append({"id": ep.id, "label": ep.label, "shock": ep.rounded, "rounded_shock": ep.rounded,
                          "source": "rounded", "series": None, "peak": None, "trough": None})
-    _memo[memo_key] = (time.monotonic(), rows)
+    stamp = time.monotonic()
+    if any(r["source"] == "rounded" for r in rows):
+        # A cold or failed price load falls back to rounded figures: look again in ten minutes, not twelve hours.
+        stamp -= _TTL_SECONDS - _RETRY_SECONDS
+    _memo[memo_key] = (stamp, rows)
     return [dict(r) for r in rows]
 
 

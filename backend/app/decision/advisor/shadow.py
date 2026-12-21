@@ -207,7 +207,7 @@ def resolve_shadow_forecasts(
     ]
     if not due:
         return 0
-    loader = closes_loader or (lambda s, sym, n: eur_closes(s, sym, days=n))
+    loader = closes_loader or (lambda s, sym, n: eur_closes(s, sym, days=n, final_only=True))
     span = (day - min(r.forecast_date for r in due)).days + 15
     cache: dict[str, dict[str, float]] = {}
 
