@@ -26,8 +26,15 @@ def _usd_share(xray: dict[str, Any]) -> float:
     return 0.0
 
 
+#: Round falls for the loss ladder (reverse stress, R6): what each would cost in euros.
+LADDER = (0.10, 0.20, 0.30, 0.40, 0.50)
+#: A saving rate needs at least this long a record before it is quoted.
+MIN_SAVING_DAYS = 90
+
+
 def stress_from(
     value: float, usd_share: float, contributions: float | None, episodes: list[dict[str, Any]] | None = None,
+    saving_per_year: float | None = None,
 ) -> dict[str, Any]:
     """The stress table for a book worth *value* euros (pure; the rest of this module only gathers inputs).
 
@@ -49,6 +56,9 @@ def stress_from(
         {"id": "eur_down", "label": "Euro 10 % weaker against the dollar", "change_eur": round(value * usd_share * (1 / (1 - FX_MOVE) - 1), 2)},
     ]
     reverse = None
+    ladder = [{"fall": f, "loss_eur": round(f * value, 2)} for f in LADDER] if value > 0 else []
+    # The fall that costs as much as a year of saving: a stress in the owner's own unit (how many years of deposits).
+    year_fall = round(saving_per_year / value, 4) if saving_per_year and saving_per_year > 0 and value > 0 else None
     if contributions is not None and contributions > 0 and value > 0:
         gain = value - contributions
         reverse = {
@@ -56,7 +66,9 @@ def stress_from(
             "fall_to_money_in": round(max(0.0, gain) / value, 4),
             "already_below": gain < 0,
         }
-    return {"value_eur": round(value, 2), "usd_share": round(usd_share, 4), "scenarios": scenarios, "fx": fx, "reverse": reverse}
+    return {"value_eur": round(value, 2), "usd_share": round(usd_share, 4), "scenarios": scenarios, "fx": fx, "reverse": reverse,
+            "ladder": ladder, "saving_per_year_eur": round(saving_per_year, 2) if saving_per_year else None,
+            "fall_equal_to_a_year_of_saving": year_fall}
 
 
 def book_stress(db: Session, user_id: str) -> dict[str, Any]:
@@ -75,7 +87,9 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
     )
     from app.foundation.stress_episodes import measured_episodes
 
-    out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions, measured_episodes(db))
+    span = int(perf.get("days") or 0) if perf.get("available") else 0
+    saving = float(perf.get("net_contributions_eur") or 0.0) / span * 365.0 if span >= MIN_SAVING_DAYS else None
+    out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions, measured_episodes(db), saving)
     from app.foundation.concentration_stress import book_concentration
 
     return {

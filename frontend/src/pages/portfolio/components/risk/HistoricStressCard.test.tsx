@@ -99,3 +99,12 @@ it("shows the bad-day table with its range and the backtest verdict", async () =
   expect(box.textContent).toMatch(/Loss on the worst/);
   expect((await screen.findByTestId("tail-backtest")).textContent).toMatch(/140 of 2000 days.*too low/);
 });
+
+it("shows the loss ladder and the fall that equals a year of saving", async () => {
+  api.mockImplementation(async (url: string) => url.endsWith("/replay") || url.endsWith("/tail") ? { available: false }
+    : { available: true, scenarios: [], fx: [], reverse: null, ladder: [{ fall: 0.1, loss_eur: 1000 }, { fall: 0.2, loss_eur: 2000 }],
+        saving_per_year_eur: 1200, fall_equal_to_a_year_of_saving: 0.12 });
+  wrap();
+  expect((await screen.findByTestId("loss-ladder")).textContent).toMatch(/1\.?\d*.*2.?000/s);
+  expect((await screen.findByTestId("year-of-saving")).textContent).toMatch(/as much as a year of your saving/);
+});

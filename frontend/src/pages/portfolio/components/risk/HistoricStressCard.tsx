@@ -20,6 +20,9 @@ export interface BookStress {
     largest_is_fund?: boolean; note?: string;
     shocks?: { id: string; label: string; weight: number; shock: number; loss_eur: number }[];
   };
+  ladder?: { fall: number; loss_eur: number }[];
+  saving_per_year_eur?: number | null;
+  fall_equal_to_a_year_of_saving?: number | null;
   reverse?: { contributions_eur: number; fall_to_money_in: number; already_below: boolean } | null;
   note?: string;
 }
@@ -96,6 +99,20 @@ export function HistoricStressCard() {
                   ? `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). The book is worth less than that today.`
                   : `You have put in ${eur(d.reverse.contributions_eur)} in total (the starting value plus later deposits). A fall of ${formatPercent(d.reverse.fall_to_money_in)} would wipe out everything the book has earned.`}
               </p>
+            ) : null}
+            {d.ladder && d.ladder.length > 0 ? (
+              <div data-testid="loss-ladder" className="space-y-1 border-t border-border pt-3">
+                <p className="text-xs font-medium text-text-secondary">What a fall would cost</p>
+                <p className="text-sm text-text-primary">
+                  {d.ladder.map((r) => `${formatPercent(-r.fall)}: -${eur(r.loss_eur)}`).join("  ·  ")}
+                </p>
+                {d.fall_equal_to_a_year_of_saving != null ? (
+                  <p className="text-sm text-text-primary" data-testid="year-of-saving">
+                    A fall of {formatPercent(d.fall_equal_to_a_year_of_saving)} would cost as much as a year of your saving
+                    ({eur(d.saving_per_year_eur ?? 0)} a year at the pace since tracking began).
+                  </p>
+                ) : null}
+              </div>
             ) : null}
             {t?.rows ? (
               <div data-testid="tail-risk" className="space-y-1 border-t border-border pt-3">
