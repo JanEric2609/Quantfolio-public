@@ -13620,71 +13620,6 @@
         "title": "StoredPlanAction",
         "type": "object"
       },
-      "StressScenarioResultOut": {
-        "properties": {
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "details": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "title": "Details",
-            "type": "object"
-          },
-          "portfolio_impact_pct": {
-            "title": "Portfolio Impact Pct",
-            "type": "number"
-          },
-          "scenario_name": {
-            "title": "Scenario Name",
-            "type": "string"
-          },
-          "worst_case_loss": {
-            "title": "Worst Case Loss",
-            "type": "number"
-          }
-        },
-        "required": [
-          "scenario_name",
-          "portfolio_impact_pct",
-          "worst_case_loss"
-        ],
-        "title": "StressScenarioResultOut",
-        "type": "object"
-      },
-      "StressTestResultOut": {
-        "properties": {
-          "created_at": {
-            "title": "Created At",
-            "type": "string"
-          },
-          "note": {
-            "default": "",
-            "title": "Note",
-            "type": "string"
-          },
-          "portfolio_id": {
-            "title": "Portfolio Id",
-            "type": "string"
-          },
-          "scenarios": {
-            "items": {
-              "$ref": "#/components/schemas/StressScenarioResultOut"
-            },
-            "title": "Scenarios",
-            "type": "array"
-          }
-        },
-        "required": [
-          "portfolio_id",
-          "created_at"
-        ],
-        "title": "StressTestResultOut",
-        "type": "object"
-      },
       "SubscriptionIn": {
         "properties": {
           "active": {
@@ -34581,49 +34516,6 @@
           }
         },
         "summary": "Get Risk Assessment",
-        "tags": [
-          "verification"
-        ]
-      }
-    },
-    "/api/verification/stress/{portfolio_id}": {
-      "get": {
-        "description": "What-if scenarios on today's holdings: a market drop and two FX scenarios.\n\nIllustrations of exposure, not forecasts \u2014 no probabilities are attached.",
-        "operationId": "get_stress_test_api_verification_stress__portfolio_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "portfolio_id",
-            "required": true,
-            "schema": {
-              "title": "Portfolio Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StressTestResultOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Stress Test",
         "tags": [
           "verification"
         ]

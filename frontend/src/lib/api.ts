@@ -1399,7 +1399,7 @@ export type QuantFanData = {
   p95: number[];
 };
 
-// --- Portfolio -> Risk (GET /api/verification/risk|stress/{id|main}) ---
+// --- Portfolio -> Risk (GET /api/verification/risk/{id|main}) ---
 
 export interface RiskAlertItem {
   id: string;
@@ -1436,21 +1436,6 @@ export interface RiskAssessment {
   alerts: RiskAlertItem[];
   insufficient_history: boolean;
   return_basis: ReturnBasis;
-}
-
-export interface StressScenarioItem {
-  scenario_name: string;
-  description: string;
-  portfolio_impact_pct: number;
-  worst_case_loss: number;
-  details: Record<string, number>;
-}
-
-export interface VerificationStressResult {
-  portfolio_id: string;
-  scenarios: StressScenarioItem[];
-  note: string;
-  created_at: string;
 }
 
 /** GET /api/performance/ledger/{id}/benchmark (inside the `research` envelope). */

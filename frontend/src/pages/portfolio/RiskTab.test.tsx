@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import type { RiskAssessment, VerificationStressResult } from "../../lib/api";
+import type { RiskAssessment } from "../../lib/api";
 import { RiskTab } from "./RiskTab";
 
 const apiMock = vi.fn();
@@ -42,20 +42,10 @@ function risk(over: Partial<RiskAssessment> = {}): RiskAssessment {
   };
 }
 
-const stress: VerificationStressResult = {
-  portfolio_id: "p1",
-  note: "What-if scenarios on today's holdings, not forecasts.",
-  created_at: "2026-09-30T00:00:00Z",
-  scenarios: [
-    { scenario_name: "Market Crash", description: "Broad market decline of 30%.", portfolio_impact_pct: -27.6, worst_case_loss: 4200, details: {} },
-    { scenario_name: "Dollar Slump", description: "EUR appreciates 15% vs USD.", portfolio_impact_pct: -9.2, worst_case_loss: 1500, details: {} },
-  ],
-};
-
-function mockApi(riskResult: RiskAssessment | Error, stressResult: VerificationStressResult | Error = stress) {
+function mockApi(riskResult: RiskAssessment | Error) {
   apiMock.mockReset();
   apiMock.mockImplementation((url: string) => {
-    const result = url.includes("/risk/") ? riskResult : stressResult;
+    const result = url.includes("/risk/") ? riskResult : new Error("not mocked");
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
   });
 }
@@ -76,12 +66,11 @@ describe("Portfolio -> Risk tab", () => {
     apiMock.mockReset();
   });
 
-  it("reads the main portfolio's risk and stress", async () => {
+  it("reads the main portfolio's risk", async () => {
     mockApi(risk());
     renderRisk();
     await screen.findByText("Loss and drawdown");
     expect(apiMock).toHaveBeenCalledWith("/api/verification/risk/main");
-    expect(apiMock).toHaveBeenCalledWith("/api/verification/stress/main");
   });
 
   it("shows VaR and drawdown with the window they were computed on", async () => {
@@ -173,18 +162,6 @@ describe("Portfolio -> Risk tab", () => {
     expect(await screen.findByText(/No alerts\. Drawdown, currency and single-name concentration are inside your thresholds/)).toBeInTheDocument();
   });
 
-  it("shows the what-if scenarios as illustrations, with no probabilities", async () => {
-    mockApi(risk());
-    renderRisk();
-
-    const list = await screen.findByText("Dollar Slump");
-    const item = list.closest("li") as HTMLElement;
-    expect(item).toHaveTextContent("-9,2 %");
-    expect(item).toHaveTextContent("EUR appreciates 15% vs USD.");
-    expect(screen.getByText("What-if scenarios on today's holdings, not forecasts.")).toBeInTheDocument();
-    expect(screen.queryByText(/freq/i)).not.toBeInTheDocument();
-  });
-
   it("links to the advanced view in Quant Lab", async () => {
     mockApi(risk());
     renderRisk();
@@ -215,12 +192,5 @@ describe("Portfolio -> Risk tab", () => {
     mockApi(risk());
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Loss and drawdown")).toBeInTheDocument();
-  });
-
-  it("keeps the rest of the page when only the stress test fails", async () => {
-    mockApi(risk(), new Error("stress down"));
-    renderRisk();
-    expect(await screen.findByText("Loss and drawdown")).toBeInTheDocument();
-    expect(await screen.findByText(/No scenarios yet/)).toBeInTheDocument();
   });
 });

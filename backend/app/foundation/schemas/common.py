@@ -1164,17 +1164,3 @@ class RiskAssessmentOut(BaseModel):
     insufficient_history: bool = False
     return_basis: ReturnBasisOut = Field(default_factory=ReturnBasisOut)
 
-
-class StressScenarioResultOut(BaseModel):
-    scenario_name: str
-    description: str = ""
-    portfolio_impact_pct: float
-    worst_case_loss: float
-    details: dict[str, float] = Field(default_factory=dict)
-
-
-class StressTestResultOut(BaseModel):
-    portfolio_id: str
-    scenarios: list[StressScenarioResultOut] = Field(default_factory=list)
-    note: str = ""
-    created_at: str

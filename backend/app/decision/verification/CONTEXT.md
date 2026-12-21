@@ -26,8 +26,7 @@ owns the append-only evidence ledgers of ADR 0018:
 2. **Portfolio → Risk** — `risk.py` (VaR, drawdown, Sharpe/Sortino from a
    cash-flow-free series of the *current* holdings' price history; HHI,
    look-through HHI, asset-type and currency exposure with ETF look-through,
-   `foundation.etf_currency`, ADR 0007 amendment 4), `stress.py` (three what-if
-   scenarios, no probabilities) and `alerts.py` (alert thresholds + single-name
+   `foundation.etf_currency`, ADR 0007 amendment 4), and `alerts.py` (alert thresholds + single-name
    concentration alerts).
 3. **Evidence ledgers (ADR 0018, pre-registered)** — `daily_ledger.py` freezes
    the calendar-time series the primary tests bet on
@@ -64,13 +63,12 @@ score was never compared to an outcome, and the series behind it
 `jobs.register_trust_daily_ledger_job` /
 `jobs.register_trust_weekly_ledger_job` (imported by `app.worker` only);
 `compute_risk_metrics`, `RiskAssessment`,
-`RiskAlert`, `ReturnBasis` (risk); `run_stress_test`, `StressTestResult`;
-`check_concentration_alerts`, `get_alert_thresholds`, `AlertThresholds`.
+`RiskAlert`, `ReturnBasis` (risk); `check_concentration_alerts`, `get_alert_thresholds`, `AlertThresholds`.
 
 ## Key collaborators
 
 - In: `app.interface.api.trust` (`/api/trust/*`) and
-  `app.interface.api.verification` (`/api/verification/risk|stress/{id}`).
+  `app.interface.api.verification` (`/api/verification/risk/{id}`).
   Nothing in `foundation` imports this package any more: the DKB sync used to
   recompute the confidence score through `engine.py`, which removed the last
   seeded cross-layer edge into it.

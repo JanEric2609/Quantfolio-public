@@ -7,9 +7,9 @@ import { RiskAlerts } from "./components/risk/RiskAlerts";
 import { EtfOverlapCard } from "./components/risk/EtfOverlapCard";
 import { XrayCard } from "./components/risk/XrayCard";
 import { HistoricStressCard } from "./components/risk/HistoricStressCard";
-import { AssetTypeCard, ConcentrationCard, CurrencyCard, StressCard } from "./components/risk/RiskExposure";
+import { AssetTypeCard, ConcentrationCard, CurrencyCard } from "./components/risk/RiskExposure";
 import { ReturnBasisNote, RiskMetrics } from "./components/risk/RiskMetrics";
-import { useRiskAssessment, useStressTest } from "./useRisk";
+import { useRiskAssessment } from "./useRisk";
 
 function RiskSkeleton() {
   return (
@@ -32,7 +32,6 @@ function RiskSkeleton() {
  */
 export function RiskTab() {
   const risk = useRiskAssessment();
-  const stress = useStressTest();
 
   if (risk.isLoading) return <RiskSkeleton />;
   if (risk.isError || !risk.data) {
@@ -80,10 +79,7 @@ export function RiskTab() {
         <CurrencyCard risk={data} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <StressCard stress={stress.data} loading={stress.isLoading} />
-        <AssetTypeCard risk={data} />
-      </div>
+      <AssetTypeCard risk={data} />
 
       <HistoricStressCard />
 
