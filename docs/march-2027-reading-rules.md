@@ -67,6 +67,14 @@ stored statistic, the mean absolute excess move over the benchmark on day 0, 1 a
 * **Forward time only (21 December 2026).** Only items stored within 24 hours of their publication count
   (`news_reaction.MAX_RECORD_LAG`); the table reports how many later arrivals it left out. A backfilled row was rated
   by a model that may have read the outcome in its training text, so a date-masked rerun of it is not evidence either.
+* **Strong-day cell against its baseline (P5).** `scripts/strong_day_replay.py` now reports a `follow_90` arm: on every
+  day, enter at the 11:00 New York close in the direction of the move since the previous close, same stops and cost.
+  The strong-day cell has to beat that plain rule on the same days, not only beat zero; if it does not, the
+  strong-day filter adds nothing and the verdict is `plain rule wins`.
+* **Qwen look-ahead (P6).** Every stored wire row is dated after December 2026, which is after the 9B model's
+  training cutoff, so a before/after-cutoff comparison has no pre-cutoff arm to read. The test that counts is the
+  masked-company rerun (`scripts/headline_neuter_rescore.py`): 46 % hit rate, no name bias (17 December 2026). Rerun it
+  on the March rows; a date-masked test alone is not evidence.
 
 ## What the March write-up must contain
 
