@@ -1,9 +1,8 @@
 """Notification dispatcher for nudges and alerts.
 
-Routes nudge notifications to: bell (in-app), email (SMTP), telegram.
+Routes nudge notifications to: bell (in-app), telegram.
 Bell notifications persist as dedicated ``Notification`` rows
-(re-homed from the old review inbox per audit-fixes-2026-08 todo 7); email
-uses ``app.foundation.email`` for real SMTP delivery.
+(re-homed from the old review inbox per audit-fixes-2026-08 todo 7).
 """
 
 import json
@@ -49,7 +48,7 @@ def create_notification(
 def send_notification(
     db: Session,
     user_id: str,
-    channel: Literal["bell", "email", "telegram"],
+    channel: Literal["bell", "telegram"],
     nudge: Nudge,
 ) -> bool:
     """Route nudge to notification channel.
@@ -57,7 +56,7 @@ def send_notification(
     Args:
         db: Database session
         user_id: User ID
-        channel: Notification channel ("bell", "email", or "telegram")
+        channel: Notification channel ("bell" or "telegram")
         nudge: Nudge object to send
 
     Returns:
@@ -66,8 +65,6 @@ def send_notification(
     try:
         if channel == "bell":
             return _send_bell(db, user_id, nudge)
-        elif channel == "email":
-            return _send_email(db, user_id, nudge)
         elif channel == "telegram":
             return _send_telegram(db, user_id, nudge)
         else:
@@ -96,33 +93,6 @@ def _send_bell(db: Session, user_id: str, nudge: Nudge) -> bool:
         return True
     except Exception as e:
         logger.error(f"Bell notification failed: {e}")
-        return False
-
-
-def _send_email(db: Session, user_id: str, nudge: Nudge) -> bool:
-    """Send email notification via SMTP.
-
-    Resolves the user's email from the User model; returns False when
-    the user record or email address is not available.
-    """
-    try:
-        user = db.query(User).filter(User.id == user_id).first()
-        if user is None:
-            logger.warning("Email notification skipped: user %s not found", user_id)
-            return False
-        recipient = getattr(user, "email", None)
-        if not recipient:
-            logger.warning("Email notification skipped: user %s has no email address", user_id)
-            return False
-
-        from app.foundation.email import send_email
-
-        subject = f"Quantfolio: {nudge.source.replace('_', ' ').title()}"
-        body = _format_nudge_email_body(nudge)
-
-        return send_email(db, recipient, subject, body)
-    except Exception as exc:
-        logger.error("Email notification failed: %s", exc)
         return False
 
 
@@ -161,54 +131,6 @@ def _format_nudge_message(nudge: Nudge) -> str:
         return f"{payload.get('category_name', 'A category')} envelope is at {payload.get('label', '?')} of its budget"
     else:
         return source
-
-
-def _format_nudge_email_body(nudge: Nudge) -> str:
-    """Format nudge as a detailed email body."""
-    payload = json.loads(nudge.payload_json) if isinstance(nudge.payload_json, str) else nudge.payload_json
-
-    header = f"Quantfolio Nudge: {nudge.source.replace('_', ' ').title()}\n"
-    header += f"Severity: {nudge.severity.upper()}\n"
-    header += f"Time: {nudge.ts.isoformat()}\n\n"
-
-    if nudge.source == "high_conviction_recommendation":
-        body = (
-            f"High-conviction recommendation detected:\n"
-            f"  Symbol: {payload.get('symbol', 'N/A')}\n"
-            f"  Conviction: {payload.get('conviction', 0):.1%}\n"
-            f"  Expected Sharpe: {payload.get('expected_sharpe', 0):.2f}\n\n"
-            f"Review the recommendation in the AlphaCrafter Dossiers page."
-        )
-    elif nudge.source == "regime_change":
-        body = (
-            f"Market regime has changed:\n"
-            f"  Previous: {payload.get('old_regime', 'N/A')}\n"
-            f"  Current: {payload.get('new_regime', 'N/A')}\n\n"
-            f"Your shadow portfolio may adjust its strategy."
-        )
-    elif nudge.source == "drift_breach":
-        body = (
-            f"Your shadow portfolio has diverged from your real portfolio:\n"
-            f"  Anomaly type: {payload.get('anomaly_type', 'N/A')}\n"
-            f"  Details: {payload.get('details', 'N/A')}\n\n"
-            f"Check the Verification page for details."
-        )
-    elif nudge.source == "budget_threshold":
-        body = (
-            f"Your \"{payload.get('category_name', 'category')}\" envelope has reached "
-            f"{payload.get('label', '?')} of its monthly budget.\n\n"
-            f"Review your spending in the Money tab."
-        )
-    elif nudge.source == "job_failure":
-        body = (
-            f"Scheduled job \"{payload.get('job_name', 'N/A')}\" failed:\n"
-            f"  {payload.get('error', 'N/A')}\n\n"
-            f"Check the job run history for details."
-        )
-    else:
-        body = f"Details:\n{json.dumps(payload, indent=2)}"
-
-    return header + body
 
 
 def alert_owners(

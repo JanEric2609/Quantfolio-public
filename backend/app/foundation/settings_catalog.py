@@ -688,23 +688,6 @@ _reg(CatalogEntry("alert_weekly_budget", "notes_alerts", "Telegram alerts per we
 _reg(CatalogEntry("daily_spending_reminder", "notes_alerts", "Evening spending reminder",
     "At about 20:00 UTC the bot asks you to log spending, only on days you logged nothing. Off by default.",
     input_type="boolean", section="Alerts"))
-_reg(CatalogEntry("smtp_host", "notes_alerts", "Server", "SMTP host name.",
-    placeholder="smtp.gmail.com", connection="smtp"))
-_reg(CatalogEntry("smtp_port", "notes_alerts", "Port", "587 for STARTTLS, 465 for SSL.",
-    input_type="number", min=1, max=65535, connection="smtp"))
-_reg(CatalogEntry("smtp_use_tls", "notes_alerts", "Use STARTTLS", "On for port 587, off for SSL on 465.",
-    input_type="boolean", connection="smtp"))
-_reg(CatalogEntry("smtp_username", "notes_alerts", "Username", "Usually your e-mail address.",
-    connection="smtp"))
-_reg(CatalogEntry("smtp_from_address", "notes_alerts", "From address", "Shown as the sender.",
-    placeholder="noreply@quantfolio.local", connection="smtp"))
-_reg(CatalogEntry("smtp_allow_plaintext", "notes_alerts", "Allow unencrypted SMTP",
-    "Off: mail is only sent over STARTTLS or SSL. Turn on only for a trusted local relay.",
-    input_type="boolean", connection="smtp", advanced=True))
-_reg(CatalogEntry("smtp", "notes_alerts", "Password",
-    "Use an app-specific password for Gmail or iCloud, not your account password.",
-    doc_url="https://support.google.com/accounts/answer/185833",
-    input_type="password", sensitive=True, connection="smtp"))
 
 # ===========================================================================
 # Engine tuning › Discover & decision loop
@@ -931,8 +914,6 @@ _conn(Connection("obsidian", "notes_alerts", "Obsidian", "Research notes in your
     secret="obsidian", secret_label="Bearer token", enabled_key="obsidian_enabled"))
 _conn(Connection("telegram", "notes_alerts", "Telegram bot", "Alerts from the daily self-check and crash guard; expense logging.",
     secret="telegram", secret_label="Bot token", panel="telegram_pairing"))
-_conn(Connection("smtp", "notes_alerts", "E-mail (SMTP)", "Alert and digest e-mails.",
-    secret="smtp", secret_label="Password"))
 
 
 # Meta keys stored inside the encrypted credential although the drawer shows them
