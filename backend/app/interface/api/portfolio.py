@@ -17,11 +17,10 @@ from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Asset, ConnectedAccount, Holding, PortfolioSnapshot, Security, TargetAllocation, TransactionLog, WatchlistItem, User
-from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, TransactionUpdate, WatchlistIn, WatchlistAlertIn, WatchlistOut
+from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
 from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, wealth_summary
-from app.foundation.tax import german_tax_hints
 from app.interface.api.params import DaysQuery, ROWS_BOUND
 
 logger = logging.getLogger(__name__)
@@ -440,27 +439,6 @@ def create_transaction(payload: TransactionIn, db: Session = Depends(get_db), us
     return TransactionOut.model_validate(row)
 
 
-@router.put("/transactions/{transaction_id}", response_model=TransactionOut)
-def update_transaction(
-    transaction_id: str,
-    payload: TransactionUpdate,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> TransactionOut:
-    portfolio = main_portfolio(db, user.id)
-    row = db.get(TransactionLog, transaction_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail="Transaction not found")
-    holding = db.get(Holding, row.holding_id)
-    if holding is None or holding.portfolio_id != portfolio.id:
-        raise HTTPException(status_code=404, detail="Transaction not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
-        setattr(row, key, value)
-    db.commit()
-    db.refresh(row)
-    return TransactionOut.model_validate(row)
-
-
 @router.delete("/transactions/{transaction_id}")
 def delete_transaction(transaction_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, str]:
     portfolio = main_portfolio(db, user.id)
@@ -473,11 +451,6 @@ def delete_transaction(transaction_id: str, db: Session = Depends(get_db), user:
     db.delete(row)
     db.commit()
     return {"message": "Transaction deleted"}
-
-
-@router.get("/tax/hints")
-def tax_hints(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
-    return german_tax_hints(db, user.id)
 
 
 # --- Target allocation (merged from app/api/target_allocation.py, Wave 6 W6.1;

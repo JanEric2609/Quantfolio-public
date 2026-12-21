@@ -240,18 +240,6 @@ def passkey_register_verify(
     return Message(message="Passkey registered")
 
 
-@router.post("/passkey/register", response_model=Message)
-def passkey_register_compat(
-    _payload: PasskeyCredentialIn,
-    _user: User = Depends(auth_service.current_user),
-    _db: Session = Depends(get_db),
-) -> Message:
-    raise HTTPException(
-        status_code=410,
-        detail="Legacy placeholder passkey registration is disabled. Use /passkey/register/options and /passkey/register/verify.",
-    )
-
-
 @router.post("/passkey/authenticate/options")
 @limiter.limit("20/minute")
 def passkey_authenticate_options(
@@ -363,17 +351,6 @@ def passkey_authenticate_verify(
     return TokenResponse(session=auth_service.issue_cookie(response, user))
 
 
-@router.post("/passkey/authenticate", response_model=TokenResponse)
-@limiter.limit("5/minute")
-def passkey_authenticate_compat(
-    request: Request,
-    payload: PasskeyAuthenticateVerifyRequest,
-    response: Response,
-    db: Session = Depends(get_db),
-) -> TokenResponse:
-    return passkey_authenticate_verify(request, payload, response, db)
-
-
 @router.get("/passkey/credentials", response_model=list[PasskeyCredentialOut])
 def list_passkeys(
     user: User = Depends(auth_service.current_user),
@@ -385,11 +362,6 @@ def list_passkeys(
         .order_by(PasskeyCredential.created_at.desc())
         .all()
     )
-
-
-@router.get("/passkey/config")
-def passkey_config(db: Session = Depends(get_db), _user: User = Depends(auth_service.current_user)) -> dict[str, Any]:
-    return _webauthn_config(db)
 
 
 @router.delete("/passkey/credentials/{credential_id}", response_model=Message)

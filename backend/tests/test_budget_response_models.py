@@ -496,11 +496,6 @@ def _c_categories_list(client, user):
     return {"GET /categories": _drive(client, "get", "/api/budget/categories")}
 
 
-@case("categories_seed")
-def _c_categories_seed(client, user):
-    return {"POST /categories/seed": _drive(client, "post", "/api/budget/categories/seed")}
-
-
 @case("categories_create")
 def _c_categories_create(client, user):
     payload = {"name": "Hobby", "color": "#EF4444", "icon": "gamepad", "type": "expense"}
@@ -516,16 +511,6 @@ def _c_categories_update(client, user):
 @case("categories_delete")
 def _c_categories_delete(client, user):
     return {"DELETE /categories/{id}": _drive(client, "delete", "/api/budget/categories/bud-cat-travel")}
-
-
-@case("cashflow_filled")
-def _c_cashflow(client, user):
-    return {"GET /cashflow": _drive(client, "get", "/api/budget/cashflow")}
-
-
-@case("cashflow_empty", seed=_seed_user)
-def _c_cashflow_empty(client, user):
-    return {"GET /cashflow (empty)": _drive(client, "get", "/api/budget/cashflow")}
 
 
 def _seed_user_rule(db) -> User:
@@ -731,7 +716,7 @@ def test_budget_golden_response_parity(frozen_today: None) -> None:
 
 
 def test_every_budget_route_has_response_model() -> None:
-    """Route introspection: all 38 /api/budget routes must declare a response_model.
+    """Route introspection: all 36 /api/budget routes must declare a response_model.
 
     FastAPI >=0.141 defers included routers behind _IncludedRouter wrappers, so
     introspect the budget router object itself and cross-check the openapi map.
@@ -740,7 +725,7 @@ def test_every_budget_route_has_response_model() -> None:
 
     routes = [route for route in budget_router.routes if isinstance(route, APIRoute)]
     paths = sorted({route.path for route in routes})
-    assert len(routes) == 38, f"expected 38 budget routes, found {len(routes)}: {paths}"
+    assert len(routes) == 36, f"expected 36 budget routes, found {len(routes)}: {paths}"
     untyped = sorted(f"{sorted(route.methods)} {route.path}" for route in routes if route.response_model is None)
     assert untyped == [], f"{len(untyped)} budget routes still lack response_model: {untyped}"
 

@@ -7,22 +7,20 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.interface.api.params import YearField, YearQuery, between
+from app.interface.api.params import YearQuery
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import TaxLedgerEvent, TaxLot, User
 from app.foundation.schemas import (
     BasiszinsListOut,
     DeletedOut,
     GainHarvestOut,
-    JurisdictionsOut,
-    KapReportOut,
     ResidencyListOut,
     TaxEventsListOut,
     TaxLotsListOut,
@@ -30,7 +28,6 @@ from app.foundation.schemas import (
     TaxOverviewOut,
     TaxAllowancePlanOut,
     TaxSettingsEnvelope,
-    VorabpauschaleEstimateOut,
 )
 from app.foundation.auth import current_user
 from app.foundation.settings import upsert_public_settings
@@ -45,10 +42,8 @@ from app.foundation.tax_cockpit import (
     TAX_SETTING_KEYS,
     _disabled_payload,
     _estimation_allowed,
-    compute_year_overview,
     create_event,
     create_lot,
-    estimate_vorabpauschale,
     event_institution,
     get_tax_settings,
     list_events,
@@ -135,21 +130,6 @@ class TaxSaleIn(BaseModel):
     source_ref: str | None = None
     account_ref: str | None = None
     institution: str | None = Field(default=None, max_length=32)
-
-
-#: A fund value in euros: finite, 0 to a trillion. 1e27 overflowed the Decimal
-#: quantize in the estimate and answered 500.
-_EurAmount = Annotated[float, between(0, 1e12)]
-
-
-class VorabpauschaleIn(BaseModel):
-    isin: str
-    fund_value_start_of_year_eur: _EurAmount
-    fund_value_end_of_year_eur: _EurAmount
-    distributions_during_year_eur: _EurAmount = 0
-    tax_year: YearField
-    fund_class: str | None = None
-    months_held: Annotated[int, between(0, 12)] = 12
 
 
 # Sending null for these resets them to "not entered".
@@ -273,35 +253,6 @@ def write_settings(
 # REMOVED: replaced by jurisdiction-aware endpoint below (line ~424)
 # The old DE-only /overview handler was here; it is superseded by
 # get_tax_overview() which routes to DE or NL depending on jurisdiction.
-
-
-@router.get("/reports/kap", response_model_exclude_unset=True, response_model=KapReportOut)
-def report_kap(
-    year: YearQuery = date.today().year,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, Any]:
-    payload = compute_year_overview(db, user.id, year)
-    if payload.get("disabled"):
-        return _tax_response(
-            {
-                "tax_year": year,
-                "form": "Anlage KAP",
-                **payload,
-            }
-        )
-    return _tax_response(
-        {
-            "tax_year": year,
-            "form": "Anlage KAP",
-            "estimate": True,
-            "not_tax_advice": True,
-            "lines": payload["anlage_kap_mapping"],
-            "tax": payload["tax"],
-            "allowance": payload["allowance"],
-            "carryforward": payload["carryforward"],
-        }
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -473,48 +424,8 @@ def record_sale(
 
 
 # ---------------------------------------------------------------------------
-# Vorabpauschale
-# ---------------------------------------------------------------------------
-
-
-@router.post(
-    "/vorabpauschale/estimate",
-    response_model_exclude_unset=True,
-    response_model=VorabpauschaleEstimateOut,
-)
-def vorabpauschale(
-    payload: VorabpauschaleIn, db: Session = Depends(get_db), user: User = Depends(current_user)
-) -> dict[str, Any]:
-    return _tax_response(
-        estimate_vorabpauschale(
-            db=db,
-            isin=payload.isin,
-            fund_value_start_of_year_eur=Decimal(str(payload.fund_value_start_of_year_eur)),
-            fund_value_end_of_year_eur=Decimal(str(payload.fund_value_end_of_year_eur)),
-            distributions_during_year_eur=Decimal(str(payload.distributions_during_year_eur)),
-            tax_year=payload.tax_year,
-            fund_class=payload.fund_class,
-            months_held=payload.months_held,
-        )
-    )
-
-
-# ---------------------------------------------------------------------------
 # Phase 7: Multi-jurisdiction support (DE, NL)
 # ---------------------------------------------------------------------------
-
-
-@router.get("/jurisdictions", response_model_exclude_unset=True, response_model=JurisdictionsOut)
-def list_jurisdictions(user: User = Depends(current_user)) -> dict[str, Any]:
-    """List supported tax jurisdictions."""
-    return {
-        "jurisdictions": [
-            {"code": "DE", "name": "Germany", "label": "German income tax (KESt/Soli)"},
-            {"code": "NL", "name": "Netherlands", "label": "Dutch asset tax (Box 3)"},
-        ],
-        "estimate": True,
-        "not_tax_advice": True,
-    }
 
 
 class TaxResidencyIn(BaseModel):

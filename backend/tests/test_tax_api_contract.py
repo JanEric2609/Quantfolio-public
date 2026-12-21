@@ -85,17 +85,6 @@ POST_CASES = [
         },
         True,
     ),
-    (
-        "/api/tax/vorabpauschale/estimate",
-        {
-            "isin": "IE00B4BNMY34",
-            "fund_value_start_of_year_eur": 1000.0,
-            "fund_value_end_of_year_eur": 1050.0,
-            "distributions_during_year_eur": 0.0,
-            "tax_year": 2024,
-        },
-        False,
-    ),
     ("/api/tax/residency", {"country": "DE"}, False),
 ]
 
@@ -152,16 +141,6 @@ GATED_POSTS = [
             "sell_date": "2025-06-02",
             "sell_quantity": 1.0,
             "sell_price_per_unit_eur": 105.0,
-        },
-    ),
-    (
-        "/api/tax/vorabpauschale/estimate",
-        {
-            "isin": "IE00B4BNMY34",
-            "fund_value_start_of_year_eur": 1000.0,
-            "fund_value_end_of_year_eur": 1050.0,
-            "distributions_during_year_eur": 0.0,
-            "tax_year": 2024,
         },
     ),
 ]

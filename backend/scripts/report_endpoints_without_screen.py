@@ -31,7 +31,7 @@ SPEC = ROOT / "docs" / "api" / "openapi.json"
 SRC = ROOT / "frontend" / "src"
 METHODS = ("get", "post", "put", "patch", "delete")
 LEDGER = Path(__file__).with_name("endpoints_without_screen_ledger.json")
-NOT_A_SCREEN = ("/health", "/healthz", "/health/ready", "/api/telegram/webhook")
+NOT_A_SCREEN = ("/health", "/healthz", "/health/ready", "/api/telegram/webhook", "/api/errors/client")
 _METHOD = re.compile(r"""method:\s*["'`](GET|POST|PUT|PATCH|DELETE)["'`]""", re.I)
 
 

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../../lib/api";
 import { formatDate, formatNumber } from "../../../lib/format";
 
@@ -13,7 +14,23 @@ export interface AdmittedFactor {
 }
 
 /** Factors AlphaCrafter's miner kept after its checks, strongest information coefficient first. */
+interface DiagnosticsResult {
+  status: string;
+  summary: string;
+  steps: { key: string; label: string; status: string; message: string }[];
+}
+
 export function AdmittedFactors() {
+  const queryClient = useQueryClient();
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const retire = useMutation({
+    mutationFn: (id: string) => api(`/api/alphacrafter/factors/${id}/retire`, { method: "POST" }),
+    onSuccess: () => {
+      setConfirmId(null);
+      return queryClient.invalidateQueries({ queryKey: ["alphacrafter", "factors"] });
+    },
+  });
+  const check = useMutation({ mutationFn: () => api<DiagnosticsResult>("/api/alphacrafter/diagnostics", { method: "POST" }) });
   const q = useQuery({
     queryKey: ["alphacrafter", "factors"],
     queryFn: () => api<AdmittedFactor[]>("/api/alphacrafter/factors/library?sort_by=abs_ic"),
@@ -26,6 +43,20 @@ export function AdmittedFactors() {
       <h3 id="admitted-factors-h" className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
         Factors the miner kept
       </h3>
+      <div className="flex items-center gap-2 text-xs">
+        <button type="button" className="text-accent underline" disabled={check.isPending} onClick={() => check.mutate()}>
+          {check.isPending ? "Checking…" : "Check the factor pipeline"}
+        </button>
+        {check.isError ? <span role="alert" className="text-danger">The check could not run.</span> : null}
+        {check.data ? <span className="text-text-secondary">{check.data.summary}</span> : null}
+      </div>
+      {check.data ? (
+        <ul className="space-y-0.5 text-xs text-text-secondary" data-testid="pipeline-check">
+          {check.data.steps.map((st) => (
+            <li key={st.key}>{st.label}: {st.status}. {st.message}</li>
+          ))}
+        </ul>
+      ) : null}
       {q.isLoading ? null : q.isError ? (
         <p role="alert" className="text-xs text-text-muted">The factor library could not be loaded. Reload to try again.</p>
       ) : rows.length === 0 ? (
@@ -38,6 +69,7 @@ export function AdmittedFactors() {
               <th className="px-3 py-1.5 text-right font-medium">IC</th>
               <th className="px-3 py-1.5 text-right font-medium">ICIR</th>
               <th className="px-3 py-1.5 text-right font-medium">Kept since</th>
+              <th className="px-3 py-1.5" />
             </tr>
           </thead>
           <tbody>
@@ -47,6 +79,16 @@ export function AdmittedFactors() {
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">{f.ic == null ? "—" : formatNumber(f.ic, { digits: 3 })}</td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">{f.icir == null ? "—" : formatNumber(f.icir, { digits: 2 })}</td>
                 <td className="px-3 py-1.5 text-right text-text-secondary">{formatDate(f.created_at, { style: "short" })}</td>
+                <td className="px-3 py-1.5 text-right text-xs">
+                  {confirmId === f.id ? (
+                    <span className="space-x-2">
+                      <button type="button" className="text-danger underline" disabled={retire.isPending} onClick={() => retire.mutate(f.id)}>Retire it</button>
+                      <button type="button" className="underline" onClick={() => setConfirmId(null)}>Keep</button>
+                    </span>
+                  ) : (
+                    <button type="button" className="text-text-muted underline" onClick={() => setConfirmId(f.id)}>Retire</button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

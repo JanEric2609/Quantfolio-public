@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, type TaxLot } from "../../../lib/api";
 import { DataTable } from "../../../components/composed/DataTable";
 import { Button } from "../../../components/ui/button";
+import { AddLotDialog, RecordSaleDialog } from "./ManualTaxDialogs";
 import { formatCurrency, formatDate, formatPercent } from "../../../lib/format";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -45,11 +46,15 @@ export function LotsTable({ onRowClick }: { onRowClick?: (lot: TaxLot) => void }
       onRowClick={onRowClick}
       enableFilter
       csvFilename="tax-lots.csv"
-      emptyState={<span>{tx("No lots yet. Seed from the activity ledger or add lots manually via the API.")}</span>}
+      emptyState={<span>{tx("No lots yet. Seed from the activity ledger or add a lot by hand.")}</span>}
       rightSlot={
-        <Button variant="outline" size="sm" onClick={() => seedLots.mutate()} disabled={seedLots.isPending}>
-          {seedLots.isPending ? tx("Seeding…") : tx("Seed from activity ledger")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <AddLotDialog />
+          <RecordSaleDialog />
+          <Button variant="outline" size="sm" onClick={() => seedLots.mutate()} disabled={seedLots.isPending}>
+            {seedLots.isPending ? tx("Seeding…") : tx("Seed from activity ledger")}
+          </Button>
+        </div>
       }
     />
   );

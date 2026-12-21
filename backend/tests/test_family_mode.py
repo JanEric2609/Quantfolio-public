@@ -181,7 +181,6 @@ def test_family_may_manage_only_passkey_routes_for_itself():
     assert family.is_allowed("POST", "/api/auth/passkey/register/verify")
     assert family.is_allowed("GET", "/api/auth/passkey/credentials")
     assert family.is_allowed("DELETE", "/api/auth/passkey/credentials/abc")
-    assert not family.is_allowed("POST", "/api/auth/passkey/register")
     assert not family.is_allowed("POST", "/api/auth/password-reset/request")
 
 

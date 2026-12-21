@@ -344,51 +344,6 @@ def update_advice_card(
     return {"id": card.id, "status": card.status}
 
 
-@router.patch("/{portfolio_id}")
-@safe_endpoint
-def patch_portfolio(
-    portfolio_id: str,
-    body: dict[str, Any],
-    user: User = Depends(current_user),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    """Update portfolio fields (e.g. set as active mandate)."""
-    portfolio = (
-        db.query(PaperPortfolio)
-        .filter(PaperPortfolio.id == portfolio_id)
-        .filter(PaperPortfolio.user_id == user.id)
-        .first()
-    )
-    if not portfolio:
-        raise HTTPException(status_code=404, detail="Portfolio not found")
-
-    if "active" in body:
-        if not isinstance(body["active"], bool):
-            raise HTTPException(status_code=422, detail="'active' must be a boolean")
-        # Deactivate all other portfolios for this user, then activate this one
-        db.query(PaperPortfolio).filter(PaperPortfolio.user_id == user.id).update(
-            {"managed_by": "manual"}
-        )
-        # Must be "llm" (not "ai"): the CASH_SUFFICIENCY gate and the graduation
-        # evaluator both filter on managed_by == "llm". Writing "ai" here left an
-        # activated portfolio failing every buy gate as "cash_available: 0".
-        portfolio.managed_by = "llm" if body["active"] else "manual"
-    if "name" in body:
-        name = body["name"]
-        if not isinstance(name, str) or not name.strip() or len(name) > 120:
-            raise HTTPException(status_code=422, detail="'name' must be a non-empty string of at most 120 characters")
-        portfolio.name = name.strip()
-    if "mandate" in body and body["mandate"] != portfolio.mandate:
-        # The mandate is the sleeve's identity: the review jobs, the capital
-        # ladder and the trust series find their sleeve by it. Writing any
-        # string here gave a 500 ("B" twice) or silently detached a sleeve
-        # ("b") (audit 2026-11-15, 2.20).
-        raise HTTPException(status_code=422, detail="A portfolio's mandate cannot be changed")
-
-    db.commit()
-    return {"id": portfolio.id, "mandate": portfolio.mandate, "managed_by": portfolio.managed_by}
-
-
 @router.post("/{portfolio_id}/review")
 @safe_endpoint
 def trigger_review(

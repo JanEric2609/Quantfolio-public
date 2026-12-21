@@ -19,7 +19,7 @@ Routes:
 import json
 from datetime import UTC, datetime
 from typing import Annotated, Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
@@ -33,16 +33,12 @@ from app.foundation.models.entities import (
     RecommendationDossier,
     User,
 )
-from app.lab import alphacrafter
 from app.foundation.auth import current_user
 from app.foundation.data_backbone.bars import BarStore
 from app.foundation.data_backbone.regime_store import RegimeStore
-from app.foundation.jobs import submit_job
 from app.foundation.providers.registry import build_provider_registry
 from app.lab.alphacrafter.universe import MIN_MINER_UNIVERSE, MINER_UNIVERSE
 from app.foundation.settings import get_public_settings
-from app.foundation.schemas.bounds import at_most, between
-from app.interface.api.safe_endpoint import safe_endpoint
 from app.interface.api.params import ROWS_BOUND
 
 router = APIRouter(
@@ -62,67 +58,9 @@ def _user_scope(user_id_column, user: User):
     return user_id_column == user.id
 
 
-def _get_scoped_job(db: Session, job_id: str, user: User) -> AlphacrafterJobRun | None:
-    return (
-        db.query(AlphacrafterJobRun)
-        .filter(AlphacrafterJobRun.id == job_id, _user_scope(AlphacrafterJobRun.user_id, user))
-        .one_or_none()
-    )
-
-
 # ---------------------------------------------------------------------------
 # Pydantic schemas
 # ---------------------------------------------------------------------------
-
-class MinerRunRequest(BaseModel):
-    """Request to run the Miner agent."""
-    # Every symbol is a price fetch; a huge lookback overflowed the start date.
-    universe: Annotated[list[str], at_most(500)]
-    lookback_years: Annotated[float, between(0.1, 50)] = 5.0
-
-
-class MinerRunResponse(BaseModel):
-    """Response from Miner run."""
-    factors_count: int
-    valid_factors: int
-    timestamp: datetime
-
-
-class ScreenerRunRequest(BaseModel):
-    """Request to run the Screener agent."""
-    candidate_factor_ids: list[UUID]
-    regime_label: str | None = None
-
-
-class ScreenerRunResponse(BaseModel):
-    """Response from Screener run."""
-    screener_run_id: UUID
-    selected_factor_ids: list[UUID]
-    regime_label: str | None
-    timestamp: datetime
-
-
-class TraderBacktestRequest(BaseModel):
-    """Request to run Trader backtest."""
-    screener_run_id: UUID
-    universe: list[str]
-    start_date: datetime
-    end_date: datetime
-    num_configs: int = 10
-
-
-class TraderBacktestResponse(BaseModel):
-    """Response from Trader backtest."""
-    results_count: int
-    top_sharpe: float
-    top_max_dd: float
-    timestamp: datetime
-
-
-class RecommendationsGenerateRequest(BaseModel):
-    """Request to generate full recommendations."""
-    universe: list[str] | None = None
-
 
 class DossierResponse(BaseModel):
     """Dossier response."""
@@ -153,236 +91,9 @@ class DiagnosticsResponse(BaseModel):
 # Async job endpoints (NEW — Phase 4 v2)
 # ---------------------------------------------------------------------------
 
-class JobStartResponse(BaseModel):
-    """Response from starting an async pipeline job."""
-    job_id: str
-    status: str
-    message: str
-
-
-class StageProgress(BaseModel):
-    """Progress for one pipeline stage."""
-    stage: str
-    status: str  # ok | error | skipped
-    duration_s: float | None = None
-    error: str | None = None
-    symbols: list[str] | None = None
-    count: int | None = None
-    reason: str | None = None
-
-
-class JobStatusResponse(BaseModel):
-    """Job status response for frontend polling."""
-    job_id: str
-    status: str  # running | completed | failed
-    progress: dict[str, Any] = {}
-    result: dict[str, Any] | None = None
-    error_message: str | None = None
-    created_at: datetime | None = None
-    completed_at: datetime | None = None
-    stages: list[StageProgress] = []
-
-
-@router.post("/jobs", status_code=201)
-def start_pipeline_job(
-    request: RecommendationsGenerateRequest = RecommendationsGenerateRequest(),
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> JobStartResponse:
-    """Start an *async* AlphaCrafter pipeline.
-
-    Returns immediately with a ``job_id``.  The frontend polls
-    ``GET /api/alphacrafter/jobs/{job_id}`` for progress.
-    The pipeline runs in an APScheduler background thread.
-    """
-    job_run_id = str(uuid4())
-
-    # Create the job run row (not yet committed — see below).
-    job_run = AlphacrafterJobRun(
-        id=job_run_id,
-        user_id=_user.id,
-        status="running",
-        progress_json=json.dumps({"stages": {}}),
-    )
-    db.add(job_run)
-
-    # Submit to APScheduler *before* committing so a submit failure does not
-    # leave a dangling "running" row.  The background job runner gets its own
-    # DB session and will find the row once committed.
-    try:
-        submit_job(
-            alphacrafter.orchestrator.run_async_pipeline_job,
-            args=(job_run_id, request.universe, _user.id),
-            job_id=f"alphacrafter_pipeline_{job_run_id}",
-        )
-    except Exception:
-        db.rollback()
-        raise HTTPException(status_code=503, detail="Failed to schedule pipeline job")
-
-    db.commit()
-
-    return JobStartResponse(
-        job_id=job_run_id,
-        status="running",
-        message="AlphaCrafter pipeline started. Poll GET /api/alphacrafter/jobs/{job_id} for progress.",
-    )
-
-
-@router.post("/tuning/run", status_code=201)
-def start_tuning_job(
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-) -> JobStartResponse:
-    """Start the quarterly walk-forward tuning job manually.
-
-    Same DSR-guarded grid search as the quarterly cron; returns a job_id to
-    poll via ``GET /api/alphacrafter/jobs/{job_id}/status``.
-    """
-    from app.lab.alphacrafter import tuning
-
-    job_run_id = str(uuid4())
-
-    job_run = AlphacrafterJobRun(
-        id=job_run_id,
-        user_id=_user.id,
-        status="running",
-        progress_json=json.dumps({"stages": {"tuning": {"stage": "tuning", "status": "running"}}}),
-    )
-    db.add(job_run)
-
-    try:
-        submit_job(
-            tuning.run_tuning_job_sync,
-            args=(job_run_id,),
-            job_id=f"alphacrafter_tuning_{job_run_id}",
-        )
-    except Exception:
-        db.rollback()
-        raise HTTPException(status_code=503, detail="Failed to schedule tuning job")
-
-    db.commit()
-
-    return JobStartResponse(
-        job_id=job_run_id,
-        status="running",
-        message="AlphaCrafter tuning started. Poll GET /api/alphacrafter/jobs/{job_id}/status for progress.",
-    )
-
-
-@router.get("/jobs/{job_id}/status")
-def get_job_status(
-    job_id: str,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> JobStatusResponse:
-    """Poll job status and progress."""
-    job_run = _get_scoped_job(db, job_id, _user)
-    if not job_run:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    progress: dict[str, Any] = {}
-    try:
-        progress = json.loads(job_run.progress_json) if job_run.progress_json else {}
-    except (json.JSONDecodeError, TypeError):
-        progress = {}
-
-    result: dict[str, Any] | None = None
-    try:
-        result = json.loads(job_run.result_json) if job_run.result_json else None
-    except (json.JSONDecodeError, TypeError):
-        result = None
-
-    # Flatten stages from progress dict.
-    raw_stages = progress.get("stages", {})
-    stages: list[StageProgress] = []
-    for stage_name, data in raw_stages.items():
-        if isinstance(data, dict):
-            stages.append(StageProgress(
-                stage=data.get("stage", stage_name),
-                status=data.get("status", "unknown"),
-                duration_s=data.get("duration_s"),
-                error=data.get("error"),
-                symbols=data.get("symbols"),
-                count=data.get("count"),
-                reason=data.get("reason"),
-            ))
-
-    return JobStatusResponse(
-        job_id=job_run.id,
-        status=job_run.status,
-        progress=progress,
-        result=result,
-        error_message=job_run.error_message,
-        created_at=job_run.created_at,
-        completed_at=job_run.completed_at,
-        stages=stages,
-    )
-
-
-@router.get("/jobs/{job_id}/memory")
-def get_job_memory(
-    job_id: str,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> dict[str, Any]:
-    """Return the full SharedMemoryH snapshot for a completed job.
-
-    Returns 404 if the job is not found or has no shared_memory.
-    """
-    job_run = _get_scoped_job(db, job_id, _user)
-    if not job_run:
-        raise HTTPException(status_code=404, detail="Job not found")
-    if not job_run.shared_memory:
-        raise HTTPException(status_code=404, detail="Shared memory not available for this job")
-    return job_run.shared_memory
-
-
-@router.get("/jobs/{job_id}/timeline")
-def get_job_timeline(
-    job_id: str,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> list[dict[str, Any]]:
-    """Return the agent_history list from SharedMemoryH for a completed job.
-
-    Returns an empty list if the job is not found or has no history.
-    """
-    job_run = _get_scoped_job(db, job_id, _user)
-    if not job_run or not job_run.shared_memory:
-        return []
-    return job_run.shared_memory.get("agent_history", [])
-
-
 # ---------------------------------------------------------------------------
 # Synchronous pipeline (legacy — kept for backward compat / cron usage)
 # ---------------------------------------------------------------------------
-
-@router.post("/recommendations/generate")
-@safe_endpoint
-async def generate_recommendations_endpoint(
-    request: RecommendationsGenerateRequest,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> dict[str, Any]:
-    """Run the complete AlphaCrafter pipeline *synchronously*.
-
-    Prefer ``POST /api/alphacrafter/jobs`` for the async version.
-    """
-    result = await alphacrafter.run_daily_alphacrafter(db, request.universe, user_id=_user.id)
-    return {
-        "factors_generated": result.get("factors_generated", 0),
-        "factors_selected": result.get("factors_selected", 0),
-        "dossiers_created": result.get("dossiers_created", 0),
-        "factors_retired": result.get("factors_retired", 0),
-        "dossier_symbols": result.get("dossier_symbols", []),
-        "stages": result.get("stages", {}),
-        "timestamp": datetime.now(UTC),
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -409,27 +120,6 @@ def list_dossiers(
     stmt = stmt.order_by(desc(RecommendationDossier.ts)).limit(limit).offset(offset)
     dossiers = db.execute(stmt).scalars().all()
     return [DossierResponse.model_validate(d) for d in dossiers]
-
-
-@router.get("/dossiers/{dossier_id}")
-def get_dossier(
-    dossier_id: UUID,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> DossierResponse:
-    """Get a specific dossier by ID."""
-    dossier = db.execute(
-        select(RecommendationDossier).where(
-            RecommendationDossier.id == str(dossier_id),
-            _user_scope(RecommendationDossier.user_id, _user),
-        )
-    ).scalar()
-
-    if not dossier:
-        raise HTTPException(status_code=404, detail="Dossier not found")
-
-    return DossierResponse.model_validate(dossier)
 
 
 # ---------------------------------------------------------------------------
@@ -758,72 +448,3 @@ def run_diagnostics(
 # Legacy standalone stage endpoints (kept for debugging)
 # ---------------------------------------------------------------------------
 
-@router.post("/miner/run")
-@safe_endpoint
-async def run_miner_endpoint(
-    request: MinerRunRequest,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> MinerRunResponse:
-    """Run the Miner agent to generate factor candidates."""
-    candidates = await alphacrafter.run_miner(
-        db, request.universe, request.lookback_years
-    )
-    valid = sum(1 for c in candidates if c.valid)
-
-    return MinerRunResponse(
-        factors_count=len(candidates),
-        valid_factors=valid,
-        timestamp=datetime.now(UTC),
-    )
-
-
-@router.post("/screener/run")
-@safe_endpoint
-async def run_screener_endpoint(
-    request: ScreenerRunRequest,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> ScreenerRunResponse:
-    """Run the Screener agent to select regime-appropriate factors."""
-    result = await alphacrafter.run_screener(
-        db, [str(x) for x in request.candidate_factor_ids], request.regime_label
-    )
-
-    return ScreenerRunResponse(
-        screener_run_id=UUID(result.screener_run_id),
-        selected_factor_ids=[UUID(x) for x in result.selected_factor_ids],
-        regime_label=result.regime_label,
-        timestamp=result.timestamp,
-    )
-
-
-@router.post("/trader/backtest")
-@safe_endpoint
-async def run_trader_endpoint(
-    request: TraderBacktestRequest,
-    db: Session = Depends(get_db),
-    _user: User = Depends(current_user),
-
-) -> TraderBacktestResponse:
-    """Run the Trader agent backtest sweep."""
-    results = await alphacrafter.run_trader(
-        db,
-        request.screener_run_id,
-        request.universe,
-        request.start_date,
-        request.end_date,
-        request.num_configs,
-    )
-
-    top_sharpe = max([r.sharpe_ratio for r in results]) if results else 0.0
-    top_max_dd = max([abs(r.max_drawdown) for r in results]) if results else 0.0
-
-    return TraderBacktestResponse(
-        results_count=len(results),
-        top_sharpe=top_sharpe,
-        top_max_dd=top_max_dd,
-        timestamp=datetime.now(UTC),
-    )

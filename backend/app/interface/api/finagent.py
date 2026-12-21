@@ -8,9 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.interface.api.params import MonthField, YearField
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import FinAgentRun, User
+from app.foundation.models.entities import User
 from app.foundation.auth import current_user
-from app.foundation.finagent.budget_agent import BudgetAgent, BudgetInsight
 from app.foundation.llm.scheduler import get_scheduler
 from app.foundation.schemas.bounds import MoneyFloat
 
@@ -57,93 +56,8 @@ class QueueStatusResponse(BaseModel):
     completed: int
 
 
-@router.post("/budget/query", response_model=BudgetInsight)
-async def budget_query(
-    request: BudgetQueryRequest,
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> BudgetInsight:
-    """Analyze budget and answer natural-language questions."""
-    agent = BudgetAgent(db, user.id)
-    insight = await agent.query(request.query, request.year, request.month)
-
-    # Record the run
-    run = FinAgentRun(
-        agent="budget",
-        query=request.query,
-        result_json=insight.model_dump_json(),
-    )
-    db.add(run)
-    db.commit()
-
-    return insight
-
-
 _EMBED_MAX_TEXTS = 100
 _EMBED_MAX_TEXT_LEN = 4_000  # chars per item
-
-
-@router.post("/embed/index")
-async def embed_index(
-    texts: list[str],
-    db: Session = Depends(get_db),
-    user: User = Depends(current_user),
-) -> dict[str, int]:
-    """Index texts into pgvector embeddings (for corpus building).
-
-    This endpoint is for admin use (e.g., indexing Obsidian vault notes).
-    There is no separate admin-role concept in this single-user app, so a
-    hard cap on batch size and per-text length is the practical mitigation
-    against RAG-poisoning and embedding-DoS.
-    """
-    from app.foundation.llm.router import embed
-    from app.foundation.models.entities import Embedding
-
-    from fastapi import HTTPException
-    from sqlalchemy import text
-
-    if len(texts) > _EMBED_MAX_TEXTS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Too many texts: maximum {_EMBED_MAX_TEXTS} per request, got {len(texts)}.",
-        )
-    oversized = [i for i, t in enumerate(texts) if len(t) > _EMBED_MAX_TEXT_LEN]
-    if oversized:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Text(s) at index {oversized} exceed the {_EMBED_MAX_TEXT_LEN}-character limit.",
-        )
-
-    embeddings = await embed(db, texts)
-
-    if not embeddings:
-        raise HTTPException(status_code=503, detail="embedding service unavailable")
-
-    if db.bind is None:
-        raise HTTPException(status_code=503, detail="Database connection not available")
-    is_postgres = db.bind.dialect.name == "postgresql"
-
-    for i, emb_vector in enumerate(embeddings):
-        if not emb_vector:
-            raise HTTPException(status_code=503, detail="embedding service unavailable")
-        # The pgvector column is added by migration 0020 without a SQLAlchemy
-        # mapped attribute on Embedding, so we INSERT the metadata via ORM and
-        # set the vector via raw SQL afterwards (Postgres only).
-        emb_record = Embedding(
-            item_id=f"corpus_{i}",
-            item_type="financial_corpus",
-            meta_json='{}',
-        )
-        db.add(emb_record)
-        db.flush()  # populate emb_record.id for the vector UPDATE
-        if is_postgres:
-            db.execute(
-                text("UPDATE embeddings SET embedding = (:vec)::vector WHERE id = :id"),
-                {"vec": list(emb_vector), "id": emb_record.id},
-            )
-
-    db.commit()
-    return {"indexed": len(embeddings)}
 
 
 @router.get("/llm/queue", response_model=QueueStatusResponse)

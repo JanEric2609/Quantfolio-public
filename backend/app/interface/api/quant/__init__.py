@@ -23,7 +23,6 @@ from app.interface.api.quant import (
 
 # Re-export commonly-used symbols for backward compatibility
 from app.interface.api.quant.experiments import list_recent_runs  # noqa: F401
-from app.interface.api.quant.goals import goal_monte_carlo  # noqa: F401
 
 router = APIRouter(prefix="/api/quant", tags=["quant"])
 
