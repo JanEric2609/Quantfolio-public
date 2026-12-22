@@ -75,7 +75,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
                 <span><span>{c.name && c.name !== c.cell ? c.name : c.cell}</span>{c.name && c.name !== c.cell && <span className="block text-xs text-muted-foreground">{c.cell}</span>}</span>
               </td>
               <td className={stacked.td} data-label="Verdict"><VerdictChip verdict={c.verdict} /></td>
-              <td className={stacked.td} data-label="Live paper">n {c.n}/{c.n_min}{c.mean_net != null ? `, ${eur(c.mean_net)} EUR a trade` : ""}</td>
+              <td className={stacked.td} data-label="Live paper">n {c.n}/{c.n_min}{c.mean_net != null ? `, ${eur(c.mean_net)} EUR a trade` : ""}{c.mean_net != null && c.mean_ex_drift != null ? ` (${eur(c.mean_ex_drift)} without market drift)` : ""}</td>
               <td className={stacked.td} data-label="Time to certify">{yearsText(c)}</td>
               <td className={stacked.td} data-label="Replay 2016-26">{replayText(c)}</td>
               <td className={stacked.td} data-label="Your real trades">{c.real ? `${c.real.n} trades, ${eur(c.real.real_total)} EUR (paper on the same: ${eur(c.real.paper_total_same_trades)})` : "-"}</td>

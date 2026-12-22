@@ -654,6 +654,15 @@ def _write_price_rows(db: Session, rows: list[dict[str, Any]]) -> None:
     ``uq_price_cache_ticker_date`` or deadlocked (three API errors, week of 2026-12-09). The conflict clause
     makes the second writer update, and the date order makes both lock the rows in the same order.
     """
+    # A price from the future would be a look-ahead leak in every backtest and score that reads it: refuse it.
+    # One day of slack, because an Asian exchange can already be on tomorrow's date.
+    latest = datetime.now(UTC).date() + timedelta(days=1)
+    refused = [r for r in rows if (_as_date(r["date"]) or latest) > latest]
+    if refused:
+        logger.warning("price_cache: refused %d future-dated row(s) for %s", len(refused), refused[0]["ticker"])
+        rows = [r for r in rows if r not in refused]
+    if not rows:
+        return
     if db.get_bind().dialect.name == "postgresql":
         from sqlalchemy.dialects.postgresql import insert
     else:

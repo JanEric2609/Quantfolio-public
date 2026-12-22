@@ -32,6 +32,7 @@ def _replay(db: Session) -> dict[str, Any]:
 def _cell_row(cell: str, s: dict[str, Any], registration: str, replay: dict[str, Any]) -> dict[str, Any]:
     return {
         "cell": cell, "name": cell_name(cell), "registration": registration, "n": s["n"], "n_min": s["n_min"], "mean_net": s["mean_net"],
+        "mean_ex_drift": s.get("mean_ex_drift"),
         "hit_rate": s["hit_rate"], "p_holm": s.get("p_holm"), "passes": bool(s.get("passes")),
         "verdict": event_messages.verdict_word(s), "placebo_percentile": s.get("placebo_percentile"),
         "placebo_p95": s.get("placebo_p95"), "replay": replay.get(cell),
@@ -106,12 +107,12 @@ def cell_report(db: Session) -> str:
     def num(v: float | None, fmt: str) -> str:
         return "-" if v is None else format(v, fmt)
 
-    lines = ["cell | n | verdict | mean EUR | smallest certifiable mean EUR | trades needed | years left"]
+    lines = ["cell | n | verdict | mean EUR | mean without market drift EUR | smallest certifiable mean EUR | trades needed | years left"]
     for card in (scoring.scorecard(db), scoring_events.scorecard_events(db)):
         for cell, s in card["cells"].items():
             lines.append(" | ".join((
                 cell, str(s["n"]), event_messages.verdict_word({**s, "n_min": card["n_min"]}),
-                num(s["mean_net"], "+.2f"), num(s["min_mean_eur"], ".2f"), num(s["trades_needed"], "d"),
+                num(s["mean_net"], "+.2f"), num(s["mean_ex_drift"], "+.2f"), num(s["min_mean_eur"], ".2f"), num(s["trades_needed"], "d"),
                 num(s["years_left"], ".1f"))))
     return "\n".join(lines)
 

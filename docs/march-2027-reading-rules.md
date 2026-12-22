@@ -100,6 +100,9 @@ nothing from their results: every number follows from the registered test (ADR 0
 * The registered pass rule (bootstrap, Holm, placebo) decides; this table and the columns below only say what was
   possible. `python scripts/march_review.py` on the app host prints, per cell, the smallest certifiable mean in EUR at
   the current spread, the trades needed and the years left at the current rate. The Signals page shows the last one.
+* A long position earns the market's usual rise without skill. Beside each mean stands the mean with an assumed
+  7 % a year of that rise taken out (added for shorts). A cell whose mean is positive only with it is not evidence
+  of an edge. This reading is not part of the registered pass rule.
 * Verdict words for desk cells: `too early`, `unresolved`, `failing`, `passing`. On the app screens `unresolved` is
   shown as `not significant`.
 
