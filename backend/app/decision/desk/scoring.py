@@ -27,6 +27,8 @@ MAX_MISSING_MOVE = 0.10
 #: Below these, a Sharpe or a trade rate is noise and no "years to certify" is shown.
 OUTLOOK_MIN_N = 10
 OUTLOOK_MIN_DAYS = 28
+#: Long-run yearly rise assumed for the market a cell trades (roadmap L-E12): a long position earns it without skill.
+DRIFT_PER_YEAR = 0.07
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,7 @@ class Trade:
     cost: float  # fees plus the spread paid, EUR
     would_take_live: bool = False
     liquid: bool = False
+    drift: float = 0.0  # EUR the market's usual rise alone would have paid (negative for a short)
 
 
 def _bootstrap_p(trades: list[Trade]) -> float:
@@ -75,7 +78,7 @@ def holm(pvalues: dict[str, float]) -> dict[str, float]:
 def score_cell(trades: list[Trade]) -> dict[str, Any]:
     n = len(trades)
     base: dict[str, Any] = {"n": n, "n_min": N_MIN, "mean_net": None, "hit_rate": None, "median_cost_share": None,
-                            "p": 1.0, "placebo_percentile": None, "placebo_p95": None}
+                            "p": 1.0, "placebo_percentile": None, "placebo_p95": None, "mean_ex_drift": None}
     if n == 0:
         return base
     nets = [t.net for t in trades]
@@ -84,6 +87,8 @@ def score_cell(trades: list[Trade]) -> dict[str, Any]:
         median_cost_share=statistics.median(t.cost / t.notional for t in trades if t.notional > 0) if any(
             t.notional > 0 for t in trades) else None,
         total_net=sum(nets),
+        # Read beside the mean, not part of the registered pass rule: what is left once the market's own rise is taken out.
+        mean_ex_drift=statistics.fmean(t.net - t.drift for t in trades),
     )
     base["missing_move"] = sum(1 for t in trades if t.move is None)
     if n >= N_MIN:
@@ -127,6 +132,10 @@ def outlook(trades: list[Trade], family: int, elapsed_days: float) -> dict[str, 
     return out
 
 
+def _utc(t: datetime) -> datetime:
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
 def _trade(p: DeskPosition) -> Trade | None:
     size = p.units if p.units is not None else p.quantity  # a CFD has a fractional quantity
     if p.net_eur is None or p.entry_at is None or size is None or p.entry_price is None:
@@ -134,7 +143,12 @@ def _trade(p: DeskPosition) -> Trade | None:
     notional = float(p.entry_price) * float(size)
     spread_cost = float(p.spread_pct or 0) * notional
     cost = float((p.entry_fee or 0) + (p.exit_fee or 0)) + spread_cost
+    held_years = 0.0
+    if p.exit_at is not None:
+        held_years = max(0.0, (_utc(p.exit_at) - _utc(p.entry_at)).total_seconds() / 86400 / 365.25)
+    sign = -1.0 if p.direction == "short" else 1.0
     return Trade(
+        drift=sign * float(p.leverage_or_omega or 0) * notional * DRIFT_PER_YEAR * held_years,
         day=p.entry_at.date().isoformat(), net=float(p.net_eur), notional=notional,
         leverage=float(p.leverage_or_omega or 0),
         move=None if p.underlying_move is None else float(p.underlying_move), cost=cost,

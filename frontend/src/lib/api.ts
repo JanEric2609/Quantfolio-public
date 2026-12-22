@@ -4745,7 +4745,7 @@ export interface SignalCell {
   hit_rate: number | null; p_holm: number | null; passes: boolean; verdict: SignalVerdict;
   placebo_percentile: number | null; placebo_p95: number | null;
   /** Minimum track record at the current mean and spread; null before 10 trades or with a mean at or below zero. */
-  trades_needed?: number | null; years_left?: number | null;
+  trades_needed?: number | null; years_left?: number | null; mean_ex_drift?: number | null;
   replay: { n?: number; mean_eur?: number | null; t?: number | null; hit_rate?: number | null } | null;
   real: { n: number; real_total: number; paper_total_same_trades: number } | null;
 }

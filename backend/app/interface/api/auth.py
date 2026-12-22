@@ -23,6 +23,7 @@ from app.foundation.schemas import (
     TokenResponse,
 )
 from app.foundation import auth as auth_service
+from app.foundation import auth_sessions
 from app.foundation.settings import get_public_settings
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,14 @@ class PasskeyCredentialIn(BaseModel):
     name: str = "Passkey"
 
 
+class SessionOut(BaseModel):
+    id: str
+    device: str
+    created_at: datetime
+    last_seen_at: datetime
+    current: bool
+
+
 @router.get("/status")
 def auth_status(db: Session = Depends(get_db)) -> dict:
     return {"initialized": auth_service.has_users(db)}
@@ -75,14 +84,14 @@ def register(
     request: Request, payload: RegisterCredentials, response: Response, db: Session = Depends(get_db)
 ) -> TokenResponse:
     user = auth_service.register_first_user(db, payload.username, payload.password, payload.setup_token)
-    return TokenResponse(session=auth_service.issue_cookie(response, user))
+    return TokenResponse(session=auth_service.issue_cookie(response, user, db, request))
 
 
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("5/minute")
 def login(request: Request, payload: Credentials, response: Response, db: Session = Depends(get_db)) -> TokenResponse:
     user = auth_service.authenticate_password(db, payload.username, payload.password, client_ip(request))
-    return TokenResponse(session=auth_service.issue_cookie(response, user))
+    return TokenResponse(session=auth_service.issue_cookie(response, user, db, request))
 
 
 @router.post("/password-reset/request", response_model=PasswordResetTokenResponse)
@@ -122,14 +131,35 @@ def logout(
     response: Response,
     db: Session = Depends(get_db),
 ) -> Message:
-    # Bump session_version so any already-issued JWT (e.g. one captured from a
-    # cookie) is rejected by current_user immediately, not just until expiry.
+    """Sign this device out. Its token is rejected from now on, not just dropped from the browser."""
     user = auth_service.current_user_optional(request, db)
     if user is not None:
-        user.session_version = (user.session_version or 0) + 1
-        db.commit()
+        sid = auth_service.session_id(request)
+        if sid:
+            auth_sessions.end(db, user.id, sid)
+        else:
+            # A sign-in from before sessions had ids can only be ended together with all the others.
+            user.session_version = (user.session_version or 0) + 1
+            db.commit()
     auth_service.clear_cookie(response)
     return Message(message="Logged out")
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def list_sessions(request: Request, user: User = Depends(auth_service.current_user), db: Session = Depends(get_db)) -> list[dict]:
+    return auth_sessions.listing(db, user.id, auth_service.session_id(request))
+
+
+@router.post("/sessions/end-all", response_model=Message)
+def end_all_sessions(
+    response: Response, user: User = Depends(auth_service.current_user), db: Session = Depends(get_db)
+) -> Message:
+    """Sign out everywhere, this device included."""
+    auth_sessions.end_all(db, user.id)
+    user.session_version = (user.session_version or 0) + 1
+    db.commit()
+    auth_service.clear_cookie(response)
+    return Message(message="Signed out everywhere")
 
 
 @router.get("/me", response_model=TokenResponse)
@@ -348,7 +378,7 @@ def passkey_authenticate_verify(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User no longer exists")
     user.last_login_at = datetime.now(UTC)
     db.commit()
-    return TokenResponse(session=auth_service.issue_cookie(response, user))
+    return TokenResponse(session=auth_service.issue_cookie(response, user, db, request))
 
 
 @router.get("/passkey/credentials", response_model=list[PasskeyCredentialOut])

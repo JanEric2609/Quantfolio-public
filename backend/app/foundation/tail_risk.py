@@ -16,14 +16,18 @@ from typing import Any
 
 import numpy as np
 from scipy.stats import chi2
+from scipy.stats import t as student_t
 from sqlalchemy.orm import Session
 
+from app.foundation.forecast_verification import block_se
 from app.foundation.quant_metrics import historical_cvar, historical_var
 
 MIN_DAYS = 500
 BACKTEST_WINDOW = 250
 BOOT_RUNS = 400
 BLOCK = 10
+#: Block length for the standard error of the breach rate: three months, longer than a volatility spell usually lasts.
+SE_BLOCK_DAYS = 63
 
 
 def bootstrap_interval(
@@ -63,9 +67,15 @@ def var_backtest(returns: Sequence[float], confidence: float = 0.95, window: int
     rs = list(returns)
     if len(rs) < window + 100:
         return None
-    breaches = sum(1 for t in range(window, len(rs)) if -rs[t] > historical_var(rs[t - window:t], confidence))
-    n = len(rs) - window
-    return {"days": n, "breaches": breaches, "expected": round(n * (1 - confidence), 1), **kupiec_pof(breaches, n, 1 - confidence)}
+    flags = [-rs[t] > historical_var(rs[t - window:t], confidence) for t in range(window, len(rs))]
+    breaches, n, p = sum(flags), len(rs) - window, 1 - confidence
+    test = kupiec_pof(breaches, n, p)
+    # Breaches cluster, and Kupiec assumes they do not: a second p-value with a block standard error sits beside it.
+    se = block_se(flags, [i // SE_BLOCK_DAYS for i in range(n)])
+    if se:
+        test["p_value_block"] = round(float(2 * student_t.sf(abs(breaches / n - p) / se, (n - 1) // SE_BLOCK_DAYS)), 4)
+        test["standard_error"] = round(se, 4)
+    return {"days": n, "breaches": breaches, "expected": round(n * p, 1), **test}
 
 
 def tail_sample(returns: Sequence[float], var: float, gap: int = BLOCK) -> dict[str, int]:

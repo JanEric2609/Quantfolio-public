@@ -647,13 +647,22 @@ def _upsert_price(
         db.commit()
 
 
-def _write_price_rows(db: Session, rows: list[dict[str, Any]]) -> None:
-    """Insert or update ``price_cache`` rows in one statement, oldest date first.
+def _write_price_rows(db: Session, rows: list[dict[str, Any]]) -> int:
+    """Insert or update ``price_cache`` rows in one statement, oldest date first; returns how many were accepted.
 
     Two requests reading the same ticker at once both saw a date as new, and the loser failed on
     ``uq_price_cache_ticker_date`` or deadlocked (three API errors, week of 2026-12-09). The conflict clause
     makes the second writer update, and the date order makes both lock the rows in the same order.
     """
+    # A price from the future would be a look-ahead leak in every backtest and score that reads it: refuse it.
+    # One day of slack, because an Asian exchange can already be on tomorrow's date.
+    latest = datetime.now(UTC).date() + timedelta(days=1)
+    refused = [r for r in rows if (_as_date(r["date"]) or latest) > latest]
+    if refused:
+        logger.warning("price_cache: refused %d future-dated row(s) for %s", len(refused), refused[0]["ticker"])
+        rows = [r for r in rows if r not in refused]
+    if not rows:
+        return 0
     if db.get_bind().dialect.name == "postgresql":
         from sqlalchemy.dialects.postgresql import insert
     else:
@@ -664,6 +673,7 @@ def _write_price_rows(db: Session, rows: list[dict[str, Any]]) -> None:
         set_={key: stmt.excluded[key] for key in rows[0] if key not in ("ticker", "date")},
     )
     db.execute(stmt, sorted(rows, key=lambda r: str(r["date"])))
+    return len(rows)
 
 
 def _as_date(value: Any) -> date | None:
@@ -747,13 +757,13 @@ def _upsert_prices(
             PriceCache.date <= max(by_date),
         )
     }
-    _write_price_rows(db, [
+    written = _write_price_rows(db, [
         {"ticker": ticker, "date": bar_date, **_row(item, stored.get(bar_date))}
         for bar_date, item in by_date.items()
     ])
     if commit:
         db.commit()
-    return len(by_date)
+    return written
 
 
 def _price_to_dict(row: PriceCache, stale: bool) -> dict[str, Any]:

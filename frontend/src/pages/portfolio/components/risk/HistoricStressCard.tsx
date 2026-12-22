@@ -40,8 +40,8 @@ export interface BookReplay {
 export interface BookTail {
   available: boolean; reason?: string; days?: number; history_years?: number; note?: string; own_history_share?: number; uncovered_share?: number;
   rows?: { measure: string; confidence: number; one_day: number; low: number; high: number; one_day_eur: number; low_eur: number; high_eur: number; tail_days?: number; tail_spells?: number }[];
-  backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
-  backtest_975?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
+  backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null; p_value_block?: number } | null;
+  backtest_975?: { days: number; breaches: number; expected: number; p_value: number | null; p_value_block?: number } | null;
 }
 
 export interface BookFactors {
@@ -149,7 +149,9 @@ export function HistoricStressCard() {
                 {([[t.backtest_95, 95, "tail-backtest"], [t.backtest_975, 97.5, "tail-backtest-975"]] as const).map(([bt, level, id]) => bt ? (
                   <p key={id} className="text-[11px] text-text-muted" data-testid={id}>
                     {f("Check: a rolling {level}% loss limit was exceeded on {n} of {days} days (about {exp} expected)", { level: level.toLocaleString(), n: bt.breaches, days: bt.days, exp: Math.round(bt.expected) })}
-                    {bt.p_value != null && bt.p_value < 0.05
+                    {bt.p_value != null && bt.p_value < 0.05 && (bt.p_value_block ?? 0) >= 0.05
+                      ? tx("; the difference could still be chance, because bad days come in clusters")
+                      : bt.p_value != null && bt.p_value < 0.05
                       ? tx(bt.breaches > bt.expected ? "; that is more than chance, so treat the tail numbers as too low" : "; that is fewer than chance, so the tail numbers may be too high")
                       : tx("; consistent with chance")}.
                   </p>

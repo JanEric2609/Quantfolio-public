@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     log_level: str = "info"
     jwt_secret: str = _DEFAULT_JWT_SECRET
     jwt_expiry_hours: int = 24
+    # A sign-in unused this long ends early (0 = off). Twelve hours: a morning and an evening look on the
+    # same day stay signed in, a forgotten tab on a borrowed device does not stay open until tomorrow.
+    session_idle_hours: int = 12
     encryption_key: str | None = None
     # cookie_secure defaults to True; explicitly set False only for local dev
     cookie_secure: bool = True

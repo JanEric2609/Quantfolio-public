@@ -5,6 +5,12 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "; the difference could still be chance, because bad days come in clusters": "; der Unterschied kann trotzdem Zufall sein, weil schlechte Tage gehäuft auftreten",
+  "Signed-in devices": "Angemeldete Geräte",
+  "this device": "dieses Gerät",
+  "last used": "zuletzt genutzt",
+  "Sign out everywhere": "Überall abmelden",
+  "That did not work. Try again.": "Das hat nicht geklappt. Bitte noch einmal versuchen.",
   "{pct}% of the book has no price history and is left out of these numbers.": "{pct} % des Depots haben keine Kurshistorie und fehlen in diesen Zahlen.",
   "{pct}% of the book is on its own prices; the rest follows a stand-in index.": "{pct} % des Depots liegen auf eigenen Kursen; der Rest folgt einem Ersatzindex.",
   "If the market falls, holding by holding": "Wenn der Markt fällt, Position für Position",

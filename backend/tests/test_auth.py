@@ -22,7 +22,7 @@ def test_issue_cookie_uses_secure_flag_for_https_production(monkeypatch):
     user = SimpleNamespace(id="user-1", username="owner", last_executive_summary_generated=None)
     response = Response()
 
-    issue_cookie(response, user)
+    issue_cookie(response, user, _memory_db(), SimpleNamespace(headers={}))
 
     set_cookie = response.headers["set-cookie"].lower()
     assert "secure" in set_cookie
@@ -37,7 +37,7 @@ def test_issue_cookie_uses_lax_for_local_http(monkeypatch):
     user = SimpleNamespace(id="user-2", username="owner", last_executive_summary_generated=None)
     response = Response()
 
-    issue_cookie(response, user)
+    issue_cookie(response, user, _memory_db(), SimpleNamespace(headers={}))
 
     set_cookie = response.headers["set-cookie"].lower()
     assert "secure" not in set_cookie

@@ -389,8 +389,12 @@ class DataIngester:
     def _upsert_bars(self, df: pd.DataFrame, provider: str) -> None:
         """Insert-or-update ``df`` into bar_prices. Does not commit."""
         params_list: list[dict[str, Any]] = []
+        latest = (datetime.now(UTC) + timedelta(days=1)).date()  # a future bar would be a look-ahead leak
         for _, row in df.iterrows():
             ts_val = cast(pd.Timestamp, pd.Timestamp(cast(Any, row["ts"]))).to_pydatetime()
+            if ts_val.date() > latest:
+                logger.warning("bar_prices: refused a future-dated bar for %s (%s)", row["symbol"], ts_val.date())
+                continue
             params_list.append({
                 "symbol": row["symbol"],
                 "ts": ts_val,

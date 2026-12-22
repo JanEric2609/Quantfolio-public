@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.foundation.core.config import get_settings
 from app.foundation.core.db import get_db
+from app.foundation import auth_sessions
 from app.foundation.core.security import create_token, decode_token, hash_password, verify_password
 from app.foundation.family import FAMILY_ROLE, is_allowed
 from app.foundation.models.entities import PasskeyCredential, PasswordResetToken, Portfolio, User
@@ -312,13 +313,15 @@ def _cookie_secure(settings) -> bool:
     return settings.cookie_secure
 
 
-def issue_cookie(response: Response, user: User) -> AuthSession:
+def issue_cookie(response: Response, user: User, db: Session, request: Request) -> AuthSession:
     session = AuthSession(
         user_id=user.id,
         username=user.username,
         generate_summary=should_generate_summary(user),
     )
-    token = create_token(user.id, {"username": user.username, "session_version": getattr(user, "session_version", 0)})
+    sid = auth_sessions.start(db, user.id, request.headers.get("user-agent"))
+    token = create_token(user.id, {"username": user.username, "session_version": getattr(user, "session_version", 0),
+                                   "sid": sid})
     settings = get_settings()
     secure = _cookie_secure(settings)
     response.set_cookie(
@@ -370,6 +373,8 @@ def current_user_optional(request: Request, db: Session = Depends(get_db)) -> Us
         return None
     if int(payload.get("session_version", -1)) != (user.session_version or 0):
         return None
+    if payload.get("sid") and not auth_sessions.check(db, user.id, payload["sid"]):
+        return None
     return user
 
 
@@ -386,7 +391,17 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User no longer exists")
     if int(payload.get("session_version", -1)) != (user.session_version or 0):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
+    if payload.get("sid") and not auth_sessions.check(db, user.id, payload["sid"]):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has ended, sign in again")
     return user
+
+
+def session_id(request: Request) -> str | None:
+    """The ``sid`` of the request's cookie, for marking and ending the current sign-in."""
+    try:
+        return decode_token(request.cookies.get(COOKIE_NAME) or "").get("sid")
+    except ValueError:
+        return None
 
 
 def family_guard(request: Request, db: Session = Depends(get_db)) -> None:
