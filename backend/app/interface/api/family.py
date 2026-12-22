@@ -125,6 +125,10 @@ class InviteCheck(BaseModel):
     language: str
 
 
+class InviteToken(BaseModel):
+    token: str = Field(max_length=200)
+
+
 class InviteAccept(BaseModel):
     token: str = Field(min_length=10, max_length=200)
     username: str = Field(min_length=2, max_length=80)
@@ -152,10 +156,11 @@ def revoke_invite(invite_id: str, _: User = Depends(require_admin), db: Session 
     return Ok()
 
 
-@router.get("/auth/invite/{token}", response_model=InviteCheck)
+# POST, not GET with the token in the path: paths end up in access logs, and the token creates an account.
+@router.post("/auth/invite/check", response_model=InviteCheck)
 @limiter.limit("20/minute")
-def check_invite(request: Request, token: str, db: Session = Depends(get_db)) -> InviteCheck:
-    return InviteCheck(language=invites.check_invite(db, token).language)
+def check_invite(request: Request, payload: InviteToken, db: Session = Depends(get_db)) -> InviteCheck:
+    return InviteCheck(language=invites.check_invite(db, payload.token).language)
 
 
 @router.post("/auth/invite/accept")

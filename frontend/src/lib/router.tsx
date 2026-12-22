@@ -226,6 +226,7 @@ const familyRoutes: RouteObject = {
 export const routes: RouteObject[] = [
   familyRoutes,
   { path: "/login", element: <LoginPage />, errorElement: <RouteErrorBoundary /> },
+  { path: "/invite", ...lazyNamed(() => import("../pages/InvitePage"), "InvitePage"), handle: { title: "Create account", noPageHeader: true }, errorElement: <RouteErrorBoundary /> },
   { path: "/invite/:token", ...lazyNamed(() => import("../pages/InvitePage"), "InvitePage"), handle: { title: "Create account", noPageHeader: true }, errorElement: <RouteErrorBoundary /> },
   { path: "/setup", element: <SetupWizard />, errorElement: <RouteErrorBoundary /> },
   // The pathless child catches page errors inside the shell, so a crashing page

@@ -39,14 +39,16 @@ export interface BookReplay {
 
 export interface BookTail {
   available: boolean; reason?: string; days?: number; history_years?: number; note?: string; own_history_share?: number; uncovered_share?: number;
-  rows?: { measure: string; confidence: number; one_day: number; low: number; high: number; one_day_eur: number; low_eur: number; high_eur: number }[];
+  rows?: { measure: string; confidence: number; one_day: number; low: number; high: number; one_day_eur: number; low_eur: number; high_eur: number; tail_days?: number; tail_spells?: number }[];
   backtest_95?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
+  backtest_975?: { days: number; breaches: number; expected: number; p_value: number | null } | null;
 }
 
 export interface BookFactors {
   available: boolean; note?: string;
   market?: { book_sensitivity: number; covered_share: number; rows: { fall: number; loss_eur: number; loss_pct: number }[] } | null;
   everything_at_once?: { together_pct: number; measured_pct: number; together_eur: number; measured_eur: number; diversification_worth_pct: number | null } | null;
+  backtest?: { days: number; inside_share: number; claimed_share: number; standard_error: number; big_days: number; big_inside: number; big_falls_worse: number } | null;
 }
 
 const eur = (v: number) => formatCurrency(v, "EUR");
@@ -132,20 +134,26 @@ export function HistoricStressCard() {
                 <ul className="divide-y divide-border">
                   {t.rows.map((r) => (
                     <li key={`${r.measure}-${r.confidence}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                      <span className="text-text-primary">{f(r.measure === "VaR" ? "Loss on the worst {pct} of days" : "Average loss on the worst {pct} of days", { pct: formatPercent(1 - r.confidence) })}</span>
+                      <span className="text-text-primary">
+                        {f(r.measure === "VaR" ? "Loss on the worst {pct} of days" : "Average loss on the worst {pct} of days", { pct: formatPercent(1 - r.confidence) })}
+                        {r.measure === "VaR" && r.tail_days != null ? (
+                          <span className="block text-[11px] text-text-muted">{f("Rests on {days} bad days in {spells} separate spells", { days: r.tail_days, spells: r.tail_spells ?? 0 })}</span>
+                        ) : null}
+                      </span>
                       <span className="shrink-0 font-mono tabular-nums text-danger">
                         {formatPercent(r.one_day)} <span className="text-text-muted">({formatPercent(r.low)} to {formatPercent(r.high)})</span>
                       </span>
                     </li>
                   ))}
                 </ul>
-                {t.backtest_95 ? (
-                  <p className="text-[11px] text-text-muted" data-testid="tail-backtest">
-                    {f("Check: a rolling 95% loss limit was exceeded on {n} of {days} days (about {exp} expected)", { n: t.backtest_95.breaches, days: t.backtest_95.days, exp: Math.round(t.backtest_95.expected) })}
-                    {t.backtest_95.p_value != null && t.backtest_95.p_value < 0.05
-                      ? tx("; that is more than chance, so treat the tail numbers as too low") : tx("; consistent with chance")}.
+                {([[t.backtest_95, 95, "tail-backtest"], [t.backtest_975, 97.5, "tail-backtest-975"]] as const).map(([bt, level, id]) => bt ? (
+                  <p key={id} className="text-[11px] text-text-muted" data-testid={id}>
+                    {f("Check: a rolling {level}% loss limit was exceeded on {n} of {days} days (about {exp} expected)", { level: level.toLocaleString(), n: bt.breaches, days: bt.days, exp: Math.round(bt.expected) })}
+                    {bt.p_value != null && bt.p_value < 0.05
+                      ? tx(bt.breaches > bt.expected ? "; that is more than chance, so treat the tail numbers as too low" : "; that is fewer than chance, so the tail numbers may be too high")
+                      : tx("; consistent with chance")}.
                   </p>
-                ) : null}
+                ) : null)}
                 {(t.uncovered_share ?? 0) > 0.0005 ? (
                   <p role="alert" className="text-[11px] text-amber-600" data-testid="tail-uncovered">
                     {f("{pct}% of the book has no price history and is left out of these numbers.", { pct: Math.round((t.uncovered_share ?? 0) * 100) })}
@@ -170,6 +178,12 @@ export function HistoricStressCard() {
                     <p className="text-sm text-text-primary">
                       {fx5.market.rows.map((r) => `${formatPercent(-r.fall)} ${tx("market")}: -${eur(r.loss_eur)}`).join("  ·  ")}
                     </p>
+                    {fx5.backtest ? (
+                      <p className="text-[11px] text-text-muted" data-testid="scenario-backtest">
+                        {f("Check: fed the market's real moves, this rule was close enough on {pct} of {days} days (it claims {claim}).", { pct: formatPercent(fx5.backtest.inside_share), days: fx5.backtest.days, claim: formatPercent(fx5.backtest.claimed_share) })}
+                        {fx5.backtest.big_days > 0 ? " " + f("On days the market moved 2% or more: {hit} of {n}; {worse} falls were clearly worse than it said.", { hit: fx5.backtest.big_inside, n: fx5.backtest.big_days, worse: fx5.backtest.big_falls_worse }) : ""}
+                      </p>
+                    ) : null}
                   </>
                 ) : null}
                 {fx5.everything_at_once ? (

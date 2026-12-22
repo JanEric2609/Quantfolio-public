@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { translate, type Lang } from "../lib/i18n";
@@ -11,12 +11,16 @@ type InviteCheck = { valid: boolean; language: Lang };
 
 /** Public page behind an invite link: the invited person picks username and password, nothing else. */
 export function InvitePage() {
-  const { token = "" } = useParams();
+  // The token travels after "#", which browsers never send to a server, so it stays out of access logs.
+  // "/invite/<token>" still works for links sent before.
+  const { token: pathToken } = useParams();
+  const { hash } = useLocation();
+  const token = pathToken ?? hash.slice(1);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const check = useQuery({
     queryKey: ["invite", token],
-    queryFn: () => api<InviteCheck>(`/api/auth/invite/${encodeURIComponent(token)}`),
+    queryFn: () => api<InviteCheck>("/api/auth/invite/check", { method: "POST", body: JSON.stringify({ token }) }),
     retry: false,
   });
   const [lang, setLang] = useState<Lang | null>(null);
