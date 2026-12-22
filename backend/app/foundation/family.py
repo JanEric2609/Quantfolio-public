@@ -37,6 +37,9 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(pattern))
     for methods, pattern in (
         (("GET", "POST"), r"^/api/auth/(me|logout|status)$"),
+        # Own sign-ins only.
+        (("GET",), r"^/api/auth/sessions$"),
+        (("POST",), r"^/api/auth/sessions/end-all$"),
         (("PUT",), r"^/api/me/preferences$"),
         # Passkeys: every handler is scoped to the caller's own credentials.
         (("POST",), r"^/api/auth/passkey/register/(options|verify)$"),

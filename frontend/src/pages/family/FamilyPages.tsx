@@ -10,6 +10,7 @@ import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
 import { FamilyPasskeys } from "./FamilyPasskeys";
+import { SessionList } from "../settings/components/SessionList";
 import { BrokerPicker } from "./BrokerPicker";
 import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
@@ -281,6 +282,7 @@ export function FamilySettings() {
         <CardContent><SectionPicker value={data.preferences.sections} onChange={(sections) => void apply({ sections })} /></CardContent>
       </Card>
       <FamilyPasskeys />
+      <SessionList />
       {saved && <p role="status" className="text-sm text-success">{t("saved")}</p>}
     </>
   );

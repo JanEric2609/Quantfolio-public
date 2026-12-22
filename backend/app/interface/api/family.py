@@ -167,4 +167,4 @@ def check_invite(request: Request, payload: InviteToken, db: Session = Depends(g
 @limiter.limit("10/minute")
 def accept_invite(request: Request, payload: InviteAccept, response: Response, db: Session = Depends(get_db)) -> dict:
     user = invites.accept_invite(db, payload.token, payload.username, payload.password)
-    return {"session": auth_service.issue_cookie(response, user)}
+    return {"session": auth_service.issue_cookie(response, user, db, request)}

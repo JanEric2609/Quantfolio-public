@@ -83,7 +83,7 @@ def test_authenticate_options_without_username_leaks_no_credentials(client, db):
 
 
 def test_logout_revokes_outstanding_sessions(client, db):
-    """Logout must bump session_version so an existing JWT is rejected afterwards."""
+    """A token captured before logout must be rejected afterwards."""
     user = User(
         username="owner", password_hash=hash_password("Password123!"), session_version=0
     )
@@ -95,8 +95,10 @@ def test_logout_revokes_outstanding_sessions(client, db):
     )
     assert login.status_code == 200
 
+    captured = client.cookies.get("quantfolio_session")
+    assert captured
     logout = client.post("/api/auth/logout")
     assert logout.status_code == 200
 
-    db.refresh(user)
-    assert user.session_version == 1
+    client.cookies.set("quantfolio_session", captured)
+    assert client.get("/api/auth/me").status_code == 401

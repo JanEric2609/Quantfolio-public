@@ -7,6 +7,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { cn } from "../../lib/utils";
 import { ConnectionList } from "./components/ConnectionList";
 import { PasskeyList } from "./components/PasskeyList";
+import { SessionList } from "./components/SessionList";
 import { SaveBar } from "./components/SaveBar";
 import { SettingRow } from "./components/SettingRow";
 import { DkbSetupWizardButton } from "./components/SetupWizard";
@@ -231,6 +232,7 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
     return (
       <div className="space-y-4">
         <PasskeyList />
+        <SessionList />
         <Note icon={LockKeyhole}>
           API keys and bank credentials are encrypted at rest with the server's ENCRYPTION_KEY and are never sent back to the
           browser.

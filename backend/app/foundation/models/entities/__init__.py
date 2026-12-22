@@ -39,6 +39,7 @@ from .auth import (
     PasswordResetToken as PasswordResetToken,
     PasskeyCredential as PasskeyCredential,
     Invite as Invite,
+    LoginSession as LoginSession,
     UserPreference as UserPreference,
     User as User,
 )
