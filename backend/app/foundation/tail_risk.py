@@ -15,7 +15,8 @@ from datetime import date
 from typing import Any
 
 import numpy as np
-from scipy.stats import chi2, norm
+from scipy.stats import chi2
+from scipy.stats import t as student_t
 from sqlalchemy.orm import Session
 
 from app.foundation.forecast_verification import block_se
@@ -72,7 +73,7 @@ def var_backtest(returns: Sequence[float], confidence: float = 0.95, window: int
     # Breaches cluster, and Kupiec assumes they do not: a second p-value with a block standard error sits beside it.
     se = block_se(flags, [i // SE_BLOCK_DAYS for i in range(n)])
     if se:
-        test["p_value_block"] = round(float(2 * norm.sf(abs(breaches / n - p) / se)), 4)
+        test["p_value_block"] = round(float(2 * student_t.sf(abs(breaches / n - p) / se, (n - 1) // SE_BLOCK_DAYS)), 4)
         test["standard_error"] = round(se, 4)
     return {"days": n, "breaches": breaches, "expected": round(n * p, 1), **test}
 

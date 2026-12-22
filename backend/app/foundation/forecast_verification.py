@@ -133,7 +133,8 @@ def widen_for_blocks(
     if ci is None or se is None:
         return ci
     rate = sum(flags) / len(flags)
-    z = float(stats.norm.ppf(0.5 + level / 2.0))
+    # Few blocks say little about their own spread: Student t with one degree of freedom less than the blocks.
+    z = float(stats.t.ppf(0.5 + level / 2.0, len(set(blocks)) - 1))
     return max(0.0, min(ci[0], rate - z * se)), min(1.0, max(ci[1], rate + z * se))
 
 

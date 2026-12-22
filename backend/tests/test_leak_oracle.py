@@ -18,9 +18,10 @@ def _days():
 def test_price_cache_refuses_a_future_close():
     db = _memory_db()
     past, future = _days()
-    market._upsert_prices(db, "ORACLE", [
+    written = market._upsert_prices(db, "ORACLE", [
         {"date": past, "close": 10.0, "currency": "EUR"}, {"date": future, "close": 99.0, "currency": "EUR"},
     ])
+    assert written == 1
     assert [r.date for r in db.query(PriceCache).all()] == [past]
     market._upsert_price(db, "ORACLE", {"date": future, "close": 99.0, "currency": "EUR"})
     assert db.query(PriceCache).count() == 1
