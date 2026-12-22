@@ -1213,8 +1213,12 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
         # yet, not because anything broke: 2026-12-03 and 12-04 flagged 07:40 and 08:40 degraded with ~830 behind,
         # all clear by 09:40. It does not count as "moved nothing"; the 12:40 rule still flags a day that never cleared.
         stalled = caught == 0 and left > 0 and not report.get("provider_slow")
-        if tried >= 20 and (stalled or (last_run and left * 4 > tried)):
-            return {"status": "degraded", "reason": f"{left} of {tried} series still behind", **report}
+        # Sessions the provider answered cleanly but has no row for (report["no_row"]) do not stall a run or stop it on
+        # a miss streak, and the fill step patches them; what is still unpatched at the day's last run is behind for good
+        # and counts like any other. 2026-12-22: 12:40 flagged "100 of 100 behind" for ~700 funds Yahoo had no row for.
+        unfilled = left + int(report.get("no_row") or 0)
+        if tried >= 20 and (stalled or (last_run and unfilled * 4 > tried)):
+            return {"status": "degraded", "reason": f"{unfilled} of {tried} series still behind", **report}
         return {"status": "ok", **report}
 
     return register_cron_job(
