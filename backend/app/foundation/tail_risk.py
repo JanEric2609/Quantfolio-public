@@ -68,6 +68,17 @@ def var_backtest(returns: Sequence[float], confidence: float = 0.95, window: int
     return {"days": n, "breaches": breaches, "expected": round(n * (1 - confidence), 1), **kupiec_pof(breaches, n, 1 - confidence)}
 
 
+def tail_sample(returns: Sequence[float], var: float, gap: int = BLOCK) -> dict[str, int]:
+    """How much data a tail figure really rests on: the days beyond ``var`` and the separate spells they form.
+
+    Bad days cluster, so ten of them in one month say less than ten spread over ten years: days at most ``gap``
+    trading days apart count as one spell.
+    """
+    hits = [i for i, r in enumerate(returns) if -r >= var]
+    spells = sum(1 for k, i in enumerate(hits) if k == 0 or i - hits[k - 1] > gap)
+    return {"days": len(hits), "spells": spells}
+
+
 def tail_report(returns: Sequence[float], value_eur: float) -> dict[str, Any]:
     """The tail table for a daily return series and a book worth ``value_eur`` (pure)."""
     rs = [float(r) for r in returns]
@@ -75,13 +86,15 @@ def tail_report(returns: Sequence[float], value_eur: float) -> dict[str, Any]:
         return {"available": False, "reason": f"Needs about {MIN_DAYS} trading days of history; found {len(rs)}."}
     rows = []
     for conf in (0.95, 0.975):
+        sample = tail_sample(rs, historical_var(rs, conf))
         for label, fn in (("VaR", historical_var), ("Expected shortfall", historical_cvar)):
             point = fn(rs, conf)
             lo, hi = bootstrap_interval(rs, lambda s, fn=fn, c=conf: fn(s, c))
             rows.append({"measure": label, "confidence": conf, "one_day": round(point, 4), "low": round(lo, 4), "high": round(hi, 4),
+                         "tail_days": sample["days"], "tail_spells": sample["spells"],
                          "one_day_eur": round(point * value_eur, 2), "low_eur": round(lo * value_eur, 2), "high_eur": round(hi * value_eur, 2)})
     bt = var_backtest(rs)
-    return {"available": True, "days": len(rs), "rows": rows, "backtest_95": bt,
+    return {"available": True, "days": len(rs), "rows": rows, "backtest_95": bt, "backtest_975": var_backtest(rs, 0.975),
             "note": "One-day losses of today's weights on past prices, 90% bootstrap range. Overlapping or short samples understate "
                     "the far tail; this is an estimate, not a limit."}
 
