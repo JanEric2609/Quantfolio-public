@@ -21,7 +21,7 @@ export function FamilyAccountsPage() {
     mutationFn: () =>
       api<InviteCreated>("/api/family/invites", { method: "POST", body: JSON.stringify({ label: inviteLabel, language: inviteLanguage }) }),
     onSuccess: async (invite) => {
-      setInviteUrl(`${window.location.origin}/invite/${invite.token}`);
+      setInviteUrl(`${window.location.origin}/invite#${invite.token}`);
       setInviteLabel("");
       await queryClient.invalidateQueries({ queryKey: ["family-invites"] });
     },

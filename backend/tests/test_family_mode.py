@@ -110,7 +110,7 @@ def test_invite_link_creates_own_account_once(env):
     token = r.json()["token"]
     assert len(oc.get("/api/family/invites").json()) == 1
     anon = TestClient(app)
-    assert anon.get(f"/api/auth/invite/{token}").json() == {"valid": True, "language": "de"}
+    assert anon.post("/api/auth/invite/check", json={"token": token}).json() == {"valid": True, "language": "de"}
     ok = anon.post("/api/auth/invite/accept", json={"token": token, "username": "mum", "password": "mum-password-1"})
     assert ok.status_code == 200
     mum = db.query(User).filter_by(username="mum").one()
@@ -118,7 +118,7 @@ def test_invite_link_creates_own_account_once(env):
     assert family.get_preferences(db, mum)["language"] == "de"
     # single use (fresh client: the first one now holds mum's session cookie)
     anon = TestClient(app)
-    assert anon.get(f"/api/auth/invite/{token}").status_code == 404
+    assert anon.post("/api/auth/invite/check", json={"token": token}).status_code == 404
     again = anon.post("/api/auth/invite/accept", json={"token": token, "username": "x2", "password": "mum-password-1"})
     assert again.status_code == 404
     assert oc.get("/api/family/invites").json() == []
@@ -139,7 +139,7 @@ def test_invite_requires_admin_and_unknown_token_is_404(env):
     user = family.create_family_user(db, "dad", "dad-password-1")
     assert _client(db, user).post("/api/family/invites", json={}).status_code == 403
     assert TestClient(app).post("/api/family/invites", json={}).status_code in (401, 403)
-    assert TestClient(app).get("/api/auth/invite/nope-nope-nope").status_code == 404
+    assert TestClient(app).post("/api/auth/invite/check", json={"token": "nope-nope-nope"}).status_code == 404
 
 
 def test_expired_and_revoked_invites_fail(env):
@@ -173,7 +173,7 @@ def test_invite_is_given_back_when_account_creation_hits_a_race(env, monkeypatch
     anon = TestClient(app)
     assert anon.post("/api/auth/invite/accept", json={"token": token, "username": "dad", "password": "some-password-1"}).status_code == 409
     monkeypatch.undo()
-    assert TestClient(app).get(f"/api/auth/invite/{token}").status_code == 200
+    assert TestClient(app).post("/api/auth/invite/check", json={"token": token}).status_code == 200
 
 
 def test_family_may_manage_only_passkey_routes_for_itself():
