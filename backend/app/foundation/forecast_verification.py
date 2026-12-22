@@ -106,6 +106,37 @@ def hit_rate_ci(hits: int, n: int, level: float = 0.9) -> tuple[float, float] | 
     return lo, hi
 
 
+def block_se(flags: Sequence[bool], blocks: Sequence[int]) -> float | None:
+    """Standard error of a share when neighbouring observations depend on each other (arXiv 2609.33868).
+
+    *blocks* names the block of each flag (a stretch of dates longer than the dependence); the error comes from how
+    much whole blocks differ, not single observations. ``None`` with fewer than two blocks.
+    """
+    n = len(flags)
+    if n == 0:
+        return None
+    rate = sum(flags) / n
+    sums: dict[int, float] = {}
+    for flag, key in zip(flags, blocks, strict=True):
+        sums[key] = sums.get(key, 0.0) + (float(bool(flag)) - rate)
+    k = len(sums)
+    if k < 2:
+        return None
+    return float(math.sqrt(k / (k - 1) * sum(v * v for v in sums.values())) / n)
+
+
+def widen_for_blocks(
+    ci: tuple[float, float] | None, flags: Sequence[bool], blocks: Sequence[int], level: float = 0.9,
+) -> tuple[float, float] | None:
+    """*ci* (which assumes independent observations) widened to the block-based interval where that is wider."""
+    se = block_se(flags, blocks)
+    if ci is None or se is None:
+        return ci
+    rate = sum(flags) / len(flags)
+    z = float(stats.norm.ppf(0.5 + level / 2.0))
+    return max(0.0, min(ci[0], rate - z * se)), min(1.0, max(ci[1], rate + z * se))
+
+
 @dataclass(frozen=True)
 class Coverage:
     """How often a stated range contained the outcome."""
@@ -118,17 +149,22 @@ class Coverage:
     nominal: float
 
 
-def coverage(inside: Sequence[bool], level: float, ci_level: float = 0.9) -> Coverage:
+def coverage(
+    inside: Sequence[bool], level: float, ci_level: float = 0.9, blocks: Sequence[int] | None = None,
+) -> Coverage:
     """Empirical coverage of a range forecast with an exact interval.
 
     *level* is the nominal coverage of the stated range (0.8 for a P10-P90
     band); *ci_level* is the confidence of the interval around the observed
-    rate. "7 of 10 inside the 80 % range" is ``k=7, n=10``.
+    rate. "7 of 10 inside the 80 % range" is ``k=7, n=10``. Pass *blocks* (one
+    block id per flag) when the flags are not independent.
     """
     flags = [bool(v) for v in inside]
     n = len(flags)
     k = sum(flags)
     ci = hit_rate_ci(k, n, ci_level) if n else None
+    if blocks is not None:
+        ci = widen_for_blocks(ci, flags, blocks, ci_level)
     return Coverage(
         k=k,
         n=n,

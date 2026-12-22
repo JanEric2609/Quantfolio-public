@@ -5,6 +5,7 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "; the difference could still be chance, because bad days come in clusters": "; der Unterschied kann trotzdem Zufall sein, weil schlechte Tage gehäuft auftreten",
   "Signed-in devices": "Angemeldete Geräte",
   "this device": "dieses Gerät",
   "last used": "zuletzt genutzt",

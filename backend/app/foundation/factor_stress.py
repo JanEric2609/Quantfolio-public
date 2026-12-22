@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from sqlalchemy.orm import Session
 
+from app.foundation.forecast_verification import block_se
 from app.foundation.quant_metrics import historical_cvar
 
 MARKET_FALLS = (0.10, 0.20, 0.30)
@@ -68,10 +69,7 @@ def scenario_backtest(book: list[float], bench: list[float], window: int = BACKT
     if n < BACKTEST_MIN_DAYS:
         return None
     hits = np.asarray(inside, dtype=float)
-    blocks = [hits[i:i + SE_BLOCK] for i in range(0, n, SE_BLOCK)]
-    centred = np.array([float((b - hits.mean()).sum()) for b in blocks])
-    k = len(blocks)
-    se = float(np.sqrt(k / (k - 1) * (centred**2).sum()) / n)
+    se = block_se([bool(h) for h in hits], [i // SE_BLOCK for i in range(n)]) or 0.0
     return {
         "days": n, "inside_share": round(float(hits.mean()), 4), "claimed_share": 0.9, "standard_error": round(se, 4),
         "big_days": len(big), "big_inside": sum(1 for h, _ in big if h), "big_falls_worse": sum(1 for _, w in big if w),

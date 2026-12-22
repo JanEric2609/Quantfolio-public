@@ -550,6 +550,13 @@ def _hac_lag(units: list[_Unit], horizon_days: int | None) -> int:
     return max(sum(1 for d in days[i + 1:] if d - day < window) for i, day in enumerate(days))
 
 
+def _window_blocks(days: list[date], horizon_days: int) -> list[int]:
+    """Block id per date: calls issued within one holding window (calendar ≈ trading × 7/5) share market moves."""
+    width = max(1, math.ceil(horizon_days * 7 / 5))
+    first = min(days, default=None)
+    return [(d - first).days // width for d in days] if first else []
+
+
 def _type_stats(data: _TypeData) -> dict[str, Any]:
     calls = sorted(data.calls, key=lambda c: (c.resolved_at, c.id))
     units = _units(calls)
@@ -610,7 +617,10 @@ def _type_stats(data: _TypeData) -> dict[str, Any]:
 
     coverage = None
     if data.ranges and data.range_level is not None:
-        cov = fv.coverage([r.low <= r.outcome <= r.high for r in data.ranges], data.range_level, CI_LEVEL)
+        cov = fv.coverage(
+            [r.low <= r.outcome <= r.high for r in data.ranges], data.range_level, CI_LEVEL,
+            blocks=_window_blocks([r.issued for r in data.ranges], horizon),
+        )
         coverage = {**_coverage_dict(cov), "aci": _aci_dict(fv.aci_coverage(data.ranges, data.range_level, CI_LEVEL))}
 
     call_hits = sum(1 for c in calls if c.hit)
@@ -639,7 +649,9 @@ def _type_stats(data: _TypeData) -> dict[str, Any]:
         "call_hit_rate": call_hits / len(calls) if calls else None,
         "hits": hits,
         "hit_rate": hits / n if n else None,
-        "hit_ci": _interval(fv.hit_rate_ci(hits, n, CI_LEVEL)),
+        "hit_ci": _interval(fv.widen_for_blocks(
+            fv.hit_rate_ci(hits, n, CI_LEVEL), [u.hit for u in units], _window_blocks(unit_days, horizon), CI_LEVEL,
+        )),
         "mean_excess": mean_excess,
         "mean_excess_ci": _interval(fv.mean_ci_hac(excesses, lag, CI_LEVEL)) if excesses else None,
         "hac_lag": lag,
