@@ -1,15 +1,18 @@
 """Per-cell scorecard: bootstrap, placebo, Holm and the pass flag (ADR 0027, plan section 6)."""
 from __future__ import annotations
 
+import math
 import statistics
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
+from scipy.stats import norm
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import DeskPosition
+from app.foundation.quant_metrics import min_track_record_length
 
 from . import prereg
 
@@ -21,6 +24,9 @@ N_MIN = prereg.SPEC["n_min"]
 ALPHA = 0.05
 #: Share of a cell's trades that may lack the underlying move (``prereg.SPEC["placebo"]["missing_move"]``).
 MAX_MISSING_MOVE = 0.10
+#: Below these, a Sharpe or a trade rate is noise and no "years to certify" is shown.
+OUTLOOK_MIN_N = 10
+OUTLOOK_MIN_DAYS = 28
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,32 @@ def score_cell(trades: list[Trade]) -> dict[str, Any]:
     return base
 
 
+def outlook(trades: list[Trade], family: int, elapsed_days: float) -> dict[str, Any]:
+    """How far a cell is from a certifiable result, at the mean and spread it shows now (roadmap L-E11).
+
+    ``trades_needed`` is the minimum track-record length (Bailey and Lopez de Prado) at the Bonferroni level
+    ``ALPHA / family``, the first Holm step, and never below ``N_MIN``. ``min_mean_eur`` is the smallest mean net
+    per trade that the current number of trades (at least ``N_MIN``) could tell apart from zero. Both are normal
+    approximations for reading only: the pass rule stays the registered bootstrap, Holm and placebo.
+    """
+    out: dict[str, Any] = {"trades_needed": None, "years_left": None, "min_mean_eur": None}
+    n = len(trades)
+    nets = [t.net for t in trades]
+    sd = statistics.stdev(nets) if n >= OUTLOOK_MIN_N else 0.0
+    if sd <= 0:
+        return out
+    level = ALPHA / max(family, 1)
+    out["min_mean_eur"] = float(norm.ppf(1 - level)) * sd / math.sqrt(max(n, N_MIN))
+    need = min_track_record_length(nets, confidence=1 - level)
+    if not math.isfinite(need):
+        return out  # the mean is at or below zero: never, at this rate
+    out["trades_needed"] = max(N_MIN, math.ceil(need))
+    if elapsed_days >= OUTLOOK_MIN_DAYS:
+        per_year = n / (elapsed_days / 365.25)
+        out["years_left"] = max(0, out["trades_needed"] - n) / per_year
+    return out
+
+
 def _trade(p: DeskPosition) -> Trade | None:
     size = p.units if p.units is not None else p.quantity  # a CFD has a fractional quantity
     if p.net_eur is None or p.entry_at is None or size is None or p.entry_price is None:
@@ -129,7 +161,10 @@ def _scorecard(db: Session, reg_at, cell_names, spec_hash: str, only_hash: str |
                 cells[p.cell].append(t)
     scored = {c: score_cell(t) for c, t in cells.items()}
     adjusted = holm({c: s["p"] for c, s in scored.items()})
+    elapsed = 0.0 if reg_at is None else (
+        datetime.now(UTC) - (reg_at if reg_at.tzinfo else reg_at.replace(tzinfo=UTC))).total_seconds() / 86400
     for c, s in scored.items():
+        s.update(outlook(cells[c], len(cell_names), elapsed))
         s["p_holm"] = adjusted[c]
         mean = s["mean_net"]
         s["passes"] = bool(

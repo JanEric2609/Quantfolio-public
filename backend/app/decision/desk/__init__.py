@@ -9,7 +9,7 @@ from .api_ops import (
     list_news, list_positions, submit_idea,
     take_proposal,
 )
-from .event_report import signals_overview
+from .event_report import cell_report as desk_cell_report, signals_overview
 from .jobs import register_desk_monitor_job, register_desk_reconcile_job, register_news_wire_job, set_weekly_brief_hook
 from .ledger import append_event, verify_chain
 from .limits import LIMITS
@@ -20,7 +20,7 @@ from .service import is_halted, halt_info, set_halt, health, owner_close, propos
 from .telegram import register_desk_telegram
 
 __all__ = [
-    "DeskActionError", "close_position_api", "desk_status", "list_events", "list_news",
+    "DeskActionError", "desk_cell_report", "close_position_api", "desk_status", "list_events", "list_news",
     "list_positions", "intraday_view", "journal_action",
     "submit_idea", "take_proposal", "LIMITS", "PREREG_HASH", "append_event", "halt_info", "health", "is_halted", "owner_close", "propose",
     "register_desk", "register_desk_monitor_job", "signals_overview", "register_desk_reconcile_job", "set_weekly_brief_hook", "register_desk_telegram",

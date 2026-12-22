@@ -10,6 +10,7 @@ from app.lab.algo_lab.eprocess import (
     PromotionLedger,
     clipped_score,
 )
+from app.lab.algo_lab.sunset import calendar_rows
 from app.lab.algo_lab.pooled_ebh import pooled_e_bh, shrinkage_diagnostic
 from app.lab.algo_lab.gate_math import (
     breakeven_cost_bps,
@@ -27,6 +28,7 @@ __all__ = [
     "LedgerError",
     "PromotionLedger",
     "breakeven_cost_bps",
+    "calendar_rows",
     "clipped_score",
     "holm_alpha",
     "minimum_detectable_sharpe",

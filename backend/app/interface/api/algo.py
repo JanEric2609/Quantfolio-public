@@ -1,6 +1,7 @@
 """Algorithmic-trading section (ADR 0029): a read-only overview. No order path, no write endpoint."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import LadderCandidate, LadderEvidenceDaily, User
-from app.lab.algo_lab import pooled_e_bh, shrinkage_diagnostic, years_to_detect
+from app.lab.algo_lab import calendar_rows, pooled_e_bh, shrinkage_diagnostic, years_to_detect
 from app.lab.forward_lab import stored_summary as forward_lab_summary
 from app.lab.algo_lab import cards as algo_cards
 
@@ -29,6 +30,7 @@ def overview(user: User = Depends(current_user)) -> dict[str, Any]:
         "max_arms": algo_cards.MAX_ARMS,
         "cards": algo_cards.CARDS,
         "not_carded": algo_cards.NOT_CARDED,
+        "sunset": calendar_rows(date.today()),
         "paper_cells": algo_cards.PAPER_CELLS,
         "years_to_detect": [
             {"sharpe": s, "years": round(years_to_detect(s, trials=algo_cards.MAX_ARMS, alt_se=True), 1),

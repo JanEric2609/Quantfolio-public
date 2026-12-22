@@ -4744,6 +4744,8 @@ export interface SignalCell {
   cell: string; name?: string; registration: "first" | "events"; n: number; n_min: number; mean_net: number | null;
   hit_rate: number | null; p_holm: number | null; passes: boolean; verdict: SignalVerdict;
   placebo_percentile: number | null; placebo_p95: number | null;
+  /** Minimum track record at the current mean and spread; null before 10 trades or with a mean at or below zero. */
+  trades_needed?: number | null; years_left?: number | null;
   replay: { n?: number; mean_eur?: number | null; t?: number | null; hit_rate?: number | null } | null;
   real: { n: number; real_total: number; paper_total_same_trades: number } | null;
 }
@@ -4780,6 +4782,7 @@ export interface AlgoOverview {
   not_carded: { quantpedia: string; why: string }[];
   paper_cells: { id: string; name: string; rule: string; instruments: string; verdict_class: string; evidence: string; status: string; test: string }[];
   years_to_detect: { sharpe: number; years: number; years_single_arm: number }[];
+  sunset?: { key: string; name: string; review_by: string; stop_if: string; days_left: number }[];
   note: string;
 }
 export const getAlgoOverview = () => api<AlgoOverview>("/api/algo/overview");
