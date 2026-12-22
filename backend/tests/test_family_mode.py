@@ -154,9 +154,9 @@ def test_expired_and_revoked_invites_fail(env):
     db.query(Invite).filter_by(id=a["id"]).one().expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     db.commit()
     anon = TestClient(app)
-    assert anon.get(f"/api/auth/invite/{a['token']}").status_code == 404
+    assert anon.post("/api/auth/invite/check", json={"token": a["token"]}).status_code == 404
     assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 200
-    assert anon.get(f"/api/auth/invite/{b['token']}").status_code == 404
+    assert anon.post("/api/auth/invite/check", json={"token": b["token"]}).status_code == 404
     assert oc.delete(f"/api/family/invites/{b['id']}").status_code == 404
 
 
