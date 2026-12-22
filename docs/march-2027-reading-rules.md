@@ -78,6 +78,31 @@ stored statistic, the mean absolute excess move over the benchmark on day 0, 1 a
   masked-company rerun (`scripts/headline_neuter_rescore.py`): 46 % hit rate, no name bias (17 December 2026). Rerun it
   on the March rows; a date-masked test alone is not evidence.
 
+## Desk cells: the smallest effect that could be certified
+
+Added on 23 December 2026. The desk cells had already been collecting paper trades by then, so this section takes
+nothing from their results: every number follows from the registered test (ADR 0027 and 0028) alone.
+
+* A cell with fewer than **40 closed paper trades** is `too early`. Nothing else is read from it.
+* The yardstick is the mean net result per trade divided by its standard deviation (`m / s`). To pass the first Holm
+  step the cell needs `p < 0.05 / k`, with `k` cells in its registration (5 first, 8 event). Normal approximation:
+
+| closed trades | first registration (k = 5), even chance / 80 % power | event cells (k = 8), even chance / 80 % power |
+|---|---|---|
+| 40 | 0.37 / 0.50 | 0.39 / 0.53 |
+| 100 | 0.23 / 0.32 | 0.25 / 0.33 |
+| 200 | 0.16 / 0.22 | 0.18 / 0.24 |
+
+* "Even chance" is the smallest effect that could be certified at all with any regularity: a true effect of that size
+  passes about one time in two. A smaller true effect will almost always read `unresolved`.
+* A trading edge after costs of `m / s` above 0.2 would be large. So the expected and honest March answer for most
+  cells is `too early` or `unresolved`, never "the rule does not work".
+* The registered pass rule (bootstrap, Holm, placebo) decides; this table and the columns below only say what was
+  possible. `python scripts/march_review.py` on the app host prints, per cell, the smallest certifiable mean in EUR at
+  the current spread, the trades needed and the years left at the current rate. The Signals page shows the last one.
+* Verdict words for desk cells: `too early`, `unresolved`, `failing`, `passing`. On the app screens `unresolved` is
+  shown as `not significant`.
+
 ## What the March write-up must contain
 
 A table per test with the window, the counts that gate it, the result in plain words and one of

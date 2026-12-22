@@ -113,6 +113,21 @@ export function AlgoPage() {
             </Disclosure>
           )}
 
+          {data.sunset && data.sunset.length > 0 && (
+            <Disclosure title="When each test ends" summary={`First review ${new Date(data.sunset[0].review_by).toLocaleDateString("de-DE")}`}>
+              <p className="mb-2 text-xs text-text-secondary">Nothing is retired automatically: at its review date you decide.</p>
+              <ul className="space-y-1" data-testid="sunset-calendar">
+                {data.sunset.map((r) => (
+                  <li key={r.key} className="grid gap-x-3 text-xs sm:grid-cols-[6rem_14rem_1fr]">
+                    <span className="font-mono text-text-muted">{new Date(r.review_by).toLocaleDateString("de-DE")}</span>
+                    <span className="text-text-primary">{r.name}</span>
+                    <span className="text-text-secondary">{r.stop_if}</span>
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+
           <Disclosure title="Looked at, not carded" summary="Quantpedia ideas that do not fit a small slow ETF sleeve">
             {data.not_carded.map((n) => (
               <p key={n.quantpedia} className="text-sm"><span className="font-medium">{n.quantpedia}</span>: {n.why}</p>

@@ -24,6 +24,11 @@ function replayText(c: SignalCell): string {
   return `n ${r.n}, ${eur(r.mean_eur)} EUR a trade`;
 }
 
+function yearsText(c: SignalCell): string {
+  if (c.years_left != null) return c.years_left < 0.05 ? "enough trades" : `${eur(c.years_left, 1)} years`;
+  return c.n >= 10 && c.mean_net != null && c.mean_net <= 0 ? "never at this mean" : "-";
+}
+
 function Bankroll({ b }: { b: SignalsDto["bankroll"] }) {
   return (
     <Card>
@@ -62,7 +67,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
   const table = (rows: SignalCell[]) => (
     <div className="overflow-x-auto">
       <table className={stacked.table}>
-        <thead className={stacked.thead}><tr className="text-left"><th>Rule</th><th>Verdict</th><th>Live paper</th><th>Replay 2016-26</th><th>Your real trades</th></tr></thead>
+        <thead className={stacked.thead}><tr className="text-left"><th>Rule</th><th>Verdict</th><th>Live paper</th><th>Time to certify</th><th>Replay 2016-26</th><th>Your real trades</th></tr></thead>
         <tbody className={stacked.tbody}>
           {rows.map((c) => (
             <tr key={c.cell} className={stacked.tr}>
@@ -71,6 +76,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
               </td>
               <td className={stacked.td} data-label="Verdict"><VerdictChip verdict={c.verdict} /></td>
               <td className={stacked.td} data-label="Live paper">n {c.n}/{c.n_min}{c.mean_net != null ? `, ${eur(c.mean_net)} EUR a trade` : ""}</td>
+              <td className={stacked.td} data-label="Time to certify">{yearsText(c)}</td>
               <td className={stacked.td} data-label="Replay 2016-26">{replayText(c)}</td>
               <td className={stacked.td} data-label="Your real trades">{c.real ? `${c.real.n} trades, ${eur(c.real.real_total)} EUR (paper on the same: ${eur(c.real.paper_total_same_trades)})` : "-"}</td>
             </tr>
@@ -107,7 +113,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
       <Card>
         <CardHeader>
           <CardTitle>Rules and their evidence</CardTitle>
-          <CardDescription>Each rule needs 40 trades before it gets a verdict. "Too early" is the honest answer for months.</CardDescription>
+          <CardDescription>Each rule needs 40 trades before it gets a verdict. "Too early" is the honest answer for months. Time to certify assumes the mean, spread and trade rate seen so far.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <h3 className="font-medium">Event rules</h3>

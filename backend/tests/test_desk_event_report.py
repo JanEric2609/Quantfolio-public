@@ -76,3 +76,23 @@ def test_digest_carries_the_pair_shadow_line_when_both_indices_fired(monkeypatch
         "days_both_fired": 3, "days_same_side": 2, "mean_full_eur": -1.5, "mean_half_eur": -0.75,
         "worst_full_eur": -4.0, "worst_half_eur": -2.0, "note": "", "estimate": True, "not_tax_advice": True})
     assert "DAX + ES50 on the same side (2 days, shadow)" in event_report.weekly_digest(db, user.id, NOW)
+
+
+def test_outlook_and_cell_report():
+    from app.decision.desk import desk_cell_report
+    from app.decision.desk.scoring import N_MIN, Trade, outlook
+
+    def trades(nets):
+        return [Trade(day=f"d{i}", net=x, notional=100, leverage=1, move=None, cost=0.1) for i, x in enumerate(nets)]
+
+    empty = {"trades_needed": None, "years_left": None, "min_mean_eur": None}
+    assert outlook(trades([1.0] * 5), 8, 100) == empty  # too few trades
+    assert outlook(trades([1.0] * 20), 8, 100) == empty  # no spread at all
+    losing = outlook(trades([1.0, -2.0] * 10), 8, 100)
+    assert losing["trades_needed"] is None and losing["min_mean_eur"] > 0
+    good = outlook(trades([3.0, -1.0] * 10), 8, 365.25)  # mean 1, sd about 2
+    assert good["trades_needed"] >= N_MIN and good["years_left"] == (good["trades_needed"] - 20) / 20
+    assert outlook(trades([3.0, -1.0] * 10), 8, 7)["years_left"] is None  # too short to know the rate
+    db, _ = _setup()
+    report = desk_cell_report(db)
+    assert len(report.splitlines()) == 14 and "too early" in report
