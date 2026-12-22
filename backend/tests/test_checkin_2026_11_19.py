@@ -393,8 +393,10 @@ def test_a_backup_close_is_believed_only_inside_the_sessions_own_range():
     assert not close_within_session(130.0, row, 90.0)  # a 44 % jump from the last stored close
 
 
-def test_old_gaps_get_a_true_close_while_the_backup_quota_lasts_then_the_last_print():
+def test_old_gaps_get_a_true_close_while_the_backup_quota_lasts_then_the_last_print(monkeypatch):
     import app.foundation.bar_catch_up as bcu
+
+    monkeypatch.setattr(bcu, "holes_in_recent_bars", lambda *a, **k: {})  # this test is about the expected session only
 
     db = _memory_db()
     n = bcu.MAX_FILLS_PER_RUN + 4
@@ -526,17 +528,21 @@ def test_yahoo_session_bars_reads_one_day_out_of_the_hourly_bars(monkeypatch):
     )
     fake = types.SimpleNamespace(Ticker=lambda symbol: types.SimpleNamespace(history=lambda **kw: hours))
     monkeypatch.setitem(sys.modules, "yfinance", fake)
+    bcu._hourly_memo.clear()
     assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 18)) == {
         "open": 10.0, "high": 11.0, "low": 9.9, "volume": 5.0, "close": 10.7,
     }
     assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 19)) is None  # a day Yahoo has no hours for
     empty = types.SimpleNamespace(Ticker=lambda symbol: types.SimpleNamespace(history=lambda **kw: hours.iloc[0:0]))
     monkeypatch.setitem(sys.modules, "yfinance", empty)
+    bcu._hourly_memo.clear()
     assert bcu.yahoo_session_bars("AAA.DE", date(2026, 11, 18)) is None
 
 
 def test_the_default_run_wires_the_real_helpers_and_survives_a_failing_fill(monkeypatch):
     import app.foundation.bar_catch_up as bcu
+
+    monkeypatch.setattr(bcu, "holes_in_recent_bars", lambda *a, **k: {})
     import app.foundation.data_backbone.ingest as ingest_module
 
     db = _memory_db()
@@ -556,3 +562,58 @@ def test_the_default_run_wires_the_real_helpers_and_survives_a_failing_fill(monk
     held_first = [frame["symbol"].iloc[0] for frame, _ in ingester.frames]
     assert held_first == ["HELD.DE"]  # filled; the failing one left for the next run
     assert report["filled"] == 1 and bcu._held_symbols(db) == {"HELD.DE"}
+
+
+# --- Holes inside a series, and sessions the provider has no row for ------------------------------------------------
+
+
+def test_holes_are_open_sessions_missing_inside_a_series_that_has_newer_bars():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)  # Tuesday; Xetra's expected session is Monday the 21st
+    for day in (date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 21)):  # the 18th is missing, the weekend is not a hole
+        _bar(db, "HOLE.DE", day)
+    for day in (date(2026, 12, 16), date(2026, 12, 17), date(2026, 12, 18), date(2026, 12, 21)):
+        _bar(db, "FULL.DE", day)
+    _bar(db, "ODD", date(2026, 12, 21))  # a series with a single bar has nothing before the day to compare with
+    holes = bcu.holes_in_recent_bars(db, now)
+    assert holes == {"HOLE.DE": [date(2026, 12, 18)]}
+
+
+def test_christmas_is_not_a_hole():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    for day in (date(2026, 12, 23), date(2026, 12, 28)):  # Xetra is shut 24th to 26th
+        _bar(db, "XMAS.DE", day)
+    _bar(db, "XMAS.DE", date(2026, 12, 22))
+    assert bcu.holes_in_recent_bars(db, datetime(2026, 12, 30, 10, 0, tzinfo=UTC)) == {}
+
+
+def test_holes_get_a_close_and_a_session_with_no_row_is_not_a_miss():
+    import app.foundation.bar_catch_up as bcu
+
+    db = _memory_db()
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
+    for i in range(bcu.MAX_MISS_STREAK + 20):
+        for day in (date(2026, 12, 16), date(2026, 12, 17)):  # behind: the expected 21st (and the 18th) are missing
+            _bar(db, f"S{i:03d}.DE", day)
+    _bar(db, "HOLE.DE", date(2026, 12, 16))
+    _bar(db, "HOLE.DE", date(2026, 12, 21))
+    printed: list[tuple[str, date]] = []
+
+    def last_print(symbol: str, day: date, row: dict) -> bool:
+        printed.append((symbol, day))
+        return True
+
+    report = bcu.catch_up_lagging_bars(
+        db, now=now, ingest=lambda s, d: {"success": True}, fill=lambda *a: False, last_print=last_print,
+        session_bars=lambda s, d: {"open": 1.0, "high": 2.0, "low": 0.5, "volume": 1, "close": 1.5},
+    )
+    n = bcu.MAX_MISS_STREAK + 20
+    assert report["tried"] == n and "provider_slow" not in report  # a clean answer with no row never trips the miss streak
+    assert report["still_lagging"] == 0 and report["no_row"] == n  # the 21st stays open (one day old), none is a miss
+    assert ("HOLE.DE", date(2026, 12, 18)) in printed
+    assert report["holes"] >= 1 and report["filled_last_print"] == len(printed)
+    assert {s for s, d in printed if d == date(2026, 12, 18)} >= {"HOLE.DE", "S000.DE"}  # the 18th is patched everywhere

@@ -60,6 +60,13 @@ FILL_PROVIDER = "eod"
 #: Provider tag of a bar whose close is the session's last traded price (Yahoo's last hourly print), stored when
 #: neither Yahoo's own close nor the backup provider has one yet. The next Yahoo pull overwrites it.
 LAST_PRINT_PROVIDER = "yahoo_last_print"
+#: Missing sessions of a series that has older bars are patched this many calendar days back (2026-12-18: Yahoo sent
+#: no row for ~700 funds, and later bars made the series look current, so only the hole was left).
+HOLE_DAYS = 5
+#: The fill step has its own time budget: the ingest loop may have used up :func:`catch_up_lagging_bars`' own.
+MAX_FILL_SECONDS = 420.0
+#: Hourly bars per symbol for the current run (``yahoo_session_bars``): one Yahoo call serves every day of a series.
+_hourly_memo: dict[str, Any] = {}
 
 
 def _as_date(value: Any) -> date | None:
@@ -161,6 +168,64 @@ def lagging_series(db: Session, now: datetime | None = None) -> dict[str, tuple[
     return out
 
 
+def sessions_behind(symbol: str, newest: date, expected: date) -> int:
+    """How many of the exchange's sessions lie after *newest* up to *expected* (weekdays where it has no calendar)."""
+    from app.foundation.data_backbone.bar_guard import _calendar, calendar_code
+
+    code = calendar_code(symbol)
+    if code is not None:
+        try:
+            return len(_calendar(code).sessions_in_range(pd.Timestamp(newest + timedelta(days=1)), pd.Timestamp(expected)))
+        except Exception:  # noqa: BLE001 - an unusable calendar falls back to weekdays
+            logger.debug("bar_catch_up: calendar %s unusable for %s", code, symbol, exc_info=True)
+    days = (newest + timedelta(days=k) for k in range(1, (expected - newest).days + 1))
+    return sum(1 for d in days if d.weekday() < 5)
+
+
+def holes_in_recent_bars(db: Session, now: datetime | None = None, days: int = HOLE_DAYS) -> dict[str, list[date]]:
+    """``{symbol: [session days]}`` missing from a series that has bars before them, inside the last *days* days.
+
+    Only days the exchange was open count (its calendar; series without one are skipped), only up to the series'
+    expected session (the newest one is the lagging path's) and only days at least :data:`FILL_AFTER_DAYS` old.
+    """
+    from app.foundation.data_backbone.bar_guard import _calendar, calendar_code
+
+    now = now or datetime.now(UTC)
+    today = now.astimezone(UTC).date()
+    since = now - timedelta(days=days + MAINTAINED_DAYS)
+    have: dict[str, set[date]] = {}
+    for symbol, ts in db.execute(text("SELECT symbol, ts FROM bar_prices WHERE ts >= :since"), {"since": since}).all():
+        day = _as_date(ts)
+        if symbol and day is not None:
+            have.setdefault(str(symbol).upper(), set()).add(day)
+    skip = _quarantined(db)
+    sessions: dict[tuple[str, date], bool] = {}
+
+    def is_open(code: str, day: date) -> bool:
+        key = (code, day)
+        if key not in sessions:
+            try:
+                sessions[key] = bool(_calendar(code).is_session(pd.Timestamp(day)))
+            except Exception:  # noqa: BLE001 - an unusable calendar means no holes for it
+                sessions[key] = False
+        return sessions[key]
+
+    out: dict[str, list[date]] = {}
+    for symbol, dates in have.items():
+        code = calendar_code(symbol)
+        if code is None or symbol in skip:
+            continue
+        expected = last_closed_session(symbol, now)
+        first = min(dates)
+        missing = [
+            d for k in range(FILL_AFTER_DAYS, days + 1)
+            if (d := today - timedelta(days=k)) < expected and d > first and d not in dates and is_open(code, d)
+        ]
+        if missing:
+            out[symbol] = sorted(missing)
+    return out
+
+
 def catch_up_lagging_bars(
     db: Session,
     *,
@@ -179,8 +244,12 @@ def catch_up_lagging_bars(
     ``no_close`` counts series whose provider sent the expected session with an empty close: that is the
     provider's gap, not a slow or throttled run, so it does not feed the miss streak (and is asked again next
     run); ``filled`` counts those whose close the backup provider supplied within the session's range.
+    ``no_row`` counts series whose provider answered without error but sent no row for a session already
+    2 days old (or two sessions behind): also its gap, so also not a miss; ``holes`` counts missing days inside series that
+    have newer bars. The fill step patches both, and what it patches is taken out of the counts.
     """
     started = time.monotonic()
+    _hourly_memo.clear()
     lagging = lagging_series(db, now)
     if ingest is None:
         from app.foundation.data_backbone.ingest import DataIngester
@@ -206,7 +275,7 @@ def catch_up_lagging_bars(
         ingest = _ingest
 
     report: dict[str, Any] = {
-        "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0, "no_close": 0, "filled": 0, "filled_last_print": 0,
+        "lagging": len(lagging), "tried": 0, "caught_up": 0, "still_lagging": 0, "no_close": 0, "no_row": 0, "holes": 0, "filled": 0, "filled_last_print": 0,
         "stopped_early": False, "examples": [], "reasons": {},
     }
     ordered = sorted(lagging.items())
@@ -217,6 +286,8 @@ def catch_up_lagging_bars(
     caught: set[str] = set()
     miss_syms: set[str] = set()
     nan_syms: set[str] = set()
+    no_row_syms: set[str] = set()
+    ref_day = (now or datetime.now(UTC)).astimezone(UTC).date()
     for symbol, (newest, expected) in ordered:
         if time.monotonic() - started > max_seconds:
             report["stopped_early"] = True
@@ -256,6 +327,16 @@ def catch_up_lagging_bars(
             report["reasons"]["session sent without a close"] = report["reasons"].get("session sent without a close", 0) + 1
             if len(report["examples"]) < 10:
                 report["examples"].append(f"{symbol} {after or newest} < {expected} (no close)")
+        elif reason is None and (
+            (ref_day - expected).days >= FILL_AFTER_DAYS or sessions_behind(symbol, newest, expected) >= 2
+        ):
+            # The provider answered cleanly and has nothing for a session this old, or for two sessions in a row: its gap,
+            # not a slow provider (one session behind is a late publication and stays a miss).
+            no_row_syms.add(symbol)
+            report["no_row"] += 1
+            report["reasons"]["provider has no row for the session"] = report["reasons"].get("provider has no row for the session", 0) + 1
+            if len(report["examples"]) < 10:
+                report["examples"].append(f"{symbol} {after or newest} < {expected} (no row)")
         else:
             misses += 1
             miss_syms.add(symbol)
@@ -266,7 +347,15 @@ def catch_up_lagging_bars(
                 report["examples"].append(f"{symbol} {after or newest} < {expected}")
     clock = now or datetime.now(UTC)
     if session_bars is not None and (fill is not None or last_print is not None):
-        _fill_old_gaps(db, report, lagging, caught, clock, started, max_seconds, miss_syms, nan_syms, session_bars, fill, last_print)
+        try:
+            holes = holes_in_recent_bars(db, clock)
+        except Exception as exc:  # noqa: BLE001 - a failed hole scan leaves the lagging fill to run
+            logger.warning("bar_catch_up: hole scan failed: %s", exc)
+            holes = {}
+        report["holes"] = sum(len(v) for v in holes.values())
+        _fill_old_gaps(
+            db, report, lagging, caught, holes, clock, miss_syms, nan_syms, no_row_syms, session_bars, fill, last_print,
+        )
     logger.info("bar_catch_up: %s", report)
     return report
 
@@ -277,46 +366,52 @@ FILL_AFTER_DAYS = 2
 
 
 def _fill_old_gaps(
-    db: Session, report: dict[str, Any], lagging: dict[str, tuple[date, date]], caught: set[str], clock: datetime,
-    started: float, max_seconds: float, miss_syms: set[str], nan_syms: set[str], session_bars: Callable[[str, date], dict[str, Any] | None],
+    db: Session, report: dict[str, Any], lagging: dict[str, tuple[date, date]], caught: set[str],
+    holes: dict[str, list[date]], clock: datetime, miss_syms: set[str], nan_syms: set[str],
+    no_row_syms: set[str], session_bars: Callable[[str, date], dict[str, Any] | None],
     fill: Callable[[str, date, dict[str, Any]], bool] | None,
     last_print: Callable[[str, date, dict[str, Any]], bool] | None,
 ) -> None:
-    """Give every series whose expected session is still missing two days on a close: a true one first (backup
-    provider, while its daily quota lasts), else the session's last traded price. The next Yahoo pull replaces either."""
+    """Give every missing session older than two days a close: the series' expected session if it is still missing,
+    and the holes before it. A true close first (backup provider, while its daily quota lasts), else the session's
+    last traded price. The next Yahoo pull replaces either."""
+    started = time.monotonic()
     today = clock.astimezone(UTC).date()
-    todo = [
-        (symbol, expected) for symbol, (_newest, expected) in lagging.items()
+    todo: list[tuple[str, date, bool]] = [  # (symbol, day, is the series' expected session)
+        (symbol, expected, True) for symbol, (_newest, expected) in lagging.items()
         if symbol not in caught and (today - expected).days >= FILL_AFTER_DAYS
     ]
+    todo += [(symbol, day, False) for symbol, days in holes.items() for day in days]
     if not todo:
         return
     held = _held_symbols(db)
     backup_calls = 0
-    for symbol, expected in sorted(todo, key=lambda item: (item[0] not in held, item[0])):
-        if time.monotonic() - started > max_seconds:
+    for symbol, day, is_expected in sorted(todo, key=lambda item: (item[0] not in held, item[1], item[0])):
+        if time.monotonic() - started > MAX_FILL_SECONDS:
             report["stopped_early"] = True
             return
         try:
-            row = session_bars(symbol, expected)
+            row = session_bars(symbol, day)
             if not row:
                 continue  # no trading data for that day at all (a holiday the calendar does not know)
             done = False
             if fill is not None and backup_calls < MAX_FILLS_PER_RUN:
                 backup_calls += 1
-                if fill(symbol, expected, row):
+                if fill(symbol, day, row):
                     report["filled"] += 1
                     done = True
-            if not done and last_print is not None and last_print(symbol, expected, row):
+            if not done and last_print is not None and last_print(symbol, day, row):
                 report["filled_last_print"] += 1
                 done = True
-            if done:  # no longer behind: take it out of the counts the status reads
+            if done and is_expected:  # no longer behind: take it out of the counts the status reads
                 if symbol in miss_syms:
                     report["still_lagging"] -= 1
                 elif symbol in nan_syms:
                     report["no_close"] -= 1
+                elif symbol in no_row_syms:
+                    report["no_row"] -= 1
         except Exception as exc:  # noqa: BLE001 - a failed fill leaves the series for the next run
-            logger.warning("bar_catch_up: fill of %s %s failed: %s", symbol, expected, exc)
+            logger.warning("bar_catch_up: fill of %s %s failed: %s", symbol, day, exc)
             try:
                 db.rollback()
             except Exception:  # noqa: BLE001
@@ -331,7 +426,9 @@ def yahoo_session_bars(symbol: str, day: date) -> dict[str, Any] | None:
     """
     import yfinance as yf
 
-    hours = yf.Ticker(symbol).history(period="1mo", interval="1h", auto_adjust=False)
+    if symbol not in _hourly_memo:
+        _hourly_memo[symbol] = yf.Ticker(symbol).history(period="1mo", interval="1h", auto_adjust=False)
+    hours = _hourly_memo[symbol]
     if hours is None or hours.empty:
         return None
     day_rows = hours.loc[[stamp.date() == day for stamp in hours.index]]

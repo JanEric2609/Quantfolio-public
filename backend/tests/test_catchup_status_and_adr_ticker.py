@@ -27,6 +27,15 @@ def test_a_provider_that_has_not_published_yet_is_not_degraded_before_the_last_r
     assert _capture_inner(monkeypatch, slow, 12)()["status"] == "degraded"  # still behind at the day's last run
 
 
+def test_sessions_the_provider_has_no_row_for_are_not_a_stall_but_count_if_unpatched_at_the_last_run(monkeypatch):
+    # 2026-12-22: Yahoo had no row for ~700 funds; answering cleanly with nothing is its gap, not a slow provider.
+    gap = {"tried": 100, "caught_up": 0, "still_lagging": 0, "no_row": 100}
+    assert _capture_inner(monkeypatch, gap, 8)()["status"] == "ok"  # moved nothing, but nothing is stalled
+    assert _capture_inner(monkeypatch, gap, 12)()["status"] == "degraded"  # still unpatched when the day is over
+    patched = {"tried": 100, "caught_up": 0, "still_lagging": 0, "no_row": 0, "filled_last_print": 100}
+    assert _capture_inner(monkeypatch, patched, 12)()["status"] == "ok"  # the fill step closed them
+
+
 def test_a_run_that_moved_nothing_while_the_provider_answered_is_degraded(monkeypatch):
     stalled = {"tried": 30, "caught_up": 0, "still_lagging": 30}
     assert _capture_inner(monkeypatch, stalled, 8)()["status"] == "degraded"
