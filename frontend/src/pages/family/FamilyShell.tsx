@@ -123,7 +123,8 @@ export function FamilyShell() {
         </nav>
       </header>
       {data.preferences.onboarded && <PasskeyOffer />}
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-base">
+      {/* The explanation buttons in card titles get a finger-sized tap area without moving the layout. */}
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-base [&_h2_button]:relative [&_h2_button]:after:absolute [&_h2_button]:after:-inset-3 [&_h2_button]:after:content-['']">
         <Outlet />
       </main>
     </div>

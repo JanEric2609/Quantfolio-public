@@ -3,6 +3,8 @@ import { Badge } from "../../components/ui/badge";
 import { formatCurrency, formatMonth } from "../../lib/format";
 import { listPlanActions, type StoredPlanAction } from "../../lib/api";
 import { Details } from "./shared";
+import { fill, useTx } from "../../lib/pageText";
+import { useUiStore } from "../../lib/store";
 
 export interface MonthSummary {
   month: string;
@@ -28,24 +30,26 @@ export function summariseMonths(actions: StoredPlanAction[], currentMonth: strin
 /** "Earlier months": the plan is stored each month, so you can see what you did with it. */
 export function EarlierMonths({ currentMonth }: { currentMonth: string }) {
   const q = useQuery({ queryKey: ["plan", "actions"], queryFn: listPlanActions, staleTime: 600_000 });
+  const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   const months = summariseMonths(q.data ?? [], currentMonth).slice(0, 6);
   if (months.length === 0) return null;
   return (
-    <Details title="Earlier months" summary={`${months.length} stored`}>
+    <Details title={tx("Earlier months")} summary={fill(tx("{n} stored"), { n: months.length })}>
       <ul className="divide-y divide-border" data-testid="earlier-months">
         {months.map((m) => (
           <li key={m.month} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="text-text-primary">{formatMonth(`${m.month}-01`)}</span>
+            <span className="text-text-primary">{formatMonth(`${m.month}-01`, { locale: lang === "de" ? "de-DE" : "en-GB" })}</span>
             <span className="flex items-center gap-3">
               <span className="tabular-nums text-text-secondary">{formatCurrency(m.amountEur, "EUR")}</span>
               <Badge variant={m.done === m.total ? "success" : "secondary"}>
-                {m.done} of {m.total} done
+                {fill(tx("{done} of {total} done"), { done: m.done, total: m.total })}
               </Badge>
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-text-muted">A step counts as done when a later broker sync finds the matching order.</p>
+      <p className="text-xs text-text-muted">{tx("A step counts as done when a later broker sync finds the matching order.")}</p>
     </Details>
   );
 }

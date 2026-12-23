@@ -45,6 +45,13 @@ const queryClient = new QueryClient({
 });
 
 if (useUiStore.getState().privacyMode) setPrivacyMode(true);
+// The server words these answers in the UI language, so ask again when it changes.
+useUiStore.subscribe((state, previous) => {
+  if (state.lang === previous.lang) return;
+  for (const queryKey of [["plan", "month"], ["plan", "crash-guard"], ["settings", "attention"]]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+});
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

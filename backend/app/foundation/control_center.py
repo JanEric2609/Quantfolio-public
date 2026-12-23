@@ -25,6 +25,7 @@ from typing import Any, Literal
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import day, num, tr, use_lang
 from app.foundation.models.entities import (
     ApiKey,
     AppSetting,
@@ -125,7 +126,13 @@ def pending_restart_keys(db: Session, heartbeat: dict[str, Any] | None) -> list[
     return sorted(pending)
 
 
-def attention_items(db: Session, *, today: date | None = None) -> list[dict[str, Any]]:
+def attention_items(db: Session, *, today: date | None = None, lang: str = "en") -> list[dict[str, Any]]:
+    """The list, most severe first; *lang* ``de`` words it in German (Telegram keeps the English default)."""
+    with use_lang(lang):
+        return _attention_items(db, today=today)
+
+
+def _attention_items(db: Session, *, today: date | None) -> list[dict[str, Any]]:
     now = datetime.now(UTC)
     clock = today or now.date()
     settings = get_public_settings(db)
@@ -192,37 +199,46 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
         health = get_setting_row(db, "desk_health_json") or {}
         href = "/desk"
         if isinstance(halt, dict) and halt.get("halted"):
-            items.append(AttentionItem("desk-halted", "warning", "Desk halted",
-                                       f"Reason: {halt.get('reason') or 'none given'}. Resume it on the Desk page.",
-                                       href, "Open the desk"))
+            items.append(AttentionItem("desk-halted", "warning", tr("Desk halted", "Desk angehalten"),
+                                       tr(f"Reason: {halt.get('reason') or 'none given'}. Resume it on the Desk page.",
+                                          f"Grund: {halt.get('reason') or 'keiner angegeben'}. Auf der Desk-Seite wieder starten."),
+                                       href, tr("Open the desk", "Desk öffnen")))
         if db.query(DeskEvent.id).first() is not None:
             ok, bad = verify_chain_cached(db)
             if not ok:
-                items.append(AttentionItem("desk-chain-broken", "error", "Desk ledger chain is broken",
-                                           f"The hash chain fails at event {bad}: a row was changed or removed.",
-                                           href, "Open the desk"))
+                items.append(AttentionItem("desk-chain-broken", "error", tr("Desk ledger chain is broken", "Die Kette im Desk-Journal ist unterbrochen"),
+                                           tr(f"The hash chain fails at event {bad}: a row was changed or removed.",
+                                              f"Die Hash-Kette bricht bei Ereignis {bad}: Eine Zeile wurde geändert oder entfernt."),
+                                           href, tr("Open the desk", "Desk öffnen")))
         if isinstance(health, dict) and health.get("wrapper_outdated"):
-            items.append(AttentionItem("desk-wrapper", "warning", "Scalable wrapper lacks the desk reads",
-                                       "Run infra/scalable/install.sh as root so the wrapper allows quote, "
-                                       "derivatives search, chart and security-news.", href, "Open the desk"))
+            items.append(AttentionItem("desk-wrapper", "warning", tr("Scalable wrapper lacks the desk reads", "Dem Scalable-Wrapper fehlen die Desk-Abfragen"),
+                                       tr("Run infra/scalable/install.sh as root so the wrapper allows quote, derivatives search, chart and "
+                                          "security-news.", "infra/scalable/install.sh als root ausführen, damit der Wrapper quote, "
+                                          "derivatives search, chart und security-news erlaubt."), href, tr("Open the desk", "Desk öffnen")))
         if _wrapper_outdated(get_public_settings(db)) and not (isinstance(health, dict) and health.get("wrapper_outdated")):
-            items.append(AttentionItem("desk-wrapper-file", "error", "sc wrapper out of date",
-                                       "Run infra/scalable/install.sh as root: the installed wrapper differs from the "
-                                       "one in the repo and may lack the desk reads.", href, "Open the desk"))
+            items.append(AttentionItem("desk-wrapper-file", "error", tr("sc wrapper out of date", "sc-Wrapper ist veraltet"),
+                                       tr("Run infra/scalable/install.sh as root: the installed wrapper differs from the one in the repo and "
+                                          "may lack the desk reads.", "infra/scalable/install.sh als root ausführen: Der installierte "
+                                          "Wrapper weicht von dem im Repository ab und kann die Desk-Abfragen nicht enthalten."), href, tr("Open the desk", "Desk öffnen")))
         if isinstance(health, dict) and health.get("last_error") and not health.get("wrapper_outdated"):
-            items.append(AttentionItem("desk-read-failing", "warning", "Desk market reads are failing",
-                                       f"The last read ended with '{health['last_error']}'. The desk retries every "
-                                       "minute and still checks exits; an expired Scalable login needs a new login "
-                                       "in Banks & brokers.", href, "Open the desk"))
+            items.append(AttentionItem("desk-read-failing", "warning", tr("Desk market reads are failing", "Die Marktabfragen des Desks schlagen fehl"),
+                                       tr(f"The last read ended with '{health['last_error']}'. The desk retries every minute and still checks "
+                                          "exits; an expired Scalable login needs a new login in Banks & brokers.",
+                                          f"Die letzte Abfrage endete mit '{health['last_error']}'. Der Desk versucht es jede Minute "
+                                          "erneut und prüft weiter die Ausstiege; bei abgelaufener Scalable-Anmeldung bitte unter "
+                                          "Banken & Broker neu anmelden."), href, tr("Open the desk", "Desk öffnen")))
         # Without an Alpaca key the stream never starts ("no_key"): that is the Alpaca connection's item.
         stream = get_setting_row(db, "desk_news_stream_json") or {}
         stream_at = _parse_dt(stream.get("news_stream_at")) if isinstance(stream, dict) else None
         if (isinstance(stream, dict) and stream.get("news_stream") not in (None, "connected", "no_key")
                 and stream_at is not None and now - stream_at > timedelta(minutes=15)):
-            items.append(AttentionItem("desk-news-stream", "warning", "Live news stream is down",
-                                       f"Alpaca's news stream has been '{stream['news_stream']}' since "
-                                       f"{stream_at.astimezone(ZoneInfo('Europe/Berlin')):%H:%M} Berlin. It reconnects "
-                                       "on its own; check the Alpaca key if this stays.", href, "Open the desk"))
+            items.append(AttentionItem("desk-news-stream", "warning", tr("Live news stream is down", "Der Live-Nachrichtenstrom ist ausgefallen"),
+                                       tr(f"Alpaca's news stream has been '{stream['news_stream']}' since "
+                                          f"{stream_at.astimezone(ZoneInfo('Europe/Berlin')):%H:%M} Berlin. It reconnects on its own; "
+                                          "check the Alpaca key if this stays.",
+                                          f"Alpacas Nachrichtenstrom ist seit {stream_at.astimezone(ZoneInfo('Europe/Berlin')):%H:%M} Uhr "
+                                          f"(Berlin) '{stream['news_stream']}'. Er verbindet sich selbst neu; bleibt das so, den "
+                                          "Alpaca-Schlüssel prüfen."), href, tr("Open the desk", "Desk öffnen")))
         local = now.astimezone(ZoneInfo("Europe/Berlin"))
         if local.weekday() < 5 and 8 <= local.hour < 22:
             cutoff = now - timedelta(minutes=10)
@@ -238,22 +254,24 @@ def _desk_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
                                                             else p.last_quote_at.replace(tzinfo=UTC),
                                                             _quote_clock_floor(p, window_start, now)) < cutoff]
             if stale:
-                items.append(AttentionItem("desk-quote-lost", "warning", "Open paper position without a fresh quote",
-                                           f"{len(stale)} position(s) have had no quote for 10 minutes.", href,
-                                           "Open the desk"))
+                items.append(AttentionItem("desk-quote-lost", "warning", tr("Open paper position without a fresh quote", "Offene Papierposition ohne aktuellen Kurs"),
+                                           tr(f"{len(stale)} position(s) have had no quote for 10 minutes.",
+                                              f"{len(stale)} Position(en) seit 10 Minuten ohne Kurs."), href,
+                                           tr("Open the desk", "Desk öffnen")))
         # By the trade's own date, not when it was logged: the first reconcile logs every past trade at once.
         week_ago = (now - timedelta(days=7)).date().isoformat()
         recent = sum(1 for (payload,) in db.query(DeskEvent.payload).filter(DeskEvent.kind == "external_trade")
                      if str(_payload(payload).get("date") or "") >= week_ago)
         if recent:
-            items.append(AttentionItem("desk-external", "info", "Derivative trades made outside the desk",
-                                       f"{recent} real trade(s) in the last 7 days were logged and are scored "
-                                       "separately.", href, "Open the desk"))
+            items.append(AttentionItem("desk-external", "info", tr("Derivative trades made outside the desk", "Derivate-Geschäfte außerhalb des Desks"),
+                                       tr(f"{recent} real trade(s) in the last 7 days were logged and are scored separately.",
+                                          f"{recent} echte Geschäft(e) der letzten 7 Tage wurden erfasst und getrennt bewertet."), href, tr("Open the desk", "Desk öffnen")))
         years = health.get("macro_years") if isinstance(health, dict) else None
         if isinstance(years, list) and now.month == 12 and (now.year + 1) not in years:
-            items.append(AttentionItem("desk-macro-calendar", "warning", "Desk macro calendar is missing next year",
-                                       f"Add {now.year + 1} FOMC, ECB, CPI and payrolls dates to "
-                                       "MACRO_EVENTS_BY_YEAR in decision/desk/calendar.py.", href, "Open the desk"))
+            items.append(AttentionItem("desk-macro-calendar", "warning", tr("Desk macro calendar is missing next year", "Dem Makro-Kalender des Desks fehlt das nächste Jahr"),
+                                       tr(f"Add {now.year + 1} FOMC, ECB, CPI and payrolls dates to MACRO_EVENTS_BY_YEAR in "
+                                          "decision/desk/calendar.py.", f"Die Termine {now.year + 1} für FOMC, EZB, Inflation und "
+                                          "Arbeitsmarkt in MACRO_EVENTS_BY_YEAR (decision/desk/calendar.py) eintragen."), href, tr("Open the desk", "Desk öffnen")))
     except Exception:  # noqa: BLE001 - the list must render without this source
         logger.debug("control_center: desk items failed", exc_info=True)
 
@@ -301,34 +319,38 @@ def _derivative_items(db: Session, clock: date, items: list[AttentionItem]) -> N
     for item in found:
         severity: Severity = "warning" if item["severity"] == "warning" else "info"
         items.append(AttentionItem(
-            item["id"], severity, item["title"], item["detail"], "/portfolio/holdings", "Open holdings",
+            item["id"], severity, item["title"], item["detail"], "/portfolio/holdings", tr("Open holdings", "Positionen öffnen"),
         ))
 
 
 def _worker_items(db: Session, heartbeat: dict[str, Any] | None, now: datetime, items: list[AttentionItem]) -> None:
     if heartbeat is None:
         items.append(AttentionItem(
-            "worker-unknown", "info", "Background worker hasn't reported yet",
-            "Schedules and restart tracking appear once a worker with this version is running.",
-            "/settings/status", "View status",
+            "worker-unknown", "info", tr("Background worker hasn't reported yet", "Der Hintergrunddienst hat sich noch nicht gemeldet"),
+            tr("Schedules and restart tracking appear once a worker with this version is running.",
+               "Zeitpläne und Neustarts erscheinen, sobald ein Hintergrunddienst dieser Version läuft."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
         return
     beat_at = _parse_dt(heartbeat.get("beat_at"))
     interval = int(heartbeat.get("interval_minutes", 5))
     if beat_at is None or now - beat_at > timedelta(minutes=3 * interval):
         items.append(AttentionItem(
-            "worker-down", "error", "Background worker is not running",
-            "Last heartbeat " + (beat_at.strftime("%Y-%m-%d %H:%M UTC") if beat_at else "unknown")
-            + ". Scheduled jobs (prices, regime, Discover) are not running.",
-            "/settings/status", "View status",
+            "worker-down", "error", tr("Background worker is not running", "Der Hintergrunddienst läuft nicht"),
+            tr("Last heartbeat ", "Letztes Lebenszeichen ")
+            + (day(beat_at.strftime("%Y-%m-%d %H:%M UTC")) if beat_at else tr("unknown", "unbekannt"))
+            + tr(". Scheduled jobs (prices, regime, Discover) are not running.",
+                 ". Geplante Aufgaben (Kurse, Marktphase, Discover) laufen nicht."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
     pending = pending_restart_keys(db, heartbeat)
     if pending:
         labels = ", ".join(CATALOG[key].label for key in pending)
         items.append(AttentionItem(
-            "restart-pending", "warning", "Waiting for a worker restart",
-            f"Saved but not active yet: {labels}. Restart quantfolio-worker to apply.",
-            "/settings/status", "View status",
+            "restart-pending", "warning", tr("Waiting for a worker restart", "Neustart des Hintergrunddienstes nötig"),
+            tr(f"Saved but not active yet: {labels}. Restart quantfolio-worker to apply.",
+               f"Gespeichert, aber noch nicht aktiv: {labels}. quantfolio-worker neu starten."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -398,10 +420,12 @@ def _connection_items(db: Session, now: datetime, items: list[AttentionItem]) ->
         legacy = reason == "legacy"
         items.append(AttentionItem(
             f"connection-{service}", _failure_severity(service, reason),
-            f"{connection.label}: not tested yet" if legacy else f"{connection.label}: last test failed",
-            "The saved result is from an older test. Run the test again." if legacy
-            else str(result.get("message") or "The connection test failed."),
-            _page(connection.group, service), "Fix",
+            tr(f"{connection.label}: not tested yet", f"{connection.label}: noch nicht getestet") if legacy
+            else tr(f"{connection.label}: last test failed", f"{connection.label}: letzter Test fehlgeschlagen"),
+            tr("The saved result is from an older test. Run the test again.",
+               "Das gespeicherte Ergebnis stammt von einem älteren Test. Bitte erneut testen.") if legacy
+            else str(result.get("message") or tr("The connection test failed.", "Der Verbindungstest ist fehlgeschlagen.")),
+            _page(connection.group, service), tr("Fix", "Beheben"),
         ))
     cutoff = now - PROVIDER_HEALTH_MAX_AGE
     rows = (
@@ -423,9 +447,9 @@ def _connection_items(db: Session, now: datetime, items: list[AttentionItem]) ->
         if reason in _HARMLESS_REASONS:
             continue
         items.append(AttentionItem(
-            f"provider-{row.provider}", _failure_severity(row.provider, reason), f"{connection.label} is unavailable",
-            row.message or "The nightly provider probe failed.",
-            _page(connection.group, row.provider), "Fix",
+            f"provider-{row.provider}", _failure_severity(row.provider, reason), tr(f"{connection.label} is unavailable", f"{connection.label} ist nicht erreichbar"),
+            row.message or tr("The nightly provider probe failed.", "Die nächtliche Prüfung des Anbieters ist fehlgeschlagen."),
+            _page(connection.group, row.provider), tr("Fix", "Beheben"),
         ))
 
 
@@ -448,8 +472,9 @@ def _job_items(db: Session, heartbeat: dict[str, Any] | None, items: list[Attent
     if failed:
         items.append(AttentionItem(
             "jobs-failed", "warning",
-            f"{len(failed)} scheduled job{'s' if len(failed) > 1 else ''} failed on the last run",
-            ", ".join(failed), "/settings/status#jobs", "View jobs",
+            tr(f"{len(failed)} scheduled job{'s' if len(failed) > 1 else ''} failed on the last run",
+               f"{len(failed)} geplante Aufgabe{'n' if len(failed) > 1 else ''} beim letzten Lauf fehlgeschlagen"),
+            ", ".join(failed), "/settings/status#jobs", tr("View jobs", "Aufgaben ansehen"),
         ))
     # A job that finished only part of its work (status "degraded") twice in a row: one bad night is noise.
     degraded = []
@@ -461,8 +486,9 @@ def _job_items(db: Session, heartbeat: dict[str, Any] | None, items: list[Attent
     if degraded:
         items.append(AttentionItem(
             "jobs-degraded", "warning",
-            f"{len(degraded)} scheduled job{'s' if len(degraded) > 1 else ''} only partly finished twice in a row",
-            ", ".join(degraded), "/settings/status#jobs", "View jobs",
+            tr(f"{len(degraded)} scheduled job{'s' if len(degraded) > 1 else ''} only partly finished twice in a row",
+               f"{len(degraded)} geplante Aufgabe{'n' if len(degraded) > 1 else ''} zweimal nacheinander nur teilweise fertig"),
+            ", ".join(degraded), "/settings/status#jobs", tr("View jobs", "Aufgaben ansehen"),
         ))
 
 
@@ -483,17 +509,20 @@ def _extract_items(clock: date, items: list[AttentionItem]) -> None:
         names = ", ".join(str(e.get("label")) for e in missing)
         items.append(AttentionItem(
             "extracts-stale", "warning",
-            f"{len(missing)} research extract{'s are' if len(missing) > 1 else ' is'} out of date",
-            f"{names}. The Discover signals built on them stay empty until refreshed.",
-            "/settings/status#extracts", "How to refresh",
+            tr(f"{len(missing)} research extract{'s are' if len(missing) > 1 else ' is'} out of date",
+               f"{len(missing)} Forschungsdatensatz/-sätze veraltet"),
+            tr(f"{names}. The Discover signals built on them stay empty until refreshed.",
+               f"{names}. Die darauf beruhenden Discover-Signale bleiben leer, bis sie aktualisiert sind."),
+            "/settings/status#extracts", tr("How to refresh", "So aktualisieren"),
         ))
     if covered:
         names = ", ".join(str(e.get("label")) for e in covered)
         items.append(AttentionItem(
             "extracts-stale-fallback", "info",
-            f"{names} is out of date",
-            "Discover uses the live Yahoo consensus instead. A refresh from WRDS adds the earnings-surprise figure.",
-            "/settings/status#extracts", "How to refresh",
+            tr(f"{names} is out of date", f"{names} ist veraltet"),
+            tr("Discover uses the live Yahoo consensus instead. A refresh from WRDS adds the earnings-surprise figure.",
+               "Discover nutzt solange den aktuellen Yahoo-Konsens. Eine Aktualisierung aus WRDS ergänzt die Gewinnüberraschung."),
+            "/settings/status#extracts", tr("How to refresh", "So aktualisieren"),
         ))
 
 
@@ -504,9 +533,10 @@ _EXTRACTS_WITH_FALLBACK = frozenset({"ibes_estimates"})
 def _dkb_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
     if db.query(ApiKey.id).filter(ApiKey.service == "dkb").first() is None:
         items.append(AttentionItem(
-            "dkb-missing", "info", "Bank not connected",
-            "Connect DKB to sync your accounts and depot (read-only).",
-            _page("banking", "dkb"), "Connect",
+            "dkb-missing", "info", tr("Bank not connected", "Bank nicht verbunden"),
+            tr("Connect DKB to sync your accounts and depot (read-only).",
+               "DKB verbinden, um Konten und Depot abzugleichen (nur lesend)."),
+            _page("banking", "dkb"), tr("Connect", "Verbinden"),
         ))
         return
     last = db.query(DkbSyncLog).order_by(DkbSyncLog.created_at.desc()).first()
@@ -515,14 +545,15 @@ def _dkb_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
     created = last.created_at if last.created_at.tzinfo else last.created_at.replace(tzinfo=UTC)
     if last.state in ("failed", "error"):
         items.append(AttentionItem(
-            "dkb-failed", "warning", "Last DKB sync failed", last.message[:300],
-            _page("banking"), "Open bank",
+            "dkb-failed", "warning", tr("Last DKB sync failed", "Letzter DKB-Abgleich fehlgeschlagen"), last.message[:300],
+            _page("banking"), tr("Open bank", "Bank öffnen"),
         ))
     elif now - created > timedelta(days=DKB_SYNC_STALE_DAYS):
         items.append(AttentionItem(
-            "dkb-stale", "info", f"No DKB sync for {(now - created).days} days",
-            "Holdings and cash are only as current as the last sync.",
-            "/portfolio/accounts", "Sync now",
+            "dkb-stale", "info", tr(f"No DKB sync for {(now - created).days} days", f"Seit {(now - created).days} Tagen kein DKB-Abgleich"),
+            tr("Holdings and cash are only as current as the last sync.",
+               "Positionen und Guthaben sind nur so aktuell wie der letzte Abgleich."),
+            "/portfolio/accounts", tr("Sync now", "Jetzt abgleichen"),
         ))
 
 
@@ -545,41 +576,47 @@ def _scalable_items(db: Session, settings: dict[str, Any], items: list[Attention
     state = scalable_status(db, user_id or "")
     if state["state"] == "login_required":
         items.append(AttentionItem(
-            "scalable-login", "warning", "Scalable session expired",
-            "Log in again on the server: sudo -u scalable-cli-user -H sc login --local-read-only",
-            _page("banking", "scalable"), "How to log in",
+            "scalable-login", "warning", tr("Scalable session expired", "Scalable-Sitzung abgelaufen"),
+            tr("Log in again on the server: sudo -u scalable-cli-user -H sc login --local-read-only",
+               "Auf dem Server neu anmelden: sudo -u scalable-cli-user -H sc login --local-read-only"),
+            _page("banking", "scalable"), tr("How to log in", "So anmelden"),
         ))
     elif state["state"] == "guard_unattested":
         items.append(AttentionItem(
-            "scalable-guard", "error", "Scalable trade guard missing",
-            "Sync stopped: the CLI's trade controls don't refuse every order. "
-            "Set [trade_controls] allowed_isins = [] in its config.toml.",
-            _page("banking", "scalable"), "Fix",
+            "scalable-guard", "error", tr("Scalable trade guard missing", "Scalable-Handelssperre fehlt"),
+            tr("Sync stopped: the CLI's trade controls don't refuse every order. Set [trade_controls] allowed_isins = [] "
+               "in its config.toml.", "Abgleich gestoppt: Die Handelssperre der CLI lehnt nicht jede Order ab. "
+               "In der config.toml [trade_controls] allowed_isins = [] setzen."),
+            _page("banking", "scalable"), tr("Fix", "Beheben"),
         ))
     elif state["state"] == "not_installed":
         items.append(AttentionItem(
-            "scalable-install", "info", "Scalable CLI not set up",
-            "Sync is on, but the sc wrapper isn't installed or sudo isn't configured for it.",
-            _page("banking", "scalable"), "Set up",
+            "scalable-install", "info", tr("Scalable CLI not set up", "Scalable-CLI nicht eingerichtet"),
+            tr("Sync is on, but the sc wrapper isn't installed or sudo isn't configured for it.",
+               "Der Abgleich ist eingeschaltet, aber der sc-Wrapper ist nicht installiert oder sudo nicht dafür eingerichtet."),
+            _page("banking", "scalable"), tr("Set up", "Einrichten"),
         ))
     elif state["state"] == "error":
         items.append(AttentionItem(
-            "scalable-failed", "warning", "Last Scalable sync failed", str(state["message"])[:300],
-            _page("banking", "scalable"), "Open",
+            "scalable-failed", "warning", tr("Last Scalable sync failed", "Letzter Scalable-Abgleich fehlgeschlagen"), str(state["message"])[:300],
+            _page("banking", "scalable"), tr("Open", "Öffnen"),
         ))
     elif state["stale"]:
         items.append(AttentionItem(
-            "scalable-stale", "info", "No Scalable sync for over 3 days",
-            "Holdings and cash at Scalable are only as current as the last sync.",
-            "/portfolio/accounts", "Sync now",
+            "scalable-stale", "info", tr("No Scalable sync for over 3 days", "Seit über 3 Tagen kein Scalable-Abgleich"),
+            tr("Holdings and cash at Scalable are only as current as the last sync.",
+               "Positionen und Guthaben bei Scalable sind nur so aktuell wie der letzte Abgleich."),
+            "/portfolio/accounts", tr("Sync now", "Jetzt abgleichen"),
         ))
     if state["pending_reconciliation"]:
         n = state["pending_reconciliation"]
         items.append(AttentionItem(
             "scalable-review", "warning",
-            f"{n} Scalable position{'s' if n > 1 else ''} match{'' if n > 1 else 'es'} a hand-entered holding",
-            "They aren't counted until you choose: replace the manual row, or keep both.",
-            "/portfolio/accounts#scalable-review", "Review",
+            tr(f"{n} Scalable position{'s' if n > 1 else ''} match{'' if n > 1 else 'es'} a hand-entered holding",
+               f"{n} Scalable-Position{'en entsprechen' if n > 1 else ' entspricht'} einem von Hand erfassten Eintrag"),
+            tr("They aren't counted until you choose: replace the manual row, or keep both.",
+               "Sie zählen erst, wenn Sie wählen: den Handeintrag ersetzen oder beide behalten."),
+            "/portfolio/accounts#scalable-review", tr("Review", "Prüfen"),
         ))
 
 
@@ -603,43 +640,50 @@ def _trading212_items(db: Session, settings: dict[str, Any], items: list[Attenti
     link = _page("banking", "trading212")
     if state["state"] == "not_configured":
         items.append(AttentionItem(
-            "trading212-key-missing", "info", "Trading 212 key not saved",
-            "Sync is on, but no API key and secret are saved.", link, "Set up",
+            "trading212-key-missing", "info", tr("Trading 212 key not saved", "Trading-212-Schlüssel nicht gespeichert"),
+            tr("Sync is on, but no API key and secret are saved.",
+                                  "Der Abgleich ist eingeschaltet, aber API-Schlüssel und Secret fehlen."), link, tr("Set up", "Einrichten"),
         ))
     elif state["state"] == "key_invalid":
         items.append(AttentionItem(
-            "trading212-key", "warning", "Trading 212 refused the API key",
-            "The key was revoked, expired or mistyped: create a new one (Orders off) and save it.", link, "Fix",
+            "trading212-key", "warning", tr("Trading 212 refused the API key", "Trading 212 lehnt den API-Schlüssel ab"),
+            tr("The key was revoked, expired or mistyped: create a new one (Orders off) and save it.",
+               "Der Schlüssel wurde widerrufen, ist abgelaufen oder falsch: neu anlegen (ohne Orders-Recht) und speichern."), link, tr("Fix", "Beheben"),
         ))
     elif state["state"] == "key_scope":
         items.append(AttentionItem(
-            "trading212-scope", "warning", "Trading 212 key lacks a permission",
-            str(state["message"])[:300], link, "Fix",
+            "trading212-scope", "warning", tr("Trading 212 key lacks a permission", "Dem Trading-212-Schlüssel fehlt eine Berechtigung"),
+            str(state["message"])[:300], link, tr("Fix", "Beheben"),
         ))
     elif state["state"] == "error":
         items.append(AttentionItem(
-            "trading212-failed", "warning", "Last Trading 212 sync failed", str(state["message"])[:300],
-            link, "Open",
+            "trading212-failed", "warning", tr("Last Trading 212 sync failed", "Letzter Trading-212-Abgleich fehlgeschlagen"), str(state["message"])[:300],
+            link, tr("Open", "Öffnen"),
         ))
     elif state["stale"]:
         items.append(AttentionItem(
-            "trading212-stale", "info", "Trading 212 not synced for two intervals",
-            "Positions and cash at Trading 212 are only as current as the last sync.",
-            "/portfolio/accounts", "Sync now",
+            "trading212-stale", "info", tr("Trading 212 not synced for two intervals", "Trading 212 seit zwei Intervallen nicht abgeglichen"),
+            tr("Positions and cash at Trading 212 are only as current as the last sync.",
+               "Positionen und Guthaben bei Trading 212 sind nur so aktuell wie der letzte Abgleich."),
+            "/portfolio/accounts", tr("Sync now", "Jetzt abgleichen"),
         ))
     if state["pending_reconciliation"]:
         n = state["pending_reconciliation"]
         items.append(AttentionItem(
             "trading212-review", "warning",
-            f"{n} Trading 212 position{'s' if n > 1 else ''} match{'' if n > 1 else 'es'} a hand-entered holding",
-            "They aren't counted until you choose: replace the manual row, or keep both.",
-            "/portfolio/accounts#trading212-review", "Review",
+            tr(f"{n} Trading 212 position{'s' if n > 1 else ''} match{'' if n > 1 else 'es'} a hand-entered holding",
+               f"{n} Trading 212-Position{'en entsprechen' if n > 1 else ' entspricht'} einem von Hand erfassten Eintrag"),
+            tr("They aren't counted until you choose: replace the manual row, or keep both.",
+               "Sie zählen erst, wenn Sie wählen: den Handeintrag ersetzen oder beide behalten."),
+            "/portfolio/accounts#trading212-review", tr("Review", "Prüfen"),
         ))
     if state["pies_stale"]:
         items.append(AttentionItem(
-            "trading212-pies", "info", "Trading 212 pies unreadable for over a week",
-            "The pie endpoints are deprecated upstream; the last read pies are shown. Positions are unaffected.",
-            link, "Open",
+            "trading212-pies", "info", tr("Trading 212 pies unreadable for over a week", "Trading-212-Pies seit über einer Woche nicht lesbar"),
+            tr("The pie endpoints are deprecated upstream; the last read pies are shown. Positions are unaffected.",
+               "Die Pie-Schnittstelle ist bei Trading 212 abgekündigt; die zuletzt gelesenen Pies werden gezeigt. "
+               "Positionen sind nicht betroffen."),
+            link, tr("Open", "Öffnen"),
         ))
 
 
@@ -648,44 +692,50 @@ def _setting_items(settings: dict[str, Any], clock: date, items: list[AttentionI
         valid_until = _parse_date(settings.get("tax_nv_valid_until"))
         if valid_until is None:
             items.append(AttentionItem(
-                "nv-date-missing", "info", "NV certificate has no expiry date",
-                "Add it so the cockpit can warn before it runs out.", _page("tax"), "Add date",
+                "nv-date-missing", "info", tr("NV certificate has no expiry date", "NV-Bescheinigung ohne Ablaufdatum"),
+                tr("Add it so the cockpit can warn before it runs out.",
+                                                "Bitte eintragen, damit rechtzeitig gewarnt wird."), _page("tax"), tr("Add date", "Datum eintragen"),
             ))
         elif valid_until < clock:
             items.append(AttentionItem(
-                "nv-expired", "error", "NV certificate has expired",
-                f"It ran out on {valid_until.isoformat()}; banks withhold tax again until you file a new one.",
-                _page("tax"), "Update",
+                "nv-expired", "error", tr("NV certificate has expired", "NV-Bescheinigung abgelaufen"),
+                tr(f"It ran out on {valid_until.isoformat()}; banks withhold tax again until you file a new one.",
+                   f"Sie ist am {day(valid_until)} abgelaufen; die Banken behalten wieder Steuer ein, bis eine neue vorliegt."),
+                _page("tax"), tr("Update", "Aktualisieren"),
             ))
         elif (valid_until - clock).days <= NV_WARN_DAYS:
             items.append(AttentionItem(
-                "nv-expiring", "warning", "NV certificate expires soon",
-                f"Valid until {valid_until.isoformat()} ({(valid_until - clock).days} days).",
-                _page("tax"), "Update",
+                "nv-expiring", "warning", tr("NV certificate expires soon", "NV-Bescheinigung läuft bald ab"),
+                tr(f"Valid until {valid_until.isoformat()} ({(valid_until - clock).days} days).",
+                   f"Gültig bis {day(valid_until)} ({(valid_until - clock).days} Tage)."),
+                _page("tax"), tr("Update", "Aktualisieren"),
             ))
 
     if not str(settings.get("sec_edgar_user_agent") or "").strip():
         items.append(AttentionItem(
-            "sec-agent", "info", "SEC EDGAR contact missing",
-            "sec.gov asks automated clients for a name and e-mail; the insider refresh sends a generic one.",
-            _page("market_data", "sec_edgar"), "Add contact",
+            "sec-agent", "info", tr("SEC EDGAR contact missing", "Kontakt für SEC EDGAR fehlt"),
+            tr("sec.gov asks automated clients for a name and e-mail; the insider refresh sends a generic one.",
+               "sec.gov verlangt von Programmen Namen und E-Mail; der Insider-Abruf sendet eine allgemeine Angabe."),
+            _page("market_data", "sec_edgar"), tr("Add contact", "Kontakt eintragen"),
         ))
 
     basket = [s for s in str(settings.get("alphacrafter_index_basket") or "").split(",") if s.strip()]
     if 0 < len(basket) < ALPHACRAFTER_MIN_BASKET:
         items.append(AttentionItem(
-            "alphacrafter-basket", "warning", "AlphaCrafter universe is ignored",
-            f"It lists {len(basket)} tickers; under {ALPHACRAFTER_MIN_BASKET} the built-in 150-name "
-            "universe is used instead. Clear it or add more names.",
-            _page("research"), "Review",
+            "alphacrafter-basket", "warning", tr("AlphaCrafter universe is ignored", "Das AlphaCrafter-Universum wird ignoriert"),
+            tr(f"It lists {len(basket)} tickers; under {ALPHACRAFTER_MIN_BASKET} the built-in 150-name universe is used "
+               "instead. Clear it or add more names.", f"Es enthält {len(basket)} Ticker; unter {ALPHACRAFTER_MIN_BASKET} "
+               "wird stattdessen das eingebaute Universum mit 150 Werten benutzt. Leeren oder ergänzen."),
+            _page("research"), tr("Review", "Prüfen"),
         ))
 
     for key in ("isin_ticker_overrides", "etf_index_map"):
         if not isinstance(settings.get(key), dict):
             items.append(AttentionItem(
-                f"json-{key}", "error", f"{CATALOG[key].label} is corrupted",
-                "The stored value is not a JSON object, so it is ignored. Re-enter or clear it.",
-                _page("market_data"), "Fix",
+                f"json-{key}", "error", tr(f"{CATALOG[key].label} is corrupted", f"{CATALOG[key].label} ist beschädigt"),
+                tr("The stored value is not a JSON object, so it is ignored. Re-enter or clear it.",
+                   "Der gespeicherte Wert ist kein JSON-Objekt und wird ignoriert. Neu eintragen oder leeren."),
+                _page("market_data"), tr("Fix", "Beheben"),
             ))
 
 
@@ -701,16 +751,18 @@ def _tax_table_items(clock: date, items: list[AttentionItem]) -> None:
     tables = {
         "Basiszins": BASISZINS_BY_YEAR,
         "Grundfreibetrag": GRUNDFREIBETRAG_BY_YEAR,
-        "income-tax tariff": TARIFF_BY_YEAR,
-        "Familienversicherung limit": FAMILIENVERSICHERUNG_MONTHLY_LIMIT_BY_YEAR,
+        tr("income-tax tariff", "Einkommensteuertarif"): TARIFF_BY_YEAR,
+        tr("Familienversicherung limit", "Grenze der Familienversicherung"): FAMILIENVERSICHERUNG_MONTHLY_LIMIT_BY_YEAR,
     }
     missing = [name for name, table in tables.items() if clock.year not in table]
     if missing:
         items.append(AttentionItem(
-            "tax-tables-year", "info", f"Tax tables lack {clock.year}",
-            f"No {clock.year} value for: {', '.join(missing)}. The cockpit uses the latest known year and "
-            "marks it as assumed. See docs/tax-tables-2027-prep.md for the January steps.",
-            _page("tax"), "Open tax",
+            "tax-tables-year", "info", tr(f"Tax tables lack {clock.year}", f"Den Steuertabellen fehlt {clock.year}"),
+            tr(f"No {clock.year} value for: {', '.join(missing)}. The cockpit uses the latest known year and marks it "
+               "as assumed. See docs/tax-tables-2027-prep.md for the January steps.",
+               f"Kein Wert für {clock.year}: {', '.join(missing)}. Die Steuerübersicht nutzt das letzte bekannte Jahr und "
+               "kennzeichnet es als angenommen. Schritte für Januar: docs/tax-tables-2027-prep.md."),
+            _page("tax"), tr("Open tax", "Steuern öffnen"),
         ))
 
 
@@ -737,31 +789,35 @@ def _backup_items(db: Session, now: datetime, items: list[AttentionItem]) -> Non
         # A dev or test database has no backup job; production must.
         if _is_postgres(db):
             items.append(AttentionItem(
-                "backup-missing", "error", "No nightly database backup recorded",
-                f"{BACKUP_STATUS_FILE} does not exist: the nightly backup has never run on this server. "
-                "Run quantfolio-update (it installs the job), then check /var/log/quantfolio-backup.log.",
-                "/settings/status", "View status",
+                "backup-missing", "error", tr("No nightly database backup recorded", "Keine nächtliche Datenbanksicherung vorhanden"),
+                tr(f"{BACKUP_STATUS_FILE} does not exist: the nightly backup has never run on this server. Run quantfolio-update "
+                   "(it installs the job), then check /var/log/quantfolio-backup.log.",
+                   f"{BACKUP_STATUS_FILE} fehlt: Die nächtliche Sicherung ist auf diesem Server nie gelaufen. "
+                   "quantfolio-update ausführen (richtet sie ein), dann /var/log/quantfolio-backup.log prüfen."),
+                "/settings/status", tr("View status", "Status ansehen"),
             ))
         return
     except (OSError, ValueError) as exc:
         items.append(AttentionItem(
-            "backup-unreadable", "warning", "Backup status unreadable", f"{BACKUP_STATUS_FILE}: {exc}",
-            "/settings/status", "View status",
+            "backup-unreadable", "warning", tr("Backup status unreadable", "Sicherungsstatus nicht lesbar"), f"{BACKUP_STATUS_FILE}: {exc}",
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
         return
     finished = _parse_dt(status.get("finished_at"))
     if status.get("status") != "ok":
         items.append(AttentionItem(
-            "backup-failed", "error", "Last nightly backup failed",
-            str(status.get("detail") or "See /var/log/quantfolio-backup.log on the app server."),
-            "/settings/status", "View status",
+            "backup-failed", "error", tr("Last nightly backup failed", "Die letzte nächtliche Sicherung ist fehlgeschlagen"),
+            str(status.get("detail") or tr("See /var/log/quantfolio-backup.log on the app server.",
+                                          "Siehe /var/log/quantfolio-backup.log auf dem App-Server.")),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
     elif finished is None or now - finished > BACKUP_MAX_AGE:
-        when = finished.strftime("%Y-%m-%d %H:%M UTC") if finished else "unknown"
+        when = day(finished.strftime("%Y-%m-%d %H:%M UTC")) if finished else tr("unknown", "unbekannt")
         items.append(AttentionItem(
-            "backup-stale", "error", "Database backup is out of date",
-            f"The last good backup finished {when}. The nightly job has stopped running.",
-            "/settings/status", "View status",
+            "backup-stale", "error", tr("Database backup is out of date", "Die Datenbanksicherung ist veraltet"),
+            tr(f"The last good backup finished {when}. The nightly job has stopped running.",
+               f"Die letzte gute Sicherung: {when}. Die nächtliche Aufgabe läuft nicht mehr."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -777,16 +833,20 @@ def _restore_test_items(now: datetime, items: list[AttentionItem]) -> None:
     finished = _parse_dt(status.get("finished_at"))
     if status.get("status") != "ok":
         items.append(AttentionItem(
-            "restore-test-failed", "error", "Last restore test of the backup failed",
-            str(status.get("detail") or "See /var/log/quantfolio-restore-test.log on the Proxmox host."),
-            "/settings/status", "View status",
+            "restore-test-failed", "error",
+            tr("Last restore test of the backup failed", "Der letzte Wiederherstellungstest der Sicherung ist fehlgeschlagen"),
+            str(status.get("detail") or tr("See /var/log/quantfolio-restore-test.log on the Proxmox host.",
+                                           "Siehe /var/log/quantfolio-restore-test.log auf dem Proxmox-Host.")),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
     elif finished is None or now - finished > RESTORE_TEST_MAX_AGE:
-        when = finished.strftime("%Y-%m-%d") if finished else "an unknown day"
+        when = day(finished.date()) if finished else tr("an unknown day", "einem unbekannten Tag")
         items.append(AttentionItem(
-            "restore-test-stale", "warning", "Backup restore test is overdue",
-            f"The last one ran on {when}. It should run on the 1st of each month on the Proxmox host.",
-            "/settings/status", "View status",
+            "restore-test-stale", "warning",
+            tr("Backup restore test is overdue", "Der Wiederherstellungstest der Sicherung ist überfällig"),
+            tr(f"The last one ran on {when}. It should run on the 1st of each month on the Proxmox host.",
+               f"Der letzte lief am {when}. Er sollte am 1. jedes Monats auf dem Proxmox-Host laufen."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -805,16 +865,19 @@ def _database_role_items(db: Session, items: list[AttentionItem]) -> None:
         return
     if is_super:
         items.append(AttentionItem(
-            "db-superuser", "warning", "The app connects to the database as a superuser",
-            "A bug or a leaked DATABASE_URL would then reach every database on the server. Use an owner role "
-            "limited to this database (docs/runbooks/database-roles.md).",
-            "/settings/status", "View status",
+            "db-superuser", "warning", tr("The app connects to the database as a superuser", "Die App verbindet sich als Superuser mit der Datenbank"),
+            tr("A bug or a leaked DATABASE_URL would then reach every database on the server. Use an owner role limited to "
+               "this database (docs/runbooks/database-roles.md).", "Ein Fehler oder eine bekannt gewordene DATABASE_URL "
+               "käme dann an jede Datenbank des Servers. Eine auf diese Datenbank beschränkte Rolle verwenden "
+               "(docs/runbooks/database-roles.md)."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
     if public_create:
         items.append(AttentionItem(
-            "db-public-create", "warning", "Any database role can create tables in the public schema",
-            "Run REVOKE CREATE ON SCHEMA public FROM PUBLIC (docs/runbooks/database-roles.md).",
-            "/settings/status", "View status",
+            "db-public-create", "warning", tr("Any database role can create tables in the public schema", "Jede Datenbankrolle kann Tabellen im public-Schema anlegen"),
+            tr("Run REVOKE CREATE ON SCHEMA public FROM PUBLIC (docs/runbooks/database-roles.md).",
+               "REVOKE CREATE ON SCHEMA public FROM PUBLIC ausführen (docs/runbooks/database-roles.md)."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -849,17 +912,19 @@ def _price_items(db: Session, now: datetime, items: list[AttentionItem]) -> None
         if last is None:
             # A dev or test database simply has no prices; production must.
             if production:
-                stale.append(f"{ticker} (none in 30 days)")
+                stale.append(tr(f"{ticker} (none in 30 days)", f"{ticker} (keiner in 30 Tagen)"))
         elif _business_days_between(last, now.date()) > PRICE_STALE_BUSINESS_DAYS:
-            stale.append(f"{ticker} (last {last.isoformat()})")
+            stale.append(tr(f"{ticker} (last {last.isoformat()})", f"{ticker} (zuletzt {day(last)})"))
     if stale:
         benchmark_stale = any(s.startswith(PRICE_BENCHMARK + " ") for s in stale)
         items.append(AttentionItem(
             "prices-stale", "error" if benchmark_stale else "warning",
-            f"{len(stale)} price series {'are' if len(stale) > 1 else 'is'} out of date",
+            tr(f"{len(stale)} price series {'are' if len(stale) > 1 else 'is'} out of date",
+               f"{len(stale)} Kursreihe{'n' if len(stale) > 1 else ''} veraltet"),
             ", ".join(stale[:12]) + (" …" if len(stale) > 12 else "")
-            + ". Values, the plan and the benchmark comparison use these closes.",
-            "/settings/status#coverage", "View coverage",
+            + tr(". Values, the plan and the benchmark comparison use these closes.",
+                 ". Werte, Plan und Vergleichsindex nutzen diese Schlusskurse."),
+            "/settings/status#coverage", tr("View coverage", "Abdeckung ansehen"),
         ))
 
 
@@ -881,18 +946,22 @@ def _cross_check_items(db: Session, now: datetime, items: list[AttentionItem]) -
     if errors:
         items.append(AttentionItem(
             "prices-cross-check-error", "warning",
-            f"{len(errors)} stored price series disagree with a second provider",
+            tr(f"{len(errors)} stored price series disagree with a second provider",
+               f"{len(errors)} gespeicherte Kursreihe(n) weichen von einem zweiten Anbieter ab"),
             ", ".join(f"{r.symbol} ({r.pattern}, {r.action})" for r in errors[:10])
-            + ". A split or ×100 break no second check confirmed; returns computed from these series are suspect.",
-            "/settings/status#coverage", "View coverage",
+            + tr(". A split or ×100 break no second check confirmed; returns computed from these series are suspect.",
+                 ". Ein Split- oder ×100-Sprung wurde nicht bestätigt; Renditen aus diesen Reihen sind fraglich."),
+            "/settings/status#coverage", tr("View coverage", "Abdeckung ansehen"),
         ))
     if len(warns) >= 5:
         items.append(AttentionItem(
             "prices-cross-check-warn", "info",
-            f"{len(warns)} stored price series drift from a second provider",
+            tr(f"{len(warns)} stored price series drift from a second provider",
+               f"{len(warns)} gespeicherte Kursreihen driften gegenüber einem zweiten Anbieter"),
             ", ".join(f"{r.symbol} ({r.pattern})" for r in warns[:10])
-            + ". Usually a dividend the next weekly re-pull restates, or bars that stopped updating.",
-            "/settings/status#coverage", "View coverage",
+            + tr(". Usually a dividend the next weekly re-pull restates, or bars that stopped updating.",
+                 ". Meist eine Dividende, die der nächste Wochenabruf nachträgt, oder Kurse, die nicht mehr aktualisiert werden."),
+            "/settings/status#coverage", tr("View coverage", "Abdeckung ansehen"),
         ))
 
 
@@ -911,11 +980,13 @@ def _sentiment_items(db: Session, now: datetime, items: list[AttentionItem]) -> 
     if counts.get("lexicon") and not counts.get("finbert"):
         items.append(AttentionItem(
             "news-sentiment-fallback", "warning",
-            "News sentiment runs on a keyword list, not FinBERT",
-            f"{counts['lexicon']} articles of the last 3 days were scored by the fallback; "
-            "the stock pages, reports and Discover ignore those labels. Install the worker's "
-            "bert extra (pip install -e \".[bert]\") and restart quantfolio-worker.",
-            "/settings/status", "View status",
+            tr("News sentiment runs on a keyword list, not FinBERT", "Die Nachrichtenstimmung läuft über eine Stichwortliste, nicht FinBERT"),
+            tr(f"{counts['lexicon']} articles of the last 3 days were scored by the fallback; the stock pages, reports and "
+               "Discover ignore those labels. Install the worker's bert extra (pip install -e \".[bert]\") and restart "
+               "quantfolio-worker.", f"{counts['lexicon']} Artikel der letzten 3 Tage wurden ersatzweise bewertet; "
+               "Aktienseiten, Berichte und Discover ignorieren diese Bewertungen. Das bert-Extra des Dienstes "
+               "installieren (pip install -e \".[bert]\") und quantfolio-worker neu starten."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -928,9 +999,10 @@ def _evidence_gate_items(db: Session, now: datetime, items: list[AttentionItem])
         return  # never run: the plan already says the satellite is locked
     if now - computed > EVIDENCE_GATE_MAX_AGE:
         items.append(AttentionItem(
-            "evidence-gate-stale", "warning", "Evidence gate has not run this week",
-            f"Last verdict {computed.strftime('%Y-%m-%d')}. It regrades every Sunday; check the evidence_gate job.",
-            "/settings/status#jobs", "View jobs",
+            "evidence-gate-stale", "warning", tr("Evidence gate has not run this week", "Die Evidenzprüfung lief diese Woche nicht"),
+            tr(f"Last verdict {computed.strftime('%Y-%m-%d')}. It regrades every Sunday; check the evidence_gate job.",
+               f"Letztes Ergebnis {day(computed.date())}. Sie läuft jeden Sonntag; die Aufgabe evidence_gate prüfen."),
+            "/settings/status#jobs", tr("View jobs", "Aufgaben ansehen"),
         ))
 
 
@@ -943,9 +1015,11 @@ def _stuck_job_items(db: Session, heartbeat: dict[str, Any] | None, now: datetim
     })
     if stuck:
         items.append(AttentionItem(
-            "jobs-stuck", "warning", f"{len(stuck)} job{'s' if len(stuck) > 1 else ''} running for over 6 hours",
-            ", ".join(stuck) + ". A worker restart marks them failed and frees the next run.",
-            "/settings/status#jobs", "View jobs",
+            "jobs-stuck", "warning", tr(f"{len(stuck)} job{'s' if len(stuck) > 1 else ''} running for over 6 hours",
+                                 f"{len(stuck)} Aufgabe{'n laufen' if len(stuck) > 1 else ' läuft'} seit über 6 Stunden"),
+            ", ".join(stuck) + tr(". A worker restart marks them failed and frees the next run.",
+                                 ". Ein Neustart des Dienstes markiert sie als fehlgeschlagen und gibt den nächsten Lauf frei."),
+            "/settings/status#jobs", tr("View jobs", "Aufgaben ansehen"),
         ))
     if heartbeat is None:
         return
@@ -958,9 +1032,11 @@ def _stuck_job_items(db: Session, heartbeat: dict[str, Any] | None, now: datetim
     )
     if overdue:
         items.append(AttentionItem(
-            "jobs-overdue", "warning", f"{len(overdue)} scheduled job{'s' if len(overdue) > 1 else ''} overdue",
-            ", ".join(overdue) + ". The scheduler is running but did not start them on time.",
-            "/settings/status#jobs", "View jobs",
+            "jobs-overdue", "warning", tr(f"{len(overdue)} scheduled job{'s' if len(overdue) > 1 else ''} overdue",
+                                 f"{len(overdue)} geplante Aufgabe{'n' if len(overdue) > 1 else ''} überfällig"),
+            ", ".join(overdue) + tr(". The scheduler is running but did not start them on time.",
+                                   ". Der Zeitplaner läuft, hat sie aber nicht rechtzeitig gestartet."),
+            "/settings/status#jobs", tr("View jobs", "Aufgaben ansehen"),
         ))
 
 
@@ -972,9 +1048,11 @@ def _disk_items(items: list[AttentionItem]) -> None:
     free = usage.free / usage.total if usage.total else 1.0
     if free < DISK_WARN_FREE:
         items.append(AttentionItem(
-            "disk-low", "error" if free < DISK_ERROR_FREE else "warning", "App server disk almost full",
-            f"{free:.0%} free ({usage.free / 1e9:.1f} GB). Backups and price data stop when it is full.",
-            "/settings/status", "View status",
+            "disk-low", "error" if free < DISK_ERROR_FREE else "warning",
+            tr("App server disk almost full", "Speicher des App-Servers fast voll"),
+            tr(f"{free:.0%} free ({usage.free / 1e9:.1f} GB). Backups and price data stop when it is full.",
+               f"{100 * free:.0f} % frei ({num(usage.free / 1e9, '.1f')} GB). Ist er voll, stoppen Sicherungen und Kursdaten."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 
@@ -982,10 +1060,11 @@ def _telegram_items(db: Session, items: list[AttentionItem]) -> None:
     """The self-check and the crash guard alert on Telegram; without a linked chat they reach only the bell."""
     if db.query(ApiKey.id).filter(ApiKey.service == "telegram").first() is None:
         items.append(AttentionItem(
-            "telegram-missing", "warning", "Alerts have no Telegram bot",
-            "The daily self-check and the crash guard send their alerts to Telegram. No bot token is saved, "
-            "so they only reach the bell in this app.",
-            _page("notes_alerts", "telegram"), "Set up",
+            "telegram-missing", "warning", tr("Alerts have no Telegram bot", "Für Warnungen ist kein Telegram-Bot eingerichtet"),
+            tr("The daily self-check and the crash guard send their alerts to Telegram. No bot token is saved, so they "
+               "only reach the bell in this app.", "Der tägliche Selbsttest und der Crash-Wächter warnen über Telegram. Ohne "
+               "gespeichertes Bot-Token erscheinen Warnungen nur an der Glocke in dieser App."),
+            _page("notes_alerts", "telegram"), tr("Set up", "Einrichten"),
         ))
         return
     linked = (
@@ -996,10 +1075,11 @@ def _telegram_items(db: Session, items: list[AttentionItem]) -> None:
     )
     if linked is None:
         items.append(AttentionItem(
-            "telegram-unlinked", "warning", "Telegram bot is not linked to you",
-            "A bot token is saved, but no admin has linked a chat, so alerts only reach the bell. "
-            "Generate a pairing code and send '/start CODE' to the bot.",
-            _page("notes_alerts", "telegram"), "Link",
+            "telegram-unlinked", "warning", tr("Telegram bot is not linked to you", "Der Telegram-Bot ist nicht mit Ihnen verknüpft"),
+            tr("A bot token is saved, but no admin has linked a chat, so alerts only reach the bell. Generate a pairing "
+               "code and send '/start CODE' to the bot.", "Ein Bot-Token ist gespeichert, aber kein Admin hat einen Chat "
+               "verknüpft; Warnungen erscheinen nur an der Glocke. Code erzeugen und '/start CODE' an den Bot senden."),
+            _page("notes_alerts", "telegram"), tr("Link", "Verknüpfen"),
         ))
 
 
@@ -1010,10 +1090,12 @@ def _alert_budget_items(db: Session, now: datetime, items: list[AttentionItem]) 
     if week["over_budget"]:
         top = ", ".join(f"{k} {v}" for k, v in list(week["by_source"].items())[:3])
         items.append(AttentionItem(
-            "alerts-over-budget", "info", "Many Telegram alerts this week",
-            f"{week['total']} sent since Monday against a budget of {week['budget']} ({top}). Frequent pushes make "
-            "people trade more; trim the noisiest source or raise the budget on purpose.",
-            _page("notes_alerts", "telegram"), "Open alert settings",
+            "alerts-over-budget", "info", tr("Many Telegram alerts this week", "Viele Telegram-Warnungen diese Woche"),
+            tr(f"{week['total']} sent since Monday against a budget of {week['budget']} ({top}). Frequent pushes make "
+               "people trade more; trim the noisiest source or raise the budget on purpose.",
+               f"{week['total']} seit Montag bei einem Budget von {week['budget']} ({top}). Häufige Meldungen verleiten "
+               "zum Handeln; die lauteste Quelle drosseln oder das Budget bewusst erhöhen."),
+            _page("notes_alerts", "telegram"), tr("Open alert settings", "Warn-Einstellungen öffnen"),
         ))
 
 
@@ -1026,10 +1108,12 @@ def _error_items(db: Session, now: datetime, items: list[AttentionItem]) -> None
     # A row's count is since it was first seen, not per day, so the title counts
     # the distinct errors seen today and the detail labels the totals as such.
     distinct = len(errors)
-    top = "; ".join(f"{e['kind']} at {e['location']} ({e['count']}× in all)" for e in errors[:3])
+    top = "; ".join(tr(f"{e['kind']} at {e['location']} ({e['count']}× in all)",
+                       f"{e['kind']} in {e['location']} ({e['count']}× insgesamt)") for e in errors[:3])
     items.append(AttentionItem(
         "app-errors", "warning",
-        f"{distinct} unexpected error{'s' if distinct > 1 else ''} seen in the last day",
+        tr(f"{distinct} unexpected error{'s' if distinct > 1 else ''} seen in the last day",
+           f"{distinct} unerwartete{'r' if distinct == 1 else ''} Fehler am letzten Tag"),
         top + (" …" if distinct > 3 else ""),
-        "/settings/status#errors", "View errors",
+        "/settings/status#errors", tr("View errors", "Fehler ansehen"),
     ))

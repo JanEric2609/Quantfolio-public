@@ -34,6 +34,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import day, num, tr
+
 logger = logging.getLogger(__name__)
 
 #: Broker security types that are options on something else.
@@ -591,26 +593,33 @@ def attention(db: Session, *, today: date | None = None) -> list[dict[str, str]]
             if row["terms"] is None:
                 items.append({
                     "id": f"derivative-terms-{row['isin']}", "severity": "warning",
-                    "title": f"Enter the terms of {row['name']}",
-                    "detail": "Its expiry, ratio and strike currency are not in the broker's feed. Without them "
-                              "its time decay, break-even and expiry warning are not shown.",
+                    "title": tr(f"Enter the terms of {row['name']}", f"Bedingungen für {row['name']} eintragen"),
+                    "detail": tr("Its expiry, ratio and strike currency are not in the broker's feed. Without them its time decay, "
+                                 "break-even and expiry warning are not shown.", "Laufzeit, Bezugsverhältnis und Währung des "
+                                 "Basispreises liefert der Broker nicht. Ohne sie fehlen Zeitwertverlust, Gewinnschwelle und "
+                                 "Ablaufwarnung."),
                 })
                 continue
             days = (date.fromisoformat(row["terms"]["expiry"]) - clock).days
             if days < 0:
                 items.append({
                     "id": f"derivative-expired-{row['isin']}", "severity": "info",
-                    "title": f"{row['name']} expired {-days} day{'s' if days != -1 else ''} ago",
-                    "detail": "The broker still lists it. The issuer pays out what it was worth at expiry, "
-                              "usually within a few days; a worthless one is booked out.",
+                    "title": tr(f"{row['name']} expired {-days} day{'s' if days != -1 else ''} ago",
+                                f"{row['name']} ist seit {-days} Tag{'en' if days != -1 else ''} abgelaufen"),
+                    "detail": tr("The broker still lists it. The issuer pays out what it was worth at expiry, usually within a few "
+                                 "days; a worthless one is booked out.", "Der Broker führt ihn noch. Der Emittent zahlt den Wert "
+                                 "bei Ablauf meist binnen weniger Tage aus; ein wertloser wird ausgebucht."),
                 })
             elif days <= EXPIRY_WARNING_DAYS:
                 value = row["value_eur"]
                 items.append({
                     "id": f"derivative-expiry-{row['isin']}", "severity": "warning",
-                    "title": f"{row['name']} expires in {days} day{'s' if days != 1 else ''}",
-                    "detail": f"Worth about {value:.2f} EUR now; what is left of its time value goes to zero by "
-                              f"{row['terms']['expiry']}. Sell it or let it run, but decide before then.",
+                    "title": tr(f"{row['name']} expires in {days} day{'s' if days != 1 else ''}",
+                                f"{row['name']} läuft in {days} Tag{'en' if days != 1 else ''} ab"),
+                    "detail": tr(f"Worth about {value:.2f} EUR now; what is left of its time value goes to zero by "
+                                 f"{row['terms']['expiry']}. Sell it or let it run, but decide before then.",
+                                 f"Derzeit etwa {num(value, '.2f')} € wert; der restliche Zeitwert ist bis "
+                                 f"{day(row['terms']['expiry'])} aufgezehrt. Verkaufen oder laufen lassen, aber vorher entscheiden."),
                 })
     return items
 

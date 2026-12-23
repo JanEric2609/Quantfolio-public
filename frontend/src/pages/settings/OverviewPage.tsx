@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { fill, useTx } from "../../lib/pageText";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +6,6 @@ import { ArrowUpCircle, Building2, CheckCircle2, MonitorSmartphone, Users, type 
 import { api, listNotifications, type FamilyAccount, type SettingsPageMeta } from "../../lib/api";
 import { AttentionList } from "../../components/composed/AttentionList";
 import { Skeleton } from "../../components/ui/skeleton";
-import { fill } from "../../lib/pageText";
 import { connectionStatus } from "./lib/connections";
 import { AREAS, PAGE_ICONS, useAttention, useSettingsModel, useSettingsValues, type SettingsModel } from "./lib/schema";
 import { differsFromDefault } from "./lib/values";

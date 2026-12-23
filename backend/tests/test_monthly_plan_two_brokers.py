@@ -612,3 +612,18 @@ def test_a_hand_entered_holdings_cost_is_converted_to_eur_like_its_value(monkeyp
 
     apple = next(r for r in rows if r["isin"] == "US0378331005")
     assert apple["cost_eur"] == pytest.approx(900.0)
+
+
+def test_german_plan_words_every_sentence_in_german_and_english_stays_the_default():
+    db = _memory_db()
+    user_id = _user(db)
+    _dkb(db, user_id)
+    english = build_monthly_plan(db, user_id)
+    german = build_monthly_plan(db, user_id, lang="de")
+    assert german["headline"].startswith(("Kaufen Sie", "Legen Sie", "Lassen Sie"))
+    assert german["sleeves"][0]["label"] == "Kern"
+    assert german["mix_note"].startswith("Warum 100 % Aktien")
+    assert "monatlichen Sparplan" in german["sleeves"][0]["status"]
+    assert english["sleeves"][0]["label"] == "Core"
+    # The language does not leak into the next call.
+    assert build_monthly_plan(db, user_id)["mix_note"] == english["mix_note"]

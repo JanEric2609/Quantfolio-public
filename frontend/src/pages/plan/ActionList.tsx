@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { formatCurrency } from "../../lib/format";
 import type { PlanAction } from "../../lib/api";
+import { useTx } from "../../lib/pageText";
 
 const ACTION_BADGE: Record<PlanAction["kind"], { label: string; variant: "warning" | "secondary" | "danger" }> = {
   savings_plan: { label: "Savings plan", variant: "secondary" },
@@ -12,6 +13,7 @@ const ACTION_BADGE: Record<PlanAction["kind"], { label: string; variant: "warnin
 
 /** One required or optional step: what, where, how much; the "how to" sits behind an expander. */
 export function ActionRow({ action }: { action: PlanAction }) {
+  const tx = useTx();
   const badge = ACTION_BADGE[action.kind] ?? ACTION_BADGE.order;
   return (
     <div className="border-b border-border py-3 last:border-0">
@@ -20,7 +22,7 @@ export function ActionRow({ action }: { action: PlanAction }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-text-primary">{action.instrument}</span>
             {action.ticker && <span className="font-mono text-xs text-text-secondary">{action.ticker}</span>}
-            <Badge variant={badge.variant}>{badge.label}</Badge>
+            <Badge variant={badge.variant}>{tx(badge.label)}</Badge>
             {action.broker_label && <Badge variant="outline">{action.broker_label}</Badge>}
           </div>
         </div>
@@ -31,7 +33,7 @@ export function ActionRow({ action }: { action: PlanAction }) {
       </div>
       <details className="group mt-1">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-accent hover:underline">
-          <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /> How to
+          <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /> {tx("How to")}
         </summary>
         <p className="mt-1 text-sm text-text-secondary">{action.note}</p>
       </details>

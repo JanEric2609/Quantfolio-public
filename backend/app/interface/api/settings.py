@@ -166,6 +166,7 @@ class AttentionResponse(BaseModel):
 
 @router.get("/attention", response_model=AttentionResponse)
 def settings_attention(
+    lang: str = "en",
     db: Session = Depends(get_db),
     _user: User = Depends(current_user),
 ) -> AttentionResponse:
@@ -173,7 +174,7 @@ def settings_attention(
     from app.foundation.control_center import attention_items, pending_restart_keys, worker_heartbeat
 
     return AttentionResponse(
-        items=[AttentionItemOut(**item) for item in attention_items(db)],
+        items=[AttentionItemOut(**item) for item in attention_items(db, lang=lang)],
         pending_restart=pending_restart_keys(db, worker_heartbeat(db)),
     )
 

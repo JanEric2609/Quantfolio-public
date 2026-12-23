@@ -231,11 +231,12 @@ class MonthlyPlanResponse(BaseModel):
 
 @router.get("/month", response_model=MonthlyPlanResponse)
 def month_plan(
+    lang: str = "en",
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> MonthlyPlanResponse:
     """This month's plan: how to split the contribution, and whether anything else changes."""
-    return MonthlyPlanResponse.model_validate(build_monthly_plan(db, user.id))
+    return MonthlyPlanResponse.model_validate(build_monthly_plan(db, user.id, lang=lang))
 
 
 class StoredPlanAction(BaseModel):
@@ -311,10 +312,11 @@ class CrashGuardResponse(BaseModel):
 
 @router.get("/crash-guard", response_model=CrashGuardResponse)
 def crash_guard_state(
+    lang: str = "en",
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> CrashGuardResponse:
     """How far MSCI World is below its high, earlier falls in the stored history, and what to keep doing."""
     from app.decision.crash_guard import crash_guard
 
-    return CrashGuardResponse.model_validate(crash_guard(db, user.id))
+    return CrashGuardResponse.model_validate(crash_guard(db, user.id, lang=lang))

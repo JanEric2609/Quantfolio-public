@@ -56,6 +56,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import day, num, tr, use_lang
 from app.foundation.allocation import allocate_contribution, drift_sales
 from app.foundation.broker_fees import SAVINGS_PLAN_FEE_EUR, order_fee_eur
 from app.foundation.broker_instruments import Trading212Listings
@@ -67,8 +68,8 @@ from app.foundation.models.entities import BrokerSyncLog, ConnectedAccount, DkbA
 from app.foundation.portfolio_utils import holding_market_value
 from app.foundation.settings import get_public_settings
 from app.decision.fund_tracking import stored_peer_td
-from app.decision.monthly_plan_funds import ACC_DIST_NOTE, CANDIDATES, suggest_all
-from app.decision.plan_rules import MIX_NOTE
+from app.decision.monthly_plan_funds import ACC_DIST_NOTE, ACC_DIST_NOTE_DE, CANDIDATES, suggest_all
+from app.decision.plan_rules import MIX_NOTE, MIX_NOTE_DE
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,7 @@ WORLD_EM_SHARE_PCT = 10.0
 
 SLEEVES = ("core", "tilt", "satellite")
 SLEEVE_LABELS = {"core": "Core", "tilt": "Factor tilt", "satellite": "Stock picks"}
+SLEEVE_LABELS_DE = {"core": "Kern", "tilt": "Faktor-Anteil", "satellite": "Einzelaktien"}
 
 # Where and how the monthly contribution is invested (plan settings).
 CONTRIBUTION_MODES = ("savings_plan", "manual_orders")
@@ -111,6 +113,8 @@ BROKERS = ("dkb", "scalable", "trading212")
 BROKER_CHOICES = ("auto", *BROKERS)
 BROKER_LABELS = {"dkb": "DKB", "scalable": "Scalable Capital", "trading212": "Trading 212"}
 # Where an order's money has to be first.
+BROKER_CASH_ACCOUNTS_DE = {"dkb": "DKB-Girokonto", "scalable": "Scalable-Verrechnungskonto",
+                           "trading212": "Trading-212-Verrechnungskonto"}
 BROKER_CASH_ACCOUNTS = {"dkb": "DKB giro account", "scalable": "Scalable cash account",
                         "trading212": "Trading 212 cash account"}
 
@@ -219,7 +223,7 @@ def plan_settings(db: Session) -> dict[str, Any]:
 
 
 def _pct(value: float) -> str:
-    return f"{value * 100:+.1f} %"
+    return f"{num(value * 100, '+.1f')} %"
 
 
 def _tilt_evidence(db: Session, cfg: dict[str, Any]) -> tuple[bool, str, bool]:
@@ -233,9 +237,11 @@ def _tilt_evidence(db: Session, cfg: dict[str, Any]) -> tuple[bool, str, bool]:
     cards = latest_factor_evidence_cards(db, TILT_EVIDENCE_REGION)
     if not cards:
         return False, (
-            f"No factor tilt has been tested on {TILT_EVIDENCE_REGION} data yet. Run the "
-            "factor-premia study on the JKP data (python -m app.lab.factor_premia) to grade "
-            "value, momentum and the rest."
+            tr(f"No factor tilt has been tested on {TILT_EVIDENCE_REGION} data yet. Run the "
+               "factor-premia study on the JKP data (python -m app.lab.factor_premia) to grade "
+               "value, momentum and the rest.",
+               "Noch kein Faktor-Anteil wurde auf Weltdaten geprüft. Dafür die Faktorprämien-Studie auf den "
+               "JKP-Daten starten (python -m app.lab.factor_premia).")
         ), False
     passing = sorted(
         (c for c in cards if c.get("passed")),
@@ -244,27 +250,34 @@ def _tilt_evidence(db: Session, cfg: dict[str, Any]) -> tuple[bool, str, bool]:
     )
     if not passing:
         return False, (
-            f"None of the {len(cards)} pre-registered factor strategies passed on "
-            f"{cards[0].get('region', 'the JKP')} data, so the tilt stays at 0 %."
+            tr(f"None of the {len(cards)} pre-registered factor strategies passed on "
+               f"{cards[0].get('region', 'the JKP')} data, so the tilt stays at 0 %.",
+               f"Keine der {len(cards)} vorab festgelegten Faktorstrategien hat bestanden; der Faktor-Anteil bleibt bei 0 %.")
         ), False
     best = passing[0]
     names = ", ".join(c.get("label", c.get("strategy", "?")) for c in passing)
     net = best.get("net_expected_annual")
-    expected = f" (expected {_pct(net)} a year over the core after decay, costs and tax)" if net is not None else ""
+    expected = (tr(f" (expected {_pct(net)} a year over the core after decay, costs and tax)",
+                   f" (erwartet {_pct(net)} pro Jahr gegenüber dem Kern, nach Abnutzung, Kosten und Steuer)")
+                if net is not None else "")
     if not cfg["tilt_isins"]:
         return False, (
-            f"{names} passed the evidence check{expected}, but no tilt fund is chosen, so the target "
-            f"stays at 0 %. Set one in Plan settings to use it: add the ISIN of {best.get('etf_hint', 'a factor ETF')} "
-            "(comma-separated for more than one; the tilt money is shared equally)."
+            tr(f"{names} passed the evidence check{expected}, but no tilt fund is chosen, so the target "
+               f"stays at 0 %. Set one in Plan settings to use it: add the ISIN of {best.get('etf_hint', 'a factor ETF')} "
+               "(comma-separated for more than one; the tilt money is shared equally).",
+               f"{names} hat die Evidenzprüfung bestanden{expected}, aber es ist kein Fonds gewählt; das Ziel bleibt "
+               "bei 0 %. In den Plan-Einstellungen die ISIN eines passenden Faktor-ETFs eintragen (mehrere mit Komma; "
+               "das Geld wird gleich verteilt).")
         ), True
-    return True, f"Unlocked: {names} passed the evidence check{expected}.", True
+    return True, tr(f"Unlocked: {names} passed the evidence check{expected}.",
+                    f"Freigegeben: {names} hat die Evidenzprüfung bestanden{expected}."), True
 
 
 def _tilt_instrument(held: list[dict[str, Any]], isin: str | None) -> str:
     for h in held:
         if isin and h["isin"] == isin and h.get("name"):
             return str(h["name"])
-    return "Factor ETF"
+    return tr("Factor ETF", "Faktor-ETF")
 
 
 def _split_tilt(
@@ -341,25 +354,34 @@ def _ladder_satellite(
 ) -> tuple[float, str, dict[str, Any] | None]:
     """(target percent, reason, funding) from the capital ladder (ADR 0025)."""
     if user_id is None:
-        return 0.0, "No user: the capital ladder is per owner.", None
+        return 0.0, tr("No user: the capital ladder is per owner.", "Kein Benutzer: Die Kapitalleiter gehört zum Eigentümer."), None
     try:
         from app.foundation.capital_ladder import ladder_funding
 
         funding = ladder_funding(db, user_id, today=now.date())
     except Exception:  # noqa: BLE001 - no ladder state means no satellite money
         logger.error("monthly plan: capital ladder unavailable", exc_info=True)
-        return 0.0, "The capital ladder could not be read, so the satellite stays at 0 %.", None
+        return 0.0, tr("The capital ladder could not be read, so the satellite stays at 0 %.",
+                       "Die Kapitalleiter konnte nicht gelesen werden; Einzelaktien bleiben bei 0 %."), None
     if funding is None or funding["weight_pct"] <= 0:
-        return 0.0, (
+        return 0.0, tr(
             "No candidate is past the Paper stage of the capital ladder, so stock picks get 0 %. "
-            "A candidate needs 126 trading days of paper returns against MSCI World with no harm signal."
+            "A candidate needs 126 trading days of paper returns against MSCI World with no harm signal.",
+            "Noch kein Kandidat ist über die Papierstufe der Kapitalleiter hinaus, daher bekommen Einzelaktien 0 %. "
+            "Ein Kandidat braucht 126 Handelstage Papierrenditen gegen den MSCI World ohne Warnsignal."
         ), funding
     target = min(float(funding["weight_pct"]), cap_pct)
-    who = "the LLM advisor" if funding["slot"] == "llm" else "the rules control (Mandate B)"
-    capped = f", capped at your {cap_pct:g} % ceiling" if target < float(funding["weight_pct"]) else ""
-    return target, (
+    llm = funding["slot"] == "llm"
+    who = "the LLM advisor" if llm else "the rules control (Mandate B)"
+    who_de = "der LLM-Berater" if llm else "die Regel-Kontrolle (Mandat B)"
+    below = target < float(funding["weight_pct"])
+    capped = f", capped at your {cap_pct:g} % ceiling" if below else ""
+    capped_de = f", begrenzt auf Ihre Obergrenze von {num(cap_pct, 'g')} %" if below else ""
+    return target, tr(
         f"Capital ladder: {who} is at stage {funding['stage']} ({funding['stage_name']}) as of "
-        f"{funding['as_of']}, which allows {funding['weight_pct']:.1f} % in stock picks{capped}."
+        f"{funding['as_of']}, which allows {funding['weight_pct']:.1f} % in stock picks{capped}.",
+        f"Kapitalleiter: {who_de} steht seit dem {day(str(funding['as_of']))} auf Stufe {funding['stage']}; das "
+        f"erlaubt {num(funding['weight_pct'], '.1f')} % in Einzelaktien{capped_de}."
     ), funding
 
 
@@ -475,7 +497,7 @@ def depot_label(db: Session, broker: str, account_id: str) -> str:
     if broker == "dkb":
         dkb = db.get(DkbAccount, account_id)
         iban = (dkb.iban or "") if dkb is not None else ""
-        return f"DKB depot …{iban[-4:]}" if iban else "DKB depot"
+        return tr(f"DKB depot …{iban[-4:]}", f"DKB-Depot …{iban[-4:]}") if iban else tr("DKB depot", "DKB-Depot")
     account = db.get(ConnectedAccount, account_id)
     return account.name if account is not None and account.name else BROKER_LABELS.get(broker, broker)
 
@@ -557,7 +579,7 @@ def running_savings_plans(
             out.append({
                 "broker": account.source,
                 "broker_label": BROKER_LABELS.get(account.source, account.institution or account.source),
-                "name": str(item.get("name") or isin or "Savings plan"),
+                "name": str(item.get("name") or isin or tr("Savings plan", "Sparplan")),
                 "isin": isin or None,
                 "sleeve": _plan_sleeve(item, isin, cfg),
                 "amount_eur": _round_eur(amount),
@@ -755,10 +777,10 @@ def eur(amount: float) -> str:
 def tracking_error_label(tilt_max_pct: float) -> str:
     """Name the tracking-error budget implied by the tilt cap (report §7, Q2)."""
     if tilt_max_pct <= 15.0:
-        return "Tight"
+        return tr("Tight", "Eng")
     if tilt_max_pct <= 35.0:
-        return "Moderate"
-    return "Loose"
+        return tr("Moderate", "Mittel")
+    return tr("Loose", "Weit")
 
 
 def _round_eur(x: float) -> float:
@@ -841,7 +863,7 @@ def learning_line(
     if info["w1_pct"] is not None:
         info["amount_eur"] = round(min(info["amount_eur"], book_eur * info["w1_pct"] / 100.0), 2)
         if info["amount_eur"] <= 0:
-            info["reason"] = "The tuition weight allows less than a cent."
+            info["reason"] = tr("The tuition weight allows less than a cent.", "Das Lehrgeld-Gewicht erlaubt weniger als einen Cent.")
             return info
     cand = db.get(LadderCandidate, info["candidate_id"])
     rows = (
@@ -860,7 +882,8 @@ def learning_line(
             info["pick"] = {"ticker": h.ticker, "isin": h.isin, "name": h.name}
             return info
     info["amount_eur"] = 0.0
-    info["reason"] = "No holding of the paper satellite sleeve is listed at Trading 212, so nothing is bought this month."
+    info["reason"] = tr("No holding of the paper satellite sleeve is listed at Trading 212, so nothing is bought this month.",
+                        "Keine Position des Papierdepots ist bei Trading 212 handelbar; diesen Monat wird nichts gekauft.")
     return info
 
 
@@ -958,8 +981,15 @@ def avoided_sales(held: float, target_pct: float, total_after: float, sold: floa
     return max(0.0, naive - sold) if naive - sold >= 1.0 else 0.0
 
 
-def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None) -> dict[str, Any]:
-    """Compute this month's plan for *user_id*. Read-only."""
+def build_monthly_plan(
+    db: Session, user_id: str, *, now: datetime | None = None, lang: str = "en",
+) -> dict[str, Any]:
+    """Compute this month's plan for *user_id*. Read-only. *lang* ``de`` words its sentences in German."""
+    with use_lang(lang):
+        return _build_plan(db, user_id, now=now)
+
+
+def _build_plan(db: Session, user_id: str, *, now: datetime | None) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     cfg = plan_settings(db)
     evidence = evidence_state(db, now, user_id=user_id)
@@ -1011,7 +1041,7 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
     contribution_kind = "order" if manual_mode else "savings_plan"
     connected = connected_brokers(db, user_id)
     t212 = Trading212Listings(db)
-    core_instrument = CORE_ETF_ISINS.get(cfg["core_isin"], "Passive core ETF")
+    core_instrument = CORE_ETF_ISINS.get(cfg["core_isin"], tr("Passive core ETF", "Passiver Kern-ETF"))
     broker = buy_broker(cfg, connected, contribution_kind, contribution, core_instrument,
                         isin=cfg["core_isin"], t212=t212)
     broker_label = BROKER_LABELS[broker]
@@ -1026,7 +1056,7 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
         if plan["monthly_eur"] is not None:
             plans_by_sleeve[plan["sleeve"]] += plan["monthly_eur"]
     plans_total = sum(plans_by_sleeve.values())
-    plan_brokers = " and ".join(sorted({p["broker_label"] for p in plans}))
+    plan_brokers = tr(" and ", " und ").join(sorted({p["broker_label"] for p in plans}))
     locked_plans = {k: plans_by_sleeve[k] for k in ("tilt", "satellite") if plans_by_sleeve[k] > 0 and not unlocked[k]}
     # Running plans into a sleeve that has no target are the owner's own budget
     # (e.g. stock picks): they are taken out of the monthly contribution and the
@@ -1042,13 +1072,15 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
 
     statuses = {
         "core": (
-            "Receives the monthly savings plan." if not manual_mode
-            else "Receives this month's contribution; you place the order."
+            tr("Receives the monthly savings plan.", "Bekommt den monatlichen Sparplan.") if not manual_mode
+            else tr("Receives this month's contribution; you place the order.",
+                    "Bekommt den Sparbetrag dieses Monats; Sie geben die Order auf.")
         ),
-        "tilt": evidence["tilt_reason"] or "Unlocked by a passing backtest.",
+        "tilt": evidence["tilt_reason"] or tr("Unlocked by a passing backtest.", "Durch einen bestandenen Test freigegeben."),
         "satellite": (
             evidence["satellite_reason"] if not unlocked["satellite"]
-            else "Unlocked by a strategy that passed the evidence gate."
+            else tr("Unlocked by a strategy that passed the evidence gate.",
+                    "Durch eine Strategie freigegeben, die die Evidenzprüfung bestanden hat.")
         ),
     }
     sleeves: list[SleeveState] = []
@@ -1056,15 +1088,18 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
         after = current[k] + split_shown[k] + reinvest[k] - sales.get(k, 0.0)
         status = statuses[k]
         if k != "core" and current[k] > 0 and not unlocked[k]:
-            status += " Existing positions stay as they are; selling would be a taxable event."
+            status += tr(" Existing positions stay as they are; selling would be a taxable event.",
+                         " Vorhandene Positionen bleiben; ein Verkauf wäre steuerpflichtig.")
         if k in sales:
-            status += (
+            status += tr(
                 f" It is more than {band:g} points above its target and a year of contributions "
-                "would not bring it back, so part of it is sold."
+                "would not bring it back, so part of it is sold.",
+                f" Er liegt mehr als {num(band, 'g')} Punkte über dem Ziel, und ein Jahr Sparbeträge gliche das "
+                "nicht aus; daher wird ein Teil verkauft."
             )
         sleeves.append(SleeveState(
             key=k,
-            label=SLEEVE_LABELS[k],
+            label=tr(SLEEVE_LABELS[k], SLEEVE_LABELS_DE[k]),
             current_eur=_round_eur(current[k]),
             current_pct=round(100.0 * current[k] / book, 2) if book else 0.0,
             target_pct=round(targets[k], 2),
@@ -1088,10 +1123,12 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
     def satellite_order(amount: float, source: str, kind: str = "order") -> PlanAction:
         return PlanAction(
             sleeve="satellite", kind=kind, amount_eur=_round_eur(amount),
-            instrument="Stock pick", ticker=None, isin=None,
-            note=(
+            instrument=tr("Stock pick", "Einzelaktie"), ticker=None, isin=None,
+            note=tr(
                 f"{source} At {SATELLITE_BROKER_LABELS.get(satellite_broker, satellite_broker)}, as tested; the "
-                f"{_fee_eur(satellite_fee(amount))} fee is {100.0 * satellite_fee(amount) / amount:.1f} % of it."
+                f"{_fee_eur(satellite_fee(amount))} fee is {100.0 * satellite_fee(amount) / amount:.1f} % of it.",
+                f"{source} Bei {SATELLITE_BROKER_LABELS.get(satellite_broker, satellite_broker)}, wie getestet; die "
+                f"Gebühr von {_fee_eur(satellite_fee(amount))} sind {num(100.0 * satellite_fee(amount) / amount, '.1f')} %."
             ),
             broker=satellite_broker, broker_label=SATELLITE_BROKER_LABELS.get(satellite_broker),
         )
@@ -1103,17 +1140,21 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
     def order_note(source: str, amount: float, at: str, name: str | None = None, isin: str | None = None) -> str:
         fee = fee_at(at, amount, name, isin)
         if fee == 0:
-            return f"{source} at {BROKER_LABELS[at]}, free of charge for this ETF."
-        return f"{source} at {BROKER_LABELS[at]}; the {_fee_eur(fee)} fee is {100.0 * fee / amount:.1f} % of it."
+            return tr(f"{source} at {BROKER_LABELS[at]}, free of charge for this ETF.",
+                      f"{source} bei {BROKER_LABELS[at]}, für diesen ETF kostenlos.")
+        return tr(f"{source} at {BROKER_LABELS[at]}; the {_fee_eur(fee)} fee is {100.0 * fee / amount:.1f} % of it.",
+                  f"{source} bei {BROKER_LABELS[at]}; die Gebühr von {_fee_eur(fee)} sind {num(100.0 * fee / amount, '.1f')} %.")
 
     def savings_plan_note(what: str, amount: float) -> str:
         fee = SAVINGS_PLAN_FEE_EUR[broker]
         cost = (
-            "free of charge" if fee == 0
-            else f"{_fee_eur(fee)} per execution ({100.0 * fee / amount:.2f} %), "
-            "nothing if it is one of DKB's promotional ETFs"
+            tr("free of charge", "kostenlos") if fee == 0
+            else tr(f"{_fee_eur(fee)} per execution ({100.0 * fee / amount:.2f} %), "
+                    "nothing if it is one of DKB's promotional ETFs",
+                    f"{_fee_eur(fee)} je Ausführung ({num(100.0 * fee / amount, '.2f')} %), "
+                    "kostenlos bei DKB-Aktions-ETFs")
         )
-        return f"{what} at {broker_label}, {cost}."
+        return tr(f"{what} at {broker_label}, {cost}.", f"{what} bei {broker_label}, {cost}.")
 
     def buy(sleeve: str, kind: str, amount: float, instrument: str, ticker: str | None,
             isin: str | None, note: str, at: str) -> PlanAction:
@@ -1127,39 +1168,47 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
 
     def core_contribution_note(amount: float) -> str:
         if manual_mode:
-            return order_note("This month's contribution: one order", amount, broker, core_instrument, cfg["core_isin"])
+            return order_note(tr("This month's contribution: one order", "Sparbetrag dieses Monats: eine Order"),
+                              amount, broker, core_instrument, cfg["core_isin"])
         running = plans_by_sleeve["core"]
         if core_covered:
-            return f"Already covered: your savings plans at {plan_brokers} put {eur(running)} a month into the core."
+            return tr(f"Already covered: your savings plans at {plan_brokers} put {eur(running)} a month into the core.",
+                      f"Bereits abgedeckt: Ihre Sparpläne bei {plan_brokers} legen {eur(running)} im Monat in den Kern.")
         if running > 0:
             return savings_plan_note(
-                f"Your core savings plans run {eur(running)} a month; raise them by {eur(amount - running)}",
+                tr(f"Your core savings plans run {eur(running)} a month; raise them by {eur(amount - running)}",
+                   f"Ihre Kern-Sparpläne laufen mit {eur(running)} im Monat; um {eur(amount - running)} erhöhen"),
                 amount,
             )
-        return savings_plan_note("Your savings plan", amount)
+        return savings_plan_note(tr("Your savings plan", "Ihr Sparplan"), amount)
 
     actions: list[PlanAction] = []
     for k in SLEEVES:
         held_at = {h.get("broker") for h in positions[k]}
         for h, amount in _sale_split(positions[k], sales.get(k, 0.0)):
             depot = h.get("broker")
-            where = f" at {BROKER_LABELS.get(depot, depot)}" if depot else ""
+            where = tr(f" at {BROKER_LABELS.get(depot, depot)}", f" bei {BROKER_LABELS.get(depot, depot)}") if depot else ""
             same_broker = {
                 p.get("account_id") for p in positions[k] if p.get("broker") == depot and p["isin"] == h["isin"]
             }
             if depot and h.get("account_id") and len(same_broker) > 1:
-                where = f" from your {depot_label(db, depot, h['account_id'])}"
+                label = depot_label(db, depot, h["account_id"])
+                where = tr(f" from your {label}", f" aus Ihrem {label}")
             per_depot = (
-                " The position with the smallest gain per euro is sold first; FIFO runs per depot."
+                tr(" The position with the smallest gain per euro is sold first; FIFO runs per depot.",
+                   " Zuerst wird die Position mit dem kleinsten Gewinn je Euro verkauft; FIFO gilt je Depot.")
                 if len(held_at) > 1 else ""
             )
             actions.append(PlanAction(
                 sleeve=k, kind="sale", amount_eur=_round_eur(amount),
                 instrument=h.get("name") or h["isin"], ticker=h.get("ticker"), isin=h["isin"] or None,
-                note=(
+                note=tr(
                     f"Sells{where} back to the {targets[k]:g} % target. A sale realises gains: they are taxed "
                     "unless the Sparer-Pauschbetrag or an NV certificate covers them "
-                    f"(Tax → Overview shows the tax-free room).{per_depot}"
+                    f"(Tax → Overview shows the tax-free room).{per_depot}",
+                    f"Verkauft{where} zurück auf das Ziel von {num(targets[k], 'g')} %. Ein Verkauf realisiert Gewinne: "
+                    "Sie werden besteuert, außer Sparer-Pauschbetrag oder NV-Bescheinigung decken sie ab "
+                    f"(Steuer → Übersicht zeigt den freien Betrag).{per_depot}"
                 ),
                 broker=depot, broker_label=BROKER_LABELS.get(depot) if depot else None,
                 account_id=h.get("account_id"),
@@ -1173,15 +1222,16 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
         at = order_at(reinvest["core"], core_instrument, cfg["core_isin"])
         actions.append(buy(
             "core", "order", reinvest["core"], core_instrument, cfg["core_ticker"], cfg["core_isin"],
-            order_note("One order from the sale proceeds", reinvest["core"], at, core_instrument, cfg["core_isin"]), at,
+            order_note(tr("One order from the sale proceeds", "Eine Order aus dem Verkaufserlös"), reinvest["core"], at,
+                       core_instrument, cfg["core_isin"]), at,
         ))
     if split["tilt"] > 0:
         for tilt_isin, amount in _split_tilt(positions["tilt"], cfg["tilt_isins"], split["tilt"]):
             at = order_at(amount, isin=tilt_isin) if manual_mode else broker
             actions.append(buy(
                 "tilt", contribution_kind, amount, _tilt_instrument(positions["tilt"], tilt_isin), None, tilt_isin,
-                order_note("One order", amount, at, isin=tilt_isin) if manual_mode
-                else savings_plan_note("Run as a separate savings plan", amount),
+                order_note(tr("One order", "Eine Order"), amount, at, isin=tilt_isin) if manual_mode
+                else savings_plan_note(tr("Run as a separate savings plan", "Als eigenen Sparplan führen"), amount),
                 at,
             ))
     if reinvest["tilt"] > 0:
@@ -1189,12 +1239,14 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
             at = order_at(amount, isin=tilt_isin)
             actions.append(buy(
                 "tilt", "order", amount, _tilt_instrument(positions["tilt"], tilt_isin), None, tilt_isin,
-                order_note("One order from the sale proceeds", amount, at, isin=tilt_isin), at,
+                order_note(tr("One order from the sale proceeds", "Eine Order aus dem Verkaufserlös"), amount, at,
+                           isin=tilt_isin), at,
             ))
     if split["satellite"] > 0:
-        actions.append(satellite_order(split["satellite"], "One order."))
+        actions.append(satellite_order(split["satellite"], tr("One order.", "Eine Order.")))
     if reinvest["satellite"] > 0:
-        actions.append(satellite_order(reinvest["satellite"], "One order from the sale proceeds."))
+        actions.append(satellite_order(reinvest["satellite"],
+                                       tr("One order from the sale proceeds.", "Eine Order aus dem Verkaufserlös.")))
 
     # Cash above the emergency reserve: an optional one-off, split like the
     # contribution, only when one order's fee stays at or below 1 %.
@@ -1228,13 +1280,16 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
         if core_amount > 0 and fee_at(at, core_amount, core_instrument, cfg["core_isin"]) <= 0.01 * core_amount:
             orders.insert(0, ("core", cfg["core_isin"], core_amount, at))
         if orders:
-            source = f"Optional one-off from cash above your {eur(cash['emergency_reserve_eur'])} reserve: one order"
+            reserve = eur(cash["emergency_reserve_eur"])
+            source = tr(f"Optional one-off from cash above your {reserve} reserve: one order",
+                        f"Freiwillige Einmalanlage aus Geld über Ihrer Reserve von {reserve}: eine Order")
             need: dict[str, float] = {}
             for sleeve, isin, amount, broker_at in orders:
                 one_off[sleeve] += amount
                 need[broker_at] = need.get(broker_at, 0.0) + amount
                 if sleeve == "satellite":
-                    actions.append(satellite_order(amount, "Optional one-off from cash.", kind="one_off"))
+                    actions.append(satellite_order(amount, tr("Optional one-off from cash.", "Freiwillige Einmalanlage aus Guthaben."),
+                                                   kind="one_off"))
                 elif sleeve == "core":
                     actions.append(buy(
                         "core", "one_off", amount, core_instrument, cfg["core_ticker"], isin,
@@ -1249,74 +1304,100 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
                 in_place = min(amount, cash["broker_cash_by_broker"].get(broker_at, 0.0))
                 if amount - in_place >= 1.0:
                     account = BROKER_CASH_ACCOUNTS.get(broker_at, "cash account")
-                    notes.append(
+                    account_de = BROKER_CASH_ACCOUNTS_DE.get(broker_at, "Verrechnungskonto")
+                    notes.append(tr(
                         f"For the one-off, move {eur(amount - in_place)} into your {account} first, from Tagesgeld "
-                        f"or wherever the money sits; {eur(in_place)} is already free there."
-                    )
+                        f"or wherever the money sits; {eur(in_place)} is already free there.",
+                        f"Für die Einmalanlage zuerst {eur(amount - in_place)} auf Ihr {account_de} überweisen, vom "
+                        f"Tagesgeld oder wo das Geld liegt; {eur(in_place)} sind dort schon frei."
+                    ))
         else:
-            notes.append(
+            notes.append(tr(
                 f"{eur(investable)} sits above your emergency reserve: too little for one order at "
-                f"{BROKER_LABELS[at]} with the fee at or below 1 %, so it stays in cash for now."
-            )
+                f"{BROKER_LABELS[at]} with the fee at or below 1 %, so it stays in cash for now.",
+                f"{eur(investable)} liegen über Ihrer Notfallreserve: zu wenig für eine Order bei {BROKER_LABELS[at]} "
+                "mit höchstens 1 % Gebühr, daher bleibt das Geld vorerst liegen."
+            ))
     elif not cash["reserve_set"] and cash["savings_eur"] + cash["broker_cash_eur"] > 0:
-        notes.append(
-            f"You hold {eur(cash['savings_eur'] + cash['broker_cash_eur'])} in Tagesgeld and free broker cash. "
-            "Set your emergency reserve under Plan settings to see how much of it could be invested."
-        )
+        held = eur(cash['savings_eur'] + cash['broker_cash_eur'])
+        notes.append(tr(
+            f"You hold {held} in Tagesgeld and free broker cash. "
+            "Set your emergency reserve under Plan settings to see how much of it could be invested.",
+            f"Sie haben {held} auf Tagesgeld und als freies Guthaben beim Broker. "
+            "Legen Sie in den Plan-Einstellungen Ihre Notfallreserve fest, um zu sehen, wie viel davon angelegt werden könnte."
+        ))
 
     if plans:
         if manual_mode:
-            notes.append(
+            notes.append(tr(
                 f"Your savings plans at {plan_brokers} also buy {eur(plans_total)} a month on their own, "
-                "on top of the orders above."
-            )
+                "on top of the orders above.",
+                f"Ihre Sparpläne bei {plan_brokers} kaufen zusätzlich {eur(plans_total)} im Monat von selbst, "
+                "neben den Orders oben."
+            ))
         elif abs(plans_total - contribution) >= 1.0:
-            notes.append(
+            notes.append(tr(
                 f"Your savings plans at {plan_brokers} total {eur(plans_total)} a month, but your monthly "
                 f"contribution is set to {eur(contribution)}. The plan uses the setting; change it under "
-                "Plan settings if the savings plans are what you invest."
-            )
+                "Plan settings if the savings plans are what you invest.",
+                f"Ihre Sparpläne bei {plan_brokers} betragen zusammen {eur(plans_total)} im Monat, als Sparbetrag sind "
+                f"aber {eur(contribution)} eingestellt. Der Plan rechnet mit der Einstellung; ändern Sie sie in den "
+                "Plan-Einstellungen, falls die Sparpläne gelten."
+            ))
         if locked_plans and other_budget > 0:
             names = ", ".join(p["name"] for p in plans if p["sleeve"] in locked_plans)
             picks = sum(locked_plans.values())
-            notes.append(
+            notes.append(tr(
                 f"{eur(picks)} of your {eur(contribution)} a month ({100.0 * picks / contribution:.0f} %) goes "
-                f"into your own savings plans ({names}); the core gets the other {eur(split['core'])}."
-            )
+                f"into your own savings plans ({names}); the core gets the other {eur(split['core'])}.",
+                f"{eur(picks)} Ihrer {eur(contribution)} im Monat ({100.0 * picks / contribution:.0f} %) gehen in "
+                f"eigene Sparpläne ({names}); der Kern bekommt die übrigen {eur(split['core'])}."
+            ))
         else:
             for k, amount in locked_plans.items():
                 names = ", ".join(p["name"] for p in plans if p["sleeve"] == k)
-                notes.append(
+                notes.append(tr(
                     f"{names}: {eur(amount)} a month goes into {SLEEVE_LABELS[k].lower()}, which no strategy has "
-                    "unlocked yet (target 0 %). The plan would put that money into the core."
-                )
+                    "unlocked yet (target 0 %). The plan would put that money into the core.",
+                    f"{names}: {eur(amount)} im Monat gehen in „{SLEEVE_LABELS_DE[k]}“, was noch keine Strategie "
+                    "freigegeben hat (Ziel 0 %). Der Plan würde das Geld in den Kern legen."
+                ))
         for p in plans:
             if p["monthly_eur"] is None and p.get("pie_id"):
-                notes.append(
+                notes.append(tr(
                     f"{p['name']} at {p['broker_label']}: its orders do not show whether this is a recurring plan, "
-                    "so it is left out of the totals. If it is, set its amount under Portfolio → Accounts."
-                )
+                    "so it is left out of the totals. If it is, set its amount under Portfolio → Accounts.",
+                    f"{p['name']} bei {p['broker_label']}: An den Orders ist nicht zu erkennen, ob es ein Sparplan ist; "
+                    "er zählt nicht mit. Falls doch, tragen Sie den Betrag unter Depot → Konten ein."
+                ))
             elif p["monthly_eur"] is None and p["frequency"] == "UNKNOWN" and (p.get("runs") or 0) <= 1:
-                notes.append(
+                notes.append(tr(
                     f"The {p['name']} savings plan at {p['broker_label']} has run once so far; its schedule "
-                    "shows after the next run, until then it is left out of the totals."
-                )
+                    "shows after the next run, until then it is left out of the totals.",
+                    f"Der Sparplan {p['name']} bei {p['broker_label']} lief erst einmal; der Rhythmus zeigt sich nach "
+                    "der nächsten Ausführung, bis dahin zählt er nicht mit."
+                ))
             elif p["monthly_eur"] is None and p["frequency"] == "UNKNOWN":
-                notes.append(
+                notes.append(tr(
                     f"The {p['name']} savings plan at {p['broker_label']} has run {p['runs']} times, but not on a "
-                    "schedule the plan recognises; it is left out of the totals."
-                )
+                    "schedule the plan recognises; it is left out of the totals.",
+                    f"Der Sparplan {p['name']} bei {p['broker_label']} lief {p['runs']}-mal, aber in keinem erkennbaren "
+                    "Rhythmus; er zählt nicht mit."
+                ))
             elif p["monthly_eur"] is None:
-                notes.append(
+                notes.append(tr(
                     f"The {p['name']} savings plan runs {p['frequency'].lower()}, a schedule the plan does not "
-                    "know, so it is left out of the totals."
-                )
+                    "know, so it is left out of the totals.",
+                    f"Der Sparplan {p['name']} hat den Rhythmus „{p['frequency'].lower()}“, den der Plan nicht kennt; "
+                    "er zählt nicht mit."
+                ))
     for p in stopped_plans:
-        why = (
-            "is paused" if p["not_running_reason"] == "paused"
-            else f"was due on {p['next_execution_date']} and has not run"
-        )
-        notes.append(f"The {p['name']} savings plan {why}, so it is not counted.")
+        paused = p["not_running_reason"] == "paused"
+        why = "is paused" if paused else f"was due on {p['next_execution_date']} and has not run"
+        why_de = ("ist pausiert" if paused
+                  else f"war am {day(str(p['next_execution_date']))} fällig und lief nicht")
+        notes.append(tr(f"The {p['name']} savings plan {why}, so it is not counted.",
+                        f"Der Sparplan {p['name']} {why_de}; er zählt nicht mit."))
 
     contribution_actions = [(a.sleeve, a.kind) for a in actions if a.kind != "one_off"]
     # Plans of your own that take the whole contribution leave nothing for the core to buy.
@@ -1395,7 +1476,7 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
     return {
         "month": now.strftime("%Y-%m"),
         "generated_at": now.isoformat(),
-        "headline": headline,
+        "headline": tr(headline, headline_de),
         "headline_de": headline_de,
         "no_change": no_change,
         "contribution_eur": _round_eur(contribution),
@@ -1454,7 +1535,7 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
         "not_tax_advice": True,
         "not_financial_advice": True,
         "suggested_funds": suggest_all(cfg["tilt_isins"], stored_peer_td(db), trading212_fund_isins(db)),
-        "acc_dist_note": ACC_DIST_NOTE,
-        "mix_note": MIX_NOTE,
+        "acc_dist_note": tr(ACC_DIST_NOTE, ACC_DIST_NOTE_DE),
+        "mix_note": tr(MIX_NOTE, MIX_NOTE_DE),
         "etf_suggestions": _etf_suggestions(db, holdings, book, cfg),
     }

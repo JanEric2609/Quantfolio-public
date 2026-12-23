@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.foundation.lang import num, tr
+
 SOURCE = "ADR 0022: 16 countries, 1870-2020, a monthly saver over 30 years"
 
 
@@ -47,8 +49,17 @@ MIX_NOTE = (
 )
 
 
+MIX_NOTE_DE = (
+    "Warum 100 % Aktien weltweit: In 16 Ländern seit 1870 schlug keine andere geprüfte Mischung dies für "
+    "monatliche Sparer über 30 Jahre: Heimatmarkt-Übergewicht, 20 % oder 40 % Anleihen, schrittweiser "
+    "Umstieg in Anleihen oder eine Barreserve für eine geplante Entnahme (ADR 0022). Anleihen milderten den "
+    "typischen schlimmsten Rückgang (31-39 % statt 48 %), kosteten aber Sparleistung, wo die Inflation sie "
+    "entwertete (Japan, Finnland, Portugal, Deutschland vor 1950). Ein Rückblick, keine Prognose."
+)
+
+
 def _signed_pct(x: float) -> str:
-    return f"{abs(100.0 * x):.1f} %"
+    return f"{num(abs(100.0 * x), '.1f')} %"
 
 
 def bond_mix(target_pct: float) -> TestedMix:
@@ -63,13 +74,19 @@ def bond_cost_note(target_pct: float) -> str:
     so the figures are the ADR's own without conversion.
     """
     mix = bond_mix(target_pct)
-    pooled = "more" if mix.pooled_delta > 0 else "less"
-    median = "more" if mix.median_country_delta > 0 else "less"
-    return (
+    pooled = tr("more", "mehr") if mix.pooled_delta > 0 else tr("less", "weniger")
+    median = tr("more", "mehr") if mix.median_country_delta > 0 else tr("less", "weniger")
+    label_de = {"R2": "ein Anleihenanteil von 20 %", "R3": "ein Anleihenanteil von 40 %"}.get(mix.rule, mix.label)
+    return tr(
         f"Tested ({SOURCE}): {mix.label} did not beat 100 % equity. Across all 16 countries, 100 % "
         f"equity reached the same outcome with about {_signed_pct(mix.pooled_delta)} {pooled} savings; "
         f"in the median country it needed about {_signed_pct(mix.median_country_delta)} {median}. "
         f"Typical worst fall "
         f"{100 * mix.max_dd_median:.0f} % against {100 * R0_MAX_DD_MEDIAN:.0f} %. Your target, your "
-        f"choice; a history, not a forecast."
+        f"choice; a history, not a forecast.",
+        f"Geprüft (globale Langzeitdaten, ADR 0022): {label_de} schlug 100 % Aktien nicht. Über alle 16 Länder "
+        f"erreichten 100 % Aktien dasselbe Ergebnis mit etwa {_signed_pct(mix.pooled_delta)} {pooled} Sparleistung; "
+        f"im mittleren Land brauchte es etwa {_signed_pct(mix.median_country_delta)} {median}. Typischer schlimmster "
+        f"Rückgang {100 * mix.max_dd_median:.0f} % gegenüber {100 * R0_MAX_DD_MEDIAN:.0f} %. Ihr Ziel, Ihre "
+        f"Entscheidung; ein Rückblick, keine Prognose.",
     )
