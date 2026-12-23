@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from "../../lib/format";
 import type { PlanCash, PlanSavingsPlans, RunningSavingsPlan } from "../../lib/api";
 import { fill, useTx } from "../../lib/pageText";
+import { useUiStore } from "../../lib/store";
 
 const SLEEVE_NAMES: Record<string, string> = { core: "Core", tilt: "Factor tilt", satellite: "Stock picks" };
 
 function PlanLine({ p }: { p: RunningSavingsPlan }) {
   const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   return (
     <li className="flex justify-between gap-3">
       <span className="min-w-0">
@@ -26,7 +28,7 @@ function PlanLine({ p }: { p: RunningSavingsPlan }) {
           ? fill(tx("{amount}/month"), { amount: formatCurrency(p.monthly_eur, "EUR") })
           : p.frequency === "UNKNOWN"
             ? `${formatCurrency(p.amount_eur, "EUR")}, ${tx(p.pie_id ? "not counted" : (p.runs ?? 0) > 1 ? "schedule not recognised" : "ran once so far")}`
-            : `${formatCurrency(p.amount_eur, "EUR")} ${tx(p.frequency.toLowerCase())}`}
+            : `${formatCurrency(p.amount_eur, "EUR")} ${(lang === "de" ? tx(p.frequency.toLowerCase()) : p.frequency.toLowerCase().replace(/_/g, " "))}`}
       </span>
     </li>
   );

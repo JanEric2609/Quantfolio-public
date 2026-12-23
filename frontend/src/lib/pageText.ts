@@ -5,6 +5,12 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "every_two_weeks": "alle zwei Wochen",
+  "every_two_months": "alle zwei Monate",
+  "bimonthly": "alle zwei Monate",
+  "half_yearly": "halbjährlich",
+  "semi_annually": "halbjährlich",
+  "annually": "jährlich",
   "You": "Sie",
   "Engine tuning": "Feinabstimmung",
   "System": "System",
