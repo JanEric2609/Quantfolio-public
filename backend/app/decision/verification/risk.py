@@ -20,6 +20,7 @@ from typing import Any, Sequence
 from sqlalchemy.orm import Session
 
 from app.decision.verification.alerts import RiskAlert, check_concentration_alerts, get_alert_thresholds
+from app.foundation.asset_class import asset_class_of
 from app.foundation.models.entities import Holding, Portfolio
 from app.foundation.etf_currency import exposure_for_holding
 from app.foundation.etf_lookthrough import portfolio_lookthrough
@@ -218,7 +219,8 @@ def compute_risk_metrics(portfolio_id: str, db: Session) -> RiskAssessment:
         val = holding_market_value(db, h)
         total_value += val
         weights.append(val)
-        asset_type_map[h.asset_type] = asset_type_map.get(h.asset_type, 0.0) + val
+        asset_class = asset_class_of(h.asset_type, h.name, h.isin)
+        asset_type_map[asset_class] = asset_type_map.get(asset_class, 0.0) + val
         # The currencies the value moves with: the priced-in currency for a
         # share (DKB books an AAPL position in EUR, but it is a dollar
         # exposure), and the index's constituents for a mapped index ETF

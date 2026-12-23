@@ -25,7 +25,7 @@ function risk(over: Partial<RiskAssessment> = {}): RiskAssessment {
     concentration_index: 0.31,
     lookthrough_hhi: 0.04,
     lookthrough_count: 1480,
-    asset_type_exposure: { etf: 0.8, stock: 0.2 },
+    asset_type_exposure: { equities: 0.8, bonds: 0.2 },
     currency_exposure: { USD: 0.61, EUR: 0.3, JPY: 0.09 },
     alerts: [],
     insufficient_history: false,

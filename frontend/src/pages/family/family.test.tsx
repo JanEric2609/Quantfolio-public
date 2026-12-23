@@ -78,11 +78,13 @@ describe("family helpers", () => {
     ]);
     expect(rows[0]).toMatchObject({ type: "etf", share: 0.75 });
     expect(rows[1].type).toBe("other");
+    const bondFund = { id: "c", name: "c", symbol: null, quantity: 1, current_value: 10, asset_type: "etf", asset_class: "bonds" };
+    expect(shareByType([bondFund])[0]).toMatchObject({ type: "bonds", share: 1 });
   });
 });
 
 describe("figures with bank data", () => {
-  const position = { id: "p1", isin: "IE00", name: "x", symbol: null, quantity: 2, current_value: 120, asset_type: "etf" };
+  const position = { id: "p1", isin: "IE00", name: "x", symbol: null, quantity: 2, current_value: 120, asset_type: "etf", asset_class: "equities" };
   const holding = { id: "h9", isin: "IE00", name: "x", ticker: null, asset_type: "etf", quantity: "2", avg_buy_price: "50" };
   it("gives a cost basis only when every purchase price is known", () => {
     expect(costBasis([position], [holding])).toBe(100);

@@ -351,6 +351,7 @@ def compute_book_performance(
         ),
         "ucits_mix": list(UCITS_MIX),
         "ucits_mix_return": ucits_total,
+        "ucits_mix_as_of": simple["as_of"],
         "calm_mix_return": calm_total,
         "simple_mix": list(SIMPLE_MIX),
         "simple_mix_return": mix_total,

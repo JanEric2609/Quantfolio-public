@@ -29,3 +29,11 @@ def test_indexes_start_at_100_and_need_every_asset(monkeypatch):
     series["PPFB.DE"] = {}
     assert comparator_indexes(None, wanted)["ucits_mix"] == [None] * 20  # type: ignore[arg-type]
     assert comparator_indexes(None, [])["calm_mix"] == []  # type: ignore[arg-type]
+
+
+def test_as_of_is_the_last_day_all_three_funds_have_a_close(monkeypatch):
+    series = {s: _closes(i, 0.01) for i, s in enumerate(comparators.UCITS_MIX)}
+    last = sorted(series["EUNL.DE"])
+    del series["PPFB.DE"][last[-1]]
+    monkeypatch.setattr("app.foundation.eur_prices.eur_closes", lambda db, symbol, **_: series[symbol])
+    assert comparator_indexes(None, last[-5:])["as_of"] == last[-2]  # type: ignore[arg-type]

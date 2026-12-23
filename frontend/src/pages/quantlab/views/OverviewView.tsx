@@ -1,5 +1,5 @@
 import { useTx } from "../../../lib/pageText";
-import { formatCurrency, formatNumber } from "../../../lib/format";
+import { formatCurrency, formatDate, formatNumber } from "../../../lib/format";
 import { fxNote } from "./fxNote";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -162,7 +162,7 @@ export function OverviewView() {
       ? [{
           label: tx("World, bonds, gold"),
           value: pct(perf.ucits_mix_return),
-          hint: `${tx("Since the start")}; ${tx("calmer version")} ${pct(perf.calm_mix_return)}`,
+          hint: `${tx("Since the start")}; ${tx("calmer version")} ${pct(perf.calm_mix_return)}. ${tx("Its bonds are hedged to euros, so the dollar does not move them.")}${perf.ucits_mix_as_of ? ` ${tx("Prices to")} ${formatDate(perf.ucits_mix_as_of)}.` : ""}`,
         }]
       : []),
     { label: tx("Max drawdown"), value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `your real book (deposits excluded) since ${perf.start}; Portfolio > Risk uses today's holdings over a shorter window` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },

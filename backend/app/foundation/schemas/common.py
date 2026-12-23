@@ -222,7 +222,7 @@ class RecommendationPayload(BaseModel):
             self.reasoning = self.thesis
 
 
-AssetType = Literal["stock", "etf", "bond", "bond_etf", "fund", "money_market", "cash", "other", "derivative"]
+AssetType = Literal["stock", "etf", "bond", "bond_etf", "fund", "money_market", "cash", "other", "derivative", "etc", "crypto"]
 RecommendationMode = Literal["long_term", "short_term"]
 ApprovalState = Literal[
     "draft",

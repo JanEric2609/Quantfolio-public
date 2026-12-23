@@ -21,6 +21,8 @@ import { type PortfolioRange, usePortfolioHistory } from "../hooks/usePortfolioH
 import { CHART_RANGES } from "../lib/chartRange";
 import { usePriceMoves } from "../hooks/usePriceMoves";
 import { useIsPhone } from "../hooks/useMediaQuery";
+import { useTx } from "../lib/pageText";
+import { assetClassLabel } from "../lib/assetClass";
 
 const ranges = CHART_RANGES;
 
@@ -35,9 +37,9 @@ const activityColumns: ColumnDef<PortfolioActivity>[] = [
   },
 ];
 
-function allocationSlices(positions: WealthSummary["positions"]) {
+function allocationSlices(positions: WealthSummary["positions"], tx: (text: string) => string) {
   const totals = positions.reduce<Record<string, number>>((next, item) => {
-    const key = item.asset_type ?? (item.source === "manual" ? "other" : "broker securities");
+    const key = tx(assetClassLabel(item.asset_class ?? "other"));
     next[key] = (next[key] ?? 0) + Number(item.current_value ?? 0);
     return next;
   }, {});
@@ -46,6 +48,7 @@ function allocationSlices(positions: WealthSummary["positions"]) {
 
 export function Dashboard() {
   const isPhone = useIsPhone();
+  const tx = useTx();
   const [range, setRange] = useState<PortfolioRange>("1M");
   const wealth = useQuery({ queryKey: ["wealth"], queryFn: () => api<WealthSummary>("/api/portfolio/wealth") });
   const activity = useQuery({ queryKey: ["portfolio-activity"], queryFn: () => api<PortfolioActivity[]>("/api/portfolio/activity") });
@@ -61,7 +64,7 @@ export function Dashboard() {
   // The broker filter narrows the position views only; net worth stays the whole book.
   const shownPositions = positions.filter((position) => matchesBroker(position.source, brokerFilter.filter));
   const moves = usePriceMoves(shownPositions.map((position) => position.symbol));
-  const slices = allocationSlices(shownPositions);
+  const slices = allocationSlices(shownPositions, tx);
   const largestPositions = [...shownPositions]
     .map((position) => ({ position, move: position.symbol ? moves.data?.[position.symbol] : undefined }))
     .sort((a, b) => b.position.current_value - a.position.current_value)
@@ -145,7 +148,7 @@ export function Dashboard() {
             {wealth.isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <DonutChart className="h-72" ariaLabel="Allocation by asset type" slices={slices} />
+              <DonutChart className="h-72" ariaLabel="Allocation by asset class" slices={slices} />
             )}
           </CardContent>
         </Card>

@@ -21,11 +21,15 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.asset_class import wrapper_from_name
 from app.foundation.models.entities import Asset, uuid_pk
 from app.foundation.asset_lookup import find_asset
 from app.foundation.etf_universe import EtfUniverseProvider
 
 logger = logging.getLogger(__name__)
+
+# Yahoo's quoteType -> Asset.asset_type. It has none for single bonds or ETCs: the name decides those.
+_YAHOO_TYPES = {"ETF": "etf", "EQUITY": "stock", "STOCK": "stock", "MUTUALFUND": "fund", "CRYPTOCURRENCY": "crypto"}
 
 
 def upsert_asset_by_isin(db: Session, isin: str) -> Asset | None:
@@ -71,18 +75,12 @@ def classify_isin(
         return False
 
     quote_type = info.get("quoteType", "").upper()
-    if quote_type == "ETF":
-        asset_type = "etf"
-    elif quote_type in ("EQUITY", "STOCK"):
-        asset_type = "stock"
-    else:
-        asset_type = "other"
-
     symbol = info.get("symbol") or info.get("ticker") or None
     name = info.get("longName") or info.get("shortName") or isin
     currency = info.get("currency") or "EUR"
     exchange = info.get("exchange") or "UNKNOWN"
     country = info.get("country") or None
+    asset_type = _YAHOO_TYPES.get(quote_type) or wrapper_from_name(name) or "other"
 
     return _upsert_asset(
         db,

@@ -1,3 +1,4 @@
+import { assetClassLabel } from "../../../../lib/assetClass";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../../components/ui/card";
 import { Badge } from "../../../../components/ui/badge";
 import { BarChart } from "../../../../components/charts/BarChart";
@@ -107,21 +108,21 @@ export function CurrencyCard({ risk }: { risk: RiskAssessment }) {
   );
 }
 
-/** Asset type (stock, ETF, bond, …) shares; not sectors. */
+/** Asset class (shares, bonds, money market, …) shares; not sectors. */
 export function AssetTypeCard({ risk }: { risk: RiskAssessment }) {
   const slices = Object.entries(risk.asset_type_exposure)
-    .map(([name, value]) => ({ name, value: Math.round(value * 100) }))
+    .map(([name, value]) => ({ name: assetClassLabel(name), value: Math.round(value * 100) }))
     .sort((a, b) => b.value - a.value);
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">Asset types</CardTitle>
+        <CardTitle className="text-sm font-medium text-text-secondary">Asset classes</CardTitle>
       </CardHeader>
       <CardContent>
         {slices.length > 0 ? (
           <div className="flex flex-col items-center">
-            <DonutChart className="w-full" showLegend={false} slices={slices} height={220} innerRadius={55} ariaLabel="Asset type shares" />
-            <ul className="mt-2 grid w-full grid-cols-2 gap-x-6 gap-y-1 text-xs" aria-label="Asset type shares">
+            <DonutChart className="w-full" showLegend={false} slices={slices} height={220} innerRadius={55} ariaLabel="Asset class shares" />
+            <ul className="mt-2 grid w-full grid-cols-2 gap-x-6 gap-y-1 text-xs" aria-label="Asset class shares">
               {slices.map((s) => (
                 <li key={s.name} className="flex justify-between gap-3">
                   <span className="truncate text-text-secondary">{s.name}</span>
@@ -131,7 +132,7 @@ export function AssetTypeCard({ risk }: { risk: RiskAssessment }) {
             </ul>
           </div>
         ) : (
-          <p className="py-6 text-center text-sm text-text-muted">No holdings to split by type yet.</p>
+          <p className="py-6 text-center text-sm text-text-muted">No holdings to split by class yet.</p>
         )}
       </CardContent>
     </Card>

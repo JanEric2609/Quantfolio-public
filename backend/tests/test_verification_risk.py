@@ -313,7 +313,7 @@ class TestComputeRiskMetrics:
         assert result.current_drawdown == pytest.approx(current_dd)
         assert result.return_basis.n_obs == 60
         assert result.insufficient_history is False
-        assert set(result.asset_type_exposure) == {"stock", "etf"}
+        assert set(result.asset_type_exposure) == {"equities"}
         assert sum(result.asset_type_exposure.values()) == pytest.approx(1.0)
         assert len(result.currency_exposure) == 1
 

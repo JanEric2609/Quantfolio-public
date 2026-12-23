@@ -11,7 +11,7 @@ vi.mock("../../lib/api", () => ({
     calls.push({ path, body: init?.body });
     if (path === "/api/me") return { username: "mum", role: "family", preferences: { language: "en", ui_mode: "simple", sections: ["overview", "goal"], knowledge_level: "beginner", onboarded: true } };
     if (path === "/api/portfolio/wealth")
-      return { total_value: 100, positions: [{ id: "1", name: "A", symbol: "A", quantity: 1, current_value: 90, asset_type: "etf" }, { id: "2", name: "B", symbol: null, quantity: 1, current_value: 10, asset_type: "cash" }] };
+      return { total_value: 100, positions: [{ id: "1", name: "A", symbol: "A", quantity: 1, current_value: 90, asset_type: "etf", asset_class: "equities" }, { id: "2", name: "B", symbol: null, quantity: 1, current_value: 10, asset_type: "cash", asset_class: "cash" }] };
     if (path === "/api/portfolio/target-allocation" && init?.method === "PUT") return { allocations: [] };
     if (path === "/api/portfolio/target-allocation") return { allocations: [{ asset_type: "equities", target_pct: 60, tolerance_pct: 5 }, { asset_type: "bonds", target_pct: 30, tolerance_pct: 5 }, { asset_type: "cash", target_pct: 10, tolerance_pct: 5 }] };
     return {};
@@ -26,9 +26,9 @@ function show() {
 describe("FamilyGoal", () => {
   it("computes the current mix and ignores other types", () => {
     const mix = currentMix([
-      { id: "1", name: null, symbol: null, quantity: 1, current_value: 60, asset_type: "stock" },
-      { id: "2", name: null, symbol: null, quantity: 1, current_value: 40, asset_type: "bond" },
-      { id: "3", name: null, symbol: null, quantity: 1, current_value: 500, asset_type: "other" },
+      { id: "1", name: null, symbol: null, quantity: 1, current_value: 60, asset_type: "stock", asset_class: "equities" },
+      { id: "2", name: null, symbol: null, quantity: 1, current_value: 40, asset_type: "etf", asset_class: "bonds" },
+      { id: "3", name: null, symbol: null, quantity: 1, current_value: 500, asset_type: "other", asset_class: "other" },
     ]);
     expect(mix).toEqual({ equities: 60, bonds: 40, cash: 0 });
     expect(currentMix([])).toEqual({ equities: 0, bonds: 0, cash: 0 });

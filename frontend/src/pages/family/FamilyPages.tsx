@@ -26,7 +26,9 @@ function Title({ children }: { children: React.ReactNode }) {
   return <h1 className="font-display text-2xl font-semibold sm:text-3xl">{children}</h1>;
 }
 
-const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", other: "typeOther" };
+const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", other: "typeOther",
+  bonds: "typeBonds", money_market: "typeMoneyMarket", commodities: "typeCommodities", crypto: "typeCrypto",
+  real_estate: "typeRealEstate", derivatives: "typeDerivatives" };
 
 export function FamilyOverview() {
   const { t } = useT();

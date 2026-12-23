@@ -128,7 +128,7 @@ def _build_portfolio_context(
 ) -> PortfolioContext:
     """Build portfolio context from the user's holdings."""
     try:
-        from app.foundation.portfolio_service import main_portfolio, allocation_by_asset_type
+        from app.foundation.portfolio_service import main_portfolio, allocation_by_asset_class
 
         portfolio = main_portfolio(db, user_id)
         holdings = portfolio.holdings if portfolio else []
@@ -151,7 +151,7 @@ def _build_portfolio_context(
                 "currency": h.currency,
             })
 
-        allocation = allocation_by_asset_type(holdings) if holdings else {}
+        allocation = allocation_by_asset_class(holdings) if holdings else {}
 
         # Normalize allocation to percentages
         allocation_pct = {k: float(v) for k, v in allocation.items()} if allocation else {}
