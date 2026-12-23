@@ -16,7 +16,7 @@ export function BrokerPicker({ value, onChange, lang }: { value: string[]; onCha
           <label key={b.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5"
+              className="mt-1 h-5 w-5 shrink-0"
               checked={checked}
               onChange={() => onChange(checked ? value.filter((v) => v !== b.id) : [...value, b.id])}
             />

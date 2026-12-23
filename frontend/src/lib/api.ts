@@ -42,6 +42,9 @@ function redirectToLogin(): void {
 /** One-shot expired-session redirect: /login?next=<path>, sessionStorage-guarded against loops. */
 function handleUnauthorized(path: string): void {
   if (isAuthSessionPath(path)) return;
+  // The invite page is for people who have no account yet: a 401 from any background
+  // request there must not send them to the sign-in page.
+  if (window.location.pathname.startsWith("/invite")) return;
   try {
     if (window.sessionStorage.getItem(LOGIN_REDIRECT_GUARD_KEY) === "1") return;
   } catch {
@@ -3467,6 +3470,7 @@ export interface MonthlyPlan {
   month: string;
   generated_at: string;
   headline: string;
+  headline_de?: string | null;
   no_change: boolean;
   contribution_eur: number;
   book_eur: number;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { formatCurrency, formatDate, formatPercent } from "../../lib/format";
+import { formatCurrency, formatDate, formatNumber, formatPercent } from "../../lib/format";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
@@ -14,7 +14,7 @@ import { SessionList } from "../settings/components/SessionList";
 import { BrokerPicker } from "./BrokerPicker";
 import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
-import { investedAmount, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
+import { costBasis, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
 
 function Loading() {
@@ -30,14 +30,17 @@ const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", 
 
 export function FamilyOverview() {
   const { t } = useT();
+  const { data: me } = useMe();
+  const usesDkb = (me?.preferences.brokers ?? []).includes("dkb");
   const wealth = useWealth();
   const holdings = useFamilyHoldings();
   if (wealth.isLoading || holdings.isLoading) return <Loading />;
   if (wealth.isError || !wealth.data) return <p role="alert">{t("failed")}</p>;
   const total = wealth.data.total_value;
-  const invested = investedAmount(holdings.data ?? []);
-  const gain = total - invested;
-  const empty = (wealth.data.positions ?? []).length === 0;
+  const cash = wealth.data.cash_value ?? 0;
+  const invested = costBasis(wealth.data.positions ?? [], holdings.data ?? []);
+  const gain = invested === null ? null : (wealth.data.security_value ?? total) - invested;
+  const empty = (wealth.data.positions ?? []).length === 0 && cash <= 0;
   return (
     <>
       <Title>{t("navOverview")}</Title>
@@ -45,35 +48,47 @@ export function FamilyOverview() {
         <Card>
           <CardContent className="space-y-4 p-6">
             <p>{t("emptyHoldings")}</p>
-            <Button asChild>
-              <Link to="/family/holdings">{t("addFirst")}</Link>
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              {usesDkb && (
+                <Button asChild className="min-h-11">
+                  <Link to="/family/settings">{t("dkbTitle")}</Link>
+                </Button>
+              )}
+              <Button asChild className="min-h-11" variant={usesDkb ? "outline" : "default"}>
+                <Link to="/family/holdings">{t("addFirst")}</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <Card>
-              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("totalValue")}</CardTitle></CardHeader>
+              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("totalValue")}</CardTitle></CardHeader>
               <CardContent>
                 <p className="text-3xl font-semibold tabular-nums">{formatCurrency(total)}</p>
                 <p className="mt-1 text-sm text-text-secondary">{t("totalValueHelp")}</p>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("invested")}</CardTitle></CardHeader>
+              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("invested")}</CardTitle></CardHeader>
               <CardContent><p className="text-3xl font-semibold tabular-nums">{formatCurrency(invested)}</p></CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="text-base font-medium text-text-secondary"><GlossaryTooltip k="gain">{t("gain")}</GlossaryTooltip></CardTitle></CardHeader>
+              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary"><GlossaryTooltip k="gain">{t("gain")}</GlossaryTooltip></CardTitle></CardHeader>
               <CardContent>
-                <p className={`text-3xl font-semibold tabular-nums ${gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
-                <p className="mt-1 text-sm text-text-secondary">{t("gainHelp")}</p>
+                <p className={`text-3xl font-semibold tabular-nums ${gain === null ? "" : gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
+                <p className="mt-1 text-sm text-text-secondary">{t(gain === null ? "gainUnknown" : "gainHelp")}</p>
               </CardContent>
             </Card>
           </div>
+          {cash > 0 && (
+            <p>
+              {t("cashInAccount")}: <span className="font-semibold tabular-nums">{formatCurrency(cash)}</span>
+            </p>
+          )}
           <Card>
-            <CardHeader><CardTitle>{t("split")}</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2">{t("split")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {shareByType(wealth.data.positions).map((row) => (
                 <div key={row.type}>
@@ -116,7 +131,7 @@ export function FamilyHoldings() {
               <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{p.name ?? p.symbol}</p>
-                  <p className="text-sm text-text-secondary">{t("colQty")}: {p.quantity}</p>
+                  <p className="text-sm text-text-secondary">{t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="tabular-nums">{formatCurrency(p.current_value)}</span>
@@ -128,7 +143,7 @@ export function FamilyHoldings() {
         </Card>
       )}
       <Card>
-        <CardHeader><CardTitle>{t("add")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2">{t("add")}</CardTitle></CardHeader>
         <CardContent><HoldingForm /></CardContent>
       </Card>
     </>
@@ -146,7 +161,7 @@ export function FamilyDividends() {
       <Title>{t("navDividends")}</Title>
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="text-base font-medium text-text-secondary"><GlossaryTooltip k="dividend">{t("nextPayout")}</GlossaryTooltip></CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary"><GlossaryTooltip k="dividend">{t("nextPayout")}</GlossaryTooltip></CardTitle></CardHeader>
           <CardContent>
             {data.next ? (
               <>
@@ -159,7 +174,7 @@ export function FamilyDividends() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base font-medium text-text-secondary">{t("receivedYear")}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("receivedYear")}</CardTitle></CardHeader>
           <CardContent><p className="text-2xl font-semibold tabular-nums">{formatCurrency(received)}</p></CardContent>
         </Card>
       </div>
@@ -236,7 +251,7 @@ export function FamilyLearn() {
       <div className="space-y-4">
         {GLOSSARY.map(([title, body]) => (
           <Card key={title}>
-            <CardHeader><CardTitle>{t(title)}</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2">{t(title)}</CardTitle></CardHeader>
             <CardContent className="text-base leading-relaxed">{t(body)}</CardContent>
           </Card>
         ))}
@@ -259,7 +274,7 @@ export function FamilySettings() {
     <>
       <Title>{t("navSettings")}</Title>
       <Card>
-        <CardHeader><CardTitle>{t("language")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2">{t("language")}</CardTitle></CardHeader>
         <CardContent className="flex gap-3">
           {(["de", "en"] as const).map((l) => (
             <Button key={l} variant={lang === l ? "default" : "outline"} onClick={() => void apply({ language: l })}>
@@ -269,20 +284,23 @@ export function FamilySettings() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{t("lvlTitle")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2">{t("lvlTitle")}</CardTitle></CardHeader>
         <CardContent><LevelPicker value={data.preferences.knowledge_level} onChange={(knowledge_level) => void apply({ knowledge_level })} lang={lang} /></CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{t("banksTitle")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2">{t("banksTitle")}</CardTitle></CardHeader>
         <CardContent><BrokerPicker value={data.preferences.brokers ?? []} onChange={(brokers) => void apply({ brokers })} lang={lang} /></CardContent>
       </Card>
       {(data.preferences.brokers ?? []).includes("dkb") && <DkbConnect />}
       <Card>
-        <CardHeader><CardTitle>{t("sectionsTitle")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2">{t("sectionsTitle")}</CardTitle></CardHeader>
         <CardContent><SectionPicker value={data.preferences.sections} onChange={(sections) => void apply({ sections })} /></CardContent>
       </Card>
       <FamilyPasskeys />
       <SessionList />
+      <p>
+        <Link to="/family/help" className="inline-flex min-h-11 items-center underline">{t("helpTitle")}</Link>
+      </p>
       {saved && <p role="status" className="text-sm text-success">{t("saved")}</p>}
     </>
   );

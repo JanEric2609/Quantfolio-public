@@ -10,7 +10,7 @@ const TEXT = {
   navHoldings: { de: "Meine Anlagen", en: "My investments" },
   navDividends: { de: "Ausschüttungen", en: "Payouts" },
   navWatchlist: { de: "Merkliste", en: "Watchlist" },
-  navGoal: { de: "Ziel", en: "Goal" },
+  navGoal: { de: "Aufteilung", en: "My mix" },
   secGoal: { de: "Meine Aufteilung", en: "My mix" },
   secGoalHelp: { de: "Wie viel Sie in Aktien, Anleihen und Bargeld haben möchten.", en: "How much you would like in shares, bonds and cash." },
   goalIntroBeginner: {
@@ -139,7 +139,11 @@ const TEXT = {
   totalValueHelp: { de: "Alles, was Sie hier eingetragen haben, zum aktuellen Kurs.", en: "Everything you entered here, at the current price." },
   invested: { de: "Eingezahlt", en: "Paid in" },
   gain: { de: "Gewinn oder Verlust", en: "Gain or loss" },
-  gainHelp: { de: "Unterschied zwischen heutigem Wert und dem, was Sie bezahlt haben.", en: "Difference between today's value and what you paid." },
+  gainHelp: { de: "Unterschied zwischen dem heutigen Wert Ihrer Anlagen und dem, was Sie dafür bezahlt haben. Guthaben zählt nicht mit.", en: "Difference between what your investments are worth today and what you paid for them. Money in the account is not counted." },
+  gainUnknown: { de: "Nicht berechenbar: Für mindestens eine Anlage ist kein Kaufpreis bekannt.", en: "Cannot be calculated: at least one investment has no known purchase price." },
+  cashInAccount: { de: "Guthaben auf dem Konto", en: "Money in the account" },
+  wizDkbTitle: { de: "Ihre Bankdaten holen", en: "Bring in your bank data" },
+  wizDkbText: { de: "Ihre Konten und Wertpapiere kommen direkt von der DKB. Sie können das auch später unter Einstellungen tun.", en: "Your accounts and securities come straight from DKB. You can also do this later under Settings." },
   split: { de: "Wie das Geld verteilt ist", en: "How the money is split" },
   emptyHoldings: { de: "Noch nichts eingetragen.", en: "Nothing entered yet." },
   addFirst: { de: "Erste Anlage eintragen", en: "Enter your first investment" },
@@ -195,6 +199,33 @@ const TEXT = {
   gGainD: {
     de: "Ein Plus auf dem Bildschirm ist erst echt, wenn man verkauft. Bei Verkauf kann Steuer anfallen. Die App rechnet nur grob und ersetzt keine Steuerberatung.",
     en: "A plus on screen only becomes real when you sell. Tax may apply then. The app only estimates and does not replace tax advice.",
+  },
+  // help page
+  helpTitle: { de: "Hilfe: Was tun, wenn …", en: "Help: what to do if …" },
+  helpPwT: { de: "… ich mein Passwort vergessen habe?", en: "… I forgot my password?" },
+  helpPwD: {
+    de: "Bitten Sie die Person, die Sie eingeladen hat, ein neues Passwort für Sie zu setzen. Danach sind alle Ihre Geräte abgemeldet, und die Anmeldung mit Fingerabdruck oder Gesicht muss neu eingerichtet werden.",
+    en: "Ask the person who invited you to set a new password for you. After that all your devices are signed out, and fingerprint or face sign-in has to be set up again.",
+  },
+  helpPhoneT: { de: "… ich ein neues Handy habe?", en: "… I have a new phone?" },
+  helpPhoneD: {
+    de: "Melden Sie sich mit Benutzername und Passwort an. Öffnen Sie dann die Einstellungen (Zahnrad) und tippen Sie auf „Dieses Gerät hinzufügen“. Das alte Handy können Sie dort unter „Ihre Geräte“ entfernen.",
+    en: "Sign in with your username and password. Then open Settings (the gear) and tap “Add this device”. You can remove the old phone there under “Your devices”.",
+  },
+  helpDkbT: { de: "… die DKB-Daten nicht aktuell sind?", en: "… the DKB data is out of date?" },
+  helpDkbD: {
+    de: "Die Daten werden nicht von allein geholt. Öffnen Sie die Einstellungen, tippen Sie bei „DKB verbinden“ auf „Jetzt aktualisieren“ und bestätigen Sie in Ihrer DKB-App. Wenn das nicht klappt, entfernen Sie die Verbindung und geben Sie Anmeldename und PIN neu ein. Probieren Sie eine PIN nicht mehrmals hintereinander, die Bank könnte den Zugang sperren.",
+    en: "The data is not fetched by itself. Open Settings, under “Connect DKB” tap “Update now” and approve in your DKB app. If that does not work, remove the connection and enter username and PIN again. Do not try a PIN several times in a row; the bank may lock access.",
+  },
+  helpOutT: { de: "… ich plötzlich abgemeldet bin?", en: "… I am suddenly signed out?" },
+  helpOutD: {
+    de: "Das ist Absicht: Wird die App längere Zeit nicht benutzt, meldet sie Sie zu Ihrer Sicherheit ab. Melden Sie sich einfach wieder an.",
+    en: "This is on purpose: if the app is not used for a while, it signs you out to keep you safe. Just sign in again.",
+  },
+  helpValueT: { de: "… ein Betrag anders ist als bei der Bank?", en: "… an amount differs from the bank’s?" },
+  helpValueD: {
+    de: "Kurse können verzögert sein, und die App zeigt den Stand der letzten Aktualisierung. Maßgeblich ist immer Ihre Bank.",
+    en: "Prices may be delayed, and the app shows things as of the last update. Your bank’s figures are the ones that count.",
   },
   // invite page
   invTitle: { de: "Konto erstellen", en: "Create your account" },

@@ -4,6 +4,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { useDkbSync } from "../../hooks/useDkbSync";
+import { useTx } from "../../lib/pageText";
 import { useUiStore } from "../../lib/store";
 
 type SyncState = "pending_tan" | "waiting_for_push" | "needs_manual_tan" | "confirmed" | "failed" | "cached" | "expired" | "idle";
@@ -35,6 +36,7 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
   /** Hide the "Test PID" connectivity switch where it would only add noise. */
   showTestPid?: boolean;
 }) {
+  const tx = useTx();
   const sync = useDkbSync();
   const useTestPid = useUiStore((s) => s.dkbUseTestPid);
   const setUseTestPid = useUiStore((s) => s.setDkbUseTestPid);
@@ -57,9 +59,9 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
             <Badge
               variant={badge.variant}
               title={errorMessage}
-              aria-label={errorMessage ? `${badge.label}: ${errorMessage}` : badge.label}
+              aria-label={errorMessage ? `${tx(badge.label)}: ${errorMessage}` : tx(badge.label)}
             >
-              {badge.label}
+              {tx(badge.label)}
             </Badge>
           )}
         </div>
@@ -73,7 +75,7 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
           disabled={sync.isPending}
         >
           <RefreshCw className={sync.isPending ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />
-          Sync DKB
+          {tx("Sync DKB")}
         </Button>
         {showTestPid && (
           <label
@@ -99,14 +101,14 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
           className="w-full sm:w-auto"
           onClick={() => sync.start({ force: true, useTestProductId: useTestPid })}
           disabled={sync.isPending}
-          title="Ignore the once-per-day cache and sync again now"
+          title={tx("Ignore the once-per-day cache and sync again now")}
         >
-          Force re-sync
+          {tx("Force re-sync")}
         </Button>
       )}
       {showDiagnosticsLink && (
         <Button asChild variant="outline" size="sm" className="w-full sm:w-auto" disabled={sync.isPending} title="Open Control Center → Status → Bank & broker sync">
-          <Link to="/settings/status#dkb">Diagnostics</Link>
+          <Link to="/settings/status#dkb">{tx("Diagnostics")}</Link>
         </Button>
       )}
     </div>

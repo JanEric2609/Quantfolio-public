@@ -27,7 +27,7 @@ export function FamilyPasskeys() {
   const list = keys.data ?? [];
   return (
     <Card>
-      <CardHeader><CardTitle>{t("pkTitle")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{t("pkTitle")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-text-secondary">{t("pkText")}</p>
         {list.length === 0 && <p>{t("pkNone")}</p>}

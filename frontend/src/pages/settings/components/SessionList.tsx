@@ -21,7 +21,7 @@ export function SessionList() {
   const rows = Array.isArray(sessions.data) ? sessions.data : [];
   return (
     <Card data-testid="session-list">
-      <CardHeader><CardTitle>{tx("Signed-in devices")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{tx("Signed-in devices")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <ul className="divide-y divide-border">
           {rows.map((s) => (

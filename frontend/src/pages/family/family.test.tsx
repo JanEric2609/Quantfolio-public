@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { translate } from "../../lib/i18n";
-import { investedAmount, shareByType } from "./familyData";
+import { costBasis, currentMix, investedAmount, shareByType } from "./familyData";
 import { FamilyShell } from "./FamilyShell";
 import { FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
 import { FamilyWizard } from "./FamilyWizard";
@@ -81,6 +81,19 @@ describe("family helpers", () => {
   });
 });
 
+describe("figures with bank data", () => {
+  const position = { id: "p1", isin: "IE00", name: "x", symbol: null, quantity: 2, current_value: 120, asset_type: "etf" };
+  const holding = { id: "h9", isin: "IE00", name: "x", ticker: null, asset_type: "etf", quantity: "2", avg_buy_price: "50" };
+  it("gives a cost basis only when every purchase price is known", () => {
+    expect(costBasis([position], [holding])).toBe(100);
+    expect(costBasis([position], [{ ...holding, avg_buy_price: null }])).toBeNull();
+    expect(costBasis([position], [])).toBeNull();
+  });
+  it("counts account money as cash in the mix", () => {
+    expect(currentMix([position], 120)).toMatchObject({ equities: 50, cash: 50 });
+  });
+});
+
 describe("family interface", () => {
   it("shows the overview in German and only the chosen sections", async () => {
     page("/family");
@@ -122,7 +135,7 @@ describe("family interface", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByLabelText(/Watchlist/));
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await user.click(screen.getByRole("button", { name: "Later" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(calls.some((c) => (c.body as { onboarded?: boolean })?.onboarded === true)).toBe(true));
     const final = calls.filter((c) => c.path === "/api/me/preferences").at(-1)!.body as { language: string; sections: string[]; knowledge_level: string; brokers: string[] };
     expect(final.language).toBe("en");

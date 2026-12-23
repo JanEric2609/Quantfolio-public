@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { useUiStore } from "../lib/store";
 import { translate, type Lang } from "../lib/i18n";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -18,6 +19,7 @@ export function InvitePage() {
   const token = pathToken ?? hash.slice(1);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const setStoreLang = useUiStore((s) => s.setLang);
   const check = useQuery({
     queryKey: ["invite", token],
     queryFn: () => api<InviteCheck>("/api/auth/invite/check", { method: "POST", body: JSON.stringify({ token }) }),
@@ -36,9 +38,10 @@ export function InvitePage() {
       api("/api/auth/invite/accept", { method: "POST", body: JSON.stringify({ token, username: username.trim(), password }) }),
     onSuccess: async () => {
       queryClient.clear();
+      setStoreLang(active);
       navigate("/family/welcome", { replace: true });
     },
-    onError: (e: Error) => setError(/taken/i.test(e.message) ? t("invTaken") : e.message),
+    onError: (e: Error) => setError(/taken/i.test(e.message) ? t("invTaken") : /invite/i.test(e.message) ? t("invBad") : t("failed")),
   });
 
   return (
@@ -52,7 +55,7 @@ export function InvitePage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">{t("invTitle")}</CardTitle>
+          <CardTitle as="h1" className="text-2xl">{t("invTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {check.isLoading && <p>{translate(active, "loading")}</p>}
@@ -85,14 +88,14 @@ export function InvitePage() {
                   </Button>
                 </span>
               </label>
-              {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+              {error && <p role="alert" className="text-sm text-danger">{error}</p>}
               <Button type="submit" size="lg" className="w-full" disabled={username.trim().length < 2 || password.length < 8 || accept.isPending}>
                 {t("invCreate")}
               </Button>
             </form>
           )}
           <p className="text-sm">
-            <Link to="/login" className="underline">{t("invHave")}</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center underline">{t("invHave")}</Link>
           </p>
         </CardContent>
       </Card>
