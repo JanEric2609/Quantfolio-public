@@ -716,7 +716,7 @@ def _check_cycle_history(
                     f"blocker. Most recent failure: {reason}",
                     f"{len(failed_days)} von {len(by_day)} Handelstagen sind fehlgeschlagen, die letzten "
                     f"{len(recent_days)} Läufe sind aber in Ordnung — der letzte Fehler liegt "
-                    f"{num(failure_age_days, '.0f')} Tage zurück. Das bleibt als Verlauf stehen und blockiert "
+                    f"{num(failure_age_days or 0, '.0f')} Tage zurück. Das bleibt als Verlauf stehen und blockiert "
                     f"nichts. Letzter Fehler: {reason}",
                 ),
                 data=data,
