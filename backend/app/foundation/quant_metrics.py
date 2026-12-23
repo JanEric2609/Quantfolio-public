@@ -891,6 +891,20 @@ def deflated_sharpe_ratio(
     )
 
 
+def sharpe_haircut(sharpe_annual: float, years: float, n_trials: int) -> float:
+    """An annual Sharpe cut down for the number of ideas tried (Harvey and Liu 2015, Bonferroni).
+
+    The Sharpe becomes a t-statistic (``SR * sqrt(years)``), its two-sided p-value is multiplied by ``n_trials``
+    and turned back into a Sharpe. The cut is nonlinear: a weak Sharpe loses nearly everything, a strong one
+    little. A negative Sharpe is returned unchanged; nothing is haircut upwards. Display only, gates nothing.
+    """
+    if sharpe_annual <= 0 or years <= 0:
+        return float(sharpe_annual)
+    p = 2.0 * float(_norm.sf(sharpe_annual * math.sqrt(years)))
+    adjusted = min(1.0, p * max(1, n_trials))
+    return max(0.0, float(_norm.isf(adjusted / 2.0))) / math.sqrt(years)
+
+
 def min_track_record_length(
     returns: Sequence[float],
     sr_benchmark: float = 0.0,
@@ -945,6 +959,21 @@ def compute_mincer_zarnowitz(
     ss_tot = float(((realised - realised.mean()) ** 2).sum())
     r2 = 0.0 if ss_tot < _EPS else 1.0 - ss_res / ss_tot
     return float(coeffs[1]), float(r2)
+
+
+def fixed_b_lags(n: int) -> int:
+    """Bartlett bandwidth of Lazarus, Lewis, Stock and Watson (2018): ``1.3 * sqrt(n)``."""
+    return max(1, int(math.ceil(1.3 * math.sqrt(max(n, 1)))))
+
+
+def fixed_b_critical(lags: int, n: int) -> float:
+    """Two-sided 5 % critical value of a Bartlett HAC t-statistic at ``b = lags / n``.
+
+    Kiefer and Vogelsang (2005) polynomial. A long bandwidth makes the statistic fatter-tailed than normal, so
+    it has to clear more than 1.96.
+    """
+    b = min(1.0, max(0.0, lags / max(n, 1)))
+    return 1.9600 + 2.9694 * b + 0.4160 * b**2 - 0.5324 * b**3
 
 
 #: Harvey-Liu-Zhu (RFS 2016) multiple-testing threshold for newly mined signals.

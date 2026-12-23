@@ -225,6 +225,11 @@ class ModelCard:
     nw_t: float
     n_dates: int
     passed: bool = False
+    #: The same t at the longer fixed-b bandwidth, with the value it has to clear at 5 % (display only, L-E9).
+    nw_lags: int = 0
+    t_fixed_b: float = 0.0
+    lags_fixed_b: int = 0
+    crit_fixed_b: float = 0.0
 
 
 @dataclass
@@ -248,7 +253,8 @@ class PooledStudy:
     def as_dict(self) -> dict[str, Any]:
         def card(c: ModelCard) -> dict[str, Any]:
             return {"ic": round(c.ic, 5), "icir": round(c.icir, 4), "nw_t": round(c.nw_t, 3),
-                    "n_dates": c.n_dates, "passed": c.passed}
+                    "n_dates": c.n_dates, "passed": c.passed, "nw_lags": c.nw_lags,
+                    "t_fixed_b": round(c.t_fixed_b, 3), "lags_fixed_b": c.lags_fixed_b, "crit_fixed_b": c.crit_fixed_b}
 
         return {
             "design": "pooled_cross_sectional",
@@ -278,7 +284,7 @@ def _hlz_threshold() -> float:
 
 
 def _card(name: str, ic_series: pd.Series) -> ModelCard:
-    from app.foundation.quant_metrics import newey_west_t_stat
+    from app.foundation.quant_metrics import fixed_b_critical, fixed_b_lags, newey_west_t_stat
 
     ic = float(ic_series.mean()) if len(ic_series) else 0.0
     # ICIR on non-overlapping dates: the daily series overlaps HORIZON-fold.
@@ -286,7 +292,10 @@ def _card(name: str, ic_series: pd.Series) -> ModelCard:
     sd = float(spaced.std(ddof=1)) if len(spaced) > 2 else float("nan")
     icir = float(spaced.mean()) / sd if sd and np.isfinite(sd) and sd > 0 else 0.0
     nw_t = newey_west_t_stat(ic_series.to_numpy(), lags=HORIZON)
-    card = ModelCard(name=name, ic=ic, icir=icir, nw_t=float(nw_t), n_dates=len(ic_series))
+    card = ModelCard(name=name, ic=ic, icir=icir, nw_t=float(nw_t), n_dates=len(ic_series), nw_lags=HORIZON)
+    card.lags_fixed_b = max(HORIZON, fixed_b_lags(len(ic_series)))
+    card.t_fixed_b = float(newey_west_t_stat(ic_series.to_numpy(), lags=card.lags_fixed_b))
+    card.crit_fixed_b = round(fixed_b_critical(card.lags_fixed_b, len(ic_series)), 2)
     card.passed = card.ic >= MIN_IC and card.nw_t >= _hlz_threshold()
     return card
 

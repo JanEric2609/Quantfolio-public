@@ -39,8 +39,8 @@ from app.foundation.models.entities._core import now_utc
 from app.foundation.quant_metrics import (
     deflated_sharpe_ratio,
     newey_west_t_stat,
+    resolve_n_trials,
     LAB_FAMILIES,
-    effective_n_trials,
     probability_of_backtest_overfitting,
     sharpe_ratio,
 )
@@ -254,9 +254,11 @@ def run_evidence_gate(
         logger.warning("evidence_gate: no results for region %s; run pooled_model and satellite first", region)
         return None
 
-    # ADR 0025: N is the sum of N_eff over the lab study families the graded
-    # strategies were selected from, not the global ledger total.
-    n_trials = effective_n_trials(db, LAB_FAMILIES)
+    # ADR 0025 (amended 23 Dec 2026, L-E8): N is the nominal count over the lab
+    # study families the graded strategies were selected from, not the global
+    # ledger total. The effective count is a report only (near-duplicate trials
+    # would lower the bar).
+    n_trials = resolve_n_trials(db, LAB_FAMILIES)
     mined_models = set(pooled_model.MODELS)
     families: list[Family] = []
     if pooled is not None:

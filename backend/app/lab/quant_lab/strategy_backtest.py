@@ -229,10 +229,39 @@ def _grid_active_returns(
     return pd.DataFrame(cols).dropna()
 
 
-def _dsr(returns: pd.Series, n_trials: int) -> float | None:
+#: A rule that trades at most this often a year is judged on monthly (weekly) net returns, not daily ones (L-E5).
+MONTHLY_MAX_TRADES = 12.0
+WEEKLY_MAX_TRADES = 52.0
+
+
+def _judged_excess(
+    strat_unit: pd.Series, hold_unit: pd.Series, trades_per_year: float,
+) -> tuple[str, int, pd.Series]:
+    """The excess over holding at the horizon the rule trades at: (label, periods a year, returns).
+
+    Daily returns of a rule that moves a few times a year add observations without adding decisions.
+    """
+    if trades_per_year <= MONTHLY_MAX_TRADES:
+        label, per_year, freq = "monthly", 12, "ME"
+    elif trades_per_year <= WEEKLY_MAX_TRADES:
+        label, per_year, freq = "weekly", 52, "W-FRI"
+    else:
+        return "daily", TRADING_DAYS, (strat_unit.pct_change() - hold_unit.pct_change()).dropna()
+    both = pd.concat([strat_unit, hold_unit], axis=1).resample(freq).last().dropna()
+    # The first period starts at the series' own first value, not at the first period end.
+    first = pd.DataFrame([[strat_unit.iloc[0], hold_unit.iloc[0]]], columns=both.columns)
+    if both.index[0] == strat_unit.index[0]:
+        # The series starts on a period end: that row is the base already, not a period with no move.
+        both = both.iloc[1:]
+    ret = pd.concat([first, both]).pct_change().iloc[1:]
+    ret.index = both.index
+    return label, per_year, (ret.iloc[:, 0] - ret.iloc[:, 1]).dropna()
+
+
+def _dsr_at(returns: pd.Series, n_trials: int, per_year: int) -> float | None:
     if len(returns) < 3 or float(returns.std(ddof=1)) == 0.0:
         return None
-    return float(qm.deflated_sharpe_ratio(returns.tolist(), n_trials=max(1, n_trials)))
+    return float(qm.deflated_sharpe_ratio(returns.tolist(), n_trials=max(1, n_trials), periods_per_year=per_year))
 
 
 def run_strategy_backtest(
@@ -298,7 +327,6 @@ def run_strategy_backtest(
     risk_free = float(get_risk_free_rate(db))
     strat_ret = strat_unit.pct_change().dropna()
     hold_ret = hold_unit.pct_change().dropna()
-    active = strat_ret - hold_ret
     eval_years = len(strat_ret) / TRADING_DAYS
 
     vs_hold = qm.benchmark_regression(strat_ret.tolist(), hold_ret.tolist(), risk_free=risk_free)
@@ -334,9 +362,20 @@ def run_strategy_backtest(
         grid = _grid_active_returns(close, strategy, start, (commission_bps + spread_bps) / 10_000.0)
         if len(grid) >= 2 * PBO_PARTITIONS:
             pbo = float(qm.probability_of_backtest_overfitting(grid.values, n_partitions=PBO_PARTITIONS))
-    dsr = _dsr(active, n_trials) if timing else None
-    dsr_eff = _dsr(active, n_eff) if timing else None
-    mtrl = qm.min_track_record_length(active.tolist()) if timing and len(active) > 2 else None
+    trades_per_year = trades / eval_years if eval_years > 0 else 0.0
+    horizon, per_year, judged = _judged_excess(strat_unit, hold_unit, trades_per_year)
+    dsr = _dsr_at(judged, n_trials, per_year) if timing else None
+    dsr_eff = _dsr_at(judged, n_eff, per_year) if timing else None
+    mtrl = (qm.min_track_record_length(judged.tolist(), periods_per_year=per_year)
+            if timing and len(judged) > 2 else None)
+    sharpe = sharpe_cut = breakeven_bps = None
+    if timing and len(judged) > 2 and float(judged.std(ddof=1)) > 0:
+        sharpe = float(judged.mean() / judged.std(ddof=1) * math.sqrt(per_year))
+        sharpe_cut = qm.sharpe_haircut(sharpe, len(judged) / per_year, n_trials)
+        if trades_per_year > 0:
+            # Each trade moves the whole position: the one-way cost at which the excess is gone.
+            spare = float(judged.mean()) * per_year / trades_per_year * 10_000.0
+            breakeven_bps = max(0.0, commission_bps + spread_bps + spare)
 
     if not timing:
         verdict, why = "reference", "Buy and hold is the reference; there is no timing to test."
@@ -409,8 +448,16 @@ def run_strategy_backtest(
             "pbo_threshold": PBO_THRESHOLD,
             "pbo_grid_size": grid_size if timing else 0,
             "min_track_record_years": (
-                None if mtrl is None or not math.isfinite(mtrl) else round(mtrl / TRADING_DAYS, 1)
+                None if mtrl is None or not math.isfinite(mtrl) else round(mtrl / per_year, 1)
             ),
+            "judged_on": horizon,
+            "observations": len(judged),
+            "window_from": str(start.date()),
+            "window_to": str(cast(pd.Timestamp, window.index[-1]).date()),
+            "sharpe_excess": sharpe,
+            "sharpe_haircut": sharpe_cut,
+            "cost_bps": commission_bps + spread_bps,
+            "breakeven_cost_bps": breakeven_bps,
         },
         "assumptions": {
             "signal_delay": "A signal from one close is traded at the next close.",

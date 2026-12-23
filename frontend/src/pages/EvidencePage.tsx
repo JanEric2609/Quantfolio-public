@@ -161,8 +161,8 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
           <CardHeader>
             <CardTitle className="text-base">Trials behind each gate</CardTitle>
             <CardDescription>
-              A gate deflates only by the trials its candidate was picked from. Where a trial stored its
-              return or IC series, correlated trials count less (effective N).
+              A gate deflates only by the trials its candidate was picked from, each counted in full.
+              The effective number (correlated trials count less) is shown for information.
             </CardDescription>
           </CardHeader>
           <CardContent>
