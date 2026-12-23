@@ -7,17 +7,17 @@ export function SettingsLayout() {
   const tx = useTx();
   return (
     <div className="space-y-6">
-      <PageHeader title={tx("Control Center")} subtitle={tx("Your preferences, connections, engine tuning and system health.")} />
+      <PageHeader title={tx("Control Center")} />
       <div className="lg:hidden">
         <SettingsPagePicker />
       </div>
       <div className="grid gap-10 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
         <aside className="hidden lg:block">
-          <div className="sticky top-4">
+          <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
             <SettingsNav />
           </div>
         </aside>
-        <div className="min-w-0 max-w-4xl pb-16">
+        <div className="min-w-0 max-w-5xl pb-16">
           <Outlet />
         </div>
       </div>

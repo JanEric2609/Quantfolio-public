@@ -32,7 +32,7 @@ export function SettingControl({
       // Radix Select inside a <form> emits "" while syncing its hidden native
       // select; every real option is non-empty, so "" is never a user choice.
       <Select value={String(value ?? "")} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger {...common} className="w-full sm:w-72">
+        <SelectTrigger {...common} className="w-full text-left sm:w-80">
           <SelectValue placeholder={`Default: ${formatValue(entry, entry.default)}`} />
         </SelectTrigger>
         <SelectContent>
