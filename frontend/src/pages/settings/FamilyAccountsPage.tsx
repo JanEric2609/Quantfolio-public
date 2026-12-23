@@ -206,7 +206,7 @@ export function FamilyAccountsPage() {
         </form>
       </details>
 
-      <AlertDialog open={resetting !== null} onOpenChange={(next) => !next && setResetting(null)}>
+      <AlertDialog open={resetting !== null} onOpenChange={(next) => { if (!next) { setResetting(null); setNewPassword(""); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{fill(tx("New password for {name}"), { name: resetting?.username ?? "" })}</AlertDialogTitle>
