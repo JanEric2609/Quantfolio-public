@@ -250,6 +250,9 @@ def _judged_excess(
     both = pd.concat([strat_unit, hold_unit], axis=1).resample(freq).last().dropna()
     # The first period starts at the series' own first value, not at the first period end.
     first = pd.DataFrame([[strat_unit.iloc[0], hold_unit.iloc[0]]], columns=both.columns)
+    if both.index[0] == strat_unit.index[0]:
+        # The series starts on a period end: that row is the base already, not a period with no move.
+        both = both.iloc[1:]
     ret = pd.concat([first, both]).pct_change().iloc[1:]
     ret.index = both.index
     return label, per_year, (ret.iloc[:, 0] - ret.iloc[:, 1]).dropna()

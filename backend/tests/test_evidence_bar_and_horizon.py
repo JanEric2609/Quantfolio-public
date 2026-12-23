@@ -53,3 +53,10 @@ def test_a_rule_that_trades_rarely_is_judged_monthly():
     assert (label, per_year, len(excess)) == ("monthly", 12, 24)
     assert _judged_excess(strat, hold, 30.0)[0] == "weekly"
     assert _judged_excess(strat, hold, 80.0)[0] == "daily"
+
+
+def test_a_start_on_a_period_end_adds_no_empty_period():
+    days = pd.bdate_range("2020-01-31", "2020-04-30")
+    unit = pd.Series(np.linspace(100, 110, len(days)), index=days)
+    _, _, excess = _judged_excess(unit, pd.Series(100.0, index=days), 4.0)
+    assert len(excess) == 3 and (excess > 0).all()
