@@ -169,6 +169,7 @@ def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
     weights = {p.key: float(p.value) / total for p in positions if p.key in series}
     # A holding with neither own history nor a stand-in is left out; its share is reported, never silently dropped.
     return {"ok": True, "total": total, "weights": weights, "series": series, "own_keys": own_keys, "bench": bench,
+            "names": {p.key: getattr(p, "name", None) or p.key for p in positions},
             "uncovered_share": round(max(0.0, 1.0 - sum(weights.values())), 4)}
 
 

@@ -14,8 +14,10 @@ export interface BookCurve {
   book_index: number | null;
   benchmark_index: number | null;
   excess_pts: number | null;
+  mix_index?: number | null;
+  calm_mix_index?: number | null;
   word: string;
-  series: { date: string; book: number; benchmark: number | null }[];
+  series: { date: string; book: number; benchmark: number | null; mix?: number | null }[];
 }
 export interface BooksOverview { min_days: number; books: BookCurve[]; retired_hidden?: number }
 
@@ -27,16 +29,20 @@ function path(values: (number | null)[], lo: number, hi: number, w: number, h: n
     .join(" ");
 }
 
+const signed = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`;
+
 /** The book's value and MSCI World's, both indexed to 100 at the start of the run. */
 export function CurveSpark({ series }: { series: BookCurve["series"] }) {
   if (series.length < 2) return <p className="py-6 text-center text-xs text-text-muted">Not enough days yet.</p>;
-  const all = series.flatMap((s) => (s.benchmark === null ? [s.book] : [s.book, s.benchmark]));
+  const all = series.flatMap((s) => [s.book, s.benchmark, s.mix].filter((v): v is number => v != null));
   const lo = Math.min(...all);
   const hi = Math.max(...all);
   return (
     <svg viewBox="0 0 200 60" className="h-16 w-full" role="img" aria-label="Value of the book and of MSCI World, indexed to 100" preserveAspectRatio="none">
       <polyline fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke"
         points={path(series.map((s) => s.benchmark), lo, hi, 200, 60)} />
+      <polyline fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke"
+        points={path(series.map((s) => s.mix ?? null), lo, hi, 200, 60)} />
       <polyline fill="none" className="text-accent" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"
         points={path(series.map((s) => s.book), lo, hi, 200, 60)} />
     </svg>
@@ -63,6 +69,11 @@ export function BookCurves() {
               {b.excess_pts === null ? "No benchmark yet" : `${b.excess_pts >= 0 ? "+" : ""}${b.excess_pts.toFixed(1)} pts vs MSCI World`}
               {" · "}since {formatDate(b.start)} ({b.days} days)
             </p>
+            {b.book_index != null && b.mix_index != null && b.calm_mix_index != null && (
+              <p className="text-[11px] text-text-muted">
+                {signed(b.book_index - b.mix_index)} pts vs a simple mix (dashed), {signed(b.book_index - b.calm_mix_index)} vs a calmer one
+              </p>
+            )}
             {b.days < (q.data?.min_days ?? 30) && <p className="text-[11px] text-text-muted">Under {q.data?.min_days ?? 30} days: too short to say anything.</p>}
           </Card>
         ))}

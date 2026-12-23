@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import DeskCfdJournal, DeskPosition
 
-from . import bankroll, cfd_instruments, cfd_journal, scoring_events, service
+from . import bankroll, cfd_instruments, cfd_journal, costline, scoring_events, service
 from . import calendar as cal
 from .cell_names import cell_name
 from .replay_store import REPLAY_KEY, replay_summary  # noqa: F401 - re-exported
@@ -151,6 +151,8 @@ def open_text(db: Session, position: DeskPosition, journal: DeskCfdJournal, now:
         fx = ", 0.5 % FX on the result" if inst.usd else ""
         lines.append(f"Costs: spread ~ {inst.spread_bp / 100:.2f} %{assumed}, overnight ~ {night:,.2f} EUR per night "
                      f"on {exposure:,.0f} EUR{fx}.")
+        lines.append(costline.cfd_line(inst.spread_bp, inst.overnight_rate(side),
+                                       costline.nights(position.entry_at or now, position.max_exit_at)))
         if inst.kind == "index" and fill.get("expiry"):
             lines.append(f"Contract rolls {fill['expiry']}; the desk closes the paper trade an hour before and "
                          "tells you.")

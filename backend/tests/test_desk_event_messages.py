@@ -37,6 +37,7 @@ def test_hype_message_golden():
         "Research: after retail herding, such stocks gave back about 5 % over 20 days (Barber, Huang, Odean, Schwarz).",
         "Evidence: replay 2016-26 n/a (no history for this rule) | live paper 0 trades (too early).",
         "Costs: spread ~ 0.08 %, overnight ~ 0.02 EUR per night on 75 EUR, 0.5 % FX on the result.",
+        "Break-even: a 0.43% move your way over 14 night(s); holding it a year would cost 9% of the position.",
         "Bankroll: month +0 EUR of the 60 EUR stop.",
         "Paper-scored as hype fade. If Trading 212 has no CFD on NVDA, skip; nothing is ordered for you.",
     ]

@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.decision.paper_portfolio import RETIRED, get_snapshots, inception_date, passive_benchmark
+from app.foundation.comparators import comparator_indexes
 from app.foundation.models.entities import PaperPortfolio
 
 MIN_DAYS = 30
@@ -51,6 +52,9 @@ def book_curve(db: Session, portfolio: PaperPortfolio) -> dict[str, Any]:
         carried = _carried(s.date)
         points.append({"date": s.date.isoformat(), "book": round(float(s.total_value) / baseline * 100.0, 2),
                        "benchmark": round(carried / baseline * 100.0, 2) if carried is not None else None})
+    simple = comparator_indexes(db, [start.isoformat(), *(p["date"] for p in points)])
+    for i, point in enumerate(points, start=1):
+        point["mix"], point["calm_mix"] = simple["ucits_mix"][i], simple["calm_mix"][i]
     last = points[-1] if points else None
     days = (snaps[-1].date - start).days if snaps and snaps[-1].date >= start else 0
     excess = round(last["book"] - last["benchmark"], 2) if last and last["benchmark"] is not None else None
@@ -63,7 +67,8 @@ def book_curve(db: Session, portfolio: PaperPortfolio) -> dict[str, Any]:
     return {
         "id": portfolio.id, "name": portfolio.name, "mandate": portfolio.mandate, "managed_by": portfolio.managed_by,
         "start": start.isoformat(), "days": days, "book_index": last["book"] if last else None,
-        "benchmark_index": last["benchmark"] if last else None, "excess_pts": excess, "word": word,
+        "benchmark_index": last["benchmark"] if last else None,
+        "mix_index": last["mix"] if last else None, "calm_mix_index": last["calm_mix"] if last else None, "excess_pts": excess, "word": word,
         "series": _thin(points),
     }
 

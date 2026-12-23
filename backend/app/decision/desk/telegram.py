@@ -98,7 +98,7 @@ def handle_idea(db: Session, account: Any, chat_id: str, text: str) -> None:
     if outcome.error or outcome.underlying is None:
         return _say(db, chat_id, outcome.error or "Unknown underlying.")
     for pt, result in zip(idea.product_types, outcome.proposals, strict=True):
-        message = owner_calls.format_proposal(result, outcome.underlying, pt)
+        message = owner_calls.format_proposal(result, outcome.underlying, pt, db=db)
         if result.position is not None and result.nonce:
             _say(db, chat_id, message, owner_calls.take_markup(result.position.id, result.nonce))
         else:
