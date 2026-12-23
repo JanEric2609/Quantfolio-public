@@ -4477,6 +4477,7 @@ export interface BacktestRun {
   ticker: string;
   strategy: string;
   label: string;
+  label_de?: string;
   params: Record<string, number>;
   available: boolean;
   reason?: string;
@@ -4495,6 +4496,7 @@ export interface BacktestRun {
   evidence?: {
     verdict: "evidence" | "insufficient_evidence" | "too_short" | "reference";
     why: string;
+    why_de?: string;
     n_trials: number;
     n_trials_effective: number;
     dsr: number | null;

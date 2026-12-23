@@ -65,12 +65,12 @@ export function BookCurves() {
           <Card key={b.id} className="space-y-2 p-4">
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm font-semibold text-text-primary">{b.name}</span>
-              <Badge variant={b.word.startsWith("Ahead") ? "success" : b.word.startsWith("Behind") ? "warning" : "secondary"} className="text-[10px]">{b.word}</Badge>
+              <Badge variant={b.word.startsWith("Ahead") ? "success" : b.word.startsWith("Behind") ? "warning" : "secondary"} className="text-[10px]">{tx(b.word)}</Badge>
             </div>
             <CurveSpark series={b.series} />
             <p className="text-xs text-text-secondary">
               {b.excess_pts === null ? tx("No benchmark yet") : fill(tx("{n}{n2} pts vs MSCI World"), { n: b.excess_pts >= 0 ? "+" : "", n2: b.excess_pts.toFixed(1) })}
-              {" · "}since {formatDate(b.start)} ({b.days}{" "}{tx("days)")}
+              {" · "}{tx("since")} {formatDate(b.start)} ({b.days}{" "}{tx("days)")}
             </p>
             {b.book_index != null && b.mix_index != null && b.calm_mix_index != null && (
               <p className="text-[11px] text-text-muted">{fill(tx("{n} pts vs a simple mix (dashed), {n2} vs a calmer one"), { n: signed(b.book_index - b.mix_index), n2: signed(b.book_index - b.calm_mix_index) })}</p>

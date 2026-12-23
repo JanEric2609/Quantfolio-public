@@ -191,3 +191,11 @@ def test_benchmark_regression_ignores_non_finite_returns():
     assert out["n"] == 198 and out["beta"] is not None
     short = qm.benchmark_regression([float("nan")] * 5, [0.01] * 5)
     assert short["n"] == 0 and short["beta"] is None
+
+
+def test_the_german_sentence_rides_along_with_the_english_one():
+    db = _memory_db()
+    out = _run(db, {"AAA": _walk(1500, 4), "EUNL.DE": _walk(1500, 5)}, strategy="buy_hold")
+    assert out["evidence"]["why"].startswith("Buy and hold is the reference")
+    assert out["evidence"]["why_de"].startswith("Kaufen und halten ist die Referenz")
+    assert out["label_de"]

@@ -1,4 +1,5 @@
 import { useTx, fill } from "../../../lib/pageText";
+import { useUiStore } from "../../../lib/store";
 import { EvidenceCard } from "../../../components/evidence/EvidenceCard";
 import { useMemo, useState } from "react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
@@ -149,18 +150,20 @@ export function BacktestView() {
 
 function BacktestResultPanel({ r }: { r: BacktestRun }) {
   const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
+  const label = (lang === "de" && r.label_de) || r.label;
   const s = r.stats!;
   const ev = r.evidence!;
   const v = VERDICT[ev.verdict];
   const series = r.series ?? [];
   const lines = useMemo(() => {
     const out = [
-      { name: r.label, data: series.map((p) => [p.date, p.strategy] as [string, number]) },
+      { name: label, data: series.map((p) => [p.date, p.strategy] as [string, number]) },
       { name: `Hold ${r.ticker}`, data: series.map((p) => [p.date, p.buy_hold] as [string, number]) },
     ];
     if (r.benchmark) out.push({ name: r.benchmark, data: series.filter((p) => p.benchmark != null).map((p) => [p.date, p.benchmark!] as [string, number]) });
     return out;
-  }, [series, r.label, r.ticker, r.benchmark]);
+  }, [series, label, r.ticker, r.benchmark]);
 
   const metrics: MetricItem[] = [
     { label: tx("Rule, a year"), value: pct(s.strategy.cagr), hint: fill(tx("holding: {cagr}"), { cagr: pct(s.buy_hold.cagr) }) },
@@ -169,7 +172,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
     { label: tx("Costs + tax"), value: eur((s.strategy.costs_eur ?? 0) + (s.strategy.taxes_eur ?? 0)), hint: "on €10.000" },
   ];
   const rows: [string, BacktestLineStats | null][] = [
-    [r.label, s.strategy],
+    [label, s.strategy],
     [`Hold ${r.ticker}`, s.buy_hold],
     [r.benchmark ?? "Benchmark", s.benchmark],
   ];
@@ -183,7 +186,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
             {r.start} – {r.end} · {num(r.years, 1)}{" "}{tx("years after a")}{" "}{r.warmup_days}{tx("-day warm-up · EUR")}
           </span>
         </div>
-        <p className="mt-1 text-text-secondary">{ev.why}</p>
+        <p className="mt-1 text-text-secondary">{(lang === "de" && ev.why_de) || ev.why}</p>
       </section>
 
       <SummaryStrip metrics={metrics} />

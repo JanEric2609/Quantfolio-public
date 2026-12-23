@@ -38,7 +38,7 @@ import numpy as np
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.foundation.lang import num, tr
+from app.foundation.lang import num, tr, use_lang
 from app.foundation import quant_metrics as qm
 from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.foundation.technical import bollinger_series, rsi_series
@@ -275,6 +275,34 @@ def _dsr_at(returns: pd.Series, n_trials: int, per_year: int) -> float | None:
     return float(qm.deflated_sharpe_ratio(returns.tolist(), n_trials=max(1, n_trials), periods_per_year=per_year))
 
 
+def _verdict(timing: bool, eval_years: float, dsr: float | None, pbo: float | None, n_trials: int) -> tuple[str, str]:
+    """The verdict and the sentence that explains it, in the current language."""
+    if not timing:
+        verdict, why = "reference", tr("Buy and hold is the reference; there is no timing to test.", "Kaufen und halten ist die Referenz; hier gibt es kein Timing zu prüfen.")
+    elif eval_years < MIN_EVALUATION_YEARS:
+        verdict, why = "too_short", (
+            tr(f"{eval_years:.1f} years after the warm-up; below {MIN_EVALUATION_YEARS:.0f} years a timing rule's "
+            "excess is mostly noise.", f"{num(eval_years, '.1f')} Jahre nach der Anlaufphase; unter {MIN_EVALUATION_YEARS:.0f} Jahren ist die Überrendite einer Timing-Regel überwiegend Rauschen.")
+        )
+    elif dsr is not None and dsr >= DSR_THRESHOLD and (pbo is None or pbo <= PBO_THRESHOLD):
+        verdict, why = "evidence", tr((
+            f"The excess over holding survives {n_trials} trials (DSR {dsr:.2f})"
+            + (f" and the parameter choice is unlikely to be overfit (PBO {pbo:.0%})." if pbo is not None else ".")
+        ), f"Die Überrendite gegenüber Halten übersteht {n_trials} Versuche (DSR {num(dsr, '.2f')})"
+            + (f", und die Parameterwahl ist wahrscheinlich nicht überangepasst (PBO {pbo * 100:.0f} %)." if pbo is not None else "."))
+    else:
+        reasons = []
+        if dsr is None or dsr < DSR_THRESHOLD:
+            reasons.append(
+                tr(f"the excess over holding is within what {n_trials} tries would produce by luck "
+                f"(DSR {dsr:.2f} < {DSR_THRESHOLD})", f"die Überrendite gegenüber Halten liegt in dem, was {n_trials} Versuche per Zufall liefern würden (DSR {num(dsr or 0.0, '.2f')} < {num(DSR_THRESHOLD, '.2f')})") if dsr is not None else tr("the excess over holding has no variance", "die Überrendite gegenüber Halten schwankt gar nicht")
+            )
+        if pbo is not None and pbo > PBO_THRESHOLD:
+            reasons.append(tr(f"the best parameters in-sample usually rank below the median out-of-sample (PBO {pbo:.0%})", f"die besten Parameter in der Stichprobe liegen außerhalb meist unter dem Median (PBO {(pbo or 0.0) * 100:.0f} %)"))
+        verdict, why = "insufficient_evidence", tr("Insufficient evidence: ", "Zu wenig Belege: ") + "; ".join(reasons) + "."
+    return verdict, why
+
+
 def run_strategy_backtest(
     db: Session,
     ticker: str,
@@ -299,7 +327,7 @@ def run_strategy_backtest(
     symbol = ticker.strip().upper()
     lookback = max(strategy.lookback(), int(max(chosen.values(), default=0)))
     base: dict[str, Any] = {
-        "ticker": symbol, "strategy": strategy_key, "label": tr(strategy.label, LABELS_DE[strategy_key][0]), "params": chosen,
+        "ticker": symbol, "strategy": strategy_key, "label": tr(strategy.label, LABELS_DE[strategy_key][0]), "label_de": LABELS_DE[strategy_key][0], "params": chosen,
         "available": False, "currency": "EUR",
     }
 
@@ -388,29 +416,11 @@ def run_strategy_backtest(
             spare = float(judged.mean()) * per_year / trades_per_year * 10_000.0
             breakeven_bps = max(0.0, commission_bps + spread_bps + spare)
 
-    if not timing:
-        verdict, why = "reference", tr("Buy and hold is the reference; there is no timing to test.", "Kaufen und halten ist die Referenz; hier gibt es kein Timing zu prüfen.")
-    elif eval_years < MIN_EVALUATION_YEARS:
-        verdict, why = "too_short", (
-            tr(f"{eval_years:.1f} years after the warm-up; below {MIN_EVALUATION_YEARS:.0f} years a timing rule's "
-            "excess is mostly noise.", f"{num(eval_years, '.1f')} Jahre nach der Anlaufphase; unter {MIN_EVALUATION_YEARS:.0f} Jahren ist die Überrendite einer Timing-Regel überwiegend Rauschen.")
-        )
-    elif dsr is not None and dsr >= DSR_THRESHOLD and (pbo is None or pbo <= PBO_THRESHOLD):
-        verdict, why = "evidence", tr((
-            f"The excess over holding survives {n_trials} trials (DSR {dsr:.2f})"
-            + (f" and the parameter choice is unlikely to be overfit (PBO {pbo:.0%})." if pbo is not None else ".")
-        ), f"Die Überrendite gegenüber Halten übersteht {n_trials} Versuche (DSR {num(dsr, '.2f')})"
-            + (f", und die Parameterwahl ist wahrscheinlich nicht überangepasst (PBO {pbo * 100:.0f} %)." if pbo is not None else "."))
-    else:
-        reasons = []
-        if dsr is None or dsr < DSR_THRESHOLD:
-            reasons.append(
-                tr(f"the excess over holding is within what {n_trials} tries would produce by luck "
-                f"(DSR {dsr:.2f} < {DSR_THRESHOLD})", f"die Überrendite gegenüber Halten liegt in dem, was {n_trials} Versuche per Zufall liefern würden (DSR {num(dsr or 0.0, '.2f')} < {num(DSR_THRESHOLD, '.2f')})") if dsr is not None else tr("the excess over holding has no variance", "die Überrendite gegenüber Halten schwankt gar nicht")
-            )
-        if pbo is not None and pbo > PBO_THRESHOLD:
-            reasons.append(tr(f"the best parameters in-sample usually rank below the median out-of-sample (PBO {pbo:.0%})", f"die besten Parameter in der Stichprobe liegen außerhalb meist unter dem Median (PBO {(pbo or 0.0) * 100:.0f} %)"))
-        verdict, why = "insufficient_evidence", tr("Insufficient evidence: ", "Zu wenig Belege: ") + "; ".join(reasons) + "."
+    judge = (timing, eval_years, dsr, pbo, n_trials)
+    verdict, why = _verdict(*judge)
+    # The run is a POST, which composes English (the summary is stored), so the German sentence rides along.
+    with use_lang("de"):
+        why_de = _verdict(*judge)[1]
 
     pos_change = position.diff().fillna(position)
     trade_rows = [
@@ -451,6 +461,7 @@ def run_strategy_backtest(
         "evidence": {
             "verdict": verdict,
             "why": why,
+            "why_de": why_de,
             "n_trials": n_trials,
             "n_trials_effective": n_eff,
             "dsr": dsr,
