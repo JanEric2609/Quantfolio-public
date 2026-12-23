@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api", tags=["family"])
 
 class PreferencesOut(BaseModel):
     language: str
+    language_set: bool = True
     ui_mode: str
     sections: list[str]
     knowledge_level: str

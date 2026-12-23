@@ -1,3 +1,4 @@
+import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,15 +32,13 @@ export function FamilyShell() {
   const { pathname } = useLocation();
 
   const level = data?.preferences.knowledge_level;
-  const lang2 = data?.preferences.language;
   const setLevel = useUiStore((s) => s.setLevel);
-  const setStoreLang = useUiStore((s) => s.setLang);
+  useAccountLanguage(data?.role === "family" ? data.preferences : undefined);
   const textSize = useUiStore((s) => s.textSize);
   const setTextSize = useUiStore((s) => s.setTextSize);
   useEffect(() => {
     if (level) setLevel(level);
-    if (lang2 === "de" || lang2 === "en") setStoreLang(lang2);
-  }, [level, lang2, setLevel, setStoreLang]);
+  }, [level, setLevel]);
 
   useEffect(() => {
     document.title = t("appName");

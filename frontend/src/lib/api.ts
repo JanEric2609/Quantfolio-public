@@ -4824,6 +4824,8 @@ export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>
 
 export type FamilyPreferences = {
   language: "de" | "en";
+  /** False while nobody chose a language for this account. */
+  language_set?: boolean;
   ui_mode: "simple" | "full";
   sections: string[];
   knowledge_level: "beginner" | "informed" | "expert";

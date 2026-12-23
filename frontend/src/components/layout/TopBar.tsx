@@ -1,6 +1,6 @@
+import { useSavePreferences } from "../../lib/i18n";
 import { Eye, EyeOff, Search } from "lucide-react";
 import { useTx } from "../../lib/pageText";
-import { api } from "../../lib/api";
 import { useUiStore } from "../../lib/store";
 import { cn } from "../../lib/utils";
 import { DensityToggle } from "../composed/DensityToggle";
@@ -22,11 +22,12 @@ export function TopBar() {
   const lang = useUiStore((s) => s.lang);
   const setLang = useUiStore((s) => s.setLang);
   const tx = useTx();
+  const savePreferences = useSavePreferences();
   const switchLanguage = () => {
     const next = lang === "de" ? "en" : "de";
     setLang(next);
     // Remembered on the account so every device opens in the same language.
-    void api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ language: next }) }).catch(() => undefined);
+    void savePreferences({ language: next }).catch(() => undefined);
   };
 
   return (

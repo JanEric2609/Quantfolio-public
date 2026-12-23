@@ -1,3 +1,4 @@
+import { rememberPickedLanguage } from "../lib/langChoice";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +45,7 @@ export function InvitePage() {
       await clearApiCache();
       queryClient.clear();
       setStoreLang(active);
+      if (lang) rememberPickedLanguage(lang);
       navigate("/family/welcome", { replace: true });
     },
     onError: (e: Error) => setError(/taken/i.test(e.message) ? t("invTaken") : /invite/i.test(e.message) ? t("invBad") : t("failed")),
@@ -53,7 +55,10 @@ export function InvitePage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-4">
       <div className="flex justify-end gap-2" role="group" aria-label={tx("Language")}>
         {(["de", "en"] as const).map((l) => (
-          <Button key={l} size="sm" variant={active === l ? "default" : "outline"} onClick={() => setLang(l)}>
+          <Button key={l} size="sm" variant={active === l ? "default" : "outline"} onClick={() => {
+            setLang(l);
+            setStoreLang(l);
+          }}>
             {l.toUpperCase()}
           </Button>
         ))}

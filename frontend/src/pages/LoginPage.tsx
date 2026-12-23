@@ -1,3 +1,4 @@
+import { rememberPickedLanguage } from "../lib/langChoice";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -226,7 +227,11 @@ export function LoginPage() {
             type="button"
             className="min-h-11 min-w-11 self-end rounded-md border border-border px-3 text-sm"
             aria-label={lang === "de" ? "Switch language to English" : "Sprache auf Deutsch umstellen"}
-            onClick={() => setLang(lang === "de" ? "en" : "de")}
+            onClick={() => {
+              const next = lang === "de" ? "en" : "de";
+              setLang(next);
+              rememberPickedLanguage(next);
+            }}
           >
             {lang === "de" ? "EN" : "DE"}
           </button>
