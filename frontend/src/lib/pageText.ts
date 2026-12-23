@@ -465,6 +465,8 @@ export const DE: Record<string, string> = {
   "Other": "Sonstiges",
   "Its bonds are hedged to euros, so the dollar does not move them.": "Die Anleihen sind in Euro abgesichert, der Dollar bewegt sie also nicht.",
   "Prices to": "Kurse bis",
+  "Your real book, deposits excluded, since": "Ihr echtes Depot ohne Einzahlungen seit",
+  "Portfolio > Risk instead measures today's holdings over up to a year.": "Depot > Risiko misst dagegen die heutigen Positionen über bis zu einem Jahr.",
   "Simple mix (EUR)": "Einfache Mischung (EUR)",
   "World, bonds, gold": "Welt, Anleihen, Gold",
   "calmer version": "ruhigere Variante",
