@@ -15,6 +15,7 @@ import {
   Lock,
   ShieldCheck,
   UserCog,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -51,6 +52,7 @@ export const PAGE_ICONS: Record<string, LucideIcon> = {
   verification: ShieldCheck,
   security: Lock,
   storage: HardDrive,
+  family: Users,
 };
 
 /** The Status page is not a catalog page (no settings), but lives under System. */
@@ -60,6 +62,15 @@ export const STATUS_PAGE: SettingsPageMeta = {
   area: "system",
   label: "Status & jobs",
   description: "Background worker, scheduled jobs, data providers, research extracts and bank sync.",
+};
+
+/** Family accounts has its own screen (no catalog settings); it is listed so people find it. */
+export const FAMILY_PAGE: SettingsPageMeta = {
+  group: "family",
+  path: "family",
+  area: "you",
+  label: "Family accounts",
+  description: "Invite family members to their own simple view.",
 };
 
 /** Old Control Center slugs → their new page. */
@@ -110,7 +121,9 @@ export function useSettingsModel(): SettingsModel | undefined {
   const schema = useSettingsSchema();
   return useMemo(() => {
     if (!schema.data) return undefined;
-    const pages = [...(schema.data.pages ?? []), STATUS_PAGE];
+    const catalogPages = schema.data.pages ?? [];
+    // Family sits after the owner's own pages in the "You" area; Status closes "System".
+    const pages = [...catalogPages, FAMILY_PAGE, STATUS_PAGE];
     const entries = Object.values(schema.data.catalog ?? {});
     const connections = schema.data.connections ?? [];
     return {

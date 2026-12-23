@@ -47,7 +47,7 @@ describe("OverviewView", () => {
     renderWith(119);
     expect(screen.getByText("Return (TWR)")).toBeTruthy();
     expect(screen.getByText(/4,20/)).toBeTruthy();
-    expect(screen.getByText("since 2026-06-06, not annualised")).toBeTruthy();
+    expect(screen.getByText("since 06.06.2026, not annualised")).toBeTruthy();
     expect(screen.queryByText("Return a year (TWR)")).toBeNull();
   });
 

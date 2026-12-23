@@ -94,7 +94,7 @@ export function SettingsNav() {
   const byPath = useMemo(() => attentionByPath(attention.data?.items), [attention.data]);
 
   return (
-    <nav aria-label="Control Center" className="space-y-4">
+    <nav aria-label="Control Center" className="space-y-3">
       <div className="relative">
         <label htmlFor="settings-search" className="sr-only">
           {tx("Search settings")}
@@ -169,14 +169,14 @@ export function SettingsPagePicker() {
         onChange={(event) => navigate(event.target.value ? `/settings/${event.target.value}` : "/settings")}
         className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-text-primary"
       >
-        <option value="">Overview</option>
+        <option value="">{tx("Overview")}</option>
         {AREAS.map((area) => (
-          <optgroup key={area.id} label={area.label}>
+          <optgroup key={area.id} label={tx(area.label)}>
             {(model?.pages ?? [])
               .filter((page) => page.area === area.id)
               .map((page) => (
                 <option key={page.path} value={page.path}>
-                  {page.label}
+                  {tx(page.label)}
                 </option>
               ))}
           </optgroup>

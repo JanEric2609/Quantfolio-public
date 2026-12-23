@@ -15,7 +15,7 @@ Matching rules (a text heuristic, so read the list as "probably unwired"):
   closing bracket), GET when absent;
 - health probes and inbound webhooks are listed apart: no page should call them.
 
-    python scripts/report_endpoints_without_screen.py            # list
+    python scripts/report_endpoints_without_screen.py            # list (also dead client functions; quarterly review)
     python scripts/report_endpoints_without_screen.py --count    # screens missing, one number
     python scripts/report_endpoints_without_screen.py --check    # gate: ledger may only shrink
 """
@@ -97,6 +97,26 @@ def uncalled() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     return screens, infra
 
 
+_EXPORT = re.compile(r"^export (?:const|(?:async )?function) (\w+)", re.M)
+
+
+def dead_clients(api_text: str, other_text: str) -> list[str]:
+    """Functions of ``lib/api.ts`` that nothing uses: their endpoint looks wired but no page calls it."""
+    return [
+        name for name in _EXPORT.findall(api_text)
+        if not re.search(rf"\b{name}\b", other_text) and len(re.findall(rf"\b{name}\b", api_text)) < 2
+    ]
+
+
+def _dead_clients_now() -> list[str]:
+    api = SRC / "lib" / "api.ts"
+    others = "\n".join(
+        p.read_text(encoding="utf-8", errors="ignore") for p in SRC.rglob("*.ts*")
+        if p != api and ".test." not in p.name
+    )
+    return dead_clients(api.read_text(encoding="utf-8"), others)
+
+
 def check() -> int:
     """Gate: a new operation without a screen fails; a wired one must leave the ledger."""
     screens, _ = uncalled()
@@ -124,3 +144,7 @@ if __name__ == "__main__":
         print(f"\n{len(screens)} operations without a frontend caller")
         print(f"{len(infra)} more are probes or webhooks no page should call: "
               + ", ".join(f"{m} {p}" for m, p in infra))
+        dead = _dead_clients_now()
+        print(f"\n{len(dead)} client functions in lib/api.ts that no page uses" + (":" if dead else ""))
+        for name in dead:
+            print(f"  {name}")

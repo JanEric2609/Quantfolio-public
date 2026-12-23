@@ -39,3 +39,13 @@ def test_longer_path_does_not_match_short_one():
 def test_endpoint_screen_ledger_only_shrinks():
     """A new endpoint no page calls fails here (AGENTS.md: wire every backend feature)."""
     assert report.check() == 0
+
+
+def test_dead_client_functions_are_the_ones_nothing_uses():
+    api = (
+        "export const usedByPage = () => 1;\n"
+        "export async function usedInside() {}\n"
+        "export const wrapper = () => usedInside();\n"
+        "export const dead = () => 2;\n"
+    )
+    assert report.dead_clients(api, "usedByPage(); wrapper();") == ["dead"]

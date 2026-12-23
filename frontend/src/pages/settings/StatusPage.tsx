@@ -1,6 +1,6 @@
 import { useTx } from "../../lib/pageText";
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { MaintenancePanel } from "./components/MaintenancePanel";
 import { AuditPanel } from "./components/AuditPanel";
 import { UpdaterPanel } from "./components/UpdaterPanel";
@@ -26,6 +26,7 @@ import { DkbSyncLogsTable } from "./components/DkbSyncLogsTable";
 import { BrokerSyncLogsTable } from "./components/BrokerSyncLogsTable";
 import { ResearchExtractsPanel } from "./components/ResearchExtractsPanel";
 import { useAttention, useSettingsModel } from "./lib/schema";
+import { TabNav } from "../../components/composed/TabNav";
 import { Table } from "../../components/ui/table";
 
 // Provider probes older than this are history, not current state.
@@ -49,68 +50,88 @@ function Section({ id, title, description, children }: { id: string; title: stri
   );
 }
 
+const STATUS_TABS = [
+  { param: "health", label: "Health" },
+  { param: "data", label: "Data" },
+  { param: "sync", label: "Bank sync" },
+  { param: "updates", label: "Updates" },
+] as const;
+
+/** Which tab holds each section, so links such as /settings/status#dkb keep working. */
+const SECTION_TAB: Record<string, string> = {
+  providers: "data", ai: "data", extracts: "data", coverage: "data", storage: "data", maintenance: "data",
+  dkb: "sync",
+  updates: "updates", audit: "updates",
+};
+
 export function StatusPage() {
   const tx = useTx();
+  const [params] = useSearchParams();
+  const { hash } = useLocation();
+  const section = hash.slice(1);
+  const wanted = params.get("tab") ?? SECTION_TAB[section] ?? "health";
+  const tab = STATUS_TABS.some((t) => t.param === wanted) ? wanted : "health";
+
+  useEffect(() => {
+    if (!section) return;
+    // The section may still be loading on the first frame; one short delay is enough.
+    const timer = window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: "start" }), 100);
+    return () => window.clearTimeout(timer);
+  }, [section, tab]);
+
   return (
-    <div className="space-y-10">
-      <header className="space-y-1">
+    <div className="space-y-8">
+      <header className="space-y-3">
         <h2 className="font-display text-2xl font-semibold text-text-primary">{tx("Status & jobs")}</h2>
-        <p className="text-sm text-text-secondary">{tx("Read-only health of everything running in the background.")}</p>
-        <nav aria-label={tx("On this page")} className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-sm">
-          {[
-            ["self-check", "Self-check"],
-            ["errors", "Errors"],
-            ["alerts", "Alerts this week"],
-            ["jobs", "Worker & jobs"],
-            ["providers", "Data providers"],
-            ["ai", "AI models"],
-            ["extracts", "Research extracts"],
-            ["dkb", "Bank & broker sync"],
-            ["coverage", "Price coverage"],
-            ["storage", "Database size"],
-            ["maintenance", "Data jobs"],
-            ["updates", "Updates"],
-            ["audit", "Audit log"],
-          ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="text-accent hover:underline">
-              {label}
-            </a>
-          ))}
-        </nav>
+        <TabNav ariaLabel={tx("Status sections")} defaultParam={tab} tabs={STATUS_TABS.map((t) => ({ param: t.param, label: tx(t.label) }))} />
       </header>
-      <SelfCheckSection />
-      <ErrorsSection />
-      <AlertsSection />
-      <JobsSection />
-      <ProvidersSection />
-      <AiSection />
-      <Section id="extracts" title={tx("Research extracts")} description={tx("Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.")}>
-        <ResearchExtractsPanel />
-      </Section>
-      <Section id="dkb" title={tx("Bank & broker sync")} description={tx("FinTS self-test and the history of DKB syncs, then the Scalable and Trading 212 syncs.")}>
-        <DkbDiagnosticsPanel />
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <h4 className="mb-3 text-sm font-medium">{tx("DKB sync history")}</h4>
-          <DkbSyncLogsTable />
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <h4 className="mb-3 text-sm font-medium">{tx("Scalable and Trading 212 sync history")}</h4>
-          <BrokerSyncLogsTable />
-        </div>
-      </Section>
-      <StorageSection />
-      <Section id="coverage" title={tx("Price coverage")} description={tx("How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.")}>
-        <DataCoveragePanel />
-      </Section>
-      <Section id="maintenance" title={tx("Data jobs")} description={tx("Run a data refresh by hand when a price or macro series looks stale.")}>
-        <MaintenancePanel />
-      </Section>
-      <Section id="updates" title={tx("Updates")} description={tx("Check or run the deploy from here (admin only).")}>
-        <UpdaterPanel />
-      </Section>
-      <Section id="audit" title={tx("Audit log")} description={tx("The latest recorded events: syncs, setting changes, trades.")}>
-        <AuditPanel />
-      </Section>
+      {tab === "health" ? (
+        <>
+          <SelfCheckSection />
+          <JobsSection />
+          <ErrorsSection />
+          <AlertsSection />
+        </>
+      ) : null}
+      {tab === "data" ? (
+        <>
+          <ProvidersSection />
+          <AiSection />
+          <Section id="extracts" title={tx("Research extracts")} description={tx("Point-in-time data behind Discover's insider, analyst-revision and factor signals. The WRDS exports are refreshed by hand; a stale one leaves its signal empty.")}>
+            <ResearchExtractsPanel />
+          </Section>
+          <Section id="coverage" title={tx("Price coverage")} description={tx("How much bar history is stored per symbol. Pick a symbol to see its range, gaps and source.")}>
+            <DataCoveragePanel />
+          </Section>
+          <Section id="maintenance" title={tx("Data jobs")} description={tx("Run a data refresh by hand when a price or macro series looks stale.")}>
+            <MaintenancePanel />
+          </Section>
+          <StorageSection />
+        </>
+      ) : null}
+      {tab === "sync" ? (
+        <Section id="dkb" title={tx("Bank & broker sync")} description={tx("FinTS self-test and the history of DKB syncs, then the Scalable and Trading 212 syncs.")}>
+          <DkbDiagnosticsPanel />
+          <div className="rounded-lg border border-border bg-surface p-4">
+            <h4 className="mb-3 text-sm font-medium">{tx("DKB sync history")}</h4>
+            <DkbSyncLogsTable />
+          </div>
+          <div className="rounded-lg border border-border bg-surface p-4">
+            <h4 className="mb-3 text-sm font-medium">{tx("Scalable and Trading 212 sync history")}</h4>
+            <BrokerSyncLogsTable />
+          </div>
+        </Section>
+      ) : null}
+      {tab === "updates" ? (
+        <>
+          <Section id="updates" title={tx("Updates")} description={tx("Check or run the deploy from here (admin only).")}>
+            <UpdaterPanel />
+          </Section>
+          <Section id="audit" title={tx("Audit log")} description={tx("The latest recorded events: syncs, setting changes, trades.")}>
+            <AuditPanel />
+          </Section>
+        </>
+      ) : null}
     </div>
   );
 }

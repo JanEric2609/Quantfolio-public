@@ -35,7 +35,7 @@ export function SettingsPage() {
   if (path in LEGACY_PATHS) return <Navigate to={`/settings/${LEGACY_PATHS[path]}`} replace />;
   if (!model) return <PageSkeleton />;
   const page = model.pageByPath.get(path);
-  if (!page || page.path === "status") return <Navigate to="/settings" replace />;
+  if (!page || page.path === "status" || page.path === "family") return <Navigate to="/settings" replace />;
   return <CatalogPage key={page.group} page={page} />;
 }
 
@@ -123,11 +123,26 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
           <span>
             Saved, waiting for a worker restart: {pendingHere.map((key) => catalog[key].label).join(", ")}.{" "}
-            <Link to="/settings/status" className="text-accent hover:underline">
+            <Link to="/settings/status#jobs" className="text-accent hover:underline">
               {tx("Status")}
             </Link>
           </span>
         </div>
+      ) : null}
+
+      {basic.length > 2 ? (
+        <nav aria-label={tx("On this page")} className="flex flex-wrap gap-2">
+          {basic.map((section) => (
+            <button
+              key={section.title}
+              type="button"
+              onClick={() => document.getElementById(sectionId(section.title))?.scrollIntoView({ block: "start", behavior: "smooth" })}
+              className="rounded-full border border-border px-3 py-1 text-xs text-text-secondary hover:bg-surface-2 hover:text-text-primary"
+            >
+              {section.title}
+            </button>
+          ))}
+        </nav>
       ) : null}
 
       <PageIntro page={page} dkbConnected={!!values.data?.integrations?.dkb?.configured} />

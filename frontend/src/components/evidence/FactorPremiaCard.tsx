@@ -6,6 +6,7 @@ import { Skeleton } from "../ui/skeleton";
 import { formatDateTime, formatNumber, formatPercent } from "../../lib/format";
 import { getFactorPremia, type FactorEvidenceCard } from "../../lib/api";
 import { Table } from "../ui/table";
+import { EvidenceCard } from "./EvidenceCard";
 
 function pa(value: number | null): string {
   return formatPercent(value, { digits: 1, signed: true });
@@ -89,6 +90,18 @@ function RegionTable({ cards }: { cards: FactorEvidenceCard[] }) {
           </tbody>
         </Table>
       </div>
+      <details className="text-xs text-text-muted">
+        <summary className="cursor-pointer">Evidence card</summary>
+        <div className="pt-2">
+          <EvidenceCard
+            window={`${first.start} to ${first.end}, monthly returns`}
+            cutoff="No language model: published signals"
+            trials={`${cards.length} strategies, fixed in advance`}
+            statistic={`${cards.filter((c) => c.passed).length} of ${cards.length} pass every check`}
+            sameMarket="Long-only against the market of the same region, after decay, costs and tax"
+          />
+        </div>
+      </details>
     </div>
   );
 }

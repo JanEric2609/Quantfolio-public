@@ -32,6 +32,7 @@ from app.foundation.quant_metrics import (
     n_trials_by_family,
     resolve_n_trials,
 )
+from app.lab.alphacrafter import search_stopped
 from app.lab.factor_premia import latest_cards
 from app.interface.api.params import LimitQuery
 
@@ -87,6 +88,10 @@ def n_trials_summary(
         }
         for gate, families in gate_families.items()
     ]
+    stopped = search_stopped(db)
+    for gate in gates:
+        if gate["gate"] == "alphacrafter_miner" and stopped:
+            gate["stopped"] = stopped
     grid = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, resolved, effective]
     return {
         "by_family": by_family,

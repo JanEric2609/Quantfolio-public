@@ -20,19 +20,10 @@ interface SummaryStripProps {
 
 export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
   return (
-    <div
-      className="flex items-stretch gap-0 overflow-x-auto border-b border-line"
-      style={{ minHeight: 96 }}
-    >
-      {metrics.map((metric, i) => (
-        <div
-          key={metric.label}
-          className="flex flex-col justify-center px-5"
-          style={{
-            borderRight: i < metrics.length - 1 ? "1px solid rgb(var(--c-border))" : undefined,
-            minWidth: 120,
-          }}
-        >
+    // Equal columns, top aligned, so labels and values sit on the same line across the row.
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] overflow-hidden border-b border-line">
+      {metrics.map((metric) => (
+        <div key={metric.label} className="-mb-px flex flex-col border-b border-r border-line px-4 py-4">
           <span
             className="text-[11px] uppercase flex items-center gap-1"
             style={{
@@ -82,7 +73,7 @@ export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
         </div>
       ))}
       {sparkline && (
-        <div className="ml-auto flex items-center px-3 opacity-60">{sparkline}</div>
+        <div className="flex items-center px-3 opacity-60">{sparkline}</div>
       )}
     </div>
   );
