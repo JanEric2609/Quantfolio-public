@@ -5,12 +5,14 @@ import { Badge } from "../../components/ui/badge";
 import { type DiscoverCandidate, parseConcerns } from "../../lib/api";
 import { ConcernBadges } from "./ConcernBadges";
 import { Table } from "../ui/table";
+import { useTx } from "../../lib/pageText";
 
 interface RejectedTableProps {
   candidates: DiscoverCandidate[];
 }
 
 export function RejectedTable({ candidates }: RejectedTableProps) {
+  const tx = useTx();
   const [expanded, setExpanded] = useState(false);
   const rejected = candidates.filter((c) => c.status === "rejected");
 
@@ -24,7 +26,7 @@ export function RejectedTable({ candidates }: RejectedTableProps) {
           className="flex items-center gap-2 text-sm font-semibold text-text-primary"
         >
           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          Rejected ({rejected.length})
+          {tx("Rejected (")}{rejected.length})
         </button>
       </CardHeader>
       {expanded && (
@@ -34,9 +36,9 @@ export function RejectedTable({ candidates }: RejectedTableProps) {
               <thead>
                 <tr className="border-b border-border">
                   <th className="text-left py-2 pr-4 font-medium text-text-secondary">Symbol</th>
-                  <th className="text-left py-2 pr-4 font-medium text-text-secondary">Stage Rejected</th>
-                  <th className="text-left py-2 pr-4 font-medium text-text-secondary">Flags</th>
-                  <th className="text-left py-2 font-medium text-text-secondary">Reason</th>
+                  <th className="text-left py-2 pr-4 font-medium text-text-secondary">{tx("Stage Rejected")}</th>
+                  <th className="text-left py-2 pr-4 font-medium text-text-secondary">{tx("Flags")}</th>
+                  <th className="text-left py-2 font-medium text-text-secondary">{tx("Reason")}</th>
                 </tr>
               </thead>
               <tbody>

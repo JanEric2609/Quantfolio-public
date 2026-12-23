@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { EvidenceCard } from "../../../components/evidence/EvidenceCard";
 import { useMemo, useState } from "react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
@@ -74,7 +74,7 @@ export function BacktestView() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={run} className="rounded-md bg-surface p-3 text-xs" aria-label="Backtest rule">
+      <form onSubmit={run} className="rounded-md bg-surface p-3 text-xs" aria-label={tx("Backtest rule")}>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <label className="block">
             <span className="text-text-muted">{tx("Ticker")}</span>
@@ -100,11 +100,11 @@ export function BacktestView() {
               {[5, 10, 15, 20].map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
-          <Button disabled={backtest.isPending}>{backtest.isPending ? "Running…" : "Run backtest"}</Button>
+          <Button disabled={backtest.isPending}>{backtest.isPending ? tx("Running…") : tx("Run backtest")}</Button>
         </div>
         {selected && <p className="mt-2 text-[11px] text-text-muted">{selected.about}</p>}
         <details className="mt-2">
-          <summary className="cursor-pointer text-text-secondary">Costs and tax ({commission} bp + {spread} bp{tax ? ", tax on" : ", tax off"})</summary>
+          <summary className="cursor-pointer text-text-secondary">{tx("Costs and tax (")}{commission} bp + {spread} bp{tax ? tx(", tax on") : tx(", tax off")})</summary>
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="text-text-muted">{tx("Commission (bp)")}</span>
@@ -117,7 +117,7 @@ export function BacktestView() {
             <label className="block">
               <span className="text-text-muted">{tx("Fund type for tax")}</span>
               <select value={fundClass} onChange={(e) => setFundClass(e.target.value as typeof fundClass)} className={`${inputCls} w-64`}>
-                {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{tx(f.label)}</option>)}
               </select>
             </label>
             <label className="flex items-center gap-2 pb-1">
@@ -126,12 +126,12 @@ export function BacktestView() {
             </label>
           </div>
         </details>
-        <p className="mt-2 text-[11px] text-text-muted">Every run counts as a trial: the more rules and settings you try, the higher the bar for any of them.</p>
+        <p className="mt-2 text-[11px] text-text-muted">{tx("Every run counts as a trial: the more rules and settings you try, the higher the bar for any of them.")}</p>
       </form>
 
       {backtest.error && (
         <div className="rounded-md border border-danger/30 bg-danger/10 p-3 text-sm">
-          {backtest.error instanceof Error ? backtest.error.message : "The backtest failed."}
+          {backtest.error instanceof Error ? backtest.error.message : tx("The backtest failed.")}
         </div>
       )}
       {backtest.data && !backtest.data.available && (
@@ -140,7 +140,7 @@ export function BacktestView() {
       {backtest.data?.available && <BacktestResultPanel r={backtest.data} />}
       {!backtest.data && !backtest.error && (
         <div className="rounded-md bg-surface p-6 text-center text-sm text-text-secondary">
-          Pick a rule and run it. You get the rule next to holding the same fund and next to the benchmark, and a verdict on whether the difference is more than luck.
+          {tx("Pick a rule and run it. You get the rule next to holding the same fund and next to the benchmark, and a verdict on whether the difference is more than luck.")}
         </div>
       )}
     </div>
@@ -163,10 +163,10 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
   }, [series, r.label, r.ticker, r.benchmark]);
 
   const metrics: MetricItem[] = [
-    { label: "Rule, a year", value: pct(s.strategy.cagr), hint: `holding: ${pct(s.buy_hold.cagr)}` },
-    { label: "Worst fall", value: pct(s.strategy.max_drawdown), hint: `holding: ${pct(s.buy_hold.max_drawdown)}` },
-    { label: "Invested", value: pct(s.strategy.exposure, 0), hint: `${s.strategy.trades ?? 0} trades` },
-    { label: "Costs + tax", value: eur((s.strategy.costs_eur ?? 0) + (s.strategy.taxes_eur ?? 0)), hint: "on €10.000" },
+    { label: tx("Rule, a year"), value: pct(s.strategy.cagr), hint: fill(tx("holding: {cagr}"), { cagr: pct(s.buy_hold.cagr) }) },
+    { label: tx("Worst fall"), value: pct(s.strategy.max_drawdown), hint: fill(tx("holding: {max_drawdown}"), { max_drawdown: pct(s.buy_hold.max_drawdown) }) },
+    { label: tx("Invested"), value: pct(s.strategy.exposure, 0), hint: fill(tx("{n} trades"), { n: s.strategy.trades ?? 0 }) },
+    { label: tx("Costs + tax"), value: eur((s.strategy.costs_eur ?? 0) + (s.strategy.taxes_eur ?? 0)), hint: "on €10.000" },
   ];
   const rows: [string, BacktestLineStats | null][] = [
     [r.label, s.strategy],
@@ -178,9 +178,9 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
     <>
       <section className={`rounded-md border p-3 text-sm ${v.tone}`} data-testid="verdict">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold">{v.title}</h2>
+          <h2 className="font-semibold">{tx(v.title)}</h2>
           <span className="text-[11px] text-text-muted">
-            {r.start} – {r.end} · {num(r.years, 1)} years after a {r.warmup_days}-day warm-up · EUR
+            {r.start} – {r.end} · {num(r.years, 1)}{" "}{tx("years after a")}{" "}{r.warmup_days}{tx("-day warm-up · EUR")}
           </span>
         </div>
         <p className="mt-1 text-text-secondary">{ev.why}</p>
@@ -191,14 +191,14 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       <div className="min-w-0 space-y-4">
 
       <section className="rounded-xl bg-surface p-4">
-        <h2 className="mb-1 text-sm font-semibold text-text-primary">Value of €100, after costs and tax</h2>
+        <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("Value of €100, after costs and tax")}</h2>
         <LineChart
-          ariaLabel="Backtest: rule, holding and benchmark"
+          ariaLabel={tx("Backtest: rule, holding and benchmark")}
           className="h-80"
           series={lines}
           yLog
-          xName="Date"
-          yName="€ (log scale)"
+          xName={tx("Date")}
+          yName={tx("€ (log scale)")}
           yFormat={(x) => formatNumber(x, { digits: 0 })}
         />
       </section>
@@ -206,12 +206,12 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       <section className="rounded-xl bg-surface p-4">
         <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("How far the rule fell from its high")}</h2>
         <LineChart
-          ariaLabel="Backtest drawdown"
+          ariaLabel={tx("Backtest drawdown")}
           className="h-40"
           area
           series={[{ name: "Drawdown", data: series.map((p) => [p.date, 100 * p.drawdown] as [string, number]), color: "#ef4444" }]}
-          xName="Date"
-          yName="% below the high"
+          xName={tx("Date")}
+          yName={tx("% below the high")}
           yFormat={(x) => `${Math.round(x)} %`}
         />
       </section>
@@ -219,7 +219,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       </div>
       <div className="min-w-0 space-y-4">
         <div className="rounded-md p-3 text-xs bg-surface space-y-1">
-          <h2 className="mb-1 text-sm font-semibold text-text-primary">Is it more than luck?</h2>
+          <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("Is it more than luck?")}</h2>
           {ev.verdict === "reference" ? (
             <p className="text-text-secondary">{tx("Nothing to test: this is what the timing rules are measured against.")}</p>
           ) : (
@@ -232,31 +232,26 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
                 trials={`${ev.n_trials} (${ev.n_trials_effective} distinct searches)`}
                 statistic={ev.sharpe_haircut == null ? null
                   : `Sharpe of the excess ${num(ev.sharpe_excess)}, ${num(ev.sharpe_haircut)} after the haircut`}
-                sameMarket={`Holding the same asset: ${pct(r.vs_buy_hold?.alpha)} a year against it`}
+                sameMarket={fill(tx("Holding the same asset: {alpha} a year against it"), { alpha: pct(r.vs_buy_hold?.alpha) })}
               />
               <p>
-                Deflated Sharpe of the excess over holding: <b className="font-mono">{num(ev.dsr)}</b> at {ev.n_trials} trials
-                ({num(ev.dsr_effective)} at {ev.n_trials_effective} distinct searches). Needs {ev.dsr_threshold}.
+                {tx("Deflated Sharpe of the excess over holding:")}{" "}<b className="font-mono">{num(ev.dsr)}</b> at {ev.n_trials}{" "}{tx("trials (")}{num(ev.dsr_effective)} at {ev.n_trials_effective}{" "}{tx("distinct searches). Needs")}{" "}{ev.dsr_threshold}.
               </p>
               <p>
-                Probability the best of {ev.pbo_grid_size} parameter settings is overfit:{" "}
-                <b className="font-mono">{ev.pbo == null ? "-" : pct(ev.pbo, 0)}</b>. Above {pct(ev.pbo_threshold, 0)} the
-                in-sample winner usually loses out of sample.
+                {tx("Probability the best of")}{" "}{ev.pbo_grid_size}{" "}{tx("parameter settings is overfit:")}{" "}
+                <b className="font-mono">{ev.pbo == null ? "-" : pct(ev.pbo, 0)}</b>{tx(". Above")}{" "}{pct(ev.pbo_threshold, 0)}{" "}{tx("the in-sample winner usually loses out of sample.")}
               </p>
-              <p>
-                Timing alpha against holding: {pct(r.vs_buy_hold?.alpha)} a year, t = {num(r.vs_buy_hold?.alpha_t_stat)}
-                {" "}(Newey-West).
-              </p>
+              <p>{fill(tx("Timing alpha against holding: {alpha} a year, t = {alpha_t_stat} (Newey-West)."), { alpha: pct(r.vs_buy_hold?.alpha), alpha_t_stat: num(r.vs_buy_hold?.alpha_t_stat) })}</p>
               {ev.min_track_record_years != null ? (
-                <p>Years of this excess needed to be 95 % sure it is above zero: {num(ev.min_track_record_years, 1)}.</p>
+                <p>{fill(tx("Years of this excess needed to be 95 % sure it is above zero: {min_track_record_years}."), { min_track_record_years: num(ev.min_track_record_years, 1) })}</p>
               ) : (
-                <p>The excess is not above zero, so no track record would make it significant.</p>
+                <p>{tx("The excess is not above zero, so no track record would make it significant.")}</p>
               )}
             </>
           )}
           {r.vs_benchmark && (
             <p className="text-text-muted">
-              Against {r.benchmark}: beta {num(r.vs_benchmark.beta)}, alpha {pct(r.vs_benchmark.alpha)} a year (t ={" "}
+              {tx("Against")}{" "}{r.benchmark}{tx(": beta")}{" "}{num(r.vs_benchmark.beta)}{tx(", alpha")}{" "}{pct(r.vs_benchmark.alpha)}{" "}{tx("a year (t =")}{" "}
               {num(r.vs_benchmark.alpha_t_stat)}).
             </p>
           )}
@@ -266,11 +261,11 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
             <thead className="text-text-muted">
               <tr>
                 <th className="text-left font-normal" />
-                <th className="text-right font-normal">Total</th>
-                <th className="text-right font-normal">A year</th>
+                <th className="text-right font-normal">{tx("Total")}</th>
+                <th className="text-right font-normal">{tx("A year")}</th>
                 <th className="text-right font-normal">Vol.</th>
                 <th className="text-right font-normal">{tx("Sharpe")}</th>
-                <th className="text-right font-normal">Worst fall</th>
+                <th className="text-right font-normal">{tx("Worst fall")}</th>
               </tr>
             </thead>
             <tbody className="font-mono tabular-nums">
@@ -286,7 +281,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
               ))}
             </tbody>
           </Table>
-          <p className="mt-2 text-[11px] text-text-muted">Sharpe in excess of {pct(r.risk_free)} cash.</p>
+          <p className="mt-2 text-[11px] text-text-muted">{fill(tx("Sharpe in excess of {risk_free} cash."), { risk_free: pct(r.risk_free) })}</p>
         </div>
       </div>
       </div>
@@ -296,7 +291,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
           <summary className="cursor-pointer text-sm font-semibold text-text-primary">Trades ({r.trades!.length})</summary>
           <Table className="mt-2 w-full">
             <thead className="text-text-muted">
-              <tr><th className="text-left font-normal">Date</th><th className="text-left font-normal">Side</th><th className="text-right font-normal">Price (EUR)</th></tr>
+              <tr><th className="text-left font-normal">{tx("Date")}</th><th className="text-left font-normal">{tx("Side")}</th><th className="text-right font-normal">{tx("Price (EUR)")}</th></tr>
             </thead>
             <tbody>
               {r.trades!.map((t) => (
@@ -312,10 +307,10 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       )}
 
       <details className="rounded-md p-3 text-xs text-text-secondary bg-surface">
-        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Assumptions</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-text-primary">{tx("Assumptions")}</summary>
         <div className="mt-2 space-y-1">
           {Object.values(r.assumptions ?? {}).map((a) => <p key={a}>{a}</p>)}
-          <p className="text-text-muted">A backtest, not a forecast or advice.</p>
+          <p className="text-text-muted">{tx("A backtest, not a forecast or advice.")}</p>
         </div>
       </details>
     </>

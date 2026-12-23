@@ -23,6 +23,7 @@ import {
 } from "../../lib/api";
 import { timeAgo } from "../../lib/relativeTime";
 import { RecommendationCard } from "./components/RecommendationCard";
+import { useTx, fill } from "../../lib/pageText";
 
 const ACCEPTED_KEY = ["advisor-accepted"] as const;
 
@@ -44,15 +45,17 @@ function SectionHeading({ id, children, count }: { id: string; children: React.R
 }
 
 function ErrorLine({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const tx = useTx();
   return (
     <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
       <span>{message}</span>
-      <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={onRetry}>Retry</Button>
+      <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={onRetry}>{tx("Retry")}</Button>
     </div>
   );
 }
 
 function NotificationRow({ item, onRead, reading }: { item: NotificationItem; onRead: (id: string) => void; reading: boolean }) {
+  const tx = useTx();
   const internal = item.href?.startsWith("/");
   const title = <span className={item.read_at ? "text-text-secondary" : "font-medium text-text-primary"}>{item.title}</span>;
   return (
@@ -73,10 +76,10 @@ function NotificationRow({ item, onRead, reading }: { item: NotificationItem; on
           variant="ghost"
           className="h-11 shrink-0 px-3 text-xs"
           disabled={reading}
-          aria-label={`Mark "${item.title}" as read`}
+          aria-label={fill(tx("Mark \"{title}\" as read"), { title: item.title })}
           onClick={() => onRead(item.id)}
         >
-          Mark read
+          {tx("Mark read")}
         </Button>
       )}
     </li>
@@ -84,6 +87,7 @@ function NotificationRow({ item, onRead, reading }: { item: NotificationItem; on
 }
 
 function AcceptedSection() {
+  const tx = useTx();
   const accepted = useQuery({
     queryKey: ACCEPTED_KEY,
     queryFn: () => api<AcceptedRecommendations>("/api/portfolio/advisor/accepted"),
@@ -93,10 +97,9 @@ function AcceptedSection() {
   if (accepted.isLoading || (waiting.length === 0 && done.length === 0)) return null;
   return (
     <section aria-labelledby="decide-accepted" className="space-y-3">
-      <SectionHeading id="decide-accepted" count={waiting.length}>Accepted</SectionHeading>
+      <SectionHeading id="decide-accepted" count={waiting.length}>{tx("Accepted")}</SectionHeading>
       <p className="text-sm text-text-secondary">
-        Place the order at your broker. The next DKB, Scalable or Trading 212 sync finds the trade and marks it done; there is
-        nothing to log by hand.
+        {tx("Place the order at your broker. The next DKB, Scalable or Trading 212 sync finds the trade and marks it done; there is nothing to log by hand.")}
       </p>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
         {waiting.map((item) => (
@@ -104,8 +107,8 @@ function AcceptedSection() {
             <Hourglass className="h-4 w-4 text-text-muted" aria-hidden="true" />
             <span className="font-mono font-semibold">{item.ticker ?? item.name ?? "—"}</span>
             <span className="text-text-secondary">
-              {item.side === "sell" ? "sell" : "buy"} · waiting for the trade
-              {item.accepted_at ? ` · accepted ${timeAgo(item.accepted_at)}` : ""}
+              {item.side === "sell" ? "sell" : "buy"}{" "}{tx("· waiting for the trade")}
+              {item.accepted_at ? fill(tx(" · accepted {accepted_at}"), { accepted_at: timeAgo(item.accepted_at) }) : ""}
             </span>
             <span className="ml-auto flex gap-3">
               {item.links.map((link) => (
@@ -122,9 +125,9 @@ function AcceptedSection() {
             <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
             <span className="font-mono font-semibold">{item.ticker ?? item.name ?? "—"}</span>
             <span className="text-text-secondary">
-              done at {item.broker_label ?? "your broker"}
-              {item.units != null ? ` (${item.units > 0 ? "+" : ""}${item.units} units)` : ""}
-              {item.executed_at ? `, found ${timeAgo(item.executed_at)}` : ""}
+              {tx("done at")}{" "}{item.broker_label ?? tx("your broker")}
+              {item.units != null ? fill(tx(" ({n}{units} units)"), { n: item.units > 0 ? "+" : "", units: item.units }) : ""}
+              {item.executed_at ? fill(tx(", found {executed_at}"), { executed_at: timeAgo(item.executed_at) }) : ""}
             </span>
           </li>
         ))}
@@ -140,6 +143,7 @@ function AcceptedSection() {
  * ordered for you, and the next broker sync finds the trade.
  */
 export function DecidePage() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const pending = usePendingRecommendations();
   const notifications = useNotifications();
@@ -176,13 +180,12 @@ export function DecidePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Decide" subtitle="Recommendations and alerts that are waiting for you." />
+      <PageHeader title={tx("Decide")} subtitle={tx("Recommendations and alerts that are waiting for you.")} />
 
       <section aria-labelledby="decide-recs" className="space-y-3">
-        <SectionHeading id="decide-recs" count={total}>Recommendations</SectionHeading>
+        <SectionHeading id="decide-recs" count={total}>{tx("Recommendations")}</SectionHeading>
         <p className="text-sm text-text-secondary">
-          Accepting records your decision and keeps the links to your broker. Nothing is ordered for you; snoozed
-          ones come back after 7 days.
+          {tx("Accepting records your decision and keeps the links to your broker. Nothing is ordered for you; snoozed ones come back after 7 days.")}
         </p>
         {pending.isLoading ? (
           <div className="space-y-3">
@@ -190,16 +193,16 @@ export function DecidePage() {
             <Skeleton className="h-40 w-full" />
           </div>
         ) : pending.isError ? (
-          <ErrorLine message="Could not load the recommendations." onRetry={() => pending.refetch()} />
+          <ErrorLine message={tx("Could not load the recommendations.")} onRetry={() => pending.refetch()} />
         ) : recs.length === 0 ? (
           <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-sm">
             <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
             <span>
-              No decision waiting.
+              {tx("No decision waiting.")}
               {researchCount > 0 &&
                 (researchCount === 1
-                  ? " 1 idea is in Discover as research. It has not passed the evidence test yet."
-                  : ` ${researchCount} ideas are in Discover as research. None has passed the evidence test yet.`)}
+                  ? tx(" 1 idea is in Discover as research. It has not passed the evidence test yet.")
+                  : fill(tx(" {researchCount} ideas are in Discover as research. None has passed the evidence test yet."), { researchCount }))}
             </span>
           </div>
         ) : (
@@ -215,7 +218,7 @@ export function DecidePage() {
               ))}
             </div>
             {total > recs.length && (
-              <p className="text-center text-xs text-text-secondary">Showing the newest {recs.length} of {total}.</p>
+              <p className="text-center text-xs text-text-secondary">{fill(tx("Showing the newest {n} of {total}."), { n: recs.length, total })}</p>
             )}
           </>
         )}
@@ -225,7 +228,7 @@ export function DecidePage() {
 
       <section aria-labelledby="decide-alerts" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <SectionHeading id="decide-alerts" count={unread}>Alerts</SectionHeading>
+          <SectionHeading id="decide-alerts" count={unread}>{tx("Alerts")}</SectionHeading>
           {unread > 0 && (
             <Button
               type="button"
@@ -234,16 +237,16 @@ export function DecidePage() {
               disabled={readAll.isPending}
               onClick={() => readAll.mutate()}
             >
-              <CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all read
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />{" "}{tx("Mark all read")}
             </Button>
           )}
         </div>
         {notifications.isLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : notifications.isError ? (
-          <ErrorLine message="Could not load your alerts." onRetry={() => notifications.refetch()} />
+          <ErrorLine message={tx("Could not load your alerts.")} onRetry={() => notifications.refetch()} />
         ) : notes.length === 0 ? (
-          <div className="rounded-lg border border-border bg-surface p-4 text-sm text-text-secondary">No alerts.</div>
+          <div className="rounded-lg border border-border bg-surface p-4 text-sm text-text-secondary">{tx("No alerts.")}</div>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {notes.map((item) => (

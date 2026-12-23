@@ -80,15 +80,15 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
         {showTestPid && (
           <label
             className="flex min-h-11 shrink-0 cursor-pointer select-none items-center gap-1.5 sm:min-h-0"
-            title="Uses a shared community test product ID for connectivity only — not your registered ID."
+            title={tx("Uses a shared community test product ID for connectivity only — not your registered ID.")}
           >
             <Badge variant={useTestPid ? "default" : "secondary"} className="text-[10px] px-1.5 py-0 leading-tight">
-              Test PID
+              {tx("Test PID")}
             </Badge>
             <Switch
               checked={useTestPid}
               onCheckedChange={(checked) => setUseTestPid(checked)}
-              aria-label="Use the shared test product ID"
+              aria-label={tx("Use the shared test product ID")}
               className="h-4 w-7"
             />
           </label>
@@ -107,7 +107,7 @@ export function DkbSyncButton({ showState = false, showTestPid = true }: {
         </Button>
       )}
       {showDiagnosticsLink && (
-        <Button asChild variant="outline" size="sm" className="w-full sm:w-auto" disabled={sync.isPending} title="Open Control Center → Status → Bank & broker sync">
+        <Button asChild variant="outline" size="sm" className="w-full sm:w-auto" disabled={sync.isPending} title={tx("Open Control Center → Status → Bank & broker sync")}>
           <Link to="/settings/status#dkb">{tx("Diagnostics")}</Link>
         </Button>
       )}

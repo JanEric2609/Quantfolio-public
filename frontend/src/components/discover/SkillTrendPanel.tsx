@@ -6,6 +6,7 @@ import { Skeleton } from "../ui/skeleton";
 import { formatDate, formatNumber, formatPercent } from "../../lib/format";
 import { getSkillSummary, getSkillTrend, type DiscoverySkillSnapshot, type DiscoverySkillSummary } from "../../lib/api";
 import { hitRateSample, icSample, TOO_EARLY, type WindowInfo } from "../../lib/sampleSize";
+import { useTx, fill } from "../../lib/pageText";
 
 function buildTimeSeries(
   data: DiscoverySkillSnapshot[],
@@ -29,6 +30,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 /** The headline numbers: judged per date and against the passive core. */
 function SkillSummaryRow({ summary }: { summary: DiscoverySkillSummary }) {
+  const tx = useTx();
   // Below the minimum sample a number reads as information and is noise.
   // Predictions are judged over about a month, so weekly dates overlap: the
   // backend also counts independent months and clusters the interval.
@@ -52,37 +54,36 @@ function SkillSummaryRow({ summary }: { summary: DiscoverySkillSummary }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <Stat
-        label={`Beat ${summary.benchmark}`}
+        label={fill(tx("Beat {benchmark}"), { benchmark: summary.benchmark })}
         value={summary.hit_rate == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.hit_rate, { decimals: 0 }))}
         note={hits.note}
       />
       <Stat
-        label={`Average vs ${summary.benchmark}`}
+        label={fill(tx("Average vs {benchmark}"), { benchmark: summary.benchmark })}
         value={summary.mean_excess_return == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.mean_excess_return, { decimals: 1 }))}
-        note="per prediction, in EUR"
+        note={tx("per prediction, in EUR")}
       />
       <Stat
-        label="Rank IC"
+        label={tx("Rank IC")}
         value={ic}
-        note={`${ics.note}${ics.enough ? ` with ≥ ${summary.min_ic_names} names` : ""}`}
+        note={`${ics.note}${ics.enough ? ` ${fill(tx("with ≥ {n} names"), { n: summary.min_ic_names })}` : ""}`}
       />
       <Stat
-        label="Pending"
+        label={tx("Pending")}
         value={String(summary.pending)}
-        note={summary.next_resolve_at ? `next resolves ${formatDate(summary.next_resolve_at)}` : undefined}
+        note={summary.next_resolve_at ? fill(tx("next resolves {next_resolve_at}"), { next_resolve_at: formatDate(summary.next_resolve_at) }) : undefined}
       />
     </div>
   );
 }
 
 function OpenCalls({ summary }: { summary: DiscoverySkillSummary }) {
+  const tx = useTx();
   const calls = summary.open_calls ?? [];
   if (calls.length === 0) return null;
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">
-        Open calls · {summary.pending} waiting
-      </p>
+      <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">{fill(tx("Open calls · {pending} waiting"), { pending: summary.pending })}</p>
       <div className="divide-y divide-border rounded-md border border-border">
         {calls.map((c) => (
           <div key={`${c.symbol}-${c.predicted_at}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
@@ -96,7 +97,7 @@ function OpenCalls({ summary }: { summary: DiscoverySkillSummary }) {
           </div>
         ))}
       </div>
-      <p className="text-xs text-text-muted">Price move since the call, in the listing's currency. The score is judged against {summary.benchmark} in EUR when the month ends.</p>
+      <p className="text-xs text-text-muted">{fill(tx("Price move since the call, in the listing's currency. The score is judged against {benchmark} in EUR when the month ends."), { benchmark: summary.benchmark })}</p>
     </div>
   );
 }
@@ -112,6 +113,7 @@ function LoadingSkeleton() {
 }
 
 export function SkillTrendPanel() {
+  const tx = useTx();
   const { data, isLoading, error } = useQuery({
     queryKey: ["discover-skill-trend"],
     queryFn: getSkillTrend,
@@ -126,7 +128,7 @@ export function SkillTrendPanel() {
   if (error) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-danger">Failed to load prediction skill data.</p>
+        <p className="text-sm text-danger">{tx("Failed to load prediction skill data.")}</p>
       </Card>
     );
   }
@@ -137,7 +139,7 @@ export function SkillTrendPanel() {
     return (
       <Card className="p-6 space-y-5">
         <CardHeader className="p-0">
-          <CardTitle className="text-sm font-semibold">Prediction Skill</CardTitle>
+          <CardTitle className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0 space-y-5">
           {summary && summary.pending + summary.resolved > 0 ? (
@@ -146,7 +148,7 @@ export function SkillTrendPanel() {
               <OpenCalls summary={summary} />
             </>
           ) : (
-            <p className="text-sm text-text-muted">No calls yet. Run a discovery funnel; each shortlist pick is scored a month later.</p>
+            <p className="text-sm text-text-muted">{tx("No calls yet. Run a discovery funnel; each shortlist pick is scored a month later.")}</p>
           )}
         </CardContent>
       </Card>
@@ -173,13 +175,13 @@ export function SkillTrendPanel() {
   return (
     <Card className="p-6 space-y-6">
       <CardHeader className="p-0">
-        <CardTitle className="text-sm font-semibold">Prediction Skill</CardTitle>
+        <CardTitle className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
       </CardHeader>
       <CardContent className="p-0 space-y-5">
         {summary && <SkillSummaryRow summary={summary} />}
         {summary && <OpenCalls summary={summary} />}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">Rank IC per prediction date</p>
+          <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">{tx("Rank IC per prediction date")}</p>
           <LineChart
             series={[
               { name: "Rank IC", data: icData, color: "#38a8ff" },
@@ -189,12 +191,12 @@ export function SkillTrendPanel() {
             yFormat={(v: number) => formatNumber(v, { digits: 2 })}
             area
             height={220}
-            ariaLabel="Rank IC over time"
+            ariaLabel={tx("Rank IC over time")}
           />
         </div>
         <div className="space-y-2">
           <p className="text-xs font-medium text-text-secondary uppercase tracking-wide">
-            Hit rate: beat {summary?.benchmark ?? "the benchmark"}
+            {tx("Hit rate: beat")}{" "}{summary?.benchmark ?? tx("the benchmark")}
           </p>
           <LineChart
             series={[
@@ -206,7 +208,7 @@ export function SkillTrendPanel() {
             tooltipFormat={(v: number) => formatPercent(v, { digits: 1 })}
             area
             height={220}
-            ariaLabel="Share of predictions that beat the benchmark over time"
+            ariaLabel={tx("Share of predictions that beat the benchmark over time")}
           />
         </div>
       </CardContent>

@@ -8,6 +8,7 @@ import { GlossaryTooltip } from "./GlossaryTooltip";
 import { MetricTooltip } from "./MetricTooltip";
 import { METRIC_META, getMetricSeverity } from "../../lib/metricMeta";
 import { Sparkline } from "../charts/Sparkline";
+import { useTx, fill } from "../../lib/pageText";
 
 export interface KpiTileProps {
   label: string;
@@ -48,6 +49,7 @@ export function KpiTile({
   sparkline,
   mono = true,
 }: KpiTileProps) {
+  const tx = useTx();
   const deltaInfo = delta != null ? formatSignedDelta(delta, deltaFormat ?? deltaKind ?? "percent", { currency: deltaCurrency }) : null;
 
   const autoSeverity =
@@ -70,7 +72,7 @@ export function KpiTile({
             <HelpCircle size={12} aria-hidden />
           </MetricTooltip>
         ) : resolvedGlossaryKey ? (
-          <GlossaryTooltip k={resolvedGlossaryKey} ariaLabel={`About ${label}`} iconOnly>
+          <GlossaryTooltip k={resolvedGlossaryKey} ariaLabel={fill(tx("About {label}"), { label })} iconOnly>
             <span data-glossary-key={resolvedGlossaryKey} className="inline-flex text-text-muted">
               <HelpCircle size={12} aria-hidden />
             </span>
@@ -83,7 +85,7 @@ export function KpiTile({
           <DeltaText delta={deltaInfo} />
         </div>
       )}
-      {sparkline?.length ? <Sparkline data={sparkline} ariaLabel={`${label} sparkline`} /> : null}
+      {sparkline?.length ? <Sparkline data={sparkline} ariaLabel={fill(tx("{label} sparkline"), { label })} /> : null}
     </Card>
   );
 }

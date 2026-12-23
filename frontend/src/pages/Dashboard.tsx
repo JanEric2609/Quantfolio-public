@@ -21,7 +21,7 @@ import { type PortfolioRange, usePortfolioHistory } from "../hooks/usePortfolioH
 import { CHART_RANGES } from "../lib/chartRange";
 import { usePriceMoves } from "../hooks/usePriceMoves";
 import { useIsPhone } from "../hooks/useMediaQuery";
-import { useTx } from "../lib/pageText";
+import { useTx, fill } from "../lib/pageText";
 import { assetClassLabel } from "../lib/assetClass";
 
 const ranges = CHART_RANGES;
@@ -47,6 +47,7 @@ function allocationSlices(positions: WealthSummary["positions"], tx: (text: stri
 }
 
 export function Dashboard() {
+  const txt = useTx();
   const isPhone = useIsPhone();
   const tx = useTx();
   const [range, setRange] = useState<PortfolioRange>("1M");
@@ -77,7 +78,7 @@ export function Dashboard() {
     <div className="space-y-6">
       {/* One instance only (DkbSyncButton owns the sync session): beside the title from sm up,
           a full-width block under it on a phone, where the header row has no room for it. */}
-      <PageHeader title="Overview" actions={isPhone ? undefined : <div className="flex items-center gap-3"><RegimeBadge /><DkbSyncButton showState /></div>} />
+      <PageHeader title={txt("Overview")} actions={isPhone ? undefined : <div className="flex items-center gap-3"><RegimeBadge /><DkbSyncButton showState /></div>} />
       {isPhone && (
         <div className="flex flex-col gap-3">
           <RegimeBadge />
@@ -93,15 +94,15 @@ export function Dashboard() {
       {wealth.isError && (
         <Card>
           <CardContent className="flex items-center justify-between gap-3">
-            <div className="text-sm text-danger">Failed to load portfolio data. Please try again later.</div>
-            <button onClick={() => wealth.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">Retry</button>
+            <div className="text-sm text-danger">{txt("Failed to load portfolio data. Please try again later.")}</div>
+            <button onClick={() => wealth.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{txt("Retry")}</button>
           </CardContent>
         </Card>
       )}
 
       <Card>
         <CardHeader className="flex-col items-start justify-between gap-3 space-y-0 sm:flex-row sm:items-center">
-          <CardTitle>Portfolio value</CardTitle>
+          <CardTitle>{txt("Portfolio value")}</CardTitle>
           <ToggleGroup type="single" value={range} className="max-w-full flex-wrap justify-start" onValueChange={(value) => value && setRange(value as PortfolioRange)}>
             {ranges.map((item) => <ToggleGroupItem key={item.key} value={item.key} size="sm">{item.label}</ToggleGroupItem>)}
           </ToggleGroup>
@@ -112,7 +113,7 @@ export function Dashboard() {
           ) : (
             <LineChart
               height={360}
-              ariaLabel="Portfolio value over time"
+              ariaLabel={txt("Portfolio value over time")}
               series={[{ name: "Portfolio value", data: snapshots.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
               yFormat={(value) => formatCurrency(value, reportCurrency, { compact: true })}
               tooltipFormat={(value) => formatCurrency(value, reportCurrency)}
@@ -132,10 +133,10 @@ export function Dashboard() {
           </>
         ) : (
           <>
-            <KpiTile label="Net worth" value={formatCurrency(wealth.data?.total_value, reportCurrency)} glossaryKey="net_worth" sparkline={snapshots.map((item) => item.total_value)} />
-            <KpiTile label="Today's change" value={<DeltaText delta={delta} />} tone={delta.tone === "down" ? "bad" : delta.tone === "up" ? "good" : "neutral"} />
-            <KpiTile label="30-day cashflow" value={formatCurrency(cashflowNet, reportCurrency, { signed: true })} tone={(cashflowNet ?? 0) < 0 ? "bad" : "good"} />
-            <KpiTile label="Holdings" value={String(positions.length)} />
+            <KpiTile label={txt("Net worth")} value={formatCurrency(wealth.data?.total_value, reportCurrency)} glossaryKey="net_worth" sparkline={snapshots.map((item) => item.total_value)} />
+            <KpiTile label={txt("Today's change")} value={<DeltaText delta={delta} />} tone={delta.tone === "down" ? "bad" : delta.tone === "up" ? "good" : "neutral"} />
+            <KpiTile label={txt("30-day cashflow")} value={formatCurrency(cashflowNet, reportCurrency, { signed: true })} tone={(cashflowNet ?? 0) < 0 ? "bad" : "good"} />
+            <KpiTile label={txt("Holdings")} value={String(positions.length)} />
           </>
         )}
       </div>
@@ -143,17 +144,17 @@ export function Dashboard() {
       <BrokerFilterToggle brokers={brokerFilter.brokers} value={brokerFilter.filter} onChange={brokerFilter.setFilter} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Allocation by asset type</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{txt("Allocation by asset type")}</CardTitle></CardHeader>
           <CardContent>
             {wealth.isLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : (
-              <DonutChart className="h-72" ariaLabel="Allocation by asset class" slices={slices} />
+              <DonutChart className="h-72" ariaLabel={txt("Allocation by asset class")} slices={slices} />
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Largest positions</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{txt("Largest positions")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {wealth.isLoading ? (
               <>
@@ -183,11 +184,11 @@ export function Dashboard() {
                     </div>
                     <div className="text-right font-mono text-sm tabular-nums">
                       <div>{formatCurrency(position.current_value, position.currency)}</div>
-                      <div className="text-xs">{move?.deltaPct == null ? <span className="text-text-muted">No day move</span> : <DeltaText delta={formatSignedDelta(move.deltaPct, "percent")} />}</div>
+                      <div className="text-xs">{move?.deltaPct == null ? <span className="text-text-muted">{txt("No day move")}</span> : <DeltaText delta={formatSignedDelta(move.deltaPct, "percent")} />}</div>
                     </div>
                   </div>
                 ))}
-                {!largestPositions.length && <div className="text-sm text-text-muted">No positions mirrored yet.</div>}
+                {!largestPositions.length && <div className="text-sm text-text-muted">{txt("No positions mirrored yet.")}</div>}
               </>
             )}
           </CardContent>
@@ -195,12 +196,12 @@ export function Dashboard() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Recent activity</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{txt("Recent activity")}</CardTitle></CardHeader>
         <CardContent>
           {activity.isError ? (
             <div className="flex items-center justify-between gap-3">
-              <div className="text-sm text-danger">Failed to load activity data. Please try again later.</div>
-              <button onClick={() => activity.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">Retry</button>
+              <div className="text-sm text-danger">{txt("Failed to load activity data. Please try again later.")}</div>
+              <button onClick={() => activity.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{txt("Retry")}</button>
             </div>
           ) : activity.isLoading ? (
             <div className="space-y-3">
@@ -214,20 +215,20 @@ export function Dashboard() {
               ))}
             </div>
           ) : (
-            <DataTable data={(activity.data ?? []).slice(0, 10)} columns={activityColumns} emptyState="No mirrored activity yet." />
+            <DataTable data={(activity.data ?? []).slice(0, 10)} columns={activityColumns} emptyState={txt("No mirrored activity yet.")} />
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Synced depots</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{txt("Synced depots")}</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2 xl:grid-cols-3">
-          <MirrorMetric label="Accounts mirrored" value={String(syncedAccounts.length)} />
+          <MirrorMetric label={txt("Accounts mirrored")} value={String(syncedAccounts.length)} />
           {syncedBrokers.map((row) => (
-            <MirrorMetric key={row.source} label={`${row.label} securities value`} value={formatCurrency(row.securities, reportCurrency)} />
+            <MirrorMetric key={row.source} label={fill(txt("{label} securities value"), { label: row.label })} value={formatCurrency(row.securities, reportCurrency)} />
           ))}
-          <MirrorMetric label="Manual external value" value={formatCurrency(wealth.data?.manual_value, reportCurrency)} />
-          <MirrorMetric label="Snapshot" value={wealth.data?.last_snapshot ? formatDate(wealth.data.last_snapshot) : "Not recorded"} />
+          <MirrorMetric label={txt("Manual external value")} value={formatCurrency(wealth.data?.manual_value, reportCurrency)} />
+          <MirrorMetric label={txt("Snapshot")} value={wealth.data?.last_snapshot ? formatDate(wealth.data.last_snapshot) : "Not recorded"} />
         </CardContent>
       </Card>
     </div>

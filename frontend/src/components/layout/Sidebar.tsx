@@ -4,6 +4,7 @@ import { isEntryActive, isResearchToolPath, sidebarGroups, type RouteEntry } fro
 import { useUiStore } from "../../lib/store";
 import { groupLabel, navLabel } from "../../lib/navLabels";
 import { Switch } from "../ui/switch";
+import { useTx } from "../../lib/pageText";
 
 const GROUPS = sidebarGroups();
 const ADMIN_ENTRIES = GROUPS.find((g) => g.id === "admin")?.items ?? [];
@@ -34,6 +35,7 @@ function NavItem({ entry, pathname }: { entry: RouteEntry; pathname: string }) {
 const GROUP_LABEL = "px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted";
 
 function PrimaryNav({ pathname }: { pathname: string }) {
+  const tx = useTx();
   const lang = useUiStore((s) => s.lang);
   const showResearchTools = useUiStore((s) => s.showResearchTools);
   const setShowResearchTools = useUiStore((s) => s.setShowResearchTools);
@@ -43,7 +45,7 @@ function PrimaryNav({ pathname }: { pathname: string }) {
   const toolsOpen = showResearchTools || onToolRoute;
 
   return (
-    <nav aria-label="Primary" className="flex-1 overflow-y-auto py-3">
+    <nav aria-label={tx("Primary")} className="flex-1 overflow-y-auto py-3">
       {MAIN_GROUPS.map((group) => {
         const isTools = group.id === "tools";
         const labelId = `nav-group-${group.id}`;
@@ -53,8 +55,8 @@ function PrimaryNav({ pathname }: { pathname: string }) {
               <div className="flex items-center justify-between pb-1 pr-1">
                 <span id={labelId} className={cn(GROUP_LABEL, "pb-0")}>{groupLabel(group.id, group.label, lang)}</span>
                 <Switch
-                  aria-label="Show research tools"
-                  title={onToolRoute ? "Open while you are in a research tool" : undefined}
+                  aria-label={tx("Show research tools")}
+                  title={onToolRoute ? tx("Open while you are in a research tool") : undefined}
                   checked={toolsOpen}
                   disabled={onToolRoute}
                   onCheckedChange={setShowResearchTools}

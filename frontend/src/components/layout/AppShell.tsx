@@ -12,6 +12,7 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useUiStore } from "../../lib/store";
 import { useGlobalHotkeys } from "../../lib/hotkeys";
 import { api, type AuthMeResponse, type MeResponse } from "../../lib/api";
+import { useTx } from "../../lib/pageText";
 
 const MAIN_ID = "main-content";
 
@@ -21,6 +22,7 @@ function sectionOf(pathname: string): string {
 }
 
 export function AppShell() {
+  const tx = useTx();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const { title, noPageHeader } = useRouteMeta();
@@ -79,7 +81,7 @@ export function AppShell() {
   if (isLoading || role.isLoading) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">
-        <span className="text-text-secondary text-sm">Loading...</span>
+        <span className="text-text-secondary text-sm">{tx("Loading...")}</span>
       </div>
     );
   }
@@ -102,7 +104,7 @@ export function AppShell() {
         }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-fg"
       >
-        Skip to content
+        {tx("Skip to content")}
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-col">
@@ -124,8 +126,8 @@ export function AppShell() {
       <BottomNav onMore={() => setMobileMenuOpen(true)} moreOpen={mobileMenuOpen} />
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetContent side="left" className="w-[260px] p-0">
-          <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SheetDescription className="sr-only">All pages and settings</SheetDescription>
+          <SheetTitle className="sr-only">{tx("Menu")}</SheetTitle>
+          <SheetDescription className="sr-only">{tx("All pages and settings")}</SheetDescription>
           <SidebarBody />
         </SheetContent>
       </Sheet>

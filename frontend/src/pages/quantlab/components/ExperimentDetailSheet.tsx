@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../../../components/ui/sheet";
 import { Button } from "../../../components/ui/button";
 import { api } from "../../../lib/api";
+import { useTx, fill } from "../../../lib/pageText";
 
 export interface QuantExperiment {
   id: string;
@@ -20,6 +21,7 @@ export interface QuantExperimentRun {
 }
 
 export function ExperimentDetailSheet({ experiment, onClose, onRun }: { experiment?: QuantExperiment; onClose: () => void; onRun: (id: string) => void }) {
+  const tx = useTx();
   const runs = useQuery({ enabled: Boolean(experiment), queryKey: ["quant", "experiment", experiment?.id, "runs"], queryFn: () => api<QuantExperimentRun[]>(`/api/quant/experiments/${experiment?.id}/runs`) });
   const queryClient = useQueryClient();
   const [reason, setReason] = useState("");
@@ -32,9 +34,9 @@ export function ExperimentDetailSheet({ experiment, onClose, onRun }: { experime
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["quant", "graveyard"] });
       setReason("");
-      toast.success("Moved to the graveyard");
+      toast.success(tx("Moved to the graveyard"));
     },
-    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed: {message}"), { message: err.message })),
   });
-  return <Sheet open={Boolean(experiment)} onOpenChange={(open) => !open && onClose()}><SheetContent className="w-full overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>{experiment && <><SheetHeader><SheetTitle>{experiment.name}</SheetTitle></SheetHeader><Button className="my-3" onClick={() => onRun(experiment.id)}>Run now</Button><div className="mb-3 flex items-center gap-2 text-xs"><input aria-label="Reason for the graveyard" className="w-56 rounded border border-line bg-surface px-2 py-1" placeholder="Why it failed" value={reason} onChange={(e) => setReason(e.target.value)} /><Button size="sm" variant="outline" disabled={!reason.trim() || bury.isPending} onClick={() => bury.mutate()}>Send to graveyard</Button></div><div className="space-y-2">{(runs.data ?? []).map((run) => <div key={run.id} className="rounded-md border border-line bg-panel p-2 text-xs"><b>{run.status}</b><div className="text-text-secondary">{run.started_at ? formatDateTime(run.started_at) : "queued"}</div></div>)}</div></>}</SheetContent></Sheet>;
+  return <Sheet open={Boolean(experiment)} onOpenChange={(open) => !open && onClose()}><SheetContent className="w-full overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>{experiment && <><SheetHeader><SheetTitle>{experiment.name}</SheetTitle></SheetHeader><Button className="my-3" onClick={() => onRun(experiment.id)}>{tx("Run now")}</Button><div className="mb-3 flex items-center gap-2 text-xs"><input aria-label={tx("Reason for the graveyard")} className="w-56 rounded border border-line bg-surface px-2 py-1" placeholder={tx("Why it failed")} value={reason} onChange={(e) => setReason(e.target.value)} /><Button size="sm" variant="outline" disabled={!reason.trim() || bury.isPending} onClick={() => bury.mutate()}>{tx("Send to graveyard")}</Button></div><div className="space-y-2">{(runs.data ?? []).map((run) => <div key={run.id} className="rounded-md border border-line bg-panel p-2 text-xs"><b>{run.status}</b><div className="text-text-secondary">{run.started_at ? formatDateTime(run.started_at) : "queued"}</div></div>)}</div></>}</SheetContent></Sheet>;
 }

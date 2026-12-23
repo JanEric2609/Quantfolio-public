@@ -6,6 +6,7 @@ import {
   getMetricSeverity,
   formatMetricValue,
 } from "../../lib/metricMeta";
+import { useTx, fill } from "../../lib/pageText";
 
 const SEVERITY_COLORS: Record<string, string> = {
   good: "text-success",
@@ -27,6 +28,7 @@ export function MetricTooltip({
   children,
   side = "top",
 }: MetricTooltipProps) {
+  const tx = useTx();
   const meta = METRIC_META[metricKey];
   if (!meta) return <>{children ?? <Info size={12} className="text-text-muted" aria-hidden />}</>;
 
@@ -50,7 +52,7 @@ export function MetricTooltip({
   return (
     <TapTooltip
       side={side}
-      ariaLabel={`About ${meta.label}`}
+      ariaLabel={fill(tx("About {label}"), { label: meta.label })}
       hitArea
       className="inline-flex text-text-muted"
       contentClassName="p-3"
@@ -93,7 +95,7 @@ export function MetricTooltip({
             <>
               <span className="text-border">|</span>
               <span>
-                {meta.severity.invert ? "Lower is better" : "Higher is better"}
+                {meta.severity.invert ? tx("Lower is better") : tx("Higher is better")}
               </span>
             </>
           )}

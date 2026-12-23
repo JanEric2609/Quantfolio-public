@@ -3,6 +3,7 @@ import { Loader2, XCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { api, type DiscoverRunDetail, type DiscoverRunDebug } from "../../lib/api";
 import { toast } from "sonner";
+import { useTx, fill } from "../../lib/pageText";
 
 interface StageProgressProps {
   runId: string;
@@ -16,6 +17,7 @@ const MAX_POLL_FAILURES = 5;
 const POLL_INTERVAL_MS = 3000;
 
 export function StageProgress({ runId, onComplete, onError, onCancelled }: StageProgressProps) {
+  const tx = useTx();
   const [detail, setDetail] = useState<DiscoverRunDetail | null>(null);
   const [copyingDiagnostics, setCopyingDiagnostics] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -49,7 +51,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
 
       if (pollCountRef.current > MAX_POLL_COUNT) {
         stopPolling();
-        toast.error("Discovery run is taking longer than expected.");
+        toast.error(tx("Discovery run is taking longer than expected."));
         isFetchingRef.current = false;
         return;
       }
@@ -62,15 +64,15 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
         if (data.status === "completed" || data.status === "failed" || data.status === "cancelled") {
           stopPolling();
           if (data.status === "cancelled") {
-            toast.info("Discovery run was cancelled");
+            toast.info(tx("Discovery run was cancelled"));
             onCancelledRef.current?.(data);
             return;
           }
           if (data.status === "completed") {
-            toast.success("Discovery run completed");
+            toast.success(tx("Discovery run completed"));
             onCompleteRef.current(data);
           } else {
-            toast.error(data.error_message || "Discovery run failed");
+            toast.error(data.error_message || tx("Discovery run failed"));
             onErrorRef.current(data.error_message || "Discovery run failed");
           }
         }
@@ -78,7 +80,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
         pollFailCountRef.current += 1;
         if (pollFailCountRef.current >= MAX_POLL_FAILURES) {
           stopPolling();
-          toast.error("Lost connection to server. Check back later.");
+          toast.error(tx("Lost connection to server. Check back later."));
           onErrorRef.current("Lost connection to server");
         }
       } finally {
@@ -114,7 +116,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
         processed: stageData?.warmup_done ?? 0,
         total: stageData?.warmup_total ?? 0,
         symbol: "",
-        label: "Warming price history",
+        label: tx("Warming price history"),
       }
     : stageData?.total_candidates
       ? {
@@ -140,13 +142,13 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
       }
       // eslint-disable-next-line no-console
       console.log("[discover debug]", data);
-      toast.success(data?.hint ? `Diagnostics copied — ${data.hint}` : "Diagnostics copied to clipboard");
+      toast.success(data?.hint ? fill(tx("Diagnostics copied — {hint}"), { hint: data.hint }) : tx("Diagnostics copied to clipboard"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to fetch diagnostics");
+      toast.error(e instanceof Error ? e.message : tx("Failed to fetch diagnostics"));
     } finally {
       setCopyingDiagnostics(false);
     }
-  }, [runId, copyingDiagnostics]);
+  }, [runId, copyingDiagnostics, tx]);
 
   return (
     <Card>
@@ -158,16 +160,16 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
             ) : (
               <Loader2 className="w-4 h-4 animate-spin text-accent" />
             )}
-            Discovery Run {showCancelled ? "Cancelled" : "in Progress"}
+            {tx("Discovery Run")}{" "}{showCancelled ? tx("Cancelled") : tx("in Progress")}
           </span>
           <button
             type="button"
             onClick={copyDiagnostics}
             disabled={copyingDiagnostics}
             className="rounded border border-line px-2 py-0.5 text-[10px] font-normal text-text-muted hover:text-text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Fetch run diagnostics and copy to clipboard"
+            title={tx("Fetch run diagnostics and copy to clipboard")}
           >
-            {copyingDiagnostics ? "Copying…" : "Copy diagnostics"}
+            {copyingDiagnostics ? tx("Copying…") : tx("Copy diagnostics")}
           </button>
         </CardTitle>
       </CardHeader>
@@ -175,7 +177,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
         {!stageData ? (
           <div className="flex items-center gap-2 text-sm text-text-secondary">
             <Loader2 className="w-4 h-4 animate-spin" />
-            Initialising pipeline...
+            {tx("Initialising pipeline...")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -199,7 +201,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
                         {candidateProgress.label
                           ? `${candidateProgress.label}: ${candidateProgress.processed} / ${candidateProgress.total}`
                           : candidateProgress.symbol
-                            ? `Processing ${candidateProgress.symbol}`
+                            ? fill(tx("Processing {symbol}"), { symbol: candidateProgress.symbol })
                             : `${candidateProgress.processed} / ${candidateProgress.total}`}
                       </span>
                       <span>{Math.round((candidateProgress.processed / candidateProgress.total) * 100)}%</span>
@@ -214,7 +216,7 @@ export function StageProgress({ runId, onComplete, onError, onCancelled }: Stage
                 )}
                 {showCancelled && (
                   <div className="text-xs text-danger mt-1">
-                    Run was cancelled — showing partial results
+                    {tx("Run was cancelled — showing partial results")}
                   </div>
                 )}
               </div>

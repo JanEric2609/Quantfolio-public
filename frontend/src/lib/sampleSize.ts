@@ -16,6 +16,7 @@
  *   1/sqrt(years), so after a month any figure between -3.5 and +3.5 is noise.
  */
 import { formatNumber } from "./format";
+import { trNow, fill } from "./pageText";
 
 export const MIN_RESOLVED_FOR_HIT_RATE = 30;
 export const MIN_DATES_FOR_IC = 12;
@@ -47,26 +48,26 @@ export function hitRateSample(resolved: number, win?: WindowInfo): SampleCheck {
   if (resolved < MIN_RESOLVED_FOR_HIT_RATE) {
     return {
       enough: false,
-      note: `${resolved} of ${MIN_RESOLVED_FOR_HIT_RATE} resolved calls needed; too few to tell skill from luck`,
+      note: fill(trNow("{resolved} of {MIN_RESOLVED_FOR_HIT_RATE} resolved calls needed; too few to tell skill from luck"), { resolved, MIN_RESOLVED_FOR_HIT_RATE }),
     };
   }
   if (win && win.windows < win.min) {
-    return { enough: false, note: `${resolved} resolved, but ${windowsShort(win)}` };
+    return { enough: false, note: fill(trNow("{resolved} resolved, but {win}"), { resolved, win: windowsShort(win) }) };
   }
   const half = win?.ciHalfWidth != null ? win.ciHalfWidth : Math.sqrt(0.25 / resolved) * 1.96;
   const over = win ? ` over ${win.windows} independent months` : "";
-  return { enough: true, note: `${resolved} resolved${over} · 50 % is chance · ±${Math.round(100 * half)} points` };
+  return { enough: true, note: fill(trNow("{resolved} resolved{over} · 50 % is chance · ±{n} points"), { resolved, over, n: Math.round(100 * half) }) };
 }
 
 export function icSample(dates: number, win?: WindowInfo): SampleCheck {
   if (dates < MIN_DATES_FOR_IC) {
     return {
       enough: false,
-      note: `${dates} of ${MIN_DATES_FOR_IC} scoring dates needed before the average means anything`,
+      note: fill(trNow("{dates} of {MIN_DATES_FOR_IC} scoring dates needed before the average means anything"), { dates, MIN_DATES_FOR_IC }),
     };
   }
   if (win && win.windows < win.min) {
-    return { enough: false, note: `${plural(dates, "date")}, but ${windowsShort(win)}` };
+    return { enough: false, note: fill(trNow("{dates}, but {win}"), { dates: plural(dates, "date"), win: windowsShort(win) }) };
   }
   return {
     enough: true,
@@ -77,11 +78,11 @@ export function icSample(dates: number, win?: WindowInfo): SampleCheck {
 export function annualisedSample(days: number): SampleCheck {
   if (days >= MIN_DAYS_FOR_ANNUALISED) {
     const years = days / 365;
-    return { enough: true, note: `${formatNumber(years, { digits: 1 })} years of history · ±${formatNumber(1 / Math.sqrt(years), { digits: 1 })}` };
+    return { enough: true, note: fill(trNow("{years} years of history · ±{n}"), { years: formatNumber(years, { digits: 1 }), n: formatNumber(1 / Math.sqrt(years), { digits: 1 }) }) };
   }
   return {
     enough: false,
-    note: `${plural(days, "day")} of history; an annualised figure needs a year before it is more than noise`,
+    note: fill(trNow("{days} of history; an annualised figure needs a year before it is more than noise"), { days: plural(days, "day") }),
   };
 }
 

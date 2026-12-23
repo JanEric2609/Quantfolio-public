@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { enqueueBackfillHoldings, getBackfillJob, type BackfillJob } from "../../../lib/api";
+import { useTx } from "../../../lib/pageText";
 
 const POLL_INTERVAL_MS = 2500;
 const MAX_POLLS = 240; // ~10 minutes at 2.5s
@@ -10,6 +11,7 @@ const MAX_POLLS = 240; // ~10 minutes at 2.5s
  * a start() trigger, whether it is running, and any error.
  */
 export function useBackfillJob(onDone?: (job: BackfillJob) => void) {
+  const tx = useTx();
   const [job, setJob] = useState<BackfillJob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,7 +33,7 @@ export function useBackfillJob(onDone?: (job: BackfillJob) => void) {
           if (next.status === "succeeded" || next.status === "failed") {
             clear();
             if (next.status === "failed") {
-              setError(next.error_message ?? "Backfill failed");
+              setError(next.error_message ?? tx("Backfill failed"));
             } else {
               onDone?.(next);
             }
@@ -39,17 +41,17 @@ export function useBackfillJob(onDone?: (job: BackfillJob) => void) {
           }
           if (polls.current >= MAX_POLLS) {
             clear();
-            setError("Backfill is taking longer than expected; check back later.");
+            setError(tx("Backfill is taking longer than expected; check back later."));
             return;
           }
           timer.current = setTimeout(() => poll(jobId), POLL_INTERVAL_MS);
         })
         .catch((e) => {
           clear();
-          setError(e instanceof Error ? e.message : "Failed to poll backfill status");
+          setError(e instanceof Error ? e.message : tx("Failed to poll backfill status"));
         });
     },
-    [clear, onDone]
+    [clear, onDone, tx]
   );
 
   const start = useCallback(
@@ -62,10 +64,10 @@ export function useBackfillJob(onDone?: (job: BackfillJob) => void) {
           timer.current = setTimeout(() => poll(handle.job_id), POLL_INTERVAL_MS);
         })
         .catch((e) => {
-          setError(e instanceof Error ? e.message : "Failed to start backfill");
+          setError(e instanceof Error ? e.message : tx("Failed to start backfill"));
         });
     },
-    [poll]
+    [poll, tx]
   );
 
     useEffect(() => {

@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { useSearchParams } from "react-router-dom";
 import { RegressionScatter } from "../components/RegressionScatter";
 import { ReturnHistogram } from "../components/ReturnHistogram";
@@ -57,14 +57,14 @@ export function RiskView() {
     });
 
   const metrics: MetricItem[] = [
-    { label: `VaR 1 day (${confidence}%)`, value: pct(risk.historical_var), metricKey: `var_${confidence}`, metricValue: risk.historical_var },
-    { label: `CVaR 1 day (${confidence}%)`, value: pct(risk.historical_cvar), metricKey: `cvar_${confidence}`, metricValue: risk.historical_cvar },
+    { label: fill(tx("VaR 1 day ({confidence}%)"), { confidence }), value: pct(risk.historical_var), metricKey: `var_${confidence}`, metricValue: risk.historical_var },
+    { label: fill(tx("CVaR 1 day ({confidence}%)"), { confidence }), value: pct(risk.historical_cvar), metricKey: `cvar_${confidence}`, metricValue: risk.historical_cvar },
     { label: tx("Volatility (yearly)"), value: pct(risk.annualised_volatility), metricKey: "annualised_volatility", metricValue: risk.annualised_volatility },
     { label: tx("Sharpe"), value: short ? "—" : num(risk.sharpe), metricKey: "sharpe", metricValue: short ? undefined : risk.sharpe, hint: sharpeHint },
     { label: tx("Sortino"), value: short ? "—" : num(risk.sortino), metricKey: "sortino", metricValue: short ? undefined : risk.sortino, hint: shortHint },
     {
       label: tx("Beta"), value: num(risk.beta), metricKey: "beta", metricValue: risk.beta ?? undefined,
-      hint: risk.beta_dimson != null ? `lead/lag-adjusted ${formatNumber(risk.beta_dimson, { digits: 2 })}` : undefined,
+      hint: risk.beta_dimson != null ? fill(tx("lead/lag-adjusted {beta_dimson}"), { beta_dimson: formatNumber(risk.beta_dimson, { digits: 2 }) }) : undefined,
     },
     {
       label: tx("Alpha (yearly)"), value: pct(risk.alpha), metricKey: "alpha", metricValue: risk.alpha ?? undefined,
@@ -82,25 +82,23 @@ export function RiskView() {
       <div className="space-y-4 pt-4">
         {overlapCaveat && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn" data-testid="benchmark-caveat">
-            {overlapPct != null ? `${formatNumber(overlapPct, { digits: 0 })} %` : "Most"} of your book is the benchmark fund itself, so beta ≈ 1,
-            R² ≈ 1 and tracking error ≈ 0 by construction; they say nothing about skill. The useful numbers here are
-            volatility, drawdown and VaR.
+            {overlapPct != null ? `${formatNumber(overlapPct, { digits: 0 })} %` : tx("Most")}{" "}{tx("of your book is the benchmark fund itself, so beta ≈ 1, R² ≈ 1 and tracking error ≈ 0 by construction; they say nothing about skill. The useful numbers here are volatility, drawdown and VaR.")}
           </div>
         )}
         {riskQuery.data?.available && diag.partial_data && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            Partial portfolio data: some holdings have no price history. Risk uses{" "}
+            {tx("Partial portfolio data: some holdings have no price history. Risk uses")}{" "}
             {diag.priced_assets?.length ?? 0} of {(diag.priced_assets?.length ?? 0) + (diag.missing_history?.length ?? 0)} lines.
           </div>
         )}
         {riskQuery.data?.available && (diag.missing_fx?.length ?? 0) > 0 && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            No exchange rate for {diag.missing_fx.join(", ")}; left out rather than mixing currencies.
+            {tx("No exchange rate for")}{" "}{diag.missing_fx.join(", ")}{tx("; left out rather than mixing currencies.")}
           </div>
         )}
         {noBench && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            {usedBenchmark || "The benchmark"} shares only {benchDays} trading days with the book; beta, alpha and R² need 40.
+            {usedBenchmark || tx("The benchmark")}{" "}{tx("shares only")}{" "}{benchDays}{" "}{tx("trading days with the book; beta, alpha and R² need 40.")}
           </div>
         )}
 
@@ -137,9 +135,7 @@ export function RiskView() {
             />
           </label>
           <span className="text-text-muted">
-            All returns in EUR, paired by date{benchDays ? ` (${benchDays} common days)` : ""}. The history holds today's
-            weights constant, as if you had always owned this mix. Empty fields use the configured benchmark and the ECB
-            deposit rate.
+            {tx("All returns in EUR, paired by date")}{benchDays ? fill(tx(" ({benchDays} common days)"), { benchDays }) : ""}{tx(". The history holds today's weights constant, as if you had always owned this mix. Empty fields use the configured benchmark and the ECB deposit rate.")}
           </span>
         </section>
 

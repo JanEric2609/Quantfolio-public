@@ -14,6 +14,7 @@ import { formatCurrency, formatDate } from "../../lib/format";
 import { BrokerBadge } from "./BrokerFilter";
 import { useScalableStatus } from "./ScalableSync";
 import { useTrading212Status } from "./Trading212Sync";
+import { useTx, fill } from "../../lib/pageText";
 
 interface PlanRow {
   source: "scalable" | "trading212";
@@ -33,6 +34,7 @@ const SCHEDULE: Record<string, string> = {
 
 /** Trading 212 cannot report a pie's plan, so the owner says what it is. Stored in Quantfolio only. */
 function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string; declared: boolean }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -52,7 +54,7 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
     return (
       <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
         <button type="button" className="text-accent underline-offset-2 hover:underline" onClick={() => setOpen(true)}>
-          {declared ? "Change the plan" : "Set the recurring plan"}
+          {declared ? tx("Change the plan") : tx("Set the recurring plan")}
         </button>
         {declared && (
           <button
@@ -61,10 +63,10 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
             disabled={clear.isPending}
             onClick={() => clear.mutate()}
           >
-            Not a plan
+            {tx("Not a plan")}
           </button>
         )}
-        {failed && <span role="alert" className="text-danger">Could not save. Try again.</span>}
+        {failed && <span role="alert" className="text-danger">{tx("Could not save. Try again.")}</span>}
       </div>
     );
   }
@@ -77,18 +79,18 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
       }}
     >
       <label className="text-xs text-text-secondary">
-        Amount (€)
+        {tx("Amount (€)")}
         <Input
           className="mt-1 h-9 w-24"
           inputMode="decimal"
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          aria-label={`Amount of ${name}`}
+          aria-label={fill(tx("Amount of {name}"), { name })}
           autoFocus
         />
       </label>
       <label className="text-xs text-text-secondary">
-        How often
+        {tx("How often")}
         <select
           className="mt-1 block h-9 rounded-md border border-border bg-transparent px-2 text-sm text-text-primary"
           value={frequency}
@@ -97,15 +99,16 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
           {Object.entries(SCHEDULE).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <Button type="submit" size="sm" className="h-9" disabled={!valid || save.isPending}>Save</Button>
-      <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setOpen(false)}>Cancel</Button>
-      {save.isError && <span role="alert" className="w-full text-xs text-danger">Could not save. Try again.</span>}
+      <Button type="submit" size="sm" className="h-9" disabled={!valid || save.isPending}>{tx("Save")}</Button>
+      <Button type="button" size="sm" variant="ghost" className="h-9" onClick={() => setOpen(false)}>{tx("Cancel")}</Button>
+      {save.isError && <span role="alert" className="w-full text-xs text-danger">{tx("Could not save. Try again.")}</span>}
     </form>
   );
 }
 
 /** Every broker's savings plans in one list. Read-only: they are changed in each broker's app. */
 export function BrokerSavingsPlans() {
+  const tx = useTx();
   const scalableStatus = useScalableStatus();
   const t212Status = useTrading212Status();
   const scalable = useQuery({
@@ -153,13 +156,13 @@ export function BrokerSavingsPlans() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          Savings plans
-          <ShieldCheck className="h-4 w-4 text-text-muted" aria-label="Read-only" />
+          {tx("Savings plans")}
+          <ShieldCheck className="h-4 w-4 text-text-muted" aria-label={tx("Read-only")} />
         </CardTitle>
         <CardDescription>
-          As of each broker's last sync. Change them in the broker's app; Quantfolio never changes anything there.
+          {tx("As of each broker's last sync. Change them in the broker's app; Quantfolio never changes anything there.")}
           {rows.some((r) => r.inferred)
-            ? " Trading 212 does not report its plans, so they are read back from the orders they placed."
+            ? tx(" Trading 212 does not report its plans, so they are read back from the orders they placed.")
             : ""}
         </CardDescription>
       </CardHeader>

@@ -4,6 +4,7 @@ import { Activity, TrendingUp, BarChart3, AlertTriangle, Newspaper } from "lucid
 import { useMarketSentiment } from "../hooks/useMarketSentiment";
 import { useMarketMacro } from "../hooks/useMarketMacro";
 import { useMarketAnalyst } from "../hooks/useMarketAnalyst";
+import { useTx, fill } from "../../../lib/pageText";
 
 interface SentimentArticleItem {
   sentiment?: string;
@@ -29,6 +30,7 @@ interface AnalystEstimateItem {
 }
 
 export function MarketIntelligenceView() {
+  const tx = useTx();
   const [ticker, setTicker] = useState("AAPL");
 
   const sentiment = useMarketSentiment(ticker);
@@ -44,7 +46,7 @@ export function MarketIntelligenceView() {
       {/* Ticker input */}
       <div className="flex items-center gap-3">
         <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Ticker
+          {tx("Ticker")}
         </label>
         <input
           value={ticker}
@@ -59,7 +61,7 @@ export function MarketIntelligenceView() {
       <div className="rounded-lg border border-line bg-surface p-4">
         <div className="flex items-center gap-2 mb-3">
           <Newspaper className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-semibold text-text-primary">News Sentiment</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{tx("News Sentiment")}</h3>
           {sentimentData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               via {sentimentData.provider}
@@ -67,10 +69,10 @@ export function MarketIntelligenceView() {
           )}
         </div>
         {sentiment.isLoading && (
-          <p className="text-xs text-muted-foreground">Loading sentiment data…</p>
+          <p className="text-xs text-muted-foreground">{tx("Loading sentiment data…")}</p>
         )}
         {sentiment.isError && (
-          <p className="text-xs text-warn">Sentiment data unavailable.</p>
+          <p className="text-xs text-warn">{tx("Sentiment data unavailable.")}</p>
         )}
         {sentimentData && (
           <div className="space-y-3">
@@ -99,7 +101,7 @@ export function MarketIntelligenceView() {
                 <div className="text-lg font-semibold text-success">
                   {sentimentData.summary?.positive ?? 0}
                 </div>
-                <div className="text-[10px] text-muted-foreground uppercase">Positive</div>
+                <div className="text-[10px] text-muted-foreground uppercase">{tx("Positive")}</div>
               </div>
               <div className="rounded bg-surface-2 p-2">
                 <div className="text-lg font-semibold text-text-secondary">
@@ -111,7 +113,7 @@ export function MarketIntelligenceView() {
                 <div className="text-lg font-semibold text-danger">
                   {sentimentData.summary?.negative ?? 0}
                 </div>
-                <div className="text-[10px] text-muted-foreground uppercase">Negative</div>
+                <div className="text-[10px] text-muted-foreground uppercase">{tx("Negative")}</div>
               </div>
               {/* Distinct from "Neutral" — these articles simply haven't been
                   scored by FinBERT yet (e.g. sentiment_label is NULL). */}
@@ -121,12 +123,12 @@ export function MarketIntelligenceView() {
                   backgroundImage:
                     "repeating-linear-gradient(45deg, rgba(148,163,184,0.14), rgba(148,163,184,0.14) 3px, transparent 3px, transparent 6px)",
                 }}
-                title="Not yet scored by FinBERT"
+                title={tx("Not yet scored by FinBERT")}
               >
                 <div className="text-lg font-semibold text-muted-foreground">
                   {sentimentData.summary?.unscored ?? 0}
                 </div>
-                <div className="text-[10px] text-muted-foreground uppercase">Unscored</div>
+                <div className="text-[10px] text-muted-foreground uppercase">{tx("Unscored")}</div>
               </div>
             </div>
 
@@ -143,7 +145,7 @@ export function MarketIntelligenceView() {
                         // verdict so a dead scoring pipeline is visible in
                         // the UI rather than looking identical to "neutral".
                         if (raw == null) {
-                          return <span className="text-text-muted/50" title="Not yet scored">○</span>;
+                          return <span className="text-text-muted/50" title={tx("Not yet scored")}>○</span>;
                         }
                         const label = String(raw).toLowerCase();
                         if (label.includes("pos") || label.includes("bull")) return <span className="text-success">●</span>;
@@ -164,7 +166,7 @@ export function MarketIntelligenceView() {
       <div className="rounded-lg border border-line bg-surface p-4">
         <div className="flex items-center gap-2 mb-3">
           <Activity className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-semibold text-text-primary">Macro Indicators</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{tx("Macro Indicators")}</h3>
           {macroData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               via {macroData.provider}
@@ -172,21 +174,21 @@ export function MarketIntelligenceView() {
           )}
         </div>
         {macro.isLoading && (
-          <p className="text-xs text-muted-foreground">Loading macro data…</p>
+          <p className="text-xs text-muted-foreground">{tx("Loading macro data…")}</p>
         )}
         {macro.isError && (
-          <p className="text-xs text-warn">Macro data unavailable.</p>
+          <p className="text-xs text-warn">{tx("Macro data unavailable.")}</p>
         )}
         {macroData && (
           <div className="space-y-2">
             {macroData.indicators?.length === 0 && (
-              <p className="text-xs text-muted-foreground">No macro indicators available.</p>
+              <p className="text-xs text-muted-foreground">{tx("No macro indicators available.")}</p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {(Array.isArray(macroData.indicators) ? macroData.indicators : []).map((ind: MacroIndicatorItem, i: number) => (
                 <div key={i} className="rounded bg-muted/50 p-2">
                   <div className="text-[10px] text-muted-foreground uppercase truncate">
-                    {ind.name ?? ind.indicator ?? "Unknown"}
+                    {ind.name ?? ind.indicator ?? tx("Unknown")}
                   </div>
                   <div className="text-sm font-semibold font-mono text-text-primary">
                     {ind.value != null ? formatNumber(Number(ind.value), { digits: 2, minDigits: 0 }) : "—"}
@@ -213,7 +215,7 @@ export function MarketIntelligenceView() {
       <div className="rounded-lg border border-line bg-surface p-4">
         <div className="flex items-center gap-2 mb-3">
           <BarChart3 className="h-4 w-4 text-accent" />
-          <h3 className="text-sm font-semibold text-text-primary">Analyst Estimates</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{tx("Analyst Estimates")}</h3>
           {analystData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               via {analystData.provider}
@@ -221,10 +223,10 @@ export function MarketIntelligenceView() {
           )}
         </div>
         {analyst.isLoading && (
-          <p className="text-xs text-muted-foreground">Loading analyst estimates…</p>
+          <p className="text-xs text-muted-foreground">{tx("Loading analyst estimates…")}</p>
         )}
         {analyst.isError && (
-          <p className="text-xs text-warn">Analyst estimates unavailable.</p>
+          <p className="text-xs text-warn">{tx("Analyst estimates unavailable.")}</p>
         )}
         {analystData && (
           <div className="space-y-3">
@@ -235,25 +237,25 @@ export function MarketIntelligenceView() {
                   <div className="text-lg font-semibold text-text-primary">
                     {analystData.summary.total_analysts}
                   </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">Total</div>
+                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Total")}</div>
                 </div>
                 <div className="rounded bg-success/10 p-2">
                   <div className="text-lg font-semibold text-success">
                     {analystData.summary.buy}
                   </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">Buy</div>
+                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Buy")}</div>
                 </div>
                 <div className="rounded bg-surface-2 p-2">
                   <div className="text-lg font-semibold text-text-secondary">
                     {analystData.summary.hold}
                   </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">Hold</div>
+                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Hold")}</div>
                 </div>
                 <div className="rounded bg-danger/10 p-2">
                   <div className="text-lg font-semibold text-danger">
                     {analystData.summary.sell}
                   </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">Sell</div>
+                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Sell")}</div>
                 </div>
               </div>
             )}
@@ -264,7 +266,7 @@ export function MarketIntelligenceView() {
                 {analystData.estimates.slice(0, 10).map((est: AnalystEstimateItem, i: number) => (
                   <div key={i} className="flex items-center justify-between text-xs py-1 border-b border-line/50 last:border-0">
                     <span className="text-muted-foreground truncate">
-                      {est.analyst || est.firm || est.name || `Analyst ${i + 1}`}
+                      {est.analyst || est.firm || est.name || fill(tx("Analyst {n}"), { n: i + 1 })}
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       {est.target_price != null && (
@@ -292,9 +294,7 @@ export function MarketIntelligenceView() {
             )}
 
             {analystData.estimates?.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                No analyst estimates available for {ticker}.
-              </p>
+              <p className="text-xs text-muted-foreground">{fill(tx("No analyst estimates available for {ticker}."), { ticker })}</p>
             )}
           </div>
         )}

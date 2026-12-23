@@ -12,7 +12,7 @@ const ALWAYS = [
   "Home", "This month", "Portfolio", "Tax", "Budget", "Discover", "News", "Can I trust it?", "Paper books", "Learn",
 ];
 
-function renderSidebar(path = "/plan") {
+function renderSidebar(path = "/plan", navName = "Primary") {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -23,7 +23,7 @@ function renderSidebar(path = "/plan") {
       </TooltipProvider>
     </QueryClientProvider>,
   );
-  return screen.getByRole("navigation", { name: "Primary" });
+  return screen.getByRole("navigation", { name: navName });
 }
 
 describe("Sidebar", () => {
@@ -34,7 +34,7 @@ describe("Sidebar", () => {
 
   it("shows German names when the language is German", () => {
     useUiStore.setState({ lang: "de" });
-    const nav = renderSidebar();
+    const nav = renderSidebar("/plan", "Hauptmenü");
     const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
     expect(labels).toContain("Dieser Monat");
     expect(labels).toContain("Depot");

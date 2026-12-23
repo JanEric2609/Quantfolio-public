@@ -1,4 +1,4 @@
-import { useTx } from "../lib/pageText";
+import { useTx, fill } from "../lib/pageText";
 import { formatDateTime } from "../lib/format";
 import { useState, useCallback, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -81,7 +81,7 @@ export function DiscoverHubPage() {
       );
       queryClient.invalidateQueries({ queryKey: ["discover-runs"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to cancel run");
+      toast.error(error instanceof Error ? error.message : tx("Failed to cancel run"));
     } finally {
       setIsCancelling(false);
     }
@@ -131,7 +131,7 @@ export function DiscoverHubPage() {
         if (!stale) setRunDetail(detail);
       })
       .catch((error) => {
-        if (!stale) toast.error(error instanceof Error ? error.message : "Failed to load run");
+        if (!stale) toast.error(error instanceof Error ? error.message : tx("Failed to load run"));
       });
     return () => {
       stale = true;
@@ -150,7 +150,7 @@ export function DiscoverHubPage() {
       setSelectedRunId(null);
       queryClient.invalidateQueries({ queryKey: ["discover-runs"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to start discovery run");
+      toast.error(error instanceof Error ? error.message : tx("Failed to start discovery run"));
     } finally {
       setIsStarting(false);
     }
@@ -171,7 +171,7 @@ export function DiscoverHubPage() {
 
   const handleOpenDossier = async (candidate: DiscoverCandidate) => {
     if (!candidate.dossier_id) {
-      toast.info("Dossier not yet generated");
+      toast.info(tx("Dossier not yet generated"));
       return;
     }
 
@@ -184,7 +184,7 @@ export function DiscoverHubPage() {
       const data = await api<DiscoverDossier>(`/api/discover/dossiers/${candidate.dossier_id}`);
       setDossier(data);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to load dossier");
+      toast.error(error instanceof Error ? error.message : tx("Failed to load dossier"));
     } finally {
       setIsLoadingDossier(false);
     }
@@ -204,8 +204,7 @@ export function DiscoverHubPage() {
       <div role="note" className="flex items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-secondary">
         <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <strong className="text-text-primary">{tx("Research only.")}</strong> These ideas have not passed the evidence gate
-          and are not part of your plan. What to do with this month&apos;s money is on{" "}
+          <strong className="text-text-primary">{tx("Research only.")}</strong>{" "}{tx("These ideas have not passed the evidence gate and are not part of your plan. What to do with this month's money is on")}{" "}
           <Link to="/plan" className="text-accent underline-offset-2 hover:underline">{tx("This month")}</Link>.
         </span>
       </div>
@@ -260,9 +259,7 @@ export function DiscoverHubPage() {
             {hasResults && (
               <div className="space-y-4">
                 {stabilityLines.length > 0 && (
-                  <p data-testid="shortlist-stability" className="text-xs text-text-muted">
-                    {stabilityLines.join(" ")} (Shadow: weights varied by ±25 %; sector caps not re-applied.)
-                  </p>
+                  <p data-testid="shortlist-stability" className="text-xs text-text-muted">{fill(tx("{n} (Shadow: weights varied by ±25 %; sector caps not re-applied.)"), { n: stabilityLines.join(" ") })}</p>
                 )}
                 <ShortlistCards candidates={allCandidates} onOpenDossier={handleOpenDossier} tiers={tiers} />
                 <RejectedTable candidates={allCandidates} />
@@ -272,7 +269,7 @@ export function DiscoverHubPage() {
               <Card className="border-danger/30 bg-danger/5 p-4">
                 <p className="text-sm text-danger font-medium flex items-center gap-2">
                   <XCircle className="w-4 h-4" />
-                  Run was cancelled — showing partial results below
+                  {tx("Run was cancelled — showing partial results below")}
                 </p>
               </Card>
             )}

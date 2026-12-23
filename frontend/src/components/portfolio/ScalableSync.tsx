@@ -45,7 +45,7 @@ export function ScalableSyncButton() {
   });
   const data = status.data;
   if (!data?.enabled) return null;
-  const badge = data.stale && data.state === "ready" ? { variant: "warning" as const, label: "out of date" } : STATE_BADGE[data.state];
+  const badge = data.stale && data.state === "ready" ? { variant: "warning" as const, label: tx("out of date") } : STATE_BADGE[data.state];
   const detail = [
     data.last_success_at ? fill(tx("Last successful sync {date}"), { date: formatDateTime(data.last_success_at) }) : tx("No successful sync yet"),
     data.message,

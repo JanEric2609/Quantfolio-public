@@ -8,6 +8,7 @@ import { Table } from "../../../components/ui/table";
 import { RecentDossiers } from "../components/RecentDossiers";
 import { AdmittedFactors } from "../components/AdmittedFactors";
 import { PooledModelCard } from "../components/PooledModelCard";
+import { useTx, fill } from "../../../lib/pageText";
 
 interface FactorExposureItem {
   name: string;
@@ -86,13 +87,14 @@ function SignalBadge({ signal }: { signal: string }) {
 }
 
 export function FactorDashboardView() {
+  const tx = useTx();
   const [rotationWindow, setRotationWindow] = useState(60);
   const { data: factors, isLoading: factorsLoading } = useFactorExposures();
   const { data: rotation, isLoading: rotationLoading } = useFactorRotation(rotationWindow);
   const { data: smartBeta, isLoading: betaLoading } = useSmartBetaComparison();
 
   if (factorsLoading) {
-    return <div className="p-4 text-xs text-text-secondary">Loading factor data...</div>;
+    return <div className="p-4 text-xs text-text-secondary">{tx("Loading factor data...")}</div>;
   }
 
   const exposures = factors?.factor_exposures ?? [];
@@ -104,22 +106,22 @@ export function FactorDashboardView() {
     <div className="space-y-4 p-4 text-xs">
       {/* Factor Exposure Cards */}
       <section>
-        <SectionHeading title="Factor Exposures" metricKey="factor_exposure" />
+        <SectionHeading title={tx("Factor Exposures")} metricKey="factor_exposure" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {exposures.map((f: FactorExposureItem) => (
             <div key={f.name} className="rounded-md border border-line bg-panel p-3">
               <FactorBar name={f.name} score={f.score ?? 0} benchmark={f.benchmark_weight} />
               {f.weight != null && (
                 <div className="mt-1 text-[10px] text-text-muted">
-                  Portfolio: {formatPercent(f.weight, { digits: 1 })}
-                  {f.benchmark_weight != null && ` | Benchmark: ${formatPercent(f.benchmark_weight, { digits: 1 })}`}
+                  {tx("Portfolio:")}{" "}{formatPercent(f.weight, { digits: 1 })}
+                  {f.benchmark_weight != null && fill(tx(" | Benchmark: {benchmark_weight}"), { benchmark_weight: formatPercent(f.benchmark_weight, { digits: 1 }) })}
                 </div>
               )}
             </div>
           ))}
           {exposures.length === 0 && (
             <div className="col-span-full rounded-md border border-line bg-panel p-3 text-center text-text-muted">
-              No factor data available. Add holdings to see factor exposures.
+              {tx("No factor data available. Add holdings to see factor exposures.")}
             </div>
           )}
         </div>
@@ -127,7 +129,7 @@ export function FactorDashboardView() {
 
       {/* Technical Signals */}
       <section>
-        <SectionHeading title="Technical Signals" metricKey="technical_signals" />
+        <SectionHeading title={tx("Technical Signals")} metricKey="technical_signals" />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {signals.map((s: TechnicalSignalItem) => (
             <div key={s.name} className="flex items-center justify-between rounded-md border border-line bg-panel px-3 py-2">
@@ -140,7 +142,7 @@ export function FactorDashboardView() {
           ))}
           {signals.length === 0 && (
             <div className="col-span-full rounded-md border border-line bg-panel p-3 text-center text-text-muted">
-              No technical signals available.
+              {tx("No technical signals available.")}
             </div>
           )}
         </div>
@@ -150,7 +152,7 @@ export function FactorDashboardView() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h3 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
-            Factor Rotation
+            {tx("Factor Rotation")}
             <MetricTooltip metricKey="factor_rotation" />
           </h3>
           <div className="flex gap-1">
@@ -171,13 +173,13 @@ export function FactorDashboardView() {
           </div>
         </div>
         {rotationLoading ? (
-          <div className="text-text-muted">Loading rotation data...</div>
+          <div className="text-text-muted">{tx("Loading rotation data...")}</div>
         ) : (
           <div className="overflow-x-auto rounded-md border border-line">
             <Table className="w-full">
               <thead>
                 <tr className="border-b border-line bg-surface text-[10px] uppercase text-text-muted">
-                  <th className="px-3 py-1.5 text-left">Factor</th>
+                  <th className="px-3 py-1.5 text-left">{tx("Factor")}</th>
                   <th className="px-3 py-1.5 text-right">30d</th>
                   <th className="px-3 py-1.5 text-right">60d</th>
                   <th className="px-3 py-1.5 text-right">90d</th>
@@ -205,7 +207,7 @@ export function FactorDashboardView() {
                 {rotationFactors.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-3 py-4 text-center text-text-muted">
-                      No rotation data available.
+                      {tx("No rotation data available.")}
                     </td>
                   </tr>
                 )}
@@ -217,18 +219,18 @@ export function FactorDashboardView() {
 
       {/* Smart Beta ETF Comparison */}
       <section>
-        <SectionHeading title="Smart Beta ETF Comparison" metricKey="smart_beta" />
+        <SectionHeading title={tx("Smart Beta ETF Comparison")} metricKey="smart_beta" />
         {betaLoading ? (
-          <div className="text-text-muted">Loading smart beta data...</div>
+          <div className="text-text-muted">{tx("Loading smart beta data...")}</div>
         ) : (
           <div className="overflow-x-auto rounded-md border border-line">
             <Table className="w-full">
               <thead>
                 <tr className="border-b border-line bg-surface text-[10px] uppercase text-text-muted">
                   <th className="px-3 py-1.5 text-left">ETF</th>
-                  <th className="px-3 py-1.5 text-left">Factor</th>
-                  <th className="px-3 py-1.5 text-right">Tracking Error</th>
-                  <th className="px-3 py-1.5 text-right">Overlap</th>
+                  <th className="px-3 py-1.5 text-left">{tx("Factor")}</th>
+                  <th className="px-3 py-1.5 text-right">{tx("Tracking Error")}</th>
+                  <th className="px-3 py-1.5 text-right">{tx("Overlap")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -247,7 +249,7 @@ export function FactorDashboardView() {
                 {etfs.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-3 py-4 text-center text-text-muted">
-                      No smart beta comparison data available.
+                      {tx("No smart beta comparison data available.")}
                     </td>
                   </tr>
                 )}

@@ -10,6 +10,7 @@ import { ConcernBadges } from "./ConcernBadges";
 import { brokerAvailability } from "./brokerAvailability";
 import { DossierActions, isFundType } from "./DossierActions";
 import { formatNumber } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 
 interface ShortlistCardsProps {
   candidates: DiscoverCandidate[];
@@ -33,6 +34,7 @@ function pct(value: number | null | undefined): string {
 
 /** "Rank 3 of 187 scored stocks (top third) · that tier beat your ETF 54 % of the time …": a tier, never a probability. */
 function PoolRank({ candidate, tiers }: { candidate: DiscoverCandidate; tiers?: TrustRankingSection["tiers"] }) {
+  const tx = useTx();
   const rank = candidate.pool_rank;
   const size = candidate.pool_size;
   if (rank == null || !size) return null;
@@ -47,9 +49,7 @@ function PoolRank({ candidate, tiers }: { candidate: DiscoverCandidate; tiers?: 
       : ". Not a probability: how often a tier beats your ETF shows here once its outcomes are measured.");
   // The card shows the rank only; the measured sentence sits in the tooltip, not on every card.
   return (
-    <p className="text-xs text-text-secondary" data-testid="pool-rank" title={detail}>
-      Rank {rank} of {size} · {TIER_TEXT[tier]}
-    </p>
+    <p className="text-xs text-text-secondary" data-testid="pool-rank" title={detail}>{fill(tx("Rank {rank} of {size} · {n}"), { rank, size, n: TIER_TEXT[tier] })}</p>
   );
 }
 
@@ -80,23 +80,24 @@ const COST_TEXT = `buying €${EXAMPLE_ORDER_EUR} and selling again costs about 
 
 /** The cost every card shares, said once above the list instead of on each card. */
 function SharedCostNote({ noEdge }: { noEdge: boolean }) {
+  const tx = useTx();
   return (
     <p className="text-xs text-text-secondary" data-testid="shortlist-cost-note">
-      Cost of acting on any pick: {COST_TEXT}. With no edge that cost is the expected result, so your ETF savings plan is the
-      better default.
-      {noEdge ? " No tier has shown an edge yet." : ""}
+      {tx("Cost of acting on any pick:")}{" "}{COST_TEXT}{tx(". With no edge that cost is the expected result, so your ETF savings plan is the better default.")}
+      {noEdge ? tx(" No tier has shown an edge yet.") : ""}
     </p>
   );
 }
 
 function WorthActing({ candidate, tiers }: { candidate: DiscoverCandidate; tiers?: TrustRankingSection["tiers"] }) {
+  const tx = useTx();
   const shown = edgeShown(candidate, tiers);
   // "Not yet" is the same on every card, so it is said once above the list, not repeated.
   if (!shown) return null;
   return (
     <p className="text-xs text-text-secondary" data-testid="worth-acting">
-      <span className="font-medium text-text-primary">Worth acting on? </span>
-      Possibly: this tier has beaten your ETF more often than not, even at the low end of its range. The order must be large enough for the cost to stay small.
+      <span className="font-medium text-text-primary">{tx("Worth acting on?")}{" "}</span>
+      {tx("Possibly: this tier has beaten your ETF more often than not, even at the low end of its range. The order must be large enough for the cost to stay small.")}
     </p>
   );
 }
@@ -131,16 +132,17 @@ function returnChipClass(value: number | null | undefined): string {
 
 /** "DKB ✓ · Scalable ✓": where this pick is likely buyable; details and links are in the dossier. */
 function BrokerBadges({ tradeable }: { tradeable: Record<string, unknown> | null | undefined }) {
+  const tx = useTx();
   const brokers = brokerAvailability(tradeable);
   if (brokers.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label="Where to buy">
+    <div className="flex flex-wrap gap-1.5" aria-label={tx("Where to buy")}>
       {brokers.map((b) => (
         <Badge
           key={b.key}
           variant={b.likely ? "success" : b.likely === false ? "secondary" : "outline"}
           className="text-xs"
-          title={b.likely ? `Likely buyable at ${b.label}` : b.likely === false ? `Probably not at ${b.label}` : `Not checked at ${b.label}`}
+          title={b.likely ? fill(tx("Likely buyable at {label}"), { label: b.label }) : b.likely === false ? fill(tx("Probably not at {label}"), { label: b.label }) : fill(tx("Not checked at {label}"), { label: b.label })}
         >
           {b.label} {b.likely ? "✓" : b.likely === false ? "✗" : "?"}
         </Badge>
@@ -165,6 +167,7 @@ function formatClose(value: unknown): string {
 }
 
 export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCardsProps) {
+  const tx = useTx();
   // Best first: the API returns a run's candidates by symbol, which put
   // AMD ahead of every stronger name.
   const shortlisted = candidates
@@ -177,10 +180,10 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Shortlist</CardTitle>
+          <CardTitle>{tx("Shortlist")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-text-muted py-4 text-center">No shortlisted candidates yet.</p>
+          <p className="text-sm text-text-muted py-4 text-center">{tx("No shortlisted candidates yet.")}</p>
         </CardContent>
       </Card>
     );
@@ -188,7 +191,7 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wider">Shortlist</h3>
+      <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wider">{tx("Shortlist")}</h3>
       <SharedCostNote noEdge={!shortlisted.some((c) => edgeShown(c, tiers))} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shortlisted.map((candidate) => {
@@ -220,14 +223,14 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
                       e.stopPropagation();
                       onOpenDossier(candidate);
                     }}
-                    aria-label="Open dossier"
+                    aria-label={tx("Open dossier")}
                   >
                     <FileText className="w-4 h-4" />
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <ScoreBar label="Signal score" value={conviction} hint="Composite ranking score from 0 to 1, built from trailing signals. Not a probability that the pick beats the market." />
+                <ScoreBar label={tx("Signal score")} value={conviction} hint={tx("Composite ranking score from 0 to 1, built from trailing signals. Not a probability that the pick beats the market.")} />
                 <PoolRank candidate={candidate} tiers={tiers} />
                 <WorthActing candidate={candidate} tiers={tiers} />
 
@@ -241,10 +244,10 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
                     {/* One fact for chip and sentence: with no edge shown the estimate is neutral and says so. */}
                     <Badge
                       className={`text-xs ${edgeShown(candidate, tiers) ? returnChipClass(expectedReturn) : "bg-muted text-muted-foreground"}`}
-                      title={edgeShown(candidate, tiers) ? undefined : "The model's estimate. No edge has been shown for this tier, so do not read it as a forecast."}
+                      title={edgeShown(candidate, tiers) ? undefined : tx("The model's estimate. No edge has been shown for this tier, so do not read it as a forecast.")}
                     >
-                      Ret. est. {formatReturn(expectedReturn)}
-                      {edgeShown(candidate, tiers) ? "" : " · no edge shown"}
+                      {tx("Ret. est.")}{" "}{formatReturn(expectedReturn)}
+                      {edgeShown(candidate, tiers) ? "" : tx(" · no edge shown")}
                     </Badge>
                   </div>
                 </div>
@@ -252,16 +255,14 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
                 {candidate.withheld && (
                   <Badge variant="warning" className="flex items-center gap-1 text-xs w-fit">
                     <ShieldAlert className="w-3 h-3" />
-                    Withheld — cohort track record unproven
+                    {tx("Withheld — cohort track record unproven")}
                   </Badge>
                 )}
 
                 <BrokerBadges tradeable={candidate.tradeable} />
 
                 {staleClose(candidate.scores?.last_close, newestClose) && (
-                  <Badge variant="outline" className="w-fit text-xs" title="This name's newest price is from an earlier session than the freshest name on this list.">
-                    Prices to {formatClose(candidate.scores?.last_close)}
-                  </Badge>
+                  <Badge variant="outline" className="w-fit text-xs" title={tx("This name's newest price is from an earlier session than the freshest name on this list.")}>{fill(tx("Prices to {last_close}"), { last_close: formatClose(candidate.scores?.last_close) })}</Badge>
                 )}
 
                 <ConcernBadges concerns={parseConcerns(candidate.scores)} />

@@ -3,6 +3,7 @@ import { api } from "../../../lib/api";
 import { Badge } from "../../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { formatDate, formatPercent } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 interface Dossier {
   id: string;
@@ -28,18 +29,19 @@ function parse(raw: string): Parsed | null {
 
 /** The latest write-ups the factor search produced, with verdict and conviction. */
 export function RecentDossiers() {
+  const tx = useTx();
   const q = useQuery({ queryKey: ["alphacrafter", "dossiers"], queryFn: () => api<Dossier[]>("/api/alphacrafter/dossiers?limit=8") });
   const rows = (q.data ?? []).map((d) => ({ d, p: parse(d.dossier_json) })).filter((r) => r.p);
   return (
     <Card data-testid="recent-dossiers">
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">Recent dossiers</CardTitle>
+        <CardTitle className="text-sm font-medium text-text-secondary">{tx("Recent dossiers")}</CardTitle>
       </CardHeader>
       <CardContent>
         {q.isError ? (
-          <p role="alert" className="text-sm text-danger">Couldn't load dossiers.</p>
+          <p role="alert" className="text-sm text-danger">{tx("Couldn't load dossiers.")}</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-text-muted">{q.isPending ? "Loading…" : "None yet."}</p>
+          <p className="text-sm text-text-muted">{q.isPending ? tx("Loading…") : tx("None yet.")}</p>
         ) : (
           <ul className="divide-y divide-border text-sm">
             {rows.map(({ d, p }) => (

@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { formatCurrency, formatDate, formatNumber } from "../../../lib/format";
 import { fxNote } from "./fxNote";
 import { useState } from "react";
@@ -56,7 +56,7 @@ export function OverviewView() {
         description={
           summary.error instanceof Error
             ? summary.error.message
-            : "An unexpected error occurred."
+            : tx("An unexpected error occurred.")
         }
       />
     );
@@ -103,7 +103,7 @@ export function OverviewView() {
         title={tx("No portfolio data available")}
         description={emptyDescription}
         actionLabel={
-          backfill.isRunning ? "Backfilling..." : "Backfill prices now"
+          backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")
         }
         onAction={() => backfill.start()}
       />
@@ -137,14 +137,14 @@ export function OverviewView() {
 
   const metrics: MetricItem[] = [
     {
-      label: yearly ? "Return a year (TWR)" : "Return (TWR)",
+      label: yearly ? tx("Return a year (TWR)") : tx("Return (TWR)"),
       value: pct(yearly ? perf?.twr_annualised : perf?.twr),
-      hint: perf?.available ? (yearly ? "time-weighted, annualised" : `since ${formatDate(perf.start)}, not annualised`) : undefined,
+      hint: perf?.available ? (yearly ? tx("time-weighted, annualised") : fill(tx("since {start}, not annualised"), { start: formatDate(perf.start) })) : undefined,
     },
     {
-      label: yearly ? "Money-weighted a year" : "Money-weighted (IRR)",
+      label: yearly ? tx("Money-weighted a year") : tx("Money-weighted (IRR)"),
       value: pct(yearly ? perf?.irr_annualised : perf?.irr_period),
-      hint: perf?.available ? "what your own deposits earned, timing included" : undefined,
+      hint: perf?.available ? tx("what your own deposits earned, timing included") : undefined,
     },
     {
       label: `${perf?.benchmark ?? "Benchmark"} (EUR)`,
@@ -155,7 +155,7 @@ export function OverviewView() {
       ? [{
           label: tx("Simple mix (EUR)"),
           value: pct(yearly ? perf.simple_mix_annualised : perf.simple_mix_return),
-          hint: `a third each in US stocks, bonds and gold, the bar a plan should beat${fxNote(perf.fx_usd)}`,
+          hint: fill(tx("a third each in US stocks, bonds and gold, the bar a plan should beat{fx_usd}"), { fx_usd: fxNote(perf.fx_usd) }),
         }]
       : []),
     ...(perf?.ucits_mix_return != null
@@ -170,7 +170,7 @@ export function OverviewView() {
       label: tx("Money put in"),
       value: perf?.available ? formatCurrency((perf.value_start_eur ?? 0) + (perf.net_contributions_eur ?? 0), "EUR") : "-",
       hint: perf?.available
-        ? `${formatCurrency(perf.value_start_eur ?? 0, "EUR")} at the start plus ${formatCurrency(perf.net_contributions_eur ?? 0, "EUR")} added since; worth ${formatCurrency(perf.value_end_eur ?? 0, "EUR")} now`
+        ? fill(tx("{n} at the start plus {n2} added since; worth {n3} now"), { n: formatCurrency(perf.value_start_eur ?? 0, "EUR"), n2: formatCurrency(perf.net_contributions_eur ?? 0, "EUR"), n3: formatCurrency(perf.value_end_eur ?? 0, "EUR") })
         : undefined,
     },
   ];
@@ -182,21 +182,18 @@ export function OverviewView() {
       <div className="space-y-4 pt-4">
         {summary.data?.available && summary.data?.diagnostics?.partial_data && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            Some holdings have no price history: {summary.data.diagnostics?.missing_history?.join(", ")}.
+            {tx("Some holdings have no price history:")}{" "}{summary.data.diagnostics?.missing_history?.join(", ")}.
           </div>
         )}
         {perf?.available && (perf.unpriced?.length ?? 0) > 0 && (
-          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            No price for {perf.unpriced!.join(", ")}; left out of the return.
-          </div>
+          <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">{fill(tx("No price for {n}; left out of the return."), { n: perf.unpriced!.join(", ") })}</div>
         )}
         <section className="rounded-xl bg-surface p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Your book, time-weighted (start = 100)</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{tx("Your book, time-weighted (start = 100)")}</h2>
               <p className="text-[11px] text-text-muted">
-                DKB, Scalable and Trading 212 together, in EUR. Purchases and sales are money in or out, never return; the
-                benchmark is rebased to the same start.
+                {tx("DKB, Scalable and Trading 212 together, in EUR. Purchases and sales are money in or out, never return; the benchmark is rebased to the same start.")}
               </p>
             </div>
             <div className="flex rounded border border-line p-0.5">
@@ -232,7 +229,7 @@ export function OverviewView() {
                 ...(calm.length ? [{ name: tx("Calmer version"), data: calm, color: "#7c3aed" }] : []),
               ]}
               yLog={logScale}
-              yName={logScale ? "Unit value (log scale)" : "Unit value"}
+              yName={logScale ? tx("Unit value (log scale)") : tx("Unit value")}
               yFormat={(v) => formatNumber(v, { digits: 0 })}
             />
           )}
@@ -261,8 +258,8 @@ export function OverviewView() {
 
         <div className="rounded-md p-3 text-xs text-text-secondary bg-surface">
           {perf?.available
-            ? `${perf.method} ${perf.days} days from the first position snapshot. Returns over less than a year are not annualised.`
-            : "The book's return starts with its first position snapshot, taken after every sync."}
+            ? fill(tx("{method} {days} days from the first position snapshot. Returns over less than a year are not annualised."), { method: perf.method ?? "", days: perf.days ?? 0 })
+            : tx("The book's return starts with its first position snapshot, taken after every sync.")}
         </div>
       </div>
     </div>

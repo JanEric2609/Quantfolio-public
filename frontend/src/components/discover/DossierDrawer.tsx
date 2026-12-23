@@ -15,6 +15,7 @@ import { ConcernBadges } from "./ConcernBadges";
 import { DossierActions, isFundType } from "./DossierActions";
 import { brokerAvailability } from "./brokerAvailability";
 import { Table } from "../ui/table";
+import { useTx, fill } from "../../lib/pageText";
 
 interface DossierDrawerProps {
   open: boolean;
@@ -36,6 +37,7 @@ const TRADEABILITY_BADGES: Record<string, { label: string; className: string }> 
 };
 
 function BrokerTradeability({ tradeable, symbol }: { tradeable: Record<string, unknown>; symbol: string }) {
+  const tx = useTx();
   // The trailing "likely — confirm at …" reason is what the links are for.
   const reasons = (Array.isArray(tradeable.reasons) ? tradeable.reasons : [])
     .filter((r): r is string => typeof r === "string" && !r.startsWith("likely — confirm"));
@@ -44,7 +46,7 @@ function BrokerTradeability({ tradeable, symbol }: { tradeable: Record<string, u
     <section data-testid="broker-tradeability">
       <h4 className="text-sm font-semibold text-text-primary mb-2 flex items-center gap-2">
         <Landmark className="w-4 h-4 text-accent" />
-        Where to buy
+        {tx("Where to buy")}
       </h4>
       <Card className="border-border bg-surface-2">
         <CardContent className="p-4 space-y-3 text-sm text-text-secondary">
@@ -59,7 +61,7 @@ function BrokerTradeability({ tradeable, symbol }: { tradeable: Record<string, u
                 <li key={b.key} className="space-y-1" data-testid={`broker-${b.key}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-text-primary w-20">{b.label}</span>
-                    <Badge className={`text-xs ${badge.className}`}>{badge.label}</Badge>
+                    <Badge className={`text-xs ${badge.className}`}>{tx(badge.label)}</Badge>
                     {b.url && (
                       <a
                         href={b.url}
@@ -67,17 +69,17 @@ function BrokerTradeability({ tradeable, symbol }: { tradeable: Record<string, u
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
                       >
-                        {byIsin ? `Check at ${b.label}` : `Search ${b.label} for ${symbol}`}
+                        {byIsin ? fill(tx("Check at {label}"), { label: b.label }) : fill(tx("Search {label} for {symbol}"), { label: b.label, symbol })}
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </div>
                   {b.note && <p className="text-xs text-text-muted">{b.note}</p>}
                   {b.key === "dkb" && b.url && !byIsin && (
-                    <p className="text-xs text-text-muted">No ISIN on file — search DKB by company name or WKN.</p>
+                    <p className="text-xs text-text-muted">{tx("No ISIN on file — search DKB by company name or WKN.")}</p>
                   )}
                   {b.key === "scalable" && !b.url && (
-                    <p className="text-xs text-text-muted">No ISIN on file — search the Scalable app by name.</p>
+                    <p className="text-xs text-text-muted">{tx("No ISIN on file — search the Scalable app by name.")}</p>
                   )}
                 </li>
               );
@@ -110,13 +112,14 @@ function repeatPenaltyText(dossier: DiscoverDossier): string {
 
 /** Which signals the score had to go without; silent when nothing that applies is missing. */
 function DataQualityNote({ dossier }: { dossier: DiscoverDossier }) {
+  const tx = useTx();
   const quality = dossier.data_quality;
   if (!quality || quality.missing.length === 0) return null;
   return (
     <p data-testid="data-quality" className="mt-1 text-xs text-text-muted">
-      Scored on {formatPercent(quality.weight_share, { digits: 0 })} of the signal weight. Missing:{" "}
+      {tx("Scored on")}{" "}{formatPercent(quality.weight_share, { digits: 0 })}{" "}{tx("of the signal weight. Missing:")}{" "}
       {quality.missing.join(", ")}.
-      {quality.run_gaps.length > 0 && ` Missing for almost every stock in this run: ${quality.run_gaps.join(", ")}.`}
+      {quality.run_gaps.length > 0 && fill(tx(" Missing for almost every stock in this run: {n}."), { n: quality.run_gaps.join(", ") })}
     </p>
   );
 }
@@ -226,15 +229,11 @@ function formatRegimeConfidence(confidence: number): string {
 }
 
 function EstimateComposition({ components }: { components: DiscoverReturnComponents }) {
+  const tx = useTx();
   if (components.prior_pct == null || components.credibility_weight == null) return null;
   const beta = components.beta != null ? formatNumber(components.beta, { digits: 2 }) : formatNumber(1, { digits: 2 });
   return (
-    <p data-testid="estimate-composition" className="text-xs text-text-muted mt-1">
-      Per year: market-implied {formatPercentPoints(components.prior_pct, { digits: 1 })} (cash{" "}
-      {formatPercentPoints(components.risk_free_pct, { digits: 2 })} + beta {beta} × {formatPercentPoints(components.equity_premium_pct, { digits: 1 })}{" "}
-      equity premium), plus {formatPercent(components.credibility_weight, { digits: 1 })} of the gap to the
-      trailing figure {formatPercentPoints(components.anchor_pct, { digits: 1 })} = {formatPercentPoints(components.er_annual_pct, { digits: 1 })}.
-    </p>
+    <p data-testid="estimate-composition" className="text-xs text-text-muted mt-1">{fill(tx("Per year: market-implied {prior_pct} (cash {risk_free_pct} + beta {beta} × {equity_premium_pct} equity premium), plus {credibility_weight} of the gap to the trailing figure {anchor_pct} = {er_annual_pct}."), { prior_pct: formatPercentPoints(components.prior_pct, { digits: 1 }), risk_free_pct: formatPercentPoints(components.risk_free_pct, { digits: 2 }), beta, equity_premium_pct: formatPercentPoints(components.equity_premium_pct, { digits: 1 }), credibility_weight: formatPercent(components.credibility_weight, { digits: 1 }), anchor_pct: formatPercentPoints(components.anchor_pct, { digits: 1 }), er_annual_pct: formatPercentPoints(components.er_annual_pct, { digits: 1 }) })}</p>
   );
 }
 
@@ -264,6 +263,7 @@ function DirectionBadge({ direction }: { direction: DiscoverDossier["direction"]
 }
 
 export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, tradeable }: DossierDrawerProps) {
+  const tx = useTx();
   const displayName = name && name !== symbol ? name : null;
   const hasTradeability = tradeable != null && Object.keys(tradeable).length > 0;
   // Wire units differ: expected_return is a percent number, band members are
@@ -283,12 +283,12 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
           </SheetTitle>
           <SheetDescription>
             {displayName ? `${displayName} · ` : ""}
-            {dossier ? "AI-generated research dossier" : "Loading dossier..."}
+            {dossier ? tx("AI-generated research dossier") : tx("Loading dossier...")}
           </SheetDescription>
         </SheetHeader>
 
         {!dossier ? (
-          <div className="py-8 text-center text-sm text-text-muted">Loading...</div>
+          <div className="py-8 text-center text-sm text-text-muted">{tx("Loading...")}</div>
         ) : (
           <div className="space-y-5 mt-4">
             {/* Header row: symbol + direction */}
@@ -301,7 +301,7 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
                     title={dossier.fallback_reason ?? undefined}
                     className="bg-warn/15 text-warn"
                   >
-                    Quant template — LLM unavailable
+                    {tx("Quant template — LLM unavailable")}
                   </Badge>
                 )}
                 {dossier.recommendation_label && (
@@ -315,22 +315,16 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
 
             {/* Conviction gauge */}
             <section>
-              <h4 className="text-sm font-semibold text-text-primary mb-2">Signal score</h4>
-              <ScoreBar label="Score (0–1, not a probability)" value={dossier.conviction} hint="Composite ranking score from 0 to 1, built from trailing signals. Not a probability that the pick beats the market." />
+              <h4 className="text-sm font-semibold text-text-primary mb-2">{tx("Signal score")}</h4>
+              <ScoreBar label={tx("Score (0–1, not a probability)")} value={dossier.conviction} hint={tx("Composite ranking score from 0 to 1, built from trailing signals. Not a probability that the pick beats the market.")} />
               {dossier.outcome_band && (
                 <p data-testid="outcome-band" className="mt-2 text-xs text-text-muted">{dossier.outcome_band.text}</p>
               )}
               {dossier.skill_horizon && (
-                <p data-testid="skill-horizon" className="mt-2 text-xs text-text-muted">
-                  {dossier.skill_horizon.text} (Tracking error from {dossier.skill_horizon.basis}
-                  {dossier.skill_horizon.benchmark ? ` vs ${dossier.skill_horizon.benchmark}` : ""}.)
-                </p>
+                <p data-testid="skill-horizon" className="mt-2 text-xs text-text-muted">{fill(tx("{text} (Tracking error from {basis}{n}.)"), { text: dossier.skill_horizon.text, basis: dossier.skill_horizon.basis, n: dossier.skill_horizon.benchmark ? ` vs ${dossier.skill_horizon.benchmark}` : "" })}</p>
               )}
               {dossier.lane_rank != null && (
-                <p data-testid="lane-rank" className="mt-1 text-xs text-text-muted">
-                  Ranked only among {dossier.lane === "fund" ? "funds" : "stocks"}: ahead of{" "}
-                  {formatPercent(dossier.lane_rank, { digits: 0 })} of them in this run.
-                </p>
+                <p data-testid="lane-rank" className="mt-1 text-xs text-text-muted">{fill(tx("Ranked only among {n}: ahead of {lane_rank} of them in this run."), { n: dossier.lane === "fund" ? "funds" : "stocks", lane_rank: formatPercent(dossier.lane_rank, { digits: 0 }) })}</p>
               )}
               <DataQualityNote dossier={dossier} />
             </section>
@@ -339,11 +333,9 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             <section>
               <h4 className="text-sm font-semibold text-text-primary mb-2">
                 {headlineLabel(dossier.expected_return_anchor_kind)}{" "}
-                <span className="font-normal text-text-muted">({dossier.horizon_months}mo horizon)</span>
+                <span className="font-normal text-text-muted">{fill(tx("({horizon_months}mo horizon)"), { horizon_months: dossier.horizon_months })}</span>
                 {dossier.expected_return_anchor_years != null && dossier.expected_return_anchor_years < 2.9 && (
-                  <span data-testid="anchor-years" className="font-normal text-text-muted">
-                    {" "}· trailing return covers {dossier.expected_return_anchor_years} years
-                  </span>
+                  <span data-testid="anchor-years" className="font-normal text-text-muted">{" "}{fill(tx("· trailing return covers {expected_return_anchor_years} years"), { expected_return_anchor_years: dossier.expected_return_anchor_years })}</span>
                 )}
               </h4>
               {dossier.scoring_note && (
@@ -363,16 +355,13 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
                   </p>
                   {bandP50DivergesFromHeadline && (
                     <p data-testid="band-anchor-note" className="text-xs text-text-muted">
-                      Range simulated around the undampened historical anchor — its median
-                      intentionally differs from our shrunk estimate above.
+                      {tx("Range simulated around the undampened historical anchor — its median intentionally differs from our shrunk estimate above.")}
                     </p>
                   )}
                   <p className="text-xs text-text-muted">
-                    Simulated range over the stated horizon (P10–P90); estimates, not advice.
-                    The headline above is our shrunk estimate — where the range's median differs
-                    from it, see the note below.
+                    {tx("Simulated range over the stated horizon (P10–P90); estimates, not advice. The headline above is our shrunk estimate — where the range's median differs from it, see the note below.")}
                     {dossier.expected_return_band.method === "gbm_fallback" &&
-                      " (widened — short history)"}
+                      tx(" (widened — short history)")}
                   </p>
                 </div>
               )}
@@ -381,15 +370,14 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
               )}
               {anchorKindLabel(dossier.expected_return_anchor_kind) && (
                 <p className="text-xs text-text-muted mt-1">
-                  Anchored on {anchorKindLabel(dossier.expected_return_anchor_kind)} — a historical figure, not a
-                  guarantee of future performance. A trailing return rarely persists at the same pace.
+                  {tx("Anchored on")}{" "}{anchorKindLabel(dossier.expected_return_anchor_kind)}{" "}{tx("— a historical figure, not a guarantee of future performance. A trailing return rarely persists at the same pace.")}
                 </p>
               )}
             </section>
 
             {/* Thesis */}
             <section>
-              <h4 className="text-sm font-semibold text-text-primary mb-2">Thesis</h4>
+              <h4 className="text-sm font-semibold text-text-primary mb-2">{tx("Thesis")}</h4>
               <Card className="border-border bg-surface-2">
                 <CardContent className="p-4">
                   <blockquote className="text-sm text-text-secondary leading-relaxed italic border-l-2 border-accent pl-3">
@@ -404,7 +392,7 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
               <section>
                 <h4 className="text-sm font-semibold text-text-primary mb-2 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-warn" />
-                  Key Risks
+                  {tx("Key Risks")}
                 </h4>
                 <ul className="space-y-1">
                   {dossier.key_risks.map((risk, idx) => (
@@ -422,13 +410,13 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
               <section>
                 <h4 className="text-sm font-semibold text-text-primary mb-2 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-warn" />
-                  Data Caveats
+                  {tx("Data Caveats")}
                 </h4>
                 <ConcernBadges concerns={concerns} />
               </section>
             )}
 
-            <section data-testid="dossier-actions" aria-label="Dossier actions">
+            <section data-testid="dossier-actions" aria-label={tx("Dossier actions")}>
               <DossierActions
                 symbol={symbol}
                 name={displayName}
@@ -444,28 +432,28 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
               <section>
                 <h4 className="text-sm font-semibold text-text-primary mb-2 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-accent" />
-                  Market Regime
+                  {tx("Market Regime")}
                 </h4>
                 <Card className="border-border bg-surface-2">
                   <CardContent className="p-4 space-y-1 text-sm text-text-secondary">
                     <p>
-                      Current regime{regimeSourceLabel(dossier.regime_context.source)}:{" "}
+                      {tx("Current regime")}{regimeSourceLabel(dossier.regime_context.source)}:{" "}
                       <span className="font-medium text-text-primary">
                         {(dossier.regime_context.regime_label ?? "unknown").replace(/_/g, " ")}
                       </span>
                     </p>
                     <p>
-                      Risk-on:{" "}
+                      {tx("Risk-on:")}{" "}
                       <span className="font-medium text-text-primary">
                         {dossier.regime_context.risk_on ? "yes" : "no"}
                       </span>
                     </p>
                     {dossier.regime_context.crisis && (
-                      <p className="text-warn">Crisis conditions active — discovery paused</p>
+                      <p className="text-warn">{tx("Crisis conditions active — discovery paused")}</p>
                     )}
                     {dossier.regime_context.confidence != null && (
                       <p>
-                        Snapshot confidence:{" "}
+                        {tx("Snapshot confidence:")}{" "}
                         <span className="font-medium text-text-primary">
                           {formatRegimeConfidence(dossier.regime_context.confidence)}
                         </span>
@@ -476,8 +464,7 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
                     )}
                     {(dossier.regime_context.source === "jump" || dossier.regime_context.source === "hmm") && (
                       <p className="text-xs text-text-muted">
-                        The header chip shows a separate rule-based regime (VIX, yield curve, momentum); the two
-                        can disagree.
+                        {tx("The header chip shows a separate rule-based regime (VIX, yield curve, momentum); the two can disagree.")}
                       </p>
                     )}
                   </CardContent>
@@ -488,16 +475,16 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             {/* What drives the score: every composite input with its weight */}
             {(dossier.composite_breakdown?.length ?? 0) > 0 && (
               <section>
-                <h4 className="text-sm font-semibold text-text-primary mb-2">What drives the score</h4>
+                <h4 className="text-sm font-semibold text-text-primary mb-2">{tx("What drives the score")}</h4>
                 <Card className="border-border bg-surface-2">
                   <CardContent className="p-0">
                     <div className="overflow-x-auto"><Table data-testid="composite-breakdown" className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border text-xs text-text-muted">
                           <th className="px-4 py-2 text-left font-normal">Signal</th>
-                          <th className="px-2 py-2 text-right font-normal">Score</th>
-                          <th className="px-2 py-2 text-right font-normal">Weight</th>
-                          <th className="px-4 py-2 text-right font-normal">Adds</th>
+                          <th className="px-2 py-2 text-right font-normal">{tx("Score")}</th>
+                          <th className="px-2 py-2 text-right font-normal">{tx("Weight")}</th>
+                          <th className="px-4 py-2 text-right font-normal">{tx("Adds")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -528,7 +515,7 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             {/* Signal Breakdown */}
             {Object.keys(dossier.signal_breakdown).some((k) => !SIGNAL_HIDDEN.has(k)) && (
               <section>
-                <h4 className="text-sm font-semibold text-text-primary mb-2">Signal Breakdown</h4>
+                <h4 className="text-sm font-semibold text-text-primary mb-2">{tx("Signal Breakdown")}</h4>
                 <Card className="border-border bg-surface-2">
                   <CardContent className="p-0">
                     <div className="overflow-x-auto"><Table className="w-full text-sm">
@@ -554,10 +541,9 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
             {dossier.estimate && dossier.not_financial_advice && (
               <Card className="border-warn/30 bg-warn/10">
                 <CardContent className="p-4 text-sm text-text-secondary">
-                  <p className="font-medium text-warn mb-1">Disclaimer</p>
+                  <p className="font-medium text-warn mb-1">{tx("Disclaimer")}</p>
                   <p>
-                    This is an estimate and does not constitute financial advice. Broker statements and
-                    independent professional advice remain the source of truth.
+                    {tx("This is an estimate and does not constitute financial advice. Broker statements and independent professional advice remain the source of truth.")}
                   </p>
                 </CardContent>
               </Card>

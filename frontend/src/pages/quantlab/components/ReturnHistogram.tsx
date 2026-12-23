@@ -1,5 +1,6 @@
 import { BarChart } from "../../../components/charts/BarChart";
 import { formatNumber } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 /**
  * Daily returns binned by the Freedman-Diaconis rule (bin width 2·IQR/n^(1/3)),
@@ -27,15 +28,16 @@ export function histogramBins(values: number[], maxBins = 40): { label: string; 
 }
 
 export function ReturnHistogram({ values = [] }: { values?: number[] }) {
+  const tx = useTx();
   const bins = histogramBins(values);
   return (
     <BarChart
-      ariaLabel="Distribution of daily portfolio returns"
+      ariaLabel={tx("Distribution of daily portfolio returns")}
       className="h-72"
       categories={bins.map((b) => b.label)}
       series={[{ name: "Trading days", data: bins.map((b) => b.count) }]}
-      xName="Daily return, bin centre (%)"
-      yName="Trading days"
+      xName={tx("Daily return, bin centre (%)")}
+      yName={tx("Trading days")}
     />
   );
 }

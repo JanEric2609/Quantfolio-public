@@ -4,6 +4,7 @@ import { formatCurrency, formatPercent } from "../../../lib/format";
 import { api, type RealRebalanceResponse, type RebalanceDepot } from "../../../lib/api";
 import { formatNumber } from "../../../lib/format";
 import { Table } from "../../../components/ui/table";
+import { useTx, fill } from "../../../lib/pageText";
 
 const pct = (v?: number | null) => formatPercent(v, { digits: 1 });
 const eur = (v?: number | null) => (v == null ? "—" : formatCurrency(v, "EUR"));
@@ -13,6 +14,7 @@ const eur = (v?: number | null) => (v == null ? "—" : formatCurrency(v, "EUR")
  * bank connection: the owner types the "Einstandswert" the DKB app shows for it.
  */
 function CostEntry({ depot }: { depot: RebalanceDepot }) {
+  const tx = useTx();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -30,22 +32,20 @@ function CostEntry({ depot }: { depot: RebalanceDepot }) {
       setOpen(false);
       await qc.invalidateQueries({ queryKey: ["quant", "portfolio", "real"] });
     } catch {
-      setError("Could not save the cost.");
+      setError(tx("Could not save the cost."));
     } finally {
       setBusy(false);
     }
   };
   if (!open) {
     return (
-      <button type="button" className="mt-0.5 block text-[11px] text-accent underline" onClick={() => setOpen(true)}>
-        Cost unknown at {depot.broker} — enter Einstandswert
-      </button>
+      <button type="button" className="mt-0.5 block text-[11px] text-accent underline" onClick={() => setOpen(true)}>{fill(tx("Cost unknown at {broker} — enter Einstandswert"), { broker: depot.broker })}</button>
     );
   }
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
       <label className="flex items-center gap-1">
-        <span className="text-text-muted">Einstandswert at {depot.broker} (EUR, total, as in the DKB app)</span>
+        <span className="text-text-muted">{fill(tx("Einstandswert at {broker} (EUR, total, as in the DKB app)"), { broker: depot.broker })}</span>
         <input
           className="w-24 rounded border border-line bg-surface px-1 py-0.5 text-right"
           inputMode="decimal"
@@ -60,27 +60,26 @@ function CostEntry({ depot }: { depot: RebalanceDepot }) {
         disabled={busy || !(amount > 0)}
         onClick={save}
       >
-        Save
+        {tx("Save")}
       </button>
-      <button type="button" className="text-text-muted underline" onClick={() => setOpen(false)}>Cancel</button>
+      <button type="button" className="text-text-muted underline" onClick={() => setOpen(false)}>{tx("Cancel")}</button>
       {error && <span className="text-danger">{error}</span>}
     </div>
   );
 }
 
 function GainCell({ line }: { line: NonNullable<RealRebalanceResponse["lines"]>[number] }) {
+  const tx = useTx();
   if (line.sell_eur <= 0.5) return <>—</>;
-  if (line.taxable_gain_eur == null) return <>cost unknown</>;
+  if (line.taxable_gain_eur == null) return <>{tx("cost unknown")}</>;
   return (
     <>
       {eur(line.taxable_gain_eur)}
       {line.gain_complete === false && (
-        <span className="block text-[10px] text-text-muted">
-          without {(line.cost_unknown_depots ?? []).join(", ")} (cost unknown)
-        </span>
+        <span className="block text-[10px] text-text-muted">{fill(tx("without {n} (cost unknown)"), { n: (line.cost_unknown_depots ?? []).join(", ") })}</span>
       )}
       {line.gain_complete !== false && line.gain_basis === "fifo_estimated" && (
-        <span className="block text-[10px] text-text-muted">unit counts estimated</span>
+        <span className="block text-[10px] text-text-muted">{tx("unit counts estimated")}</span>
       )}
     </>
   );
@@ -100,6 +99,7 @@ export function RebalanceCard({
   target: string;
   onTarget: (target: string) => void;
 }) {
+  const tx = useTx();
   const methods = data?.methods ?? {
     sleeves: "Your plan's sleeves", equal: "Equal weight (1/N)", inverse_vol: "Inverse volatility", min_variance: "Minimum variance",
     erc: "Equal risk contribution", hrp: "Hierarchical risk parity",
@@ -111,16 +111,16 @@ export function RebalanceCard({
     (sg) => sg.action === "buy" && sg.sleeve && !(sg.isin && heldKeys.has(sg.isin)),
   );
   return (
-    <section className="rounded-xl bg-surface p-4" aria-label="Rebalancing" data-testid="rebalance-card">
+    <section className="rounded-xl bg-surface p-4" aria-label={tx("Rebalancing")} data-testid="rebalance-card">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-text-primary">Rebalancing</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{tx("Rebalancing")}</h2>
         <label className="flex items-center gap-1 text-xs">
-          <span className="text-text-muted">Target</span>
+          <span className="text-text-muted">{tx("Target")}</span>
           <select
             className="rounded border border-line bg-surface px-2 py-1"
             value={target}
             onChange={(e) => onTarget(e.target.value)}
-            aria-label="Target allocation"
+            aria-label={tx("Target allocation")}
           >
             {Object.entries(methods).map(([k, label]) => (
               <option key={k} value={k}>{label}</option>
@@ -129,27 +129,26 @@ export function RebalanceCard({
         </label>
       </div>
       {loading ? (
-        <p className="text-xs text-text-muted">Computing…</p>
+        <p className="text-xs text-text-muted">{tx("Computing…")}</p>
       ) : !data?.available ? (
-        <p className="text-xs text-text-secondary">{data?.diagnostics?.reason ?? "Not enough price history to rebalance."}</p>
+        <p className="text-xs text-text-secondary">{data?.diagnostics?.reason ?? tx("Not enough price history to rebalance.")}</p>
       ) : (
         <>
           <p className="mb-2 text-xs text-text-secondary">
-            {eur(data.contribution_eur)} of new money this month goes to the lines furthest below target. Sales only
-            when a line is more than {data.band_pp} pp above target and a year of contributions would not fix it:{" "}
-            {data.sells ? "one is due." : "none is due."}
+            {eur(data.contribution_eur)}{" "}{tx("of new money this month goes to the lines furthest below target. Sales only when a line is more than")}{" "}{data.band_pp}{" "}{tx("pp above target and a year of contributions would not fix it:")}{" "}
+            {data.sells ? tx("one is due.") : tx("none is due.")}
           </p>
           {(data.sleeves?.length ?? 0) > 0 && (
             <div className="mb-3 overflow-x-auto">
-              <Table className="w-full min-w-[480px] text-xs" aria-label="Sleeves">
+              <Table className="w-full min-w-[480px] text-xs" aria-label={tx("Sleeves")}>
                 <thead className="text-left text-text-muted">
                   <tr>
-                    <th className="py-1 font-normal">Sleeve</th>
-                    <th className="py-1 text-right font-normal">Now</th>
-                    <th className="py-1 text-right font-normal">Target</th>
-                    <th className="py-1 text-right font-normal">After</th>
-                    <th className="py-1 text-right font-normal">Buy</th>
-                    <th className="py-1 text-right font-normal">Sell</th>
+                    <th className="py-1 font-normal">{tx("Sleeve")}</th>
+                    <th className="py-1 text-right font-normal">{tx("Now")}</th>
+                    <th className="py-1 text-right font-normal">{tx("Target")}</th>
+                    <th className="py-1 text-right font-normal">{tx("After")}</th>
+                    <th className="py-1 text-right font-normal">{tx("Buy")}</th>
+                    <th className="py-1 text-right font-normal">{tx("Sell")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -157,7 +156,7 @@ export function RebalanceCard({
                     <tr key={sl.key} className="border-t border-border/50">
                       <td className="py-1">
                         <span className="font-medium">{sl.label}</span>
-                        {!sl.unlocked && <span className="ml-1 text-text-muted">(locked: held, never bought or sold here)</span>}
+                        {!sl.unlocked && <span className="ml-1 text-text-muted">{tx("(locked: held, never bought or sold here)")}</span>}
                       </td>
                       <td className="py-1 text-right font-mono tabular-nums">{formatNumber(sl.current_pct, { digits: 1 })} %</td>
                       <td className="py-1 text-right font-mono tabular-nums">{formatNumber(sl.target_pct, { digits: 1 })} %</td>
@@ -174,13 +173,13 @@ export function RebalanceCard({
             <Table className="w-full min-w-[560px] text-xs">
               <thead className="text-left text-text-muted">
                 <tr>
-                  <th className="py-1 font-normal">Line</th>
-                  <th className="py-1 text-right font-normal">Now</th>
-                  <th className="py-1 text-right font-normal">Target</th>
-                  <th className="py-1 text-right font-normal">Drift</th>
-                  <th className="py-1 text-right font-normal">Buy</th>
-                  <th className="py-1 text-right font-normal">Sell</th>
-                  <th className="py-1 text-right font-normal">Taxable gain</th>
+                  <th className="py-1 font-normal">{tx("Line")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Now")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Target")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Drift")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Buy")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Sell")}</th>
+                  <th className="py-1 text-right font-normal">{tx("Taxable gain")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -212,25 +211,23 @@ export function RebalanceCard({
             <ul className="mt-2 space-y-0.5 text-xs text-text-secondary">
               {unheldBuys.map((sg, i) => (
                 <li key={`${sg.ticker}-${i}`}>
-                  Also buy {eur(sg.estimated_amount)} of <span className="font-medium">{sg.ticker}</span>
-                  {sg.isin ? "" : ": choose a fund for this sleeve in Plan settings"}.
+                  {tx("Also buy")}{" "}{eur(sg.estimated_amount)} of <span className="font-medium">{sg.ticker}</span>
+                  {sg.isin ? "" : tx(": choose a fund for this sleeve in Plan settings")}.
                 </li>
               ))}
             </ul>
           )}
           {data.sells && (
             <p className="mt-2 text-xs text-text-secondary">
-              Flat-rate tax on the sales: {eur(data.tax_eur)}
-              {data.tax_complete === false ? " (incomplete: a depot has no cost basis, so the real tax is higher)" : ""}. The gain is after Teilfreistellung (the partial exemption
-              for funds), before your Sparerpauschbetrag or NV certificate and before any Vorabpauschale already taxed
-              (Tax shows what is actually left). An estimate, not tax advice.
+              {tx("Flat-rate tax on the sales:")}{" "}{eur(data.tax_eur)}
+              {data.tax_complete === false ? tx(" (incomplete: a depot has no cost basis, so the real tax is higher)") : ""}{tx(". The gain is after Teilfreistellung (the partial exemption for funds), before your Sparerpauschbetrag or NV certificate and before any Vorabpauschale already taxed (Tax shows what is actually left). An estimate, not tax advice.")}
             </p>
           )}
           {(data.unpriced?.length ?? 0) > 0 && (
-            <p className="mt-1 text-xs text-text-muted">Left as they are (no price history): {data.unpriced!.join(", ")}.</p>
+            <p className="mt-1 text-xs text-text-muted">{fill(tx("Left as they are (no price history): {n}."), { n: data.unpriced!.join(", ") })}</p>
           )}
           <p className="mt-2 text-[10px] text-text-muted">
-            Informational only, nothing is ordered. Your actual plan, with its fees and brokers, is on This month.
+            {tx("Informational only, nothing is ordered. Your actual plan, with its fees and brokers, is on This month.")}
           </p>
         </>
       )}

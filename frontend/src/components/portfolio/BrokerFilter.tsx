@@ -3,6 +3,7 @@ import { Badge } from "../ui/badge";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { useUiStore, type BrokerFilter } from "../../lib/store";
 import { cn } from "../../lib/utils";
+import { useTx } from "../../lib/pageText";
 
 export type SyncedBroker = Exclude<BrokerFilter, "all">;
 
@@ -49,16 +50,17 @@ export function BrokerFilterToggle({
   onChange: (value: BrokerFilter) => void;
   className?: string;
 }) {
+  const tx = useTx();
   if (brokers.length < 2) return null;
   return (
     <ToggleGroup
       type="single"
       value={value}
       onValueChange={(next) => next && onChange(next as BrokerFilter)}
-      aria-label="Show positions from"
+      aria-label={tx("Show positions from")}
       className={cn("justify-start", className)}
     >
-      <ToggleGroupItem value="all" size="sm">All</ToggleGroupItem>
+      <ToggleGroupItem value="all" size="sm">{tx("All")}</ToggleGroupItem>
       {brokers.map((broker) => (
         <ToggleGroupItem key={broker} value={broker} size="sm">{BROKER_SHORT[broker]}</ToggleGroupItem>
       ))}
@@ -68,10 +70,11 @@ export function BrokerFilterToggle({
 
 /** Where a position sits: "DKB", "Scalable", "Trading 212", or "Manual" for a hand-entered holding. */
 export function BrokerBadge({ source, className }: { source?: string | null; className?: string }) {
+  const tx = useTx();
   const broker = brokerOf(source);
   return (
     <Badge variant={broker ? "outline" : "secondary"} className={cn("shrink-0 px-1.5 py-0 text-[10px] font-medium", className)}>
-      {broker ? BROKER_SHORT[broker] : "Manual"}
+      {broker ? BROKER_SHORT[broker] : tx("Manual")}
     </Badge>
   );
 }

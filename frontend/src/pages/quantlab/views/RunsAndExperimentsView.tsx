@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { TabNav } from "../../../components/composed/TabNav";
 import { RunsView } from "./RunsView";
 import { ExperimentsView } from "./ExperimentsView";
+import { useTx } from "../../../lib/pageText";
 
 const TABS = [
   { label: "Runs", param: "runs" },
@@ -10,10 +11,11 @@ const TABS = [
 
 /** The log of model and backtest runs, and the strategy ideas tested: one page, two tabs. */
 export function RunsAndExperimentsView() {
+  const tx = useTx();
   const [params] = useSearchParams();
   return (
     <div className="space-y-4">
-      <TabNav tabs={TABS} ariaLabel="Runs sections" defaultParam="runs" />
+      <TabNav tabs={TABS} ariaLabel={tx("Runs sections")} defaultParam="runs" />
       {params.get("tab") === "experiments" ? <ExperimentsView /> : <RunsView />}
     </div>
   );

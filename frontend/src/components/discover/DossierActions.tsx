@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api, type WatchlistItem } from "../../lib/api";
 import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
+import { useTx, fill } from "../../lib/pageText";
 
 /** Watchlist horizon tag for a discovery horizon in months. */
 export function horizonTag(months: number | null | undefined): "short" | "mid" | "long" {
@@ -37,6 +38,7 @@ export function DossierActions({
   kind?: "stock" | "fund";
   className?: string;
 }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   // Same key as the Research → Watchlist page, so both share one cached list.
   const watchlist = useQuery({ queryKey: ["watchlist"], queryFn: () => api<WatchlistItem[]>("/api/portfolio/watchlist") });
@@ -55,7 +57,7 @@ export function DossierActions({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-      toast.success(`${ticker} added to your watchlist`);
+      toast.success(fill(tx("{ticker} added to your watchlist"), { ticker }));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -71,16 +73,16 @@ export function DossierActions({
         variant="outline"
         size="sm"
         disabled={watched || watch.isPending || watchlist.isLoading}
-        aria-label={watched ? `Watching ${ticker}` : `Watch ${ticker}`}
+        aria-label={watched ? fill(tx("Watching {ticker}"), { ticker }) : fill(tx("Watch {ticker}"), { ticker })}
         onClick={() => watch.mutate()}
       >
         {watched ? <Check className="mr-1.5 h-4 w-4" aria-hidden /> : <Eye className="mr-1.5 h-4 w-4" aria-hidden />}
-        {watched ? "Watching" : "Watch"}
+        {watched ? tx("Watching") : tx("Watch")}
       </Button>
       <Button asChild variant="outline" size="sm">
-        <Link to={`/research/stocks/${encodeURIComponent(ticker)}`} aria-label={`Open ${kind} ${ticker}`}>
+        <Link to={`/research/stocks/${encodeURIComponent(ticker)}`} aria-label={fill(tx("Open {kind} {ticker}"), { kind, ticker })}>
           <TrendingUp className="mr-1.5 h-4 w-4" aria-hidden />
-          Open {kind}
+          {tx("Open")}{" "}{kind}
         </Link>
       </Button>
     </div>

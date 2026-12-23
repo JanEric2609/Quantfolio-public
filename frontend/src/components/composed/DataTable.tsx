@@ -1,3 +1,4 @@
+import { trNow } from "../../lib/pageText";
 import { useCallback, useId, useState, type KeyboardEvent } from "react";
 import {
   flexRender,
@@ -14,6 +15,7 @@ import { Input } from "../ui/input";
 import { cn } from "../../lib/utils";
 import { useIsPhone } from "../../hooks/useMediaQuery";
 import { Table } from "../ui/table";
+import { useTx, fill } from "../../lib/pageText";
 
 export interface DataTableProps<T> {
   data: T[];
@@ -63,6 +65,7 @@ export function DataTable<T>({
   csvFilename,
   mobileCard,
 }: DataTableProps<T>) {
+  const tx = useTx();
   const isPhone = useIsPhone();
   const cardMode = Boolean(mobileCard) && isPhone;
   const sortId = useId();
@@ -119,25 +122,25 @@ export function DataTable<T>({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         {enableFilter && (
-          <Input placeholder="Filter rows…" value={filter} onChange={(e) => setFilter(e.target.value)} className="w-full sm:max-w-xs" />
+          <Input placeholder={tx("Filter rows…")} value={filter} onChange={(e) => setFilter(e.target.value)} className="w-full sm:max-w-xs" />
         )}
         <div className="flex items-center gap-2 sm:ml-auto">
           {rightSlot}
-          {csvFilename && <Button variant="outline" size="sm" onClick={handleExport}>Export CSV</Button>}
+          {csvFilename && <Button variant="outline" size="sm" onClick={handleExport}>{tx("Export CSV")}</Button>}
         </div>
       </div>
       {cardMode && sortableColumns.length > 0 && (
         <div className="flex items-center gap-2">
-          <label htmlFor={sortId} className="text-xs text-text-secondary">Sort by</label>
+          <label htmlFor={sortId} className="text-xs text-text-secondary">{tx("Sort by")}</label>
           <select
             id={sortId}
             value={activeSort?.id ?? ""}
             onChange={(e) => setSorting(e.target.value ? [{ id: e.target.value, desc: activeSort?.desc ?? false }] : [])}
             className="h-11 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <option value="">Default order</option>
+            <option value="">{tx("Default order")}</option>
             {sortableColumns.map((c) => (
-              <option key={c.id} value={c.id}>{c.columnDef.header as string}</option>
+              <option key={c.id} value={c.id}>{trNow(c.columnDef.header as string)}</option>
             ))}
           </select>
           {activeSort && (
@@ -145,7 +148,7 @@ export function DataTable<T>({
               type="button"
               variant="outline"
               size="icon"
-              aria-label={activeSort.desc ? "Sorted descending, switch to ascending" : "Sorted ascending, switch to descending"}
+              aria-label={activeSort.desc ? tx("Sorted descending, switch to ascending") : tx("Sorted ascending, switch to descending")}
               onClick={() => setSorting([{ id: activeSort.id, desc: !activeSort.desc }])}
             >
               <span aria-hidden>{activeSort.desc ? "↓" : "↑"}</span>
@@ -155,7 +158,7 @@ export function DataTable<T>({
       )}
       {cardMode && mobileCard ? (
         table.getRowModel().rows.length === 0 ? (
-          <div className="rounded-md border border-border py-8 text-center text-sm text-text-muted">{emptyState ?? "No rows"}</div>
+          <div className="rounded-md border border-border py-8 text-center text-sm text-text-muted">{emptyState ?? tx("No rows")}</div>
         ) : (
           <ul className="space-y-2">
             {table.getRowModel().rows.map((row) => (
@@ -185,7 +188,7 @@ export function DataTable<T>({
                   <th key={h.id} className={cn("whitespace-nowrap px-[var(--row-pad-x,1rem)] py-[calc(var(--row-pad-y,1rem)*0.5)] text-left font-medium text-text-secondary", stickyHeader && "bg-surface")}>
                     {h.isPlaceholder ? null : (
                       <button type="button" className="inline-flex min-h-11 items-center gap-1 sm:min-h-0" onClick={h.column.getToggleSortingHandler()}>
-                        {flexRender(h.column.columnDef.header, h.getContext())}
+                        {typeof h.column.columnDef.header === "string" ? trNow(h.column.columnDef.header) : flexRender(h.column.columnDef.header, h.getContext())}
                         {h.column.getIsSorted() === "asc" && <span aria-hidden>↑</span>}
                         {h.column.getIsSorted() === "desc" && <span aria-hidden>↓</span>}
                       </button>
@@ -197,7 +200,7 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {table.getRowModel().rows.length === 0 ? (
-              <tr><td colSpan={columns.length} className="py-8 text-center text-text-muted">{emptyState ?? "No rows"}</td></tr>
+              <tr><td colSpan={columns.length} className="py-8 text-center text-text-muted">{emptyState ?? tx("No rows")}</td></tr>
             ) : (
               table.getRowModel().rows.map((row) => (
                 <tr
@@ -224,11 +227,11 @@ export function DataTable<T>({
       )}
       {(table.getCanPreviousPage() || table.getCanNextPage()) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" size="sm" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>First</Button>
-          <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Prev</Button>
-          <span className="text-xs text-text-muted">Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}</span>
-          <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Next</Button>
-          <Button variant="outline" size="sm" onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>Last</Button>
+          <Button variant="outline" size="sm" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>{tx("First")}</Button>
+          <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>{tx("Prev")}</Button>
+          <span className="text-xs text-text-muted">{fill(tx("Page {n} of {n2}"), { n: table.getState().pagination.pageIndex + 1, n2: table.getPageCount() })}</span>
+          <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>{tx("Next")}</Button>
+          <Button variant="outline" size="sm" onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>{tx("Last")}</Button>
         </div>
       )}
     </div>

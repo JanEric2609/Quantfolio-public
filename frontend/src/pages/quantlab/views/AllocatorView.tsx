@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { useState } from "react";
 import { Info, XCircle } from "lucide-react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
@@ -53,7 +53,7 @@ export function AllocatorView() {
       <EmptyState
         icon={XCircle}
         title={tx("Failed to load the allocator")}
-        description={alloc.error instanceof Error ? alloc.error.message : "An unexpected error occurred."}
+        description={alloc.error instanceof Error ? alloc.error.message : tx("An unexpected error occurred.")}
       />
     );
   }
@@ -66,10 +66,10 @@ export function AllocatorView() {
   const activeKey = plans.some(([k]) => k === picked) ? picked : (plans[0]?.[0] ?? "");
   const active = plans.find(([k]) => k === activeKey)?.[1];
   const notes: { id: string; text: string }[] = [
-    hist?.limited_by ? { id: "history-warning", text: `History: ${hist.days} days, limited by ${hist.limited_by}. A young fund shortens the sample for all candidates.` } : null,
+    hist?.limited_by ? { id: "history-warning", text: fill(tx("History: {days} days, limited by {limited_by}. A young fund shortens the sample for all candidates."), { days: hist.days, limited_by: hist.limited_by }) } : null,
     data?.overlap_note ? { id: "overlap-note", text: data.overlap_note } : null,
-    (data?.unresolved?.length ?? 0) > 0 ? { id: "unresolved", text: `No ticker found for ${data!.unresolved!.join(", ")}; left out.` } : null,
-    (data?.missing_history?.length ?? 0) > 0 ? { id: "missing", text: `No price history for ${data!.missing_history!.join(", ")}; left out.` } : null,
+    (data?.unresolved?.length ?? 0) > 0 ? { id: "unresolved", text: fill(tx("No ticker found for {n}; left out."), { n: data!.unresolved!.join(", ") }) } : null,
+    (data?.missing_history?.length ?? 0) > 0 ? { id: "missing", text: fill(tx("No price history for {n}; left out."), { n: data!.missing_history!.join(", ") }) } : null,
   ].filter((n): n is { id: string; text: string } => n !== null);
 
   const addIsin = () => {
@@ -80,10 +80,10 @@ export function AllocatorView() {
   const newIsinBad = newIsin.trim() !== "" && !ISIN_RE.test(newIsin.trim().toUpperCase());
 
   const metrics: MetricItem[] = [
-    { label: "To invest", value: eur(data?.contribution_eur), hint: amount == null ? "monthly setting" : "your amount" },
-    { label: "Candidates", value: String(universe.length), hint: `${assets.length} with prices` },
-    { label: "History", value: hist ? `${hist.days} days` : "-", hint: hist?.start ? `${hist.start} to ${hist.end}` : undefined },
-    ...(active ? [{ label: "Mix volatility", value: pct(active.volatility), hint: "yearly, selected method" }] : []),
+    { label: tx("To invest"), value: eur(data?.contribution_eur), hint: amount == null ? tx("monthly setting") : tx("your amount") },
+    { label: tx("Candidates"), value: String(universe.length), hint: fill(tx("{n} with prices"), { n: assets.length }) },
+    { label: tx("History"), value: hist ? `${hist.days} days` : "-", hint: hist?.start ? `${hist.start} to ${hist.end}` : undefined },
+    ...(active ? [{ label: tx("Mix volatility"), value: pct(active.volatility), hint: tx("yearly, selected method") }] : []),
   ];
   const maxAfter = Math.max(0.01, ...assets.map((a) => Math.max(data?.weights_current?.[a] ?? 0, active?.target_weights[a] ?? 0)));
 
@@ -124,7 +124,7 @@ export function AllocatorView() {
                   {!u.ticker && <span className="text-warn">{tx("no ticker")}</span>}
                   <button
                     type="button"
-                    aria-label={`Remove ${u.isin}`}
+                    aria-label={fill(tx("Remove {isin}"), { isin: u.isin })}
                     className="text-text-muted hover:text-danger"
                     disabled={save.isPending}
                     onClick={() => save.mutate(isins.filter((i) => i !== u.isin))}
@@ -166,7 +166,7 @@ export function AllocatorView() {
         )}
         {!data?.available && (
           <div className="rounded-md bg-surface p-3 text-sm text-text-secondary">
-            {data?.reason ?? "Price history is needed for the allocator."}
+            {data?.reason ?? tx("Price history is needed for the allocator.")}
           </div>
         )}
 
@@ -216,7 +216,7 @@ export function AllocatorView() {
                                 <div className="absolute inset-y-0 left-0 rounded bg-text-muted/50" style={{ width: `${(now / maxAfter) * 100}%` }} />
                                 <div className="absolute -inset-y-0.5 w-0.5 bg-accent" style={{ left: `${(tgt / maxAfter) * 100}%` }} />
                               </div>
-                              <span className="sr-only">now {pct(now)}, target {pct(tgt)}</span>
+                              <span className="sr-only">{fill(tx("now {now}, target {tgt}"), { now: pct(now), tgt: pct(tgt) })}</span>
                             </td>
                             <td className="py-1.5 text-right font-mono tabular-nums">{pct(tgt)}</td>
                             <td className={`py-1.5 text-right font-mono tabular-nums ${buy > 0 ? "font-semibold text-success" : "text-text-muted"}`}>{eur(buy)}</td>
@@ -233,9 +233,7 @@ export function AllocatorView() {
           </section>
         )}
         {Object.keys(data?.errors ?? {}).length > 0 && (
-          <p className="text-xs text-warn">
-            Not solved: {Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ")}
-          </p>
+          <p className="text-xs text-warn">{fill(tx("Not solved: {n}"), { n: Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ") })}</p>
         )}
         <Disclosure title={tx("How this works")} summary={tx("A what-if on covariance only; your real plan is on This month.")}>
           <p className="text-xs text-text-muted">
