@@ -41,7 +41,7 @@ export function FamilyGoal() {
   });
 
   const level = me?.preferences.knowledge_level ?? "beginner";
-  const now = currentMix(wealth.data?.positions ?? []);
+  const now = currentMix(wealth.data?.positions ?? [], wealth.data?.cash_value ?? 0);
   const total = BUCKETS.reduce((s, b) => s + (edit[b.id] || 0), 0);
   const valid = Math.abs(total - 100) < 0.01;
   const hasTarget = (saved.data?.allocations.length ?? 0) > 0;

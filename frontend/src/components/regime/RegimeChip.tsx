@@ -4,8 +4,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "../ui/tooltip";
+import { fill, useTx } from "../../lib/pageText";
 import { getMacroRegime, type MacroRegimeLabel, type MacroRegimeSnapshot } from "../../lib/api";
-import { formatDateTime, formatNumber, formatPercent, formatPercentPoints } from "../../lib/format";
+import { formatDate, formatDateTime, formatNumber, formatPercent, formatPercentPoints } from "../../lib/format";
 
 type RegimeStyle = { bg: string; text: string; dot: string; label: string };
 
@@ -34,24 +35,24 @@ function Row({ name, value }: { name: string; value: string }) {
 }
 
 function RegimeTooltip({ snap }: { snap: MacroRegimeSnapshot }) {
+  const tx = useTx();
   return (
     <div className="space-y-1 text-xs">
       <div className="text-[10px] text-text-tertiary pb-1 border-b border-border mb-1">
-        Market state from the statistical jump model (MSCI World drawdown, VIX, credit spread), classified every
-        morning. Every page uses this one model.
+        {tx("Market state from the statistical jump model (MSCI World drawdown, VIX, credit spread), classified every morning. Every page uses this one model.")}
       </div>
       {snap.available ? (
         <>
-          <Row name="In this state since" value={snap.state_since ?? "—"} />
+          <Row name={tx("In this state since")} value={snap.state_since ?? "—"} />
           <Row name="VIX" value={formatNumber(snap.vix, { digits: 1 })} />
-          <Row name="Credit spread" value={formatPercentPoints(snap.credit_spread, { digits: 2 })} />
-          <Row name="Drawdown" value={formatPercent(snap.drawdown, { digits: 1 })} />
+          <Row name={tx("Credit spread")} value={formatPercentPoints(snap.credit_spread, { digits: 2 })} />
+          <Row name={tx("Drawdown")} value={formatPercent(snap.drawdown, { digits: 1 })} />
         </>
       ) : (
-        <div className="text-text-secondary">{snap.reason ?? "Not classified yet."}</div>
+        <div className="text-text-secondary">{snap.reason ?? tx("Not classified yet.")}</div>
       )}
       <div className="text-[10px] text-text-tertiary pt-1 border-t border-border mt-1">
-        {snap.as_of ? `Data to ${snap.as_of} · ` : ""}classified {formatDateTime(snap.updated_at)}
+        {snap.as_of ? `${fill(tx("Data to {date}"), { date: formatDate(snap.as_of) })} · ` : ""}{fill(tx("classified {date}"), { date: formatDateTime(snap.updated_at) })}
       </div>
     </div>
   );
@@ -62,6 +63,7 @@ function RegimeDot({ style }: { style: RegimeStyle }) {
 }
 
 export function RegimeChip() {
+  const tx = useTx();
   const { data: snap, isLoading, isError } = useQuery<MacroRegimeSnapshot>({
     queryKey: ["macro-regime"],
     queryFn: getMacroRegime,
@@ -82,7 +84,7 @@ export function RegimeChip() {
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium leading-none ${colors.bg} ${colors.text} hover:opacity-80 transition-opacity`}
         >
           <RegimeDot style={colors} />
-          {colors.label}
+          {tx(colors.label)}
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" className="w-56">

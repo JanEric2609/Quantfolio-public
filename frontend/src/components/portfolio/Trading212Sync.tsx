@@ -15,6 +15,7 @@ import {
 } from "../../lib/api";
 import { formatCurrency, formatDateTime } from "../../lib/format";
 import { BrokerReview } from "./BrokerReview";
+import { fill, useTx } from "../../lib/pageText";
 import { formatNumber } from "../../lib/format";
 import { Table } from "../ui/table";
 
@@ -38,6 +39,7 @@ const pct = (fraction: string | number | null | undefined, digits = 1) =>
 
 /** Status badge + "Sync Trading 212". Renders nothing while the connection is off. */
 export function Trading212SyncButton() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const status = useTrading212Status();
   const sync = useMutation({
@@ -59,18 +61,18 @@ export function Trading212SyncButton() {
   if (!data?.enabled) return null;
   const badge = data.stale && data.state === "ready" ? { variant: "warning" as const, label: "out of date" } : STATE_BADGE[data.state];
   const detail = [
-    data.last_success_at ? `Last successful sync ${formatDateTime(data.last_success_at)}` : "No successful sync yet",
+    data.last_success_at ? fill(tx("Last successful sync {date}"), { date: formatDateTime(data.last_success_at) }) : tx("No successful sync yet"),
     data.message,
-    "Read-only: Quantfolio cannot trade at Trading 212.",
+    tx("Read-only: Quantfolio cannot trade at Trading 212."),
   ].filter(Boolean).join(" · ");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant={badge.variant} title={detail} aria-label={`Trading 212: ${badge.label}. ${detail}`}>
-        Trading 212: {badge.label}
+      <Badge variant={badge.variant} title={detail} aria-label={`Trading 212: ${tx(badge.label)}. ${detail}`}>
+        Trading 212: {tx(badge.label)}
       </Badge>
       {data.interest_rate_measured != null && (
-        <span className="text-xs text-text-secondary" title="Interest on uninvested cash paid in the last 30 days, annualised over today's cash">
-          cash interest {pct(data.interest_rate_measured, 2)} p.a. (measured)
+        <span className="text-xs text-text-secondary" title={tx("Interest on uninvested cash paid in the last 30 days, annualised over today's cash")}>
+          {fill(tx("cash interest {rate} p.a. (measured)"), { rate: pct(data.interest_rate_measured, 2) })}
         </span>
       )}
       <Button
@@ -78,10 +80,10 @@ export function Trading212SyncButton() {
         variant="outline"
         onClick={() => sync.mutate()}
         disabled={sync.isPending || data.state === "running" || data.state === "not_configured"}
-        title="Read positions, cash, history and pies from Trading 212 (read-only)"
+        title={tx("Read positions, cash, history and pies from Trading 212 (read-only)")}
       >
         <RefreshCw className={sync.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
-        Sync Trading 212
+        {tx("Sync Trading 212")}
       </Button>
       {data.error_code === "account_changed" ? (
         <Button
@@ -93,12 +95,12 @@ export function Trading212SyncButton() {
             if (window.confirm("Remove the positions, cash, history, tax lots and pies synced from the old Trading 212 account? The key stays, and nothing changes at Trading 212.")) reset.mutate();
           }}
         >
-          Remove synced data
+          {tx("Remove synced data")}
         </Button>
       ) : null}
       {["not_configured", "key_invalid", "key_scope", "error"].includes(data.state) ? (
         <Button asChild variant="ghost" size="sm">
-          <Link to="/settings/bank?connection=trading212">Fix</Link>
+          <Link to="/settings/bank?connection=trading212">{tx("Fix")}</Link>
         </Button>
       ) : null}
     </div>

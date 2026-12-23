@@ -65,7 +65,10 @@ function writeFlag(key: string, value: boolean): void {
 
 function readLang(): Lang {
   try {
-    return localStorage.getItem("quantfolio:lang") === "de" ? "de" : "en";
+    const stored = localStorage.getItem("quantfolio:lang");
+    if (stored === "de" || stored === "en") return stored;
+    // Nothing chosen yet on this device: follow the browser, so a German phone gets a German sign-in page.
+    return navigator.language?.toLowerCase().startsWith("de") ? "de" : "en";
   } catch {
     return "en";
   }

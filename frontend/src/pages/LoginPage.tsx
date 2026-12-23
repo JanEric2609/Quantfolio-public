@@ -14,11 +14,14 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "..
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { toast } from "sonner";
+import { useTx } from "../lib/pageText";
+import { useUiStore } from "../lib/store";
 
-const loginSchema = z.object({
-  username: z.string().min(1, "Username required"),
-  password: z.string().min(1, "Password required"),
-});
+const makeLoginSchema = (tx: (en: string) => string) =>
+  z.object({
+    username: z.string().min(1, tx("Username required")),
+    password: z.string().min(1, tx("Password required")),
+  });
 
 const registerSchema = z.object({
   username: z.string().min(2, "At least 2 characters").max(80),
@@ -36,12 +39,15 @@ const resetSchema = z.object({
   new_password: z.string().min(8, "At least 8 characters"),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<ReturnType<typeof makeLoginSchema>>;
 type RegisterFormValues = z.infer<typeof registerSchema>;
 type ResetFormValues = z.infer<typeof resetSchema>;
 
 export function LoginPage() {
   const queryClient = useQueryClient();
+  const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
+  const setLang = useUiStore((s) => s.setLang);
   const navigate = useNavigate();
   const [resetOpen, setResetOpen] = useState(false);
 
@@ -59,7 +65,7 @@ export function LoginPage() {
   });
 
   const loginForm = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(makeLoginSchema(tx)),
     defaultValues: { username: "", password: "" },
   });
 
@@ -81,11 +87,11 @@ export function LoginPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
-      toast.success("Signed in successfully");
+      toast.success(tx("Signed in successfully"));
       navigate("/", { replace: true });
     },
     onError: (err) => {
-      toast.error(err.message || "Sign in failed");
+      toast.error(tx(err.message || "Sign in failed"));
     },
   });
 
@@ -133,13 +139,13 @@ export function LoginPage() {
   const passkeyOutcome = {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
-      toast.success("Signed in with passkey");
+      toast.success(tx("Signed in with passkey"));
       navigate("/", { replace: true });
     },
     onError: (err: Error, silent: boolean) => {
       // A silent request is aborted or dismissed all the time (page closes, button pressed): not an error.
       if (silent && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
-      toast.error(err.message || "Passkey sign in failed");
+      toast.error(tx(err.message || "Passkey sign in failed"));
     },
   };
   const passkeyLogin = useMutation({
@@ -212,10 +218,18 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-bg to-surface flex items-center justify-center p-4">
+    <main className="min-h-screen bg-gradient-to-br from-bg to-surface flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-display">Quantfolio</CardTitle>
+          <button
+            type="button"
+            className="min-h-11 min-w-11 self-end rounded-md border border-border px-3 text-sm"
+            aria-label={lang === "de" ? "Switch language to English" : "Sprache auf Deutsch umstellen"}
+            onClick={() => setLang(lang === "de" ? "en" : "de")}
+          >
+            {lang === "de" ? "EN" : "DE"}
+          </button>
+          <CardTitle as="h1" className="text-2xl font-display">Quantfolio</CardTitle>
           {initialized === false && (
             <CardDescription>Create your account to get started.</CardDescription>
           )}
@@ -302,13 +316,13 @@ export function LoginPage() {
                 disabled={passkeyLogin.isPending}
               >
                 <KeyRound className="h-5 w-5 mr-2" />
-                {passkeyLogin.isPending ? "Signing in..." : "Continue with passkey"}
+                {tx(passkeyLogin.isPending ? "Signing in..." : "Continue with passkey")}
               </Button>
 
               <Accordion type="single" collapsible defaultValue="password" className="border border-border rounded-md">
                 <AccordionItem value="password" className="border-none">
-                  <AccordionTrigger className="px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary">
-                    Password sign-in
+                  <AccordionTrigger className="min-h-11 px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary">
+                    {tx("Password sign-in")}
                   </AccordionTrigger>
                   <AccordionContent className="px-4 pb-4">
                     <Form {...loginForm}>
@@ -321,9 +335,9 @@ export function LoginPage() {
                           name="username"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Username</FormLabel>
+                              <FormLabel>{tx("Username")}</FormLabel>
                               <FormControl>
-                                <Input placeholder="Enter username" autoComplete="username webauthn" {...field} />
+                                <Input placeholder={tx("Enter username")} autoComplete="username webauthn" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -334,16 +348,16 @@ export function LoginPage() {
                           name="password"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Password</FormLabel>
+                              <FormLabel>{tx("Password")}</FormLabel>
                               <FormControl>
-                                <Input type="password" placeholder="Enter password" autoComplete="current-password" {...field} />
+                                <Input type="password" placeholder={tx("Enter password")} autoComplete="current-password" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
                         <Button type="submit" className="w-full" disabled={passwordLogin.isPending}>
-                          {passwordLogin.isPending ? "Signing in..." : "Sign in"}
+                          {tx(passwordLogin.isPending ? "Signing in..." : "Sign in")}
                         </Button>
                       </form>
                     </Form>
@@ -361,11 +375,11 @@ export function LoginPage() {
                     setResetOpen(true);
                   }}
                 >
-                  Forgot password?
+                  {tx("Forgot password?")}
                 </Button>
               </div>
               <p className="text-center text-sm text-text-secondary">
-                New here? Open the invite link you were sent to create your account.
+                {tx("New here? Open the invite link you were sent to create your account.")}
               </p>
             </>
           )}
@@ -379,7 +393,8 @@ export function LoginPage() {
       }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reset password</DialogTitle>
+            <DialogTitle>{tx("Reset password")}</DialogTitle>
+            <p className="text-sm font-medium">{tx("Were you invited? Ask the person who invited you to set a new password for you.")}</p>
             <DialogDescription>
               Enter your server&apos;s <code>PASSWORD_RESET_TOKEN</code> to get a
               single-use reset token, then set a new password.
@@ -453,6 +468,6 @@ export function LoginPage() {
           </Form>
         </DialogContent>
       </Dialog>
-    </div>
+    </main>
   );
 }

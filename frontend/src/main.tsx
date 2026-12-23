@@ -24,6 +24,7 @@ applyTheme();
 installGlobalErrorReporting();
 document.documentElement.dataset.density = useUiStore.getState().density;
 document.documentElement.dataset.textSize = useUiStore.getState().textSize;
+document.documentElement.lang = useUiStore.getState().lang;
 
 // Guard: only fetch settings when a session cookie is plausibly present (i.e. not on the
 // /login or /setup routes).  Calling this unconditionally on every page load always fails
@@ -31,7 +32,7 @@ document.documentElement.dataset.textSize = useUiStore.getState().textSize;
 // could surface unintended error UI.  The authenticated AppShell queries settings via
 // React Query once the user is logged in, so this call is only needed for the initial
 // theme/currency bootstrap on already-authenticated loads.
-if (!["/login", "/setup"].some((p) => location.pathname.startsWith(p))) {
+if (!["/login", "/setup", "/invite"].some((p) => location.pathname.startsWith(p))) {
   getSettings()
     .then((payload) => {
       setReportingCurrency(payload.settings.currency);

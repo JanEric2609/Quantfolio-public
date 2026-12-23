@@ -28,7 +28,8 @@ import type { BookXray } from "./portfolio/components/risk/XrayCard";
 import { useDividendCalendar } from "./portfolio/components/DividendCard";
 import { useTradeJournal } from "./portfolio/components/TradeJournalCard";
 import { SpotlightCard } from "./home/SpotlightCard";
-import { useTx } from "../lib/pageText";
+import { fill, useTx } from "../lib/pageText";
+import { useUiStore } from "../lib/store";
 
 const NEEDS_YOU_SHOWN = 5;
 const DKB_STALE_HOURS = 24;
@@ -75,12 +76,12 @@ function BrokerSplit({ wealth, syncNeeded }: { wealth: WealthSummary; syncNeeded
               <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, share)}%` }} />
             </div>
             <p className="mt-2 text-xs text-text-muted">
-              {formatCurrency(row.securities, { currency: wealth.currency })} securities ·{" "}
-              {formatCurrency(row.cash, { currency: wealth.currency })} cash
+              {formatCurrency(row.securities, { currency: wealth.currency })} {tx("securities")} ·{" "}
+              {formatCurrency(row.cash, { currency: wealth.currency })} {tx("cash")}
             </p>
             {row.source !== "manual" && (
               <p className="mt-0.5 text-xs text-text-secondary">
-                {row.last_synced ? `synced ${timeAgo(row.last_synced)}` : "never synced"}
+                {row.last_synced ? fill(tx("synced {when}"), { when: timeAgo(row.last_synced) }) : tx("never synced")}
               </p>
             )}
             {syncNeeded[row.source] && (
@@ -131,7 +132,7 @@ function StatusStrip() {
   }
 
   return (
-    <section aria-label="Status" className="space-y-6 rounded-2xl bg-surface p-6">
+    <section aria-label={tx("Status")} className="space-y-6 rounded-2xl bg-surface p-6">
       {wealth.isError ? (
         <InlineError message={tx("Could not load your portfolio value.")} onRetry={() => wealth.refetch()} />
       ) : (
@@ -147,7 +148,7 @@ function StatusStrip() {
                 className="text-base font-medium"
               />
             )}
-            {change !== null && <span className="text-sm text-text-muted">over {CHART_RANGES.find((item) => item.key === range)?.label ?? range}</span>}
+            {change !== null && <span className="text-sm text-text-muted">{fill(tx("over {range}"), { range: CHART_RANGES.find((item) => item.key === range)?.label ?? range })}</span>}
           </div>
         </div>
       )}
@@ -163,8 +164,8 @@ function StatusStrip() {
           ) : (
             <LineChart
               height={220}
-              ariaLabel="Portfolio value over time"
-              series={[{ name: "Portfolio value", data: points.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
+              ariaLabel={tx("Portfolio value over time")}
+              series={[{ name: tx("Portfolio value"), data: points.map((item) => [item.date, item.total_value]), color: "#38a8ff" }]}
               yFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR", { compact: true })}
               tooltipFormat={(value) => formatCurrency(value, wealth.data?.currency ?? "EUR")}
               area
@@ -197,7 +198,7 @@ function NeedsYou() {
           <AttentionList items={shown} />
           {problems.length > shown.length && (
             <Link to="/settings" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
-              {problems.length - shown.length} more in the Control Center <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {fill(tx("{n} more in the Control Center"), { n: problems.length - shown.length })} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           )}
         </>
@@ -220,8 +221,9 @@ function DecideTeaser() {
     if (research === 0) return null;
     return (
       <p className="text-sm text-text-muted">
-        No decision waiting. {research} idea{research === 1 ? " is" : "s are"} in Discover as research, none has
-        passed the evidence test yet.
+        {fill(tx(research === 1
+          ? "No decision waiting. {n} idea is in Discover as research, none has passed the evidence test yet."
+          : "No decision waiting. {n} ideas are in Discover as research, none has passed the evidence test yet."), { n: research })}
       </p>
     );
   }
@@ -234,8 +236,8 @@ function DecideTeaser() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-text-secondary">
-          {waiting} recommendation{waiting === 1 ? "" : "s"} to decide
-          {unread > 0 ? `, ${unread} unread alert${unread === 1 ? "" : "s"}` : ""}.
+          {fill(tx(waiting === 1 ? "{n} recommendation to decide" : "{n} recommendations to decide"), { n: waiting })}
+          {unread > 0 ? `, ${fill(tx(unread === 1 ? "{n} unread alert" : "{n} unread alerts"), { n: unread })}` : ""}.
         </p>
         {tickers.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -254,6 +256,7 @@ const wholeEur = (value: number) => `${Math.round(value).toLocaleString("de-DE")
 
 function ThisMonthCard() {
   const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
   const data = plan.data;
   const needed = data?.savings_plans?.core_needed_eur ?? 0;
@@ -264,8 +267,8 @@ function ThisMonthCard() {
     <Card className={data?.no_change ? "border-success/40" : undefined}>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 pb-3">
         <CardTitle className="flex items-center gap-2 text-[1rem]">
-          <CalendarCheck className="h-4 w-4" aria-hidden="true" /> This month
-          {data?.month && <span className="text-sm font-normal text-text-secondary">{formatMonth(data.month)}</span>}
+          <CalendarCheck className="h-4 w-4" aria-hidden="true" /> {tx("This month")}
+          {data?.month && <span className="text-sm font-normal text-text-secondary">{formatMonth(data.month, { locale: lang === "de" ? "de-DE" : "en-GB" })}</span>}
         </CardTitle>
         {data && (data.no_change || !data.never_sells) && (
           <div className="flex flex-wrap items-center gap-2">
@@ -279,20 +282,20 @@ function ThisMonthCard() {
           {plan.isLoading ? (
             <Skeleton className="h-16 w-full" />
           ) : plan.isError || !data ? (
-            <InlineError message="Could not load this month's plan." onRetry={() => plan.refetch()} />
+            <InlineError message={tx("Could not load this month's plan.")} onRetry={() => plan.refetch()} />
           ) : (
             <>
-              <p className="text-lg font-medium leading-snug text-text-primary">{data.headline}</p>
+              <p className="text-lg font-medium leading-snug text-text-primary">{planHeadline(data, lang)}</p>
               {showCoverage && (
                 <div className="space-y-1.5">
                   <Progress
                     value={running}
                     max={needed}
                     className="bg-border"
-                    aria-label="Core savings plans compared with the monthly target"
+                    aria-label={tx("Core savings plans compared with the monthly target")}
                   />
                   <p className="text-sm text-text-secondary">
-                    {wholeEur(running)} of {wholeEur(needed)} a month runs today
+                    {fill(tx("{running} of {needed} a month runs today"), { running: wholeEur(running), needed: wholeEur(needed) })}
                   </p>
                 </div>
               )}
@@ -307,6 +310,9 @@ function ThisMonthCard() {
   );
 }
 
+const planHeadline = (plan: { headline: string; headline_de?: string | null }, lang: "en" | "de") =>
+  lang === "de" ? (plan.headline_de ?? plan.headline) : plan.headline;
+
 const pct2 = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(2).replace(".", ",")} %`;
 
 /** Day-over-day move of the book's unit value (flows removed) against the benchmark, from the last two series points. */
@@ -320,24 +326,25 @@ function dayMove(series: Array<{ unit_value: number; benchmark: number | null }>
 }
 
 /** The largest currency and sector in the X-ray, as one short phrase; empty when the X-ray has nothing classified. */
-function topExposure(x: BookXray | undefined): string | null {
+function topExposure(x: BookXray | undefined, tx: (en: string) => string): string | null {
   if (!x?.available) return null;
   const top = (v: BookXray["currency_view"]) => v?.rows.find((r) => r.name !== "Not classified" && r.name !== "Other");
   const cur = top(x.currency_view);
   const sec = top(x.sector_view);
-  const parts = [cur && `${cur.name} ${Math.round(cur.weight * 100)} %`, sec && `${sec.name} ${Math.round(sec.weight * 100)} %`].filter(Boolean);
+  const parts = [cur && `${tx(cur.name)} ${Math.round(cur.weight * 100)} %`, sec && `${tx(sec.name)} ${Math.round(sec.weight * 100)} %`].filter(Boolean);
   return parts.length ? parts.join(", ") : null;
 }
 
 /** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
 function TodayBrief() {
   const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   const perf = useBookPerformance();
   const attention = useAttention();
   const pending = usePendingRecommendations();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
   const xray = useQuery({ queryKey: ["portfolio", "xray"], queryFn: () => api<BookXray>("/api/portfolio/xray"), staleTime: 3600_000 });
-  const exposure = topExposure(xray.data);
+  const exposure = topExposure(xray.data, tx);
   const dividends = useDividendCalendar();
   const journal = useTradeJournal();
   const nextDividend = dividends.data?.next ?? null;
@@ -348,15 +355,15 @@ function TodayBrief() {
   const waiting = pending.data?.total ?? 0;
 
   let next: { text: string; to: string } | null = null;
-  if (problems.length > 0) next = { text: `Fix: ${problems[0].title}`, to: problems[0].href || "/settings" };
-  else if (waiting > 0) next = { text: `${waiting} recommendation${waiting === 1 ? "" : "s"} to decide`, to: "/decide" };
-  else if (plan.data && !plan.data.no_change) next = { text: plan.data.headline, to: "/plan" };
-  else if (unnoted > 0) next = { text: `${unnoted} recent trade${unnoted === 1 ? "" : "s"} without a note: write the why`, to: "/portfolio/activity" };
+  if (problems.length > 0) next = { text: `${tx("Fix")}: ${problems[0].title}`, to: problems[0].href || "/settings" };
+  else if (waiting > 0) next = { text: fill(tx(waiting === 1 ? "{n} recommendation to decide" : "{n} recommendations to decide"), { n: waiting }), to: "/decide" };
+  else if (plan.data && !plan.data.no_change) next = { text: planHeadline(plan.data, lang), to: "/plan" };
+  else if (unnoted > 0) next = { text: fill(tx(unnoted === 1 ? "{n} recent trade without a note: write the why" : "{n} recent trades without a note: write the why"), { n: unnoted }), to: "/portfolio/activity" };
   const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading;
   if (!move && !next && !settled) return null;
 
   return (
-    <section aria-label="Today" className="flex flex-col gap-3 rounded-2xl bg-surface p-5 md:flex-row md:items-center md:justify-between">
+    <section aria-label={tx("Today")} className="flex flex-col gap-3 rounded-2xl bg-surface p-5 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
         <div className="text-sm text-text-secondary">{tx("Since the last close")}</div>
         {move ? (
@@ -364,8 +371,10 @@ function TodayBrief() {
             <span>{pct2(move.book)}</span>
             {move.bench !== null && (
               <span className="text-sm font-normal text-text-secondary">
-                MSCI World {pct2(move.bench)}, you {move.book - move.bench >= 0 ? "ahead" : "behind"} by{" "}
-                {Math.abs((move.book - move.bench) * 100).toFixed(2).replace(".", ",")} points
+                {fill(tx(move.book - move.bench >= 0 ? "MSCI World {bench}, you ahead by {points} points" : "MSCI World {bench}, you behind by {points} points"), {
+                  bench: pct2(move.bench),
+                  points: Math.abs((move.book - move.bench) * 100).toFixed(2).replace(".", ","),
+                })}
               </span>
             )}
           </div>
@@ -383,16 +392,20 @@ function TodayBrief() {
           <div className="text-base font-medium text-text-primary">{tx("Nothing to do today.")}</div>
         )}
         {avoided >= 1 && (
-          <div className="text-xs text-text-secondary">This month's money avoids selling {formatCurrency(avoided, "EUR")}.</div>
+          <div className="text-xs text-text-secondary">{fill(tx("This month's money avoids selling {amount}."), { amount: formatCurrency(avoided, "EUR") })}</div>
         )}
         {nextDividend && nextDividend.amount_eur !== null && (
           <Link to="/portfolio/activity" className="block text-xs text-text-secondary hover:text-accent hover:underline">
-            Next dividend: {nextDividend.ticker} about {formatCurrency(nextDividend.amount_eur, "EUR")}, ex {formatDate(nextDividend.ex_date)}
+            {fill(tx("Next dividend: {ticker} about {amount}, ex {date}"), {
+              ticker: nextDividend.ticker,
+              amount: formatCurrency(nextDividend.amount_eur, "EUR"),
+              date: formatDate(nextDividend.ex_date),
+            })}
           </Link>
         )}
         {exposure && (
           <Link to="/portfolio/risk" className="mt-0.5 block text-xs text-text-secondary hover:text-accent hover:underline">
-            Biggest exposures: {exposure}
+            {tx("Biggest exposures")}: {exposure}
           </Link>
         )}
       </div>

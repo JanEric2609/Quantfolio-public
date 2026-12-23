@@ -22,7 +22,7 @@ export function SectionPicker({ value, onChange }: { value: string[]; onChange: 
           <label key={s.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5"
+              className="mt-1 h-5 w-5 shrink-0"
               checked={checked}
               disabled={locked}
               onChange={() => onChange(checked ? value.filter((v) => v !== s.id) : [...value, s.id])}

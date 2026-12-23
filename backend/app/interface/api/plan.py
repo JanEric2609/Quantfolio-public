@@ -199,6 +199,7 @@ class MonthlyPlanResponse(BaseModel):
     month: str
     generated_at: str
     headline: str
+    headline_de: str | None = None
     no_change: bool
     contribution_eur: float
     book_eur: float

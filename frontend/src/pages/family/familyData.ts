@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-export type WealthPosition = { id: string; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null };
-export type Wealth = { total_value: number; positions: WealthPosition[] };
-export type FamilyHolding = { id: string; name: string; ticker: string | null; asset_type: string; quantity: number | string; avg_buy_price: number | string | null };
+export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null };
+export type Wealth = { total_value: number; cash_value?: number; security_value?: number; positions: WealthPosition[] };
+export type FamilyHolding = { id: string; isin?: string | null; name: string; ticker: string | null; asset_type: string; quantity: number | string; avg_buy_price: number | string | null };
 export type Payout = { ticker: string; name: string | null; ex_date: string; status: string; amount_eur: number | null };
 export type Dividends = { upcoming: Payout[]; next: Payout | null; received_12m_eur?: number | null; received_last_12m_eur?: number | null };
 export type WatchItem = { id: string; name: string; ticker: string | null };
@@ -14,7 +14,18 @@ export const useFamilyHoldings = () =>
 export const useDividends = () => useQuery({ queryKey: ["family-dividends"], queryFn: () => api<Dividends>("/api/portfolio/dividends") });
 export const useWatchlist = () => useQuery({ queryKey: ["family-watchlist"], queryFn: () => api<WatchItem[]>("/api/portfolio/watchlist") });
 
-/** Cost basis of the manual holdings: quantity times the price paid. */
+/**
+ * What was paid for the securities shown, or null when it is not known for all of them (a bank may not
+ * report a purchase price). A partial sum would show the missing part as a gain.
+ */
+export function costBasis(positions: WealthPosition[], holdings: FamilyHolding[]): number | null {
+  const known = holdings.filter((h) => h.avg_buy_price != null);
+  if (known.length !== holdings.length) return null;
+  const covered = positions.every((p) => holdings.some((h) => h.id === p.id || (!!p.isin && h.isin === p.isin)));
+  return covered ? investedAmount(holdings) : null;
+}
+
+/** Cost basis of the holdings: quantity times the price paid. */
 export function investedAmount(holdings: FamilyHolding[]): number {
   return holdings.reduce((sum, h) => sum + Number(h.quantity) * Number(h.avg_buy_price ?? 0), 0);
 }
@@ -32,8 +43,8 @@ export type Bucket = "equities" | "bonds" | "cash";
 const BUCKET_OF: Record<string, Bucket> = { stock: "equities", etf: "equities", fund: "equities", bond: "bonds", bond_etf: "bonds", cash: "cash" };
 
 /** Current share (0..100) of each bucket; positions of other types are left out of the total. */
-export function currentMix(positions: WealthPosition[]): Record<Bucket, number> {
-  const sums: Record<Bucket, number> = { equities: 0, bonds: 0, cash: 0 };
+export function currentMix(positions: WealthPosition[], accountCash = 0): Record<Bucket, number> {
+  const sums: Record<Bucket, number> = { equities: 0, bonds: 0, cash: Math.max(0, accountCash) };
   for (const p of positions) {
     const b = BUCKET_OF[p.asset_type ?? ""];
     if (b) sums[b] += p.current_value;

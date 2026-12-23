@@ -53,7 +53,7 @@ function monthsBetween(a: string, b: string): number {
   return Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / (30.44 * 86_400_000)));
 }
 
-function Chart({ values }: { values: number[] }) {
+function Chart({ values, label }: { values: number[]; label: string }) {
   const w = 600;
   const h = 120;
   const min = Math.min(...values, -0.05);
@@ -61,7 +61,7 @@ function Chart({ values }: { values: number[] }) {
   const pts = values.filter((_, i) => i % step === 0);
   const path = pts.map((v, i) => `${(i / Math.max(1, pts.length - 1)) * w},${(v / min) * (h - 4)}`).join(" L");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-32 w-full" role="img" aria-label="chart">
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-32 w-full" role="img" aria-label={label}>
       <path d={`M0,0 L${path} L${w},0 Z`} className="fill-danger/20 stroke-danger" strokeWidth="1.5" />
     </svg>
   );
@@ -80,10 +80,10 @@ export function FamilyDownturn() {
   const falls = worstFalls(points);
   return (
     <Card>
-      <CardHeader><CardTitle>{t("downTitle")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{t("downTitle")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-text-secondary">{t("downIntro")}</p>
-        <Chart values={drawdowns(points)} />
+        <Chart values={drawdowns(points)} label={t("downTitle")} />
         <ul className="space-y-2 text-base">
           {falls.map((f) => (
             <li key={f.peak}>
@@ -105,7 +105,8 @@ export function FamilyFallQuestion() {
     const raw = typeof localStorage !== "undefined" ? Number(localStorage.getItem(STORE_KEY)) : 0;
     return FALLS.includes(raw as (typeof FALLS)[number]) ? raw : null;
   });
-  const total = wealth.data?.total_value ?? 0;
+  // Only investments can fall with the market; money in the account does not.
+  const total = wealth.data?.security_value ?? wealth.data?.total_value ?? 0;
   if (total <= 0) return null;
   const pick = (value: number) => {
     setChoice(value);
@@ -113,7 +114,7 @@ export function FamilyFallQuestion() {
   };
   return (
     <Card>
-      <CardHeader><CardTitle>{t("fallQ")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{t("fallQ")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-text-secondary">{t("fallQHelp")}</p>
         <div role="radiogroup" aria-label={t("fallQ")} className="grid gap-2 sm:grid-cols-3">

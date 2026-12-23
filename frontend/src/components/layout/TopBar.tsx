@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Search } from "lucide-react";
+import { useTx } from "../../lib/pageText";
 import { api } from "../../lib/api";
 import { useUiStore } from "../../lib/store";
 import { cn } from "../../lib/utils";
@@ -20,6 +21,7 @@ export function TopBar() {
   const setPrivacyMode = useUiStore((s) => s.setPrivacyMode);
   const lang = useUiStore((s) => s.lang);
   const setLang = useUiStore((s) => s.setLang);
+  const tx = useTx();
   const switchLanguage = () => {
     const next = lang === "de" ? "en" : "de";
     setLang(next);
@@ -52,17 +54,17 @@ export function TopBar() {
         type="button"
         onClick={() => setSearchOpen(true)}
         className="hidden lg:flex items-center gap-2 h-8 px-3 rounded-full border-0 bg-surface-2 text-sm text-text-secondary hover:text-text-primary"
-        aria-label="Search (Cmd+K)"
+        aria-label={`${tx("Search")} (Cmd+K)`}
       >
         <Search size={14} />
-        <span>Search…</span>
+        <span>{tx("Search…")}</span>
         <kbd className="ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-text-muted">⌘K</kbd>
       </button>
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
         className="lg:hidden flex h-11 w-11 items-center justify-center rounded-md hover:bg-surface-2"
-        aria-label="Search"
+        aria-label={tx("Search")}
       >
         <Search size={18} className="text-text-secondary" />
       </button>
@@ -70,9 +72,9 @@ export function TopBar() {
         type="button"
         onClick={() => setPrivacyMode(!privacyMode)}
         className="flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-md hover:bg-surface-2"
-        aria-label={privacyMode ? "Show amounts" : "Hide amounts"}
+        aria-label={tx(privacyMode ? "Show amounts" : "Hide amounts")}
         aria-pressed={privacyMode}
-        title={privacyMode ? "Show amounts" : "Hide amounts (privacy mode)"}
+        title={tx(privacyMode ? "Show amounts" : "Hide amounts (privacy mode)")}
         data-testid="privacy-toggle"
       >
         {privacyMode ? <EyeOff size={18} className="text-accent" /> : <Eye size={18} className="text-text-secondary" />}

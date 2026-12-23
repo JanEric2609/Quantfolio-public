@@ -78,7 +78,7 @@ export function DkbConnect() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>{t("dkbTitle")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{t("dkbTitle")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-text-secondary">{t("dkbIntro")}</p>
         {data?.connected ? (
@@ -109,6 +109,7 @@ export function DkbConnect() {
               <Input className="mt-1 min-h-11" type="password" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
             </label>
             <Button className="min-h-11" type="submit" disabled={!username || !pin || save.isPending}>{t("dkbSave")}</Button>
+            {save.isError && <p role="alert" className="text-sm text-danger">{t("failed")}</p>}
           </form>
         )}
         {note && <p role="status" className="text-sm">{t(note)}</p>}

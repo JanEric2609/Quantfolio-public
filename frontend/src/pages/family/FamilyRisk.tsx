@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useMe, useT } from "../../lib/i18n";
 import { formatCurrency, formatPercent } from "../../lib/format";
+import { translateText } from "../../lib/pageText";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { FamilyDownturn, FamilyFallQuestion } from "./FamilyDownturn";
 
@@ -15,14 +16,15 @@ interface Stress {
 }
 
 function Bars({ title, view, unknown }: { title: string; view: View | null; unknown: string }) {
+  const { lang } = useT();
   if (!view || view.rows.length === 0) return null;
   return (
     <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2">{title}</CardTitle></CardHeader>
       <CardContent>
         <ul className="space-y-3">
           {view.rows.map((r) => {
-            const name = r.name === "Not classified" || r.name === "Other" ? unknown : r.name;
+            const name = r.name === "Not classified" || r.name === "Other" ? unknown : translateText(lang, r.name);
             return (
               <li key={r.name} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-2 text-base">
@@ -66,7 +68,7 @@ export function FamilyRisk() {
       ) : null}
       {stress.data?.scenarios && stress.data.scenarios.length > 0 ? (
         <Card>
-          <CardHeader><CardTitle>{t("riskBad")}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2">{t("riskBad")}</CardTitle></CardHeader>
           <CardContent>
             <ul className="space-y-3">
               {stress.data.scenarios.map((s) => (

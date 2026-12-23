@@ -1327,49 +1327,76 @@ def build_monthly_plan(db: Session, user_id: str, *, now: datetime | None = None
     picks_text = (
         f" and {eur(sum(locked_plans.values()))} into your own picks" if other_budget > 0 else ""
     )
+    picks_de = f" und {eur(sum(locked_plans.values()))} in Ihre eigene Auswahl" if other_budget > 0 else ""
+    idle_de = " Sonst ist diesen Monat nichts zu tun."
     sold = sum(sales.values())
     if only_core and manual_mode:
         headline = f"Buy {eur(contribution)} of {cfg['core_ticker']} at {broker_label}." + (
             f" {eur(sum(locked_plans.values()))} a month of your savings plans goes into a sleeve that is "
             "still locked." if locked_plans else " Nothing else to do this month."
         )
+        headline_de = f"Kaufen Sie {cfg['core_ticker']} für {eur(contribution)} bei {broker_label}." + (
+            f" {eur(sum(locked_plans.values()))} im Monat aus Ihren Sparplänen gehen in einen Teil, der noch "
+            "gesperrt ist." if locked_plans else idle_de
+        )
     elif only_core and plans and core_covered and not locked_blocks:
         headline = (
             f"Let your savings plans run: {eur(plans_by_sleeve['core'])} a month into the core{picks_text}. "
             "Nothing else to do this month."
+        )
+        headline_de = (
+            f"Lassen Sie Ihre Sparpläne laufen: {eur(plans_by_sleeve['core'])} im Monat in den Kern{picks_de}."
+            f"{idle_de}"
         )
     elif only_core and plans and core_covered:
         headline = (
             f"Your savings plans cover the core, and {eur(sum(locked_plans.values()))} a month of them goes "
             "into a sleeve that is still locked."
         )
+        headline_de = (
+            f"Ihre Sparpläne decken den Kern, und {eur(sum(locked_plans.values()))} im Monat davon gehen in "
+            "einen Teil, der noch gesperrt ist."
+        )
     elif only_core and plans:
         headline = (
             f"Raise your core savings plans by {eur(split['core'] - plans_by_sleeve['core'])} to "
             f"{eur(split['core'])} a month (now {eur(plans_by_sleeve['core'])})."
+        )
+        headline_de = (
+            f"Erhöhen Sie Ihre Kern-Sparpläne um {eur(split['core'] - plans_by_sleeve['core'])} auf "
+            f"{eur(split['core'])} im Monat (derzeit {eur(plans_by_sleeve['core'])})."
         )
     elif only_core:
         headline = (
             f"Let your {eur(contribution)} savings plan run into {cfg['core_ticker']}. "
             "Nothing else to do this month."
         )
+        headline_de = f"Lassen Sie Ihren Sparplan über {eur(contribution)} in {cfg['core_ticker']} laufen.{idle_de}"
     elif not contribution_actions:
         headline = "No contribution is configured, so there is nothing to invest this month."
+        headline_de = "Es ist kein Sparbetrag eingestellt, daher gibt es diesen Monat nichts anzulegen."
     elif sold > 0:
         headline = (
             f"Invest {eur(contribution)} and rebalance: sell {eur(sold)} and reinvest it, "
             "as listed below."
         )
+        headline_de = (
+            f"Legen Sie {eur(contribution)} an und gleichen Sie aus: {eur(sold)} verkaufen und neu anlegen, "
+            "wie unten aufgeführt."
+        )
     else:
         headline = f"Invest {eur(contribution)} as listed below."
+        headline_de = f"Legen Sie {eur(contribution)} an, wie unten aufgeführt."
     one_off_total = sum(one_off.values())
     if one_off_total > 0:
         headline += f" Optionally, invest {eur(one_off_total)} of cash above your reserve."
+        headline_de += f" Zusätzlich können Sie {eur(one_off_total)} Bargeld über Ihrer Reserve anlegen."
 
     return {
         "month": now.strftime("%Y-%m"),
         "generated_at": now.isoformat(),
         "headline": headline,
+        "headline_de": headline_de,
         "no_change": no_change,
         "contribution_eur": _round_eur(contribution),
         "book_eur": _round_eur(book),

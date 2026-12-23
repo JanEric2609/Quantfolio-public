@@ -88,6 +88,15 @@ describe("api global 401 handling", () => {
     expect(assignMock()).toHaveBeenCalledTimes(2);
   });
 
+  it("never leaves the invite page: the invited person has no account yet", async () => {
+    stubLocation("/invite/abc");
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail: "Not authenticated" }), { status: 401 }));
+
+    await expect(api("/api/settings")).rejects.toThrow();
+
+    expect(assignMock()).not.toHaveBeenCalled();
+  });
+
   it("sanitizes malformed next paths to /", () => {
     expect(sanitizeNextPath("/portfolio?tab=1")).toBe("/portfolio?tab=1");
     expect(sanitizeNextPath("//evil.example.com/payload")).toBe("/");

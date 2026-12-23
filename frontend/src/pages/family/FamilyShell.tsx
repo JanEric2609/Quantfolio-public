@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Eye, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, CircleHelp, Eye, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
@@ -98,6 +98,9 @@ export function FamilyShell() {
             >
               A+
             </button>
+            <NavLink to="/family/help" aria-label={t("helpTitle")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
+              <CircleHelp className="h-5 w-5" aria-hidden="true" />
+            </NavLink>
             <NavLink to="/family/settings" aria-label={t("navSettings")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
               <Settings className="h-5 w-5" />
             </NavLink>
