@@ -18,6 +18,7 @@ export interface DividendCalendar {
   received_12m_eur: number;
   upcoming: DividendItem[];
   upcoming_total_eur: number;
+  next_12m_total_eur?: number;
   next: DividendItem | null;
   horizon_days: number;
   monthly?: { month: string; announced_eur: number; expected_eur: number }[];
@@ -63,6 +64,11 @@ export function DividendCard() {
             <p className="text-sm text-text-primary">
               Received in the last 12 months: <span className="font-mono tabular-nums">{formatCurrency(d.received_12m_eur, "EUR")}</span>
             </p>
+            {d.next_12m_total_eur != null && d.next_12m_total_eur > 0 && (
+              <p className="text-sm text-text-primary">
+                Expected in the next 12 months: <span className="font-mono tabular-nums">≈ {formatCurrency(d.next_12m_total_eur, "EUR")}</span>
+              </p>
+            )}
             {d.unreadable && d.unreadable.length > 0 && (
               <p role="status" className="text-xs text-text-muted">
                 Could not read dividends for {d.unreadable.join(", ")}; they are missing below, not zero.

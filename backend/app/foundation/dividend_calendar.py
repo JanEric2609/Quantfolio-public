@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -20,8 +21,8 @@ from sqlalchemy.orm import Session
 
 from app.foundation import market
 from app.foundation.eur_prices import eur_price
-from app.foundation.live_positions import combined_positions
-from app.foundation.models.entities import TaxLedgerEvent
+from app.foundation.live_positions import combined_positions, manual_holdings_filter
+from app.foundation.models.entities import Holding, Portfolio, TaxLedgerEvent
 
 logger = logging.getLogger(__name__)
 
@@ -95,14 +96,38 @@ def received_last_12m(db: Session, user_id: str, today: date) -> float:
     return float(sum((Decimal(r[0] or 0) for r in rows), Decimal(0)))
 
 
+@dataclass(frozen=True)
+class _Held:
+    ticker: str
+    name: str
+    quantity: Decimal
+
+
+def _held(db: Session, user_id: str) -> list[_Held]:
+    """Synced positions plus holdings typed in by hand (not the mirrored copies), one line per ticker."""
+    lines = [(p.ticker, p.name, p.quantity) for p in combined_positions(db, user_id)]
+    manual = (
+        db.query(Holding)
+        .join(Portfolio, Holding.portfolio_id == Portfolio.id)
+        .filter(Portfolio.user_id == user_id, manual_holdings_filter())
+        .all()
+    )
+    lines += [(h.ticker, h.name, Decimal(h.quantity or 0)) for h in manual]
+    out: dict[str, _Held] = {}
+    for ticker, name, quantity in lines:
+        if not ticker or quantity <= 0:
+            continue
+        held = out.get(ticker.upper())
+        out[ticker.upper()] = _Held(ticker, held.name, held.quantity + quantity) if held else _Held(ticker, name, quantity)
+    return list(out.values())
+
+
 def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -> dict[str, Any]:
     today = today or date.today()
     deadline = time.monotonic() + READ_BUDGET_S
     items: list[dict[str, Any]] = []
     unreadable: list[str] = []
-    for p in combined_positions(db, user_id, include_unreconciled=True):
-        if not p.ticker or p.quantity <= 0:
-            continue
+    for p in _held(db, user_id):
         history = _history(db, p.ticker, today - timedelta(days=400), deadline)
         if history is None:
             unreadable.append(p.ticker)
@@ -126,6 +151,7 @@ def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -
         "received_12m_eur": round(received_last_12m(db, user_id, today), 2),
         "upcoming": soon,
         "upcoming_total_eur": round(sum(i["amount_eur"] or 0.0 for i in soon), 2),
+        "next_12m_total_eur": round(sum(i["amount_eur"] or 0.0 for i in items), 2),
         "next": soon[0] if soon else None,
         "monthly": [{"month": k, "announced_eur": round(v["announced_eur"], 2), "expected_eur": round(v["expected_eur"], 2)}
                     for k, v in sorted(months.items())],

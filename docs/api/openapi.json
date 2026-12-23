@@ -25591,6 +25591,24 @@
         ]
       }
     },
+    "/api/me/export": {
+      "get": {
+        "description": "The caller's own data as CSV files (both Settings pages, \"Download my data\").",
+        "operationId": "export_my_data_api_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "ZIP of CSV files"
+          }
+        },
+        "summary": "Export My Data",
+        "tags": [
+          "family"
+        ]
+      }
+    },
     "/api/me/preferences": {
       "put": {
         "operationId": "put_preferences_api_me_preferences_put",
