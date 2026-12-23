@@ -212,7 +212,7 @@ export function ScenariosView() {
             <h2 className="text-sm font-semibold text-text-primary">{tx("Assumptions")}</h2>
             <p>
               {tx("Return")}{" "}{pct(d.inputs.real_return)}{" "}{tx("a year after inflation, compounded (")}{d.assumptions.real_return_overridden
-                ? tx("your input") : `${d.assumptions.real_return_source}, as of ${d.assumptions.real_return_as_of}`}).{" "}
+                ? tx("your input") : fill(tx("{source}, as of {date}"), { source: d.assumptions.real_return_source, date: d.assumptions.real_return_as_of })}).{" "}
               <Link to="/settings/profile#row-mc_cma_real_return" className="text-accent hover:underline">{tx("Change")}</Link>
             </p>
             <p>{fill(tx("Each path draws its own long-run return: ± {drift_standard_error} (one standard error, as if estimated from {calibration_years} years of data), because nobody knows the future average."), { drift_standard_error: pct(d.inputs.drift_standard_error), calibration_years: d.inputs.calibration_years })}</p>

@@ -15,7 +15,7 @@ export function RunsAndExperimentsView() {
   const [params] = useSearchParams();
   return (
     <div className="space-y-4">
-      <TabNav tabs={TABS} ariaLabel={tx("Runs sections")} defaultParam="runs" />
+      <TabNav tabs={TABS.map((t) => ({ ...t, label: tx(t.label) }))} ariaLabel={tx("Runs sections")} defaultParam="runs" />
       {params.get("tab") === "experiments" ? <ExperimentsView /> : <RunsView />}
     </div>
   );

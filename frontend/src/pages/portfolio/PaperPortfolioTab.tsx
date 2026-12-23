@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Skeleton } from "../../components/ui/skeleton";
 import { Button } from "../../components/ui/button";
 import { PaperRunCard } from "./components/PaperRunCard";
-import { useTx, fill } from "../../lib/pageText";
+import { useTx, fill, trNow } from "../../lib/pageText";
 
 export function PaperPortfolioTab() {
   const tx = useTx();
@@ -205,7 +205,7 @@ export function PaperPortfolioTab() {
             label={tx("Sharpe (annualised)")}
             value={
               s.history_days != null && !annualisedSample(s.history_days).enough
-                ? TOO_EARLY
+                ? trNow(TOO_EARLY)
                 : s.sharpe != null ? formatNumber(s.sharpe, { decimals: 2 }) : "—"
             }
           />

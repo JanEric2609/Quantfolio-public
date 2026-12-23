@@ -31,7 +31,7 @@ function missingKeys(): string[] {
     const walk = (n: ts.Node) => {
       if (ts.isCallExpression(n) && /^(tx|txt|trNow)$/.test(n.expression.getText())) {
         const arg = n.arguments[0];
-        if (arg && ts.isStringLiteralLike(arg) && english(arg.text) && !(arg.text in DE)) missing.push(`${file.slice(5)}: ${arg.text}`);
+        if (arg && ts.isStringLiteralLike(arg) && /[A-Za-z]{3,}/.test(arg.text) && !SAME.test(arg.text.trim()) && !(arg.text in DE)) missing.push(`${file.slice(5)}: ${arg.text}`);
       }
       ts.forEachChild(n, walk);
     };

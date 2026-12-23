@@ -9,14 +9,14 @@ import { formatPercent } from "../../lib/format";
 import { api, type MandateAccuracy } from "../../lib/api";
 import { MANDATES, portfolioOf, type MandatesOutletContext } from "./mandateContext";
 import { Table } from "../../components/ui/table";
-import { useTx, fill } from "../../lib/pageText";
+import { useTx, fill, trNow } from "../../lib/pageText";
 
 type Row = { label: string; value: (a: MandateAccuracy) => string; tone?: (a: MandateAccuracy) => string };
 
 const ROWS: Row[] = [
   {
     label: "Hit rate",
-    value: (a) => (!hitRateSample(a.resolved).enough ? TOO_EARLY : a.hit_rate != null ? formatPercent(a.hit_rate) : "—"),
+    value: (a) => (!hitRateSample(a.resolved).enough ? trNow(TOO_EARLY) : a.hit_rate != null ? formatPercent(a.hit_rate) : "—"),
     tone: (a) =>
       !hitRateSample(a.resolved).enough || a.hit_rate == null ? "" : a.hit_rate >= 0.5 ? "text-success" : "text-danger",
   },

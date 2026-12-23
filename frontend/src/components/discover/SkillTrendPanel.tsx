@@ -6,7 +6,7 @@ import { Skeleton } from "../ui/skeleton";
 import { formatDate, formatNumber, formatPercent } from "../../lib/format";
 import { getSkillSummary, getSkillTrend, type DiscoverySkillSnapshot, type DiscoverySkillSummary } from "../../lib/api";
 import { hitRateSample, icSample, TOO_EARLY, type WindowInfo } from "../../lib/sampleSize";
-import { useTx, fill } from "../../lib/pageText";
+import { useTx, fill, trNow } from "../../lib/pageText";
 
 function buildTimeSeries(
   data: DiscoverySkillSnapshot[],
@@ -48,19 +48,19 @@ function SkillSummaryRow({ summary }: { summary: DiscoverySkillSummary }) {
   // (a bare "Too early" told nothing and hid the data).
   const ic =
     summary.mean_rank_ic == null
-      ? ics.enough ? "—" : TOO_EARLY
+      ? ics.enough ? "—" : trNow(TOO_EARLY)
       : `${formatNumber(summary.mean_rank_ic, { digits: 3 })}${ics.enough && summary.ic_t_stat != null ? ` (t ${formatNumber(summary.ic_t_stat, { digits: 1 })})` : ""}${ics.enough ? "" : " · preliminary"}`;
   const pre = (v: string) => (hits.enough ? v : `${v} · preliminary`);
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <Stat
         label={fill(tx("Beat {benchmark}"), { benchmark: summary.benchmark })}
-        value={summary.hit_rate == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.hit_rate, { decimals: 0 }))}
+        value={summary.hit_rate == null ? (hits.enough ? "—" : trNow(TOO_EARLY)) : pre(formatPercent(summary.hit_rate, { decimals: 0 }))}
         note={hits.note}
       />
       <Stat
         label={fill(tx("Average vs {benchmark}"), { benchmark: summary.benchmark })}
-        value={summary.mean_excess_return == null ? (hits.enough ? "—" : TOO_EARLY) : pre(formatPercent(summary.mean_excess_return, { decimals: 1 }))}
+        value={summary.mean_excess_return == null ? (hits.enough ? "—" : trNow(TOO_EARLY)) : pre(formatPercent(summary.mean_excess_return, { decimals: 1 }))}
         note={tx("per prediction, in EUR")}
       />
       <Stat

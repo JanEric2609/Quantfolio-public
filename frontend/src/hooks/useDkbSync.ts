@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, type DkbSync } from "../lib/api";
-import { useTx } from "../lib/pageText";
+import { useTx, trNow } from "../lib/pageText";
 
 const POLLING_STATES = ["pending_tan", "waiting_for_push"];
 
@@ -87,7 +87,7 @@ export function useDkbSync() {
             ? { ...prev, state: "expired", message: tx("TAN confirmation timed out. Please try again.") }
             : prev
         );
-        toast.error(tx("DKB TAN confirmation timed out after 5 minutes."));
+        toast.error(trNow("DKB TAN confirmation timed out after 5 minutes."));
       }
     }, 5000);
 
