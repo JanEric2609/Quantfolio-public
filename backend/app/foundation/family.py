@@ -40,6 +40,8 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET", "POST"), r"^/api/auth/(me|logout|status)$"),
         # Own sign-ins only.
         (("GET",), r"^/api/auth/sessions$"),
+        # Public anyway: someone signed in here may open an invite for another person.
+        (("POST",), r"^/api/auth/invite/(check|accept)$"),
         (("POST",), r"^/api/auth/sessions/end-all$"),
         (("PUT",), r"^/api/me/preferences$"),
         # Passkeys: every handler is scoped to the caller's own credentials.

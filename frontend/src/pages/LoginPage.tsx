@@ -145,7 +145,8 @@ export function LoginPage() {
     onError: (err: Error, silent: boolean) => {
       // A silent request is aborted or dismissed all the time (page closes, button pressed): not an error.
       if (silent && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
-      toast.error(tx(err.message || "Passkey sign in failed"));
+      // The browser's own wording for a cancelled or unavailable passkey is English and technical.
+      toast.error(tx(err.name === "NotAllowedError" ? "Passkey sign-in was cancelled. Try again, or sign in with your password." : err.message || "Passkey sign in failed"));
     },
   };
   const passkeyLogin = useMutation({

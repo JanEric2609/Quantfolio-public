@@ -23,6 +23,8 @@ class Category(Base):
 
 class Expense(Base):
     __tablename__ = "expenses"
+    # Per person, not global: two people with a joint account see the same booking.
+    __table_args__ = (UniqueConstraint("user_id", "dkb_dedupe_hash", name="uq_expenses_user_dkb_hash"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_pk)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -35,7 +37,7 @@ class Expense(Base):
     )
     source: Mapped[str] = mapped_column(String(24), default="manual")
     notes: Mapped[str | None] = mapped_column(Text)
-    dkb_dedupe_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    dkb_dedupe_hash: Mapped[str | None] = mapped_column(String(64))
 
 
 class ExpenseRule(Base):

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { clearApiCache } from "../lib/pwa";
 import { useUiStore } from "../lib/store";
 import { translate, type Lang } from "../lib/i18n";
 import { Button } from "../components/ui/button";
@@ -37,6 +38,8 @@ export function InvitePage() {
     mutationFn: () =>
       api("/api/auth/invite/accept", { method: "POST", body: JSON.stringify({ token, username: username.trim(), password }) }),
     onSuccess: async () => {
+      // Someone else may have been signed in on this device before.
+      await clearApiCache();
       queryClient.clear();
       setStoreLang(active);
       navigate("/family/welcome", { replace: true });

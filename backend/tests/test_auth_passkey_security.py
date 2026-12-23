@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.foundation.core.db import Base, get_db
-from app.foundation.core.security import hash_password
+from app.foundation.core.security import create_token, hash_password
 from app.foundation.models.entities import PasskeyCredential, User
 from app.foundation import auth as auth_service
 
@@ -102,3 +102,14 @@ def test_logout_revokes_outstanding_sessions(client, db):
 
     client.cookies.set("quantfolio_session", captured)
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_registration_asks_for_a_discoverable_passkey(client, db):
+    """The sign-in sends no credential ids, so a passkey the device cannot find by itself is useless."""
+    user = User(username="phone", password_hash=hash_password("Password123!"))
+    db.add(user)
+    db.commit()
+    client.cookies.set(auth_service.COOKIE_NAME, create_token(user.id, {"username": "phone", "session_version": 0}))
+    r = client.post("/api/auth/passkey/register/options", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["authenticatorSelection"]["residentKey"] == "required"

@@ -13,7 +13,7 @@ export function PasskeyOffer() {
   const keys = usePasskeys();
   const [count, setCount] = useState(() => Number(window.localStorage.getItem(KEY) ?? "0"));
   const [hidden, setHidden] = useState(false);
-  const add = usePasskeyRegister("This device", { ok: t("pkOk"), fail: t("pkFail") });
+  const add = usePasskeyRegister(t("pkThisDevice"), { ok: t("pkOk"), fail: t("pkFail") });
   if (!passkeysSupported() || !keys.isSuccess || keys.data.length > 0 || count >= MAX_SHOWN || hidden) return null;
   const dismiss = () => {
     window.localStorage.setItem(KEY, String(count + 1));

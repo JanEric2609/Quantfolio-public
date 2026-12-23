@@ -16,7 +16,7 @@ interface Stress {
 }
 
 function Bars({ title, view, unknown }: { title: string; view: View | null; unknown: string }) {
-  const { lang } = useT();
+  const { t, lang } = useT();
   if (!view || view.rows.length === 0) return null;
   return (
     <Card>
@@ -24,7 +24,7 @@ function Bars({ title, view, unknown }: { title: string; view: View | null; unkn
       <CardContent>
         <ul className="space-y-3">
           {view.rows.map((r) => {
-            const name = r.name === "Not classified" || r.name === "Other" ? unknown : translateText(lang, r.name);
+            const name = r.name === "Not classified" ? unknown : r.name === "Other" ? t("riskOther") : translateText(lang, r.name);
             return (
               <li key={r.name} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-2 text-base">
