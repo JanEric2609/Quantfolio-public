@@ -337,6 +337,8 @@ a cold machine and real betas on a warm one, and the goldens were captured cold
 
 ## Dependency watch-list
 
+Production installs `backend/requirements.lock` as pip constraints. Caps, holds, supported runtimes and review dates live in `docs/dependencies.md`; update it when you change one.
+
 The following dependencies warrant attention upstream (maintenance risk, dormancy, or recent reactivation). Consider replacing them in a future refactor where noted:
 
 | Package | Status | Suggested replacement |

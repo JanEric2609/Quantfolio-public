@@ -185,7 +185,10 @@ as_app_user git -C "${APP_DIR}" pull --ff-only origin "${BRANCH}"
 
 log "Updating backend dependencies"
 cd "${APP_DIR}/backend"
-as_app_user "${APP_DIR}/backend/.venv/bin/python" -m pip install --disable-pip-version-check -e ".[bert]"
+# requirements.lock as constraints: prod runs the versions CI tested, and a
+# security bump in the lock reaches it. Without -c, pip keeps whatever is
+# already installed. See docs/dependencies.md.
+as_app_user "${APP_DIR}/backend/.venv/bin/python" -m pip install --disable-pip-version-check -e ".[bert]" -c requirements.lock
 
 log "Running database migrations"
 # DATABASE_URL is NOT inherited here: alembic/env.py resolves it via

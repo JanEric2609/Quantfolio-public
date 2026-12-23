@@ -59,6 +59,11 @@ dependencies = [
   # HMM when it is missing.
   "jumpmodels==0.1.1",
   "slowapi>=0.1.9",
+  # Not imported by the app (beautifulsoup4 pulls it in). soupsieve 3.0.2+ fixes
+  # three DoS advisories but needs Python 3.11.5; the Debian 12 app container
+  # has 3.11.2, so it stays on 2.x there (see docs/dependencies.md).
+  "soupsieve>=3.0.2; python_full_version >= '3.11.5'",
+  "soupsieve>=2.10,<3.0.2; python_full_version < '3.11.5'",
   "defusedxml>=0.7",
   "pyarrow>=17.0",
   "duckdb>=1.5,<2",

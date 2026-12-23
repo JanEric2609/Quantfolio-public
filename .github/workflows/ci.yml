@@ -92,7 +92,10 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ".[dev]"
+          # The lock as constraints, so CI tests what prod installs
+          # (docs/dependencies.md). torch is left out, the CPU wheel stands.
+          grep -v '^torch==' requirements.lock > /tmp/constraints.txt
+          .venv/bin/pip install -e ".[dev]" -c /tmp/constraints.txt
 
       - name: Lint with Ruff
         working-directory: backend
@@ -179,7 +182,10 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ".[dev]"
+          # The lock as constraints, so CI tests what prod installs
+          # (docs/dependencies.md). torch is left out, the CPU wheel stands.
+          grep -v '^torch==' requirements.lock > /tmp/constraints.txt
+          .venv/bin/pip install -e ".[dev]" -c /tmp/constraints.txt
 
       - name: Type-check with pyright
         working-directory: backend
@@ -207,7 +213,10 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/pip install -e ".[dev]"
+          # The lock as constraints, so CI tests what prod installs
+          # (docs/dependencies.md). torch is left out, the CPU wheel stands.
+          grep -v '^torch==' requirements.lock > /tmp/constraints.txt
+          .venv/bin/pip install -e ".[dev]" -c /tmp/constraints.txt
 
       - name: Preserve committed API contract as diff base
         run: cp docs/api/openapi.json openapi-base.json
