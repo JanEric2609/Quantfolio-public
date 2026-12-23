@@ -457,6 +457,7 @@ export const DE: Record<string, string> = {
   "Simple mix (EUR)": "Einfache Mischung (EUR)",
   "World, bonds, gold": "Welt, Anleihen, Gold",
   "calmer version": "ruhigere Variante",
+  "Calmer version": "Ruhigere Variante",
   "Since the start": "Seit Beginn",
   "Max drawdown": "Maximaler Rückgang",
   "Money put in": "Eingezahltes Geld",

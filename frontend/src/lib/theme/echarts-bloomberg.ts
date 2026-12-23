@@ -2,6 +2,19 @@ import { echarts } from "../echarts";
 
 const PALETTE = ["#38a8ff", "#26c97d", "#a78bfa", "#ff5c62", "#22d3ee", "#facc15", "#f472b6", "#fb923c"];
 
+// ECharts themes style axes by type (valueAxis, timeAxis, ...): xAxis/yAxis keys are ignored
+// and left the default bright grid on every chart.
+const darkAxis = {
+  axisLine: { lineStyle: { color: "#292e3a" } },
+  axisLabel: { color: "#b3b3b3", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
+  splitLine: { lineStyle: { color: "#222631" } },
+};
+const lightAxis = {
+  axisLine: { lineStyle: { color: "#e0e0e0" } },
+  axisLabel: { color: "#666666", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
+  splitLine: { lineStyle: { color: "#f0f0f0" } },
+};
+
 echarts.registerTheme("bloomberg", {
   color: PALETTE,
   backgroundColor: "transparent",
@@ -9,16 +22,10 @@ echarts.registerTheme("bloomberg", {
   title: { textStyle: { color: "#fafafa", fontWeight: 600 } },
   grid: { top: 32, left: 48, right: 24, bottom: 40, borderColor: "#292e3a", containLabel: true },
   legend: { textStyle: { color: "#b3b3b3" } },
-  xAxis: {
-    axisLine:  { lineStyle: { color: "#292e3a" } },
-    axisLabel: { color: "#b3b3b3", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
-    splitLine: { lineStyle: { color: "#222631" } },
-  },
-  yAxis: {
-    axisLine:  { lineStyle: { color: "#292e3a" } },
-    axisLabel: { color: "#b3b3b3", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
-    splitLine: { lineStyle: { color: "#222631" } },
-  },
+  categoryAxis: darkAxis,
+  valueAxis: darkAxis,
+  logAxis: darkAxis,
+  timeAxis: darkAxis,
   tooltip: {
     backgroundColor: "#222631",
     borderColor: "#3b4252",
@@ -34,16 +41,10 @@ echarts.registerTheme("bloomberg-light", {
   title: { textStyle: { color: "#222631", fontWeight: 600 } },
   grid: { top: 32, left: 48, right: 24, bottom: 40, borderColor: "#e0e0e0", containLabel: true },
   legend: { textStyle: { color: "#666666" } },
-  xAxis: {
-    axisLine:  { lineStyle: { color: "#e0e0e0" } },
-    axisLabel: { color: "#666666", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
-    splitLine: { lineStyle: { color: "#f0f0f0" } },
-  },
-  yAxis: {
-    axisLine:  { lineStyle: { color: "#e0e0e0" } },
-    axisLabel: { color: "#666666", fontFamily: "JetBrains Mono, ui-monospace, monospace" },
-    splitLine: { lineStyle: { color: "#f0f0f0" } },
-  },
+  categoryAxis: lightAxis,
+  valueAxis: lightAxis,
+  logAxis: lightAxis,
+  timeAxis: lightAxis,
   tooltip: {
     backgroundColor: "#ffffff",
     borderColor: "#e0e0e0",
