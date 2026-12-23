@@ -133,13 +133,13 @@ export function OverviewView() {
   const maxDd = drawdown.reduce((m, [, v]) => Math.min(m, v), 0);
   const days = perf?.days ?? 0;
   const yearly = days >= 365;
-  const periodHint = perf?.available ? `${perf.start} – ${perf.end}${yearly ? ", a year" : ""}` : undefined;
+  const periodHint = perf?.available ? `${formatDate(perf.start)} – ${formatDate(perf.end)}${yearly ? ", a year" : ""}` : undefined;
 
   const metrics: MetricItem[] = [
     {
       label: yearly ? "Return a year (TWR)" : "Return (TWR)",
       value: pct(yearly ? perf?.twr_annualised : perf?.twr),
-      hint: perf?.available ? (yearly ? "time-weighted, annualised" : `since ${perf.start}, not annualised`) : undefined,
+      hint: perf?.available ? (yearly ? "time-weighted, annualised" : `since ${formatDate(perf.start)}, not annualised`) : undefined,
     },
     {
       label: yearly ? "Money-weighted a year" : "Money-weighted (IRR)",
@@ -229,7 +229,7 @@ export function OverviewView() {
                 ...(bench.length ? [{ name: `${perf?.benchmark ?? "Benchmark"} (EUR)`, data: bench, color: "#94a3b8" }] : []),
                 ...(mix.length ? [{ name: "Simple mix: SPY, AGG, GLD (EUR)", data: mix, color: "#d97706" }] : []),
                 ...(ucits.length ? [{ name: tx("World, bonds, gold"), data: ucits, color: "#059669" }] : []),
-                ...(calm.length ? [{ name: tx("calmer version"), data: calm, color: "#7c3aed" }] : []),
+                ...(calm.length ? [{ name: tx("Calmer version"), data: calm, color: "#7c3aed" }] : []),
               ]}
               yLog={logScale}
               yName={logScale ? "Unit value (log scale)" : "Unit value"}

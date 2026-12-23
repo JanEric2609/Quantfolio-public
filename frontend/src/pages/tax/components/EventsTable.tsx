@@ -1,4 +1,5 @@
 import { useTx } from "../../../lib/pageText";
+import { today } from "../../../lib/formInput";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,10 +50,10 @@ const eventTypes: TaxEvent["event_type"][] = [
 ];
 
 function defaultEventValues(year: number): ManualTaxEventValues {
-  const today = new Date().toISOString().slice(0, 10);
+  const day = today();
   return {
     event_type: "dividend",
-    event_date: today.startsWith(`${year}-`) ? today : `${year}-01-01`,
+    event_date: day.startsWith(`${year}-`) ? day : `${year}-01-01`,
     isin: "",
     name: "",
     gross_eur: 0,

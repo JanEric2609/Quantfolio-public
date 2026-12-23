@@ -291,6 +291,7 @@ def reset_password_with_token(db: Session, username: str, reset_token: str, new_
     user.session_version = (user.session_version or 0) + 1
     # Recovery step: passkeys on a lost or shared device must not keep signing in.
     db.query(PasskeyCredential).filter(PasskeyCredential.user_id == user.id).delete(synchronize_session=False)
+    auth_sessions.end_all(db, user.id)  # or the dead sign-ins stay in the device list
     reset.used_at = datetime.now(UTC)
     db.commit()
     db.refresh(user)
