@@ -16,13 +16,12 @@ from typing import Any
 from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
+from app.foundation.live_positions import live_positions
 from app.foundation.models.entities import (
     ActivityLedgerEntry,
-    BrokerPosition,
     Category,
     ConnectedAccount,
     DkbAccount,
-    DkbPosition,
     DkbTransaction,
     EnvelopeBudget,
     Expense,
@@ -67,8 +66,13 @@ def _cell(value: Any, german: bool) -> str:
     return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
 
 
-def _csv(model: type, rows: list[Any], german: bool, extra: dict[str, Any]) -> bytes:
-    columns = _columns(model)
+#: Synced bank and broker positions come from ``live_positions`` (the one reader of those tables).
+_POSITION_COLUMNS = [
+    "source", "isin", "ticker", "name", "quantity", "avg_buy_price", "current_price", "current_value", "currency", "last_synced",
+]
+
+
+def _csv(columns: list[str], rows: list[Any], german: bool, extra: dict[str, Any]) -> bytes:
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";" if german else ",")
     writer.writerow(columns + list(extra))
@@ -105,8 +109,6 @@ def _tables(db: Session, user_id: str) -> list[tuple[str, type, list[Any]]]:
         ("trade_notes", TradeJournalEntry, own(TradeJournalEntry)),
         ("bank_accounts", DkbAccount, own(DkbAccount)),
         ("bank_transactions", DkbTransaction, of_bank(DkbTransaction)),
-        ("bank_positions", DkbPosition, of_bank(DkbPosition)),
-        ("broker_positions", BrokerPosition, own(BrokerPosition)),
         ("spending_categories", Category, own(Category)),
         ("expenses", Expense, own(Expense)),
         ("subscriptions", Subscription, own(Subscription)),
@@ -139,7 +141,6 @@ def _links(db: Session, user_id: str) -> dict[str, dict[str, Any]]:
         "subscriptions": category,
         "budgets": category,
         "bank_transactions": {**account, **category},
-        "bank_positions": account,
         "trade_notes": {"trade": lambda r: trades.get(r.activity_id)},
     }
 
@@ -152,7 +153,10 @@ def export_zip(db: Session, user_id: str, *, language: str = "en") -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, model, rows in _tables(db, user_id):
             if rows:
-                archive.writestr(f"{name}.csv", _csv(model, rows, german, links.get(name, {})))
+                archive.writestr(f"{name}.csv", _csv(_columns(model), rows, german, links.get(name, {})))
+        positions = live_positions(db, user_id, include_unreconciled=True)
+        if positions:
+            archive.writestr("synced_positions.csv", _csv(_POSITION_COLUMNS, positions, german, {}))
         archive.writestr(
             "README.txt",
             "Ihre Daten aus Quantfolio. Eine Datei je Datenart; Zugangsdaten sind nicht enthalten.\n"

@@ -17,6 +17,7 @@ from app.foundation.models.entities import (
     ActivityLedgerEntry,
     Category,
     DkbAccount,
+    DkbPosition,
     DkbTransaction,
     Expense,
     Holding,
@@ -50,6 +51,8 @@ def _person(db, name: str, holding: str) -> User:
     category = Category(user_id=user.id, name="Food", color="#000", icon="x", type="expense")
     db.add_all([account, category])
     db.flush()
+    db.add(DkbPosition(account_id=account.id, isin="IE00B4L5Y983", name=f"synced {holding}", quantity=Decimal("1"),
+                       current_value=Decimal("80")))
     db.add(DkbTransaction(account_id=account.id, date=date(2026, 1, 3), amount=Decimal("-3.5"), currency="EUR",
                           reference=f"ref {holding}", category_id=category.id, source="fints", dedupe_hash=f"h{name}"))
     db.add(Expense(user_id=user.id, date=date(2026, 1, 3), amount=Decimal("3.5"), currency="EUR", description="bread",
@@ -81,6 +84,7 @@ def test_only_own_rows_and_no_internal_columns():
     assert "MumFund" in files["holding_trades.csv"]
     assert "Food" in files["expenses.csv"] and "DE00mum" in files["bank_transactions.csv"]
     assert "EUNL.DE" in files["trade_notes.csv"]
+    assert "synced MumFund" in files["synced_positions.csv"]
     assert "invoices.csv" not in files  # nothing of that kind
     assert "'=HYPERLINK" in files["watchlist.csv"]
 
