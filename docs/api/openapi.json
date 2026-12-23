@@ -6960,6 +6960,17 @@
             "title": "Headline",
             "type": "string"
           },
+          "headline_de": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline De"
+          },
           "holdings_synced_at": {
             "anyOf": [
               {

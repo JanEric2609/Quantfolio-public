@@ -15,7 +15,8 @@ import { EtfLines, EvidenceBlock } from "./plan/EvidenceBlock";
 import { EarlierMonths } from "./plan/EarlierMonths";
 import { SleeveRow } from "./plan/SleeveRows";
 import { Details } from "./plan/shared";
-import { useTx } from "../lib/pageText";
+import { fill, useTx } from "../lib/pageText";
+import { useUiStore } from "../lib/store";
 
 /**
  * "This month" answers one question: what do I do with this month's money?
@@ -24,6 +25,7 @@ import { useTx } from "../lib/pageText";
  */
 export function ThisMonthPage() {
   const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
 
   if (plan.isLoading) {
@@ -70,7 +72,7 @@ export function ThisMonthPage() {
     <div className="space-y-6">
       <PageHeader
         title={tx("This month")}
-        subtitle={`${formatMonth(data.month)} · ${formatCurrency(data.contribution_eur, "EUR")} to invest`}
+        subtitle={`${formatMonth(data.month, { locale: lang === "de" ? "de-DE" : "en-GB" })} · ${fill(tx("{amount} to invest"), { amount: formatCurrency(data.contribution_eur, "EUR") })}`}
         icon={<CalendarCheck className="h-6 w-6" />}
         actions={
           <Button asChild variant="outline" size="sm">
@@ -92,7 +94,7 @@ export function ThisMonthPage() {
           <div className="text-4xl font-semibold tabular-nums text-text-primary" data-testid="month-amount">
             {formatCurrency(data.contribution_eur, "EUR")}
           </div>
-          <CardTitle className="text-lg font-medium leading-snug text-text-secondary">{data.headline}</CardTitle>
+          <CardTitle className="text-lg font-medium leading-snug text-text-secondary">{lang === "de" ? (data.headline_de ?? data.headline) : data.headline}</CardTitle>
           {where.length > 0 && (
             <p className="text-sm text-text-secondary" data-testid="month-where">
               {where.map(([broker, eur], i) => (

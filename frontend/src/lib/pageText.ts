@@ -5,6 +5,7 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "{amount} to invest": "{amount} zum Anlegen",
   "Signed in successfully": "Erfolgreich angemeldet",
   "Sign in failed": "Anmeldung fehlgeschlagen",
   "Invalid credentials": "Benutzername oder Passwort ist falsch",

@@ -163,6 +163,9 @@ def test_plans_that_cover_the_core_are_left_alone():
 
     assert plan["no_change"] is True
     assert plan["headline"] == "Let your savings plans run: 32 € a month into the core. Nothing else to do this month."
+    assert plan["headline_de"] == (
+        "Lassen Sie Ihre Sparpläne laufen: 32 € im Monat in den Kern. Sonst ist diesen Monat nichts zu tun."
+    )
     assert _core_buy(plan)["note"].startswith("Already covered: your savings plans at Scalable Capital")
     # Only the reminder to set a reserve: nothing about the plans themselves.
     assert [n for n in plan["notes"] if "Set your emergency reserve" not in n] == []
