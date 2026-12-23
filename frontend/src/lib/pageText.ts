@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { TEXT as CORE } from "./de/core";
 import { TEXT as CORE2 } from "./de/core2";
 import { TEXT as PAGES } from "./de/pages";
+import { SETTINGS } from "./de/settings";
 import { TEXT as ADMIN } from "./de/admin";
 import { useUiStore } from "./store";
 
@@ -14,6 +15,7 @@ export const DE: Record<string, string> = {
   ...CORE2,
   ...PAGES,
   ...ADMIN,
+  ...SETTINGS,
   "Page": "Seite",
   "Connection": "Verbindung",
   "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",
@@ -691,7 +693,7 @@ export const DE: Record<string, string> = {
   " / yr": " / Jahr",
   "Run history": "Verlauf der Läufe",
   "Shortlist & Dossiers": "Auswahlliste & Dossiers",
-  "Run a discovery funnel to generate shortlist candidates and dossiers.": "Starte einen Entdeckungslauf, um Kandidaten und Dossiers zu erzeugen.",
+  "Run a discovery funnel to generate shortlist candidates and dossiers.": "Starten Sie einen Entdeckungslauf, um Kandidaten und Dossiers zu erzeugen.",
   "Discover": "Entdecken",
   "Idea funnel, shortlist, and track record": "Ideentrichter, Auswahlliste und Trefferbilanz",
   "Discover sections": "Bereiche von Entdecken",
