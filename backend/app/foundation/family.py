@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.foundation import auth_sessions
 from app.foundation.core.security import hash_password
 from app.foundation.models.entities import PasskeyCredential, Portfolio, User, UserPreference
 
@@ -186,6 +187,7 @@ def reset_family_password(db: Session, user_id: str, password: str) -> None:
     # A reset is the owner's recovery step for a lost or shared device: passkeys
     # would otherwise keep signing in, so the person registers them again.
     db.query(PasskeyCredential).filter(PasskeyCredential.user_id == user.id).delete(synchronize_session=False)
+    auth_sessions.end_all(db, user.id)  # or the dead sign-ins stay in the device list
     db.commit()
 
 
