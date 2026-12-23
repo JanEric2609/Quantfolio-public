@@ -125,7 +125,7 @@ export function AllocatorView() {
                   <button
                     type="button"
                     aria-label={fill(tx("Remove {isin}"), { isin: u.isin })}
-                    className="text-text-muted hover:text-danger"
+                    className="tap-target text-text-muted hover:text-danger"
                     disabled={save.isPending}
                     onClick={() => save.mutate(isins.filter((i) => i !== u.isin))}
                   >

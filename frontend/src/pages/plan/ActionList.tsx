@@ -32,7 +32,7 @@ export function ActionRow({ action }: { action: PlanAction }) {
         </div>
       </div>
       <details className="group mt-1">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-accent hover:underline">
+        <summary className="tap-target inline-flex cursor-pointer list-none items-center gap-1 text-xs text-accent hover:underline">
           <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /> {tx("How to")}
         </summary>
         <p className="mt-1 text-sm text-text-secondary">{action.note}</p>

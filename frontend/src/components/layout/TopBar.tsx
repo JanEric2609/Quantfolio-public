@@ -47,7 +47,7 @@ export function TopBar() {
         type="button"
         onClick={switchLanguage}
         className="h-8 rounded-full bg-surface-2 px-3 text-sm font-medium text-text-secondary hover:text-text-primary"
-        aria-label={lang === "de" ? "Switch language to English" : "Sprache auf Deutsch umstellen"}
+        aria-label={lang === "de" ? "EN: Switch language to English" : "DE: Sprache auf Deutsch umstellen"}
       >
         {lang === "de" ? "EN" : "DE"}
       </button>
@@ -55,11 +55,11 @@ export function TopBar() {
         type="button"
         onClick={() => setSearchOpen(true)}
         className="hidden lg:flex items-center gap-2 h-8 px-3 rounded-full border-0 bg-surface-2 text-sm text-text-secondary hover:text-text-primary"
-        aria-label={`${tx("Search")} (Cmd+K)`}
+        aria-keyshortcuts="Meta+K Control+K"
       >
         <Search size={14} />
         <span>{tx("Search…")}</span>
-        <kbd className="ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-text-muted">⌘K</kbd>
+        <kbd aria-hidden="true" className="ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-text-muted">⌘K</kbd>
       </button>
       <button
         type="button"

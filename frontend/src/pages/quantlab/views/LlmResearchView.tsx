@@ -62,7 +62,7 @@ export function LlmResearchView() {
             ))}
             {proposals.reasoning && (
               <details className="text-[10px] text-muted-foreground/60">
-                <summary className="cursor-pointer hover:text-muted-foreground">{tx("Show CoT reasoning")}</summary>
+                <summary className="tap-target cursor-pointer hover:text-muted-foreground">{tx("Show CoT reasoning")}</summary>
                 <pre className="mt-1 whitespace-pre-wrap text-[10px] max-h-48 overflow-y-auto bg-muted/30 rounded p-2">
                   {proposals.reasoning.slice(0, 2000)}
                 </pre>
@@ -82,6 +82,7 @@ export function LlmResearchView() {
           <h3 className="text-sm font-semibold text-foreground">{tx("Market Analysis")}</h3>
           <div className="flex items-center gap-2">
             <select
+              aria-label={tx("Analysis focus")}
               value={focus}
               onChange={(e) => setFocus(e.target.value)}
               className="text-xs bg-muted border border-border rounded px-2 py-1"

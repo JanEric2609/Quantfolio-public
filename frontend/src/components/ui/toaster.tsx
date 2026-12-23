@@ -1,5 +1,6 @@
 import { Toaster as Sonner } from "sonner";
 import { useState, useEffect } from "react";
+import { useTx } from "../../lib/pageText";
 
 function resolveTheme(raw: string | null): "dark" | "light" {
   if (raw === "system") {
@@ -9,6 +10,7 @@ function resolveTheme(raw: string | null): "dark" | "light" {
 }
 
 function Toaster() {
+  const tx = useTx();
   const [theme, setTheme] = useState<"dark" | "light">(
     typeof document !== "undefined"
       ? resolveTheme(document.documentElement.getAttribute("data-theme"))
@@ -41,6 +43,7 @@ function Toaster() {
   return (
     <Sonner
       theme={theme}
+      containerAriaLabel={tx("Notifications")}
       richColors
       position="top-right"
       toastOptions={{

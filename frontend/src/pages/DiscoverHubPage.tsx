@@ -205,7 +205,7 @@ export function DiscoverHubPage() {
         <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           <strong className="text-text-primary">{tx("Research only.")}</strong>{" "}{tx("These ideas have not passed the evidence gate and are not part of your plan. What to do with this month's money is on")}{" "}
-          <Link to="/plan" className="text-accent underline-offset-2 hover:underline">{tx("This month")}</Link>.
+          <Link to="/plan" className="tap-target text-accent underline underline-offset-2">{tx("This month")}</Link>.
         </span>
       </div>
 
@@ -227,6 +227,7 @@ export function DiscoverHubPage() {
               <Card className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
                 <span className="text-sm text-text-muted whitespace-nowrap">{tx("Run history")}</span>
                 <select
+                  aria-label={tx("Run history")}
                   className="min-w-0 w-full max-w-md rounded-md border border-border bg-surface-1 px-3 py-1.5 text-sm text-text-primary"
                   value={selectedRunId ?? ""}
                   onChange={(e) => {
@@ -284,7 +285,7 @@ export function DiscoverHubPage() {
               <div className="rounded-full bg-surface-2 p-3">
                 <ListChecks size={24} className="text-text-muted" />
               </div>
-              <h3 className="text-sm font-semibold text-text-primary">{tx("Shortlist & Dossiers")}</h3>
+              <h2 className="text-sm font-semibold text-text-primary">{tx("Shortlist & Dossiers")}</h2>
               <p className="text-sm text-text-muted max-w-sm leading-relaxed">
                 {tx("Run a discovery funnel to generate shortlist candidates and dossiers.")}
               </p>

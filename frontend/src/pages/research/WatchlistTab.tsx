@@ -82,7 +82,7 @@ export function WatchlistTab() {
     <div className="space-y-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{tx("Following")}</CardTitle>
+          <CardTitle as="h2">{tx("Following")}</CardTitle>
           <AddWatchlistDialog />
         </CardHeader>
         <CardContent>

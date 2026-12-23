@@ -213,7 +213,7 @@ export function ScenariosView() {
             <p>
               {tx("Return")}{" "}{pct(d.inputs.real_return)}{" "}{tx("a year after inflation, compounded (")}{d.assumptions.real_return_overridden
                 ? tx("your input") : fill(tx("{source}, as of {date}"), { source: d.assumptions.real_return_source, date: d.assumptions.real_return_as_of })}).{" "}
-              <Link to="/settings/profile#row-mc_cma_real_return" className="text-accent hover:underline">{tx("Change")}</Link>
+              <Link to="/settings/profile#row-mc_cma_real_return" className="tap-target text-accent underline underline-offset-2">{tx("Change")}</Link>
             </p>
             <p>{fill(tx("Each path draws its own long-run return: ± {drift_standard_error} (one standard error, as if estimated from {calibration_years} years of data), because nobody knows the future average."), { drift_standard_error: pct(d.inputs.drift_standard_error), calibration_years: d.inputs.calibration_years })}</p>
             <p>{fill(tx("Volatility {volatility} a year: {volatility_source}. Monthly shocks are {fat_tails}."), { volatility: pct(d.inputs.volatility), volatility_source: d.assumptions.volatility_source, fat_tails: d.assumptions.fat_tails })}</p>

@@ -185,7 +185,7 @@ export function DataTable<T>({
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
-                  <th key={h.id} className={cn("whitespace-nowrap px-[var(--row-pad-x,1rem)] py-[calc(var(--row-pad-y,1rem)*0.5)] text-left font-medium text-text-secondary", stickyHeader && "bg-surface")}>
+                  <th key={h.id} aria-sort={h.column.getIsSorted() === "asc" ? "ascending" : h.column.getIsSorted() === "desc" ? "descending" : undefined} className={cn("whitespace-nowrap px-[var(--row-pad-x,1rem)] py-[calc(var(--row-pad-y,1rem)*0.5)] text-left font-medium text-text-secondary", stickyHeader && "bg-surface")}>
                     {h.isPlaceholder ? null : (
                       <button type="button" className="inline-flex min-h-11 items-center gap-1 sm:min-h-0" onClick={h.column.getToggleSortingHandler()}>
                         {typeof h.column.columnDef.header === "string" ? trNow(h.column.columnDef.header) : flexRender(h.column.columnDef.header, h.getContext())}

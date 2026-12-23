@@ -57,7 +57,7 @@ export function EvidenceBlock({ evidence }: { evidence: NonNullable<MonthlyPlan[
               name: tx(ladder.stage_name),
             })
           : tx("0 %: no candidate is past the Paper stage of the")}{" "}
-        <Link to="/graduation" className="text-accent underline-offset-2 hover:underline">{tx("capital ladder")}</Link>.
+        <Link to="/graduation" className="tap-target text-accent underline underline-offset-2">{tx("capital ladder")}</Link>.
       </p>
       {picks.length > 0 && (
         <ul className="ml-4 list-disc text-xs">
@@ -88,7 +88,7 @@ export function EvidenceBlock({ evidence }: { evidence: NonNullable<MonthlyPlan[
             ? tx("evidence passed, but no tilt fund is chosen. Set one in the plan settings to use it.")
             : tx("no factor strategy has passed its evidence check yet.")}
       </p>
-      <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Open the evidence page")}</Link>
+      <Link to="/evidence" className="tap-target text-accent underline underline-offset-2">{tx("Open the evidence page")}</Link>
     </div>
   );
 }

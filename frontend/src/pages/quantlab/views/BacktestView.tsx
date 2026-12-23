@@ -104,7 +104,7 @@ export function BacktestView() {
         </div>
         {selected && <p className="mt-2 text-[11px] text-text-muted">{selected.about}</p>}
         <details className="mt-2">
-          <summary className="cursor-pointer text-text-secondary">{tx("Costs and tax (")}{commission} bp + {spread} bp{tax ? tx(", tax on") : tx(", tax off")})</summary>
+          <summary className="py-1 cursor-pointer text-text-secondary">{tx("Costs and tax (")}{commission} bp + {spread} bp{tax ? tx(", tax on") : tx(", tax off")})</summary>
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="text-text-muted">{tx("Commission (bp)")}</span>
@@ -120,7 +120,7 @@ export function BacktestView() {
                 {FUND_CLASSES.map((f) => <option key={f.value} value={f.value}>{tx(f.label)}</option>)}
               </select>
             </label>
-            <label className="flex items-center gap-2 pb-1">
+            <label className="flex min-h-6 items-center gap-2">
               <input type="checkbox" checked={tax} onChange={(e) => setTax(e.target.checked)} />
               <span>{tx("Tax on sales")}</span>
             </label>
@@ -288,7 +288,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
 
       {(r.trades?.length ?? 0) > 0 && (
         <details className="rounded-md p-3 text-xs bg-surface">
-          <summary className="cursor-pointer text-sm font-semibold text-text-primary">Trades ({r.trades!.length})</summary>
+          <summary className="py-1 cursor-pointer text-sm font-semibold text-text-primary">Trades ({r.trades!.length})</summary>
           <Table className="mt-2 w-full">
             <thead className="text-text-muted">
               <tr><th className="text-left font-normal">{tx("Date")}</th><th className="text-left font-normal">{tx("Side")}</th><th className="text-right font-normal">{tx("Price (EUR)")}</th></tr>
@@ -307,7 +307,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       )}
 
       <details className="rounded-md p-3 text-xs text-text-secondary bg-surface">
-        <summary className="cursor-pointer text-sm font-semibold text-text-primary">{tx("Assumptions")}</summary>
+        <summary className="py-1 cursor-pointer text-sm font-semibold text-text-primary">{tx("Assumptions")}</summary>
         <div className="mt-2 space-y-1">
           {Object.values(r.assumptions ?? {}).map((a) => <p key={a}>{a}</p>)}
           <p className="text-text-muted">{tx("A backtest, not a forecast or advice.")}</p>

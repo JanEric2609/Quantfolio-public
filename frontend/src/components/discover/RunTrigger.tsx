@@ -52,7 +52,7 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>{tx("Discover New Opportunities")}</CardTitle>
+            <CardTitle as="h2">{tx("Discover New Opportunities")}</CardTitle>
             <CardDescription>
               {tx("Run the discovery pipeline to find candidates matching your investor profile.")}
             </CardDescription>
@@ -61,6 +61,7 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
       </CardHeader>
       <CardContent className="space-y-4">
         <Textarea
+          aria-label={tx("Focus description")}
           placeholder={tx("Optional focus description (e.g., 'dividend-focused European large caps')")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}

@@ -140,9 +140,9 @@ export function RiskView() {
         </section>
 
         <section className="rounded-md p-2 bg-surface">
-          <h3 className="px-2 pt-1 text-xs font-medium text-text-secondary">
+          <h2 className="px-2 pt-1 text-xs font-medium text-text-secondary">
             {tx("Each dot is one trading day. The dashed line's slope is the beta.")}
-          </h3>
+          </h2>
           <RegressionScatter data={risk.regression_points ?? []} benchmark={usedBenchmark} />
         </section>
 

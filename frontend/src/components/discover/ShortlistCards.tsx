@@ -180,7 +180,7 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{tx("Shortlist")}</CardTitle>
+          <CardTitle as="h2">{tx("Shortlist")}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-text-muted py-4 text-center">{tx("No shortlisted candidates yet.")}</p>
@@ -191,7 +191,7 @@ export function ShortlistCards({ candidates, onOpenDossier, tiers }: ShortlistCa
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wider">{tx("Shortlist")}</h3>
+      <h2 className="text-sm font-semibold text-text-primary uppercase tracking-wider">{tx("Shortlist")}</h2>
       <SharedCostNote noEdge={!shortlisted.some((c) => edgeShown(c, tiers))} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shortlisted.map((candidate) => {

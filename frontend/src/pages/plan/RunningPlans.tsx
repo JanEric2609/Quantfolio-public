@@ -112,7 +112,7 @@ export function CashBreakdown({ cash }: { cash: PlanCash }) {
       ) : (
         total > 0 && (
           <p className="pt-1 text-text-secondary">
-            {tx("Set your emergency reserve to see how much is investable:")} <Link to="/settings/profile#monthly-plan" className="text-accent underline-offset-2 hover:underline">{tx("Plan settings")}</Link>
+            {tx("Set your emergency reserve to see how much is investable:")} <Link to="/settings/profile#monthly-plan" className="tap-target text-accent underline underline-offset-2">{tx("Plan settings")}</Link>
           </p>
         )
       )}

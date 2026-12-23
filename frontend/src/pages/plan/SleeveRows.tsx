@@ -65,7 +65,7 @@ export function SleeveRow({ sleeve, lookThrough, fund }: { sleeve: PlanSleeve; l
       {sleeve.status && <p className="text-sm text-text-secondary">{sleeve.status}</p>}
       {(fund || lookThrough || positions.length > 0 || !sleeve.unlocked) && (
         <details className="group">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-accent hover:underline">
+          <summary className="tap-target inline-flex cursor-pointer list-none items-center gap-1 text-xs text-accent hover:underline">
             <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" /> {tx("Details")}
           </summary>
           <div className="mt-2 space-y-2">
@@ -107,7 +107,7 @@ export function SleeveRow({ sleeve, lookThrough, fund }: { sleeve: PlanSleeve; l
               </ul>
             )}
             {!sleeve.unlocked && (
-              <Link to="/settings/profile#monthly-plan" className="text-xs text-accent underline-offset-2 hover:underline">
+              <Link to="/settings/profile#monthly-plan" className="tap-target text-xs text-accent underline underline-offset-2">
                 {tx("Open in settings")}
               </Link>
             )}

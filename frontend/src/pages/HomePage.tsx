@@ -197,7 +197,7 @@ function NeedsYou() {
         <>
           <AttentionList items={shown} />
           {problems.length > shown.length && (
-            <Link to="/settings" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+            <Link to="/settings" className="tap-target inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
               {fill(tx("{n} more in the Control Center"), { n: problems.length - shown.length })} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           )}
@@ -231,7 +231,7 @@ function DecideTeaser() {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-        <CardTitle className="flex items-center gap-2 text-[1rem]"><Inbox className="h-4 w-4" aria-hidden="true" /> {tx("Decide")}</CardTitle>
+        <CardTitle as="h2" className="flex items-center gap-2 text-[1rem]"><Inbox className="h-4 w-4" aria-hidden="true" /> {tx("Decide")}</CardTitle>
         <Badge variant="danger">{waiting}</Badge>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -266,7 +266,7 @@ function ThisMonthCard() {
   return (
     <Card className={data?.no_change ? "border-success/40" : undefined}>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 pb-3">
-        <CardTitle className="flex items-center gap-2 text-[1rem]">
+        <CardTitle as="h2" className="flex items-center gap-2 text-[1rem]">
           <CalendarCheck className="h-4 w-4" aria-hidden="true" /> {tx("This month")}
           {data?.month && <span className="text-sm font-normal text-text-secondary">{formatMonth(data.month, { locale: lang === "de" ? "de-DE" : "en-GB" })}</span>}
         </CardTitle>
@@ -395,7 +395,7 @@ function TodayBrief() {
           <div className="text-xs text-text-secondary">{fill(tx("This month's money avoids selling {amount}."), { amount: formatCurrency(avoided, "EUR") })}</div>
         )}
         {nextDividend && nextDividend.amount_eur !== null && (
-          <Link to="/portfolio/activity" className="block text-xs text-text-secondary hover:text-accent hover:underline">
+          <Link to="/portfolio/activity" className="block py-1 text-xs text-text-secondary hover:text-accent hover:underline">
             {fill(tx("Next dividend: {ticker} about {amount}, ex {date}"), {
               ticker: nextDividend.ticker,
               amount: formatCurrency(nextDividend.amount_eur, "EUR"),
@@ -404,7 +404,7 @@ function TodayBrief() {
           </Link>
         )}
         {exposure && (
-          <Link to="/portfolio/risk" className="mt-0.5 block text-xs text-text-secondary hover:text-accent hover:underline">
+          <Link to="/portfolio/risk" className="block py-1 text-xs text-text-secondary hover:text-accent hover:underline">
             {tx("Biggest exposures")}: {exposure}
           </Link>
         )}

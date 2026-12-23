@@ -87,7 +87,7 @@ function OpenCalls({ summary }: { summary: DiscoverySkillSummary }) {
       <div className="divide-y divide-border rounded-md border border-border">
         {calls.map((c) => (
           <div key={`${c.symbol}-${c.predicted_at}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <Link to={`/research/stocks/${encodeURIComponent(c.symbol)}`} className="font-medium text-text-primary hover:underline">
+            <Link to={`/research/stocks/${encodeURIComponent(c.symbol)}`} className="tap-target font-medium text-text-primary hover:underline">
               {c.symbol}
             </Link>
             <span className="text-xs text-text-muted">resolves {formatDate(c.resolve_at)}</span>
@@ -139,7 +139,7 @@ export function SkillTrendPanel() {
     return (
       <Card className="p-6 space-y-5">
         <CardHeader className="p-0">
-          <CardTitle className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
+          <CardTitle as="h2" className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0 space-y-5">
           {summary && summary.pending + summary.resolved > 0 ? (
@@ -175,7 +175,7 @@ export function SkillTrendPanel() {
   return (
     <Card className="p-6 space-y-6">
       <CardHeader className="p-0">
-        <CardTitle className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
+        <CardTitle as="h2" className="text-sm font-semibold">{tx("Prediction Skill")}</CardTitle>
       </CardHeader>
       <CardContent className="p-0 space-y-5">
         {summary && <SkillSummaryRow summary={summary} />}
