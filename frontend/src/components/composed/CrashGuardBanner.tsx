@@ -4,6 +4,9 @@ import { ShieldAlert } from "lucide-react";
 import { getCrashGuard, type CrashGuardState } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { Table } from "../ui/table";
+import { fill, useTx } from "../../lib/pageText";
+import { useUiStore } from "../../lib/store";
+import { formatDate } from "../../lib/format";
 
 const TONE: Record<string, string> = {
   correction: "border-warn/40 bg-warn/10",
@@ -21,13 +24,14 @@ function pct(value: number) {
  * the prices are too old to tell. Calm markets render nothing.
  */
 export function CrashGuardBanner() {
+  const tx = useTx();
   const guard = useQuery({ queryKey: ["plan", "crash-guard"], queryFn: getCrashGuard, staleTime: 15 * 60_000 });
   const data = guard.data;
   // A silent banner reads as "all calm". When the check itself fails, say so.
   if (guard.isError) {
     return (
       <p role="alert" className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-sm text-text-secondary">
-        The crash guard could not be loaded, so a fall in the market would not be shown here. Reload to try again.
+        {tx("The crash guard could not be loaded, so a fall in the market would not be shown here. Reload to try again.")}
       </p>
     );
   }
@@ -38,7 +42,10 @@ export function CrashGuardBanner() {
 }
 
 export function CrashGuardCard({ data }: { data: CrashGuardState }) {
+  const tx = useTx();
+  const lang = useUiStore((s) => s.lang);
   const { market } = data;
+  const since = data.stale_since ?? market.as_of;
   const past = data.episodes.filter((e) => e.recovery_date !== null);
   return (
     <section
@@ -50,14 +57,16 @@ export function CrashGuardCard({ data }: { data: CrashGuardState }) {
         <div className="space-y-1">
           <h2 id="crash-guard-title" className="text-base font-semibold text-text-primary">
             {data.stale
-              ? `No fresh market prices since ${data.stale_since ?? market.as_of ?? "a while"}`
+              ? fill(tx("No fresh market prices since {date}"), {
+                  date: since ? (lang === "de" ? formatDate(since) : since) : tx("a while"),
+                })
               : data.active
-                ? `${market.level_label}: markets are ${pct(market.drawdown)} below their high`
-                : "Your plan needs a look"}
+                ? fill(tx("{level}: markets are {fall} below their high"), { level: market.level_label, fall: pct(market.drawdown) })
+                : tx("Your plan needs a look")}
           </h2>
           {data.stale ? (
             <p className="text-text-secondary" data-testid="crash-guard-stale">
-              The crash guard cannot judge the market on old prices. What follows is as of the last close.
+              {tx("The crash guard cannot judge the market on old prices. What follows is as of the last close.")}
             </p>
           ) : null}
           <p className="text-text-secondary">{data.message}</p>
@@ -66,13 +75,13 @@ export function CrashGuardCard({ data }: { data: CrashGuardState }) {
 
       {data.plan_note ? (
         <blockquote className="border-l-2 border-accent pl-3">
-          <div className="text-xs font-medium uppercase tracking-wide text-text-muted">Your own rule, written in calm times</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-text-muted">{tx("Your own rule, written in calm times")}</div>
           <div className="whitespace-pre-line text-text-primary">{data.plan_note}</div>
         </blockquote>
       ) : (
         <p className="text-text-secondary">
-          Tip: write down your own rule for a fall in{" "}
-          <Link to="/settings/profile" className="text-accent hover:underline">Profile</Link>; it is shown here when it matters.
+          {tx("Tip: write down your own rule for a fall in")}{" "}
+          <Link to="/settings/profile" className="text-accent hover:underline">{tx("Profile")}</Link>{tx("; it is shown here when it matters.")}
         </p>
       )}
 
@@ -90,16 +99,16 @@ export function CrashGuardCard({ data }: { data: CrashGuardState }) {
       {past.length ? (
         <details className="group">
           <summary className="cursor-pointer text-text-secondary hover:text-text-primary">
-            Earlier falls of 10 % or more since {market.history_start?.slice(0, 4) ?? "the start of the data"} ({past.length})
+            {fill(tx("Earlier falls of 10 % or more since {year} ({n})"), { year: market.history_start?.slice(0, 4) ?? tx("the start of the data"), n: past.length })}
           </summary>
           <div className="mt-2 overflow-x-auto">
             <Table className="w-full text-xs tabular-nums">
               <thead className="text-left text-text-muted">
                 <tr>
-                  <th className="py-1 pr-3 font-medium">From the high of</th>
-                  <th className="py-1 pr-3 font-medium">Deepest fall</th>
-                  <th className="py-1 pr-3 font-medium">Months down</th>
-                  <th className="py-1 font-medium">Months back to the high</th>
+                  <th className="py-1 pr-3 font-medium">{tx("From the high of")}</th>
+                  <th className="py-1 pr-3 font-medium">{tx("Deepest fall")}</th>
+                  <th className="py-1 pr-3 font-medium">{tx("Months down")}</th>
+                  <th className="py-1 font-medium">{tx("Months back to the high")}</th>
                 </tr>
               </thead>
               <tbody>

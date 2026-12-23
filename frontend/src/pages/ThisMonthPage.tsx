@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
-import { formatCurrency, formatDate, formatDateTime, formatMonth } from "../lib/format";
+import { formatCurrency, formatDate, formatDateTime, formatMonth, formatNumber } from "../lib/format";
 import { getMonthlyPlan } from "../lib/api";
 import { ActionRow, buysByBroker } from "./plan/ActionList";
 import { CashBreakdown, RunningPlans } from "./plan/RunningPlans";
@@ -46,7 +46,7 @@ export function ThisMonthPage() {
           <CardContent className="flex items-center justify-between gap-3 pt-6">
             <div className="flex items-center gap-2 text-sm text-danger">
               <AlertTriangle className="h-4 w-4" />
-              {plan.error instanceof Error ? plan.error.message : "Could not load this month's plan."}
+              {plan.error instanceof Error ? plan.error.message : tx("Could not load this month's plan.")}
             </div>
             <Button variant="outline" size="sm" onClick={() => plan.refetch()}>
               <RefreshCw className="mr-2 h-4 w-4" /> {tx("Retry")}
@@ -100,15 +100,14 @@ export function ThisMonthPage() {
               {where.map(([broker, eur], i) => (
                 <span key={broker}>
                   {i > 0 ? " · " : ""}
-                  <span className="font-medium tabular-nums text-text-primary">{formatCurrency(eur, "EUR")}</span> at {broker}
+                  <span className="font-medium tabular-nums text-text-primary">{formatCurrency(eur, "EUR")}</span> {tx("at")} {broker}
                 </span>
               ))}
             </p>
           )}
           {!data.has_holdings && (
             <CardDescription>
-              No holdings yet, so the split below starts from an empty book. Sync DKB, Scalable Capital or Trading 212, and enter
-              positions held elsewhere under Portfolio → Holdings, to see your sleeves.
+              {tx("No holdings yet, so the split below starts from an empty book. Sync DKB, Scalable Capital or Trading 212, and enter positions held elsewhere under Portfolio → Holdings, to see your sleeves.")}
             </CardDescription>
           )}
         </CardHeader>
@@ -129,7 +128,7 @@ export function ThisMonthPage() {
             {notes.length > 1 && (
               <details className="group" data-testid="month-more-notes">
                 <summary className="cursor-pointer text-sm text-accent">
-                  {notes.length - 1} more {notes.length === 2 ? "note" : "notes"}
+                  {fill(tx(notes.length === 2 ? "{n} more note" : "{n} more notes"), { n: notes.length - 1 })}
                 </summary>
                 <div className="mt-2 space-y-2">{notes.slice(1).map((n) => <NoteLine key={n} text={n} />)}</div>
               </details>
@@ -140,7 +139,7 @@ export function ThisMonthPage() {
 
       {data.holdings_synced_at && Date.now() - new Date(data.holdings_synced_at).getTime() > 3 * 86_400_000 && (
         <p className="flex items-center gap-2 text-sm text-warning" data-testid="month-stale">
-          <AlertTriangle className="h-4 w-4" /> Holdings last synced {formatDateTime(data.holdings_synced_at)}. Sync before you act.
+          <AlertTriangle className="h-4 w-4" /> {fill(tx("Holdings last synced {when}. Sync before you act."), { when: formatDateTime(data.holdings_synced_at) })}
         </p>
       )}
 
@@ -150,7 +149,7 @@ export function ThisMonthPage() {
           <CardHeader>
             <CardTitle className="text-base">{tx("Your plan vs target")}</CardTitle>
             <CardDescription>
-              Bar: today&apos;s share. Tick: target. Faint band: cap.{" "}
+              {tx("Bar: today's share. Tick: target. Faint band: cap.")}{" "}
               <Link to="/portfolio/risk" className="text-accent hover:underline">{tx("What the book is exposed to")}</Link>
             </CardDescription>
           </CardHeader>
@@ -172,8 +171,12 @@ export function ThisMonthPage() {
       <p className="text-sm text-text-secondary" data-testid="month-picks-row">
         <span className="font-medium text-text-primary">{tx("Stock picks:")}</span>{" "}
         {data.evidence?.satellite.ladder
-          ? `${data.evidence.satellite.ladder.weight_pct} % (stage ${data.evidence.satellite.ladder.stage}, ${data.evidence.satellite.ladder.stage_name})`
-          : "0 % (needs: a candidate past the paper stage)"}
+          ? fill(tx("{weight} % (stage {stage}, {name})"), {
+              weight: formatNumber(data.evidence.satellite.ladder.weight_pct, { digits: 1 }),
+              stage: data.evidence.satellite.ladder.stage,
+              name: tx(data.evidence.satellite.ladder.stage_name),
+            })
+          : tx("0 % (needs: a candidate past the paper stage)")}
         {" · "}
         <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
       </p>
@@ -182,11 +185,11 @@ export function ThisMonthPage() {
       <section className="space-y-3" aria-labelledby="month-more">
         <h2 id="month-more" className="text-sm font-semibold text-text-primary">{tx("More detail")}</h2>
         {(data.cash || running || (etf && etf.lines.length > 0)) && (
-        <Details title={tx("Money details")} summary={data.cash ? `${formatCurrency(data.cash.investable_eur, "EUR")} investable` : undefined}>
+        <Details title={tx("Money details")} summary={data.cash ? fill(tx("{amount} investable"), { amount: formatCurrency(data.cash.investable_eur, "EUR") }) : undefined}>
           {data.cash?.savings_pot_eur ? (
             <p className="text-sm text-text-secondary" data-testid="month-savings-pot">
-              Trading 212 savings pot: <span className="font-medium tabular-nums text-text-primary">{formatCurrency(data.cash.savings_pot_eur, "EUR")}</span>{" "}
-              (kept apart, not part of the investable cash)
+              {tx("Trading 212 savings pot:")} <span className="font-medium tabular-nums text-text-primary">{formatCurrency(data.cash.savings_pot_eur, "EUR")}</span>{" "}
+              {tx("(kept apart, not part of the investable cash)")}
             </p>
           ) : null}
           {data.cash && (<section><h3 className="pb-1 text-xs font-medium uppercase tracking-wide text-text-secondary">{tx("Cash")}</h3><CashBreakdown cash={data.cash} /></section>)}
@@ -199,7 +202,7 @@ export function ThisMonthPage() {
             title={tx("Evidence details")}
             summary={
               data.evidence.satellite.gate?.as_of
-                ? `stock picks checked ${formatDate(data.evidence.satellite.gate.as_of)}`
+                ? fill(tx("stock picks checked {date}"), { date: formatDate(data.evidence.satellite.gate.as_of) })
                 : undefined
             }
           >
@@ -207,31 +210,26 @@ export function ThisMonthPage() {
           </Details>
         )}
         <EarlierMonths currentMonth={data.month} />
-        <Details title={tx("How this plan is decided")} summary={`${budget.label} tracking-error budget`}>
+        <Details title={tx("How this plan is decided")} summary={fill(tx("{label} tracking-error budget"), { label: budget.label })}>
           <div className="space-y-2 text-sm text-text-secondary">
             <ul className="list-disc space-y-1 pl-5">
               <li>{tx("New money goes to whatever is below its target.")}</li>
-              <li>
-                Sales only past a {data.drift_band_pp ?? 5}-point band, and never of parts that have not passed their
-                evidence check.
-              </li>
-              <li>
-                Orders under {formatCurrency(data.min_order_eur, "EUR")} go to the core, so fees stay at or below 1 %.
-              </li>
+              <li>{fill(tx("Sales only past a {n}-point band, and never of parts that have not passed their evidence check."), { n: data.drift_band_pp ?? 5 })}</li>
+              <li>{fill(tx("Orders under {amount} go to the core, so fees stay at or below 1 %."), { amount: formatCurrency(data.min_order_eur, "EUR") })}</li>
             </ul>
             {data.mix_note && <p>{data.mix_note}</p>}
             {data.acc_dist_note && <p>{data.acc_dist_note}</p>}
             {etf && etf.info.length > 0 && (
               <p className="text-xs text-text-muted">
-                Other indices (information only): {etf.info.map((i) => i.index).join(", ")}.
-                {etf.covered.length > 0 && ` Already covered: ${etf.covered.map((c) => `${c.index} by ${c.held_by}`).join("; ")}.`}
+                {tx("Other indices (information only):")} {etf.info.map((i) => i.index).join(", ")}.
+                {etf.covered.length > 0 && ` ${tx("Already covered:")} ${etf.covered.map((c) => fill(tx("{index} by {fund}"), { index: c.index, fund: c.held_by })).join("; ")}.`}
               </p>
             )}
             <p>
               <Link to="/learn" className="text-accent underline-offset-2 hover:underline">{tx("How this works")}</Link>
               {" · "}
               <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
-              {data.holdings_synced_at ? ` · Holdings as of ${formatDateTime(data.holdings_synced_at)}` : ""}. Not investment advice.
+              {data.holdings_synced_at ? ` · ${fill(tx("Holdings as of {when}"), { when: formatDateTime(data.holdings_synced_at) })}` : ""}. {tx("Not investment advice.")}
             </p>
           </div>
         </Details>

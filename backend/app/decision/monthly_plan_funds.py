@@ -17,6 +17,8 @@ import math
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Mapping
 
+from app.foundation.lang import num, tr
+
 
 @dataclass(frozen=True)
 class FundCandidate:
@@ -146,6 +148,17 @@ def _clamp01(x: float) -> float:
     return max(0.0, min(1.0, x))
 
 
+_NOTES_DE = {
+    "IE00B3VTMJ91": "Kein Xetra-Listing; Handel in EUR an der LSE (CBE3) und Euronext Amsterdam.",
+    "IE00B4WXJJ64": "Ausschüttend; alle Laufzeiten (Duration etwa 7 Jahre).",
+    "IE00B1FZS806": "Ausschüttend; Euro-Staatsanleihen mit 7 bis 10 Jahren Laufzeit.",
+    "LU0290358497": "Bewusst mit Swap: Er zahlt den €STR abzüglich seiner Gebühr.",
+    "DE000A0S9GB0": ("Ein ETC (mit physischem Gold hinterlegte Anleihe, auf Wunsch lieferbar), kein Fonds. Keine "
+                     "TER; die Verwahrgebühr von Clearstream (etwa 0,30 % pro Jahr plus MwSt.) ist im Kurs "
+                     "enthalten. Beim eigenen Broker nachfragen."),
+}
+
+
 def us_withholding_drag(c: FundCandidate) -> bool:
     """True for a non-Irish equity fund with at least 30 % US equity (about 14 bp a year more US withholding)."""
     if c.sleeve in ASSET_CLASS_SLEEVES or c.isin.startswith("IE"):
@@ -178,19 +191,36 @@ def score_fund(c: FundCandidate, peer_td: Mapping[str, float] | None = None) -> 
 def _why(c: FundCandidate, score: float, override: bool = False, td_pct: float | None = None) -> str:
     at = [name for name, ok in (("DKB", c.dkb_savings_plan), ("Scalable", c.scalable_savings_plan),
                                 ("Trading 212", c.trading212_savings_plan)) if ok]
-    plans = (f"{' + '.join(at)} savings plan{'s' if len(at) > 1 else ''}" if at else "no savings plan")
-    cost = f"running cost about {c.ter_pct:.2f} %" if c.sleeve == "gold" else f"TER {c.ter_pct:.2f} %"
-    size = f"€{c.size_eur_bn:g}bn" if c.size_eur_bn > 0 else "size n/a"
-    line = f"{c.name} ({c.isin}): {cost}, {size}, {c.replication} replication, {plans}."
+    plans = (tr(f"{' + '.join(at)} savings plan{'s' if len(at) > 1 else ''}",
+                f"Sparplan bei {' + '.join(at)}") if at else tr("no savings plan", "kein Sparplan"))
+    cost = (tr(f"running cost about {c.ter_pct:.2f} %", f"laufende Kosten etwa {num(c.ter_pct, '.2f')} %")
+            if c.sleeve == "gold" else tr(f"TER {c.ter_pct:.2f} %", f"TER {num(c.ter_pct, '.2f')} %"))
+    size = (tr(f"€{c.size_eur_bn:g}bn", f"{num(c.size_eur_bn, 'g')} Mrd. €")
+            if c.size_eur_bn > 0 else tr("size n/a", "Größe unbekannt"))
+    kind = {"full": "vollständige", "physical": "physische", "sampled": "optimierte", "synthetic": "synthetische"}
+    replication = tr(f"{c.replication} replication", f"{kind.get(c.replication, c.replication)} Nachbildung")
+    line = f"{c.name} ({c.isin}): {cost}, {size}, {replication}, {plans}."
     if td_pct is not None:
-        line += f" Over 3 years it returned {td_pct:+.2f} % a year against the median of its same-index peers."
+        line += tr(f" Over 3 years it returned {td_pct:+.2f} % a year against the median of its same-index peers.",
+                   f" Über 3 Jahre lag er {num(td_pct, '+.2f')} % pro Jahr gegenüber dem Median der Fonds auf denselben Index.")
     if us_withholding_drag(c):
-        line += " Not Irish-domiciled: about 0.14 % a year more US withholding tax than an Irish fund."
+        line += tr(" Not Irish-domiciled: about 0.14 % a year more US withholding tax than an Irish fund.",
+                   " Nicht in Irland aufgelegt: etwa 0,14 % pro Jahr mehr US-Quellensteuer als bei einem irischen Fonds.")
     if c.note:
-        line += f" {c.note}"
+        line += f" {tr(c.note, _NOTES_DE.get(c.isin, c.note))}"
     if override:
-        line += " Chosen by hand (plan_tilt_isins) — the manual override wins over the ranking."
+        line += tr(" Chosen by hand (plan_tilt_isins) — the manual override wins over the ranking.",
+                   " Von Hand gewählt (plan_tilt_isins); die eigene Wahl geht vor der Rangfolge.")
     return line
+
+
+ACC_DIST_NOTE_DE = (
+    "Thesaurierend oder ausschüttend: Solange Ihre NV-Bescheinigung die Gewinne abdeckt, spielt das kaum eine "
+    "Rolle, denn es wird so oder so nichts besteuert. Danach verschieben thesaurierende Fonds die Steuer über die "
+    "jährliche Vorabpauschale, statt Ausschüttungen auszuzahlen; deshalb ist thesaurierend der Standard. Prüfen "
+    "Sie, dass die Bescheinigung bei jedem Broker vorliegt, über den Sie anlegen (DKB, Scalable, Trading 212), "
+    "und notieren Sie das Verlängerungsdatum."
+)
 
 
 @dataclass(frozen=True)
@@ -240,14 +270,16 @@ def suggest_fund(sleeve: str, override_isins: set[str] | None = None,
     """The suggested fund for *sleeve* with its one-line reason; *peer_td* as in :func:`score_fund`."""
     if sleeve == "satellite":
         return FundSuggestion(
-            sleeve="satellite", isin=None, name="Single stocks",
-            why="No fund: the satellite holds single stocks, unlocked only by the evidence gate.",
+            sleeve="satellite", isin=None, name=tr("Single stocks", "Einzelaktien"),
+            why=tr("No fund: the satellite holds single stocks, unlocked only by the evidence gate.",
+                   "Kein Fonds: Dieser Teil besteht aus Einzelaktien und wird erst nach bestandener Evidenzprüfung freigegeben."),
         )
     ranked = _rank(sleeve, peer_td, trading212_isins)
     td = peer_td or {}
     ordered = sorted((override_isins or set()))
     if ordered:
-        shared = f" Tilt money is shared equally across: {', '.join(ordered)}." if len(ordered) > 1 else ""
+        shared = (tr(f" Tilt money is shared equally across: {', '.join(ordered)}.",
+                     f" Das Faktor-Geld wird gleich verteilt auf: {', '.join(ordered)}.") if len(ordered) > 1 else "")
         first = ordered[0]
         known = next((c for c in CANDIDATES if c.isin == first and c.sleeve == sleeve), None)
         if known is not None:
@@ -257,14 +289,17 @@ def suggest_fund(sleeve: str, override_isins: set[str] | None = None,
                                        td_pct=td.get(known.isin)) + shared,
                                   overridden=True)
         return FundSuggestion(
-            sleeve, first, "Hand-picked fund",
-            f"{first}: chosen by hand (plan settings) — the manual override wins over the ranking.{shared} "
-            "Confirm it tracks the sleeve's index before buying.",
+            sleeve, first, tr("Hand-picked fund", "Selbst gewählter Fonds"),
+            tr(f"{first}: chosen by hand (plan settings) — the manual override wins over the ranking.{shared} "
+               "Confirm it tracks the sleeve's index before buying.",
+               f"{first}: von Hand gewählt (Plan-Einstellungen); die eigene Wahl geht vor der Rangfolge.{shared} "
+               "Vor dem Kauf prüfen, dass er den passenden Index abbildet."),
             overridden=True,
         )
     if not ranked:
-        return FundSuggestion(sleeve, None, "No candidate",
-                              f"No curated candidate for the {sleeve} sleeve yet.")
+        return FundSuggestion(sleeve, None, tr("No candidate", "Kein Vorschlag"),
+                              tr(f"No curated candidate for the {sleeve} sleeve yet.",
+                                 "Für diesen Teil gibt es noch keinen ausgewählten Fonds."))
     best = ranked[0]
     return FundSuggestion(sleeve, best.isin, best.name,
                           _why(best, score_fund(best, peer_td), td_pct=td.get(best.isin)))

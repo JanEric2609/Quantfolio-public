@@ -303,3 +303,13 @@ def test_tax_tables_item_appears_when_the_year_has_no_values():
     item = next(i for i in attention_items(db, today=date(2027, 1, 2)) if i["id"] == "tax-tables-year")
     assert item["severity"] == "info"
     assert "Basiszins" in item["detail"] and "2027" in item["title"]
+
+
+def test_attention_items_are_worded_in_german_on_request(monkeypatch):
+    db = _memory_db()
+    english = {i["id"]: i for i in attention_items(db)}
+    german = {i["id"]: i for i in attention_items(db, lang="de")}
+    assert german.keys() == english.keys()
+    assert german["dkb-missing"]["title"] == "Bank nicht verbunden"
+    assert german["dkb-missing"]["action"] == "Verbinden"
+    assert english["dkb-missing"]["title"] == "Bank not connected"

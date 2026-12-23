@@ -37,6 +37,7 @@ from app.foundation.etf_classes import (
     index_key,
     is_curated,
 )
+from app.foundation.lang import tr
 
 RULE_NOTE = "Rule-based, not a forecast: it fills a gap in your own plan."
 
@@ -53,6 +54,18 @@ TAX_NOTES: dict[str, str] = {
     "gold": ("An ETC is not an investment fund: no Vorabpauschale and no Teilfreistellung. A sale is a "
              "private sale (§ 23 EStG): gains are taxable within 12 months of buying and tax-free after "
              "(BFH 12.05.2015, VIII R 35/14 and VIII R 4/15; BFH 16.06.2020, VIII R 7/17)."),
+}
+RULE_NOTE_DE = "Eine Regel, keine Prognose: Sie füllt eine Lücke in Ihrem eigenen Plan."
+LINE_LABELS_DE = {"bond": "Anleihen (EUR)", "cash": "Geld (Geldmarkt)", "gold": "Gold"}
+TAX_NOTES_DE: dict[str, str] = {
+    "bond": ("Anleihenfonds: Teilfreistellung 0 %; ein thesaurierender Fonds zahlt jährlich die Vorabpauschale "
+             "(§ 18 InvStG)."),
+    "cash": ("Geldmarktfonds: Teilfreistellung 0 %; ein thesaurierender Fonds zahlt jährlich die "
+             "Vorabpauschale (§ 18 InvStG)."),
+    "gold": ("Ein ETC ist kein Investmentfonds: keine Vorabpauschale und keine Teilfreistellung. Ein Verkauf ist "
+             "ein privates Veräußerungsgeschäft (§ 23 EStG): Gewinne sind innerhalb von 12 Monaten nach dem Kauf "
+             "steuerpflichtig, danach steuerfrei (BFH 12.05.2015, VIII R 35/14 und VIII R 4/15; "
+             "BFH 16.06.2020, VIII R 7/17)."),
 }
 _SYNTHETIC_OK = {"money_market"}
 _FUND_WORDS = ("etf", "etc", "ucits", "fund", "xetra-gold", "fonds")
@@ -215,13 +228,13 @@ def asset_class_suggestions(
         fund, held_by = _line_fund(line, scope.bond_bucket, covered)
         entry: dict[str, Any] = {
             "line": line,
-            "label": LINE_LABELS[line],
+            "label": tr(LINE_LABELS[line], LINE_LABELS_DE[line]),
             "target_pct": round(target, 2),
             "current_pct": round(current, 2),
             "gap_pp": round(gap, 2),
             "status": "under" if under else "ok",
-            "tax_note": TAX_NOTES[line],
-            "rule_note": RULE_NOTE,
+            "tax_note": tr(TAX_NOTES[line], TAX_NOTES_DE[line]),
+            "rule_note": tr(RULE_NOTE, RULE_NOTE_DE),
         }
         if line == "bond":
             entry["duration_bucket"] = scope.bond_bucket
@@ -230,7 +243,8 @@ def asset_class_suggestions(
             entry["fund"] = {"isin": fund.isin, "name": fund.name, "why": _fund_why(fund, held_by)}
             entry["amount_eur"] = round(gap / 100.0 * book_eur, 2)
         if line == "gold" and target > 5.0:
-            entry["warning"] = "Gold above 5 % of the book is more than a diversifier."
+            entry["warning"] = tr("Gold above 5 % of the book is more than a diversifier.",
+                                  "Mehr als 5 % Gold im Depot ist mehr als eine Beimischung.")
         lines.append(entry)
 
     info = []
@@ -239,14 +253,15 @@ def asset_class_suggestions(
         if cls not in EQUITY_CLASSES or scope.line_for(cls, key) is not None or key in covered:
             continue
         info.append({"isin": r.get("isin"), "name": r.get("name"), "index": key, "asset_class": cls,
-                     "reason": "Outside your plan: information only, never shortlisted."})
+                     "reason": tr("Outside your plan: information only, never shortlisted.",
+                                  "Nicht Teil Ihres Plans: nur zur Information.")})
     info.sort(key=lambda r: str(r["index"]))
 
     return {
         "lines": lines,
         "info": info[:40],
         "covered": [{"index": k, "held_by": v} for k, v in sorted(covered.items())],
-        "rule_note": RULE_NOTE,
+        "rule_note": tr(RULE_NOTE, RULE_NOTE_DE),
         "estimate": True,
         "not_tax_advice": True,
     }
@@ -257,5 +272,6 @@ def _fund_why(fund: FundCandidate, held_by: str | None) -> str:
 
     why = _why(fund, score_fund(fund))
     if held_by:
-        why = f"Already covered by {held_by}: add to it rather than open a second fund. " + why
+        why = tr(f"Already covered by {held_by}: add to it rather than open a second fund. ",
+                 f"Bereits abgedeckt durch {held_by}: lieber dort aufstocken als einen zweiten Fonds eröffnen. ") + why
     return why

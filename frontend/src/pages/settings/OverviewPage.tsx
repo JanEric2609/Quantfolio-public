@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { fill, useTx } from "../../lib/pageText";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
@@ -31,7 +31,7 @@ export function OverviewPage() {
           <Skeleton className="h-24 w-full" />
         ) : attention.isError ? (
           <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-            Could not load the attention list: {attention.error instanceof Error ? attention.error.message : "unknown error"}
+            {tx("Could not load the list.")} {attention.error instanceof Error ? attention.error.message : ""}
           </p>
         ) : problems.length ? (
           <AttentionList items={problems} />
@@ -44,7 +44,7 @@ export function OverviewPage() {
         {suggestions.length ? (
           <details className="group">
             <summary className="cursor-pointer py-2 text-sm text-text-secondary hover:text-text-primary">
-              {suggestions.length} optional suggestion{suggestions.length === 1 ? "" : "s"}
+              {fill(tx(suggestions.length === 1 ? "{n} optional suggestion" : "{n} optional suggestions"), { n: suggestions.length })}
             </summary>
             <AttentionList items={suggestions} />
           </details>
@@ -54,7 +54,7 @@ export function OverviewPage() {
       <AreaTiles />
 
       <p className="text-sm text-text-secondary">
-        Set up an account for family with a simple view?{" "}
+        {tx("Set up an account for family with a simple view?")}{" "}
         <Link to="/settings/family" className="text-accent hover:underline">
           {tx("Family accounts")}
         </Link>
@@ -64,6 +64,7 @@ export function OverviewPage() {
 }
 
 function AreaTiles() {
+  const tx = useTx();
   const model = useSettingsModel();
   const values = useSettingsValues();
   const summaries = useMemo(() => (model ? pageSummaries(model, values.data) : new Map<string, string>()), [model, values.data]);
@@ -74,7 +75,7 @@ function AreaTiles() {
       {AREAS.map((area) => (
         <section key={area.id} aria-labelledby={`area-${area.id}`} className="rounded-lg border border-border bg-surface p-4">
           <h3 id={`area-${area.id}`} className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-            {area.label}
+            {tx(area.label)}
           </h3>
           <ul className="space-y-0.5">
             {model.pages
@@ -90,13 +91,14 @@ function AreaTiles() {
 }
 
 function PageLink({ page, summary }: { page: SettingsPageMeta; summary?: string }) {
+  const tx = useTx();
   const Icon = PAGE_ICONS[page.path];
   return (
     <li>
       <Link to={`/settings/${page.path}`} className="group flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2">
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-text-muted group-hover:text-accent" aria-hidden="true" /> : null}
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-text-primary">{page.label}</span>
+          <span className="block text-sm font-medium text-text-primary">{tx(page.label)}</span>
           {summary ? <span className="block truncate text-xs text-text-muted">{summary}</span> : null}
         </span>
       </Link>

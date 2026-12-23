@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { AlertCircle, AlertTriangle, ArrowRight, Info } from "lucide-react";
 import type { AttentionItem, AttentionSeverity } from "../../lib/api";
 import { cn } from "../../lib/utils";
+import { useTx } from "../../lib/pageText";
 
 const SEVERITY: Record<AttentionSeverity, { icon: typeof Info; className: string; label: string }> = {
   error: { icon: AlertCircle, className: "text-danger", label: "Problem" },
@@ -15,6 +16,7 @@ const SEVERITY: Record<AttentionSeverity, { icon: typeof Info; className: string
  * and Home so both read the same list the same way.
  */
 export function AttentionList({ items }: { items: AttentionItem[] }) {
+  const tx = useTx();
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
       {items.map((item) => {
@@ -22,7 +24,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
         const Icon = meta.icon;
         return (
           <li key={item.id} className="flex items-start gap-3 px-4 py-3">
-            <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", meta.className)} aria-label={meta.label} />
+            <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", meta.className)} aria-label={tx(meta.label)} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-text-primary">{item.title}</p>
               <p className="text-sm text-text-secondary">{item.detail}</p>

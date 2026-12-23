@@ -65,6 +65,7 @@ function Count({ items }: { items: AttentionItem[] | undefined }) {
 }
 
 function NavItem({ page, items, end }: { page: Pick<SettingsPageMeta, "path" | "label">; items?: AttentionItem[]; end?: boolean }) {
+  const tx = useTx();
   const Icon = PAGE_ICONS[page.path || "overview"];
   return (
     <NavLink
@@ -78,7 +79,7 @@ function NavItem({ page, items, end }: { page: Pick<SettingsPageMeta, "path" | "
       }
     >
       {Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
-      <span className="truncate">{page.label}</span>
+      <span className="truncate">{tx(page.label)}</span>
       <Count items={items} />
     </NavLink>
   );
@@ -96,7 +97,7 @@ export function SettingsNav() {
     <nav aria-label="Control Center" className="space-y-4">
       <div className="relative">
         <label htmlFor="settings-search" className="sr-only">
-          Search settings
+          {tx("Search settings")}
         </label>
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
         <Input
@@ -136,7 +137,7 @@ export function SettingsNav() {
             if (!pages.length) return null;
             return (
               <div key={area.id} className="space-y-0.5">
-                <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{area.label}</p>
+                <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{tx(area.label)}</p>
                 {pages.map((page) => (
                   <NavItem key={page.path} page={page} items={byPath.get(page.path)} />
                 ))}

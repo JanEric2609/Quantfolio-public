@@ -1,3 +1,4 @@
+import { useUiStore } from "./store";
 /**
  * API client + typed backend-contract types.
  *
@@ -7,6 +8,9 @@
  * is used by the Decide page); unused exports must be deleted rather than
  * accumulated.
  */
+
+/** The language the server should word its sentences in. */
+const uiLang = () => useUiStore.getState().lang;
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function isAuthSessionPath(path: string): boolean {
@@ -235,7 +239,7 @@ export type AttentionResponse = {
   pending_restart: string[];
 };
 
-export const getSettingsAttention = () => api<AttentionResponse>("/api/settings/attention");
+export const getSettingsAttention = () => api<AttentionResponse>(`/api/settings/attention?lang=${uiLang()}`);
 
 export const getSettings = () => api<SettingsPayload>("/api/settings");
 export const updateSettings = (payload: { settings?: SettingsRecord; integrations?: SettingsRecord }) =>
@@ -3534,7 +3538,7 @@ export interface PlanEtfSuggestions {
 }
 
 export async function getMonthlyPlan(): Promise<MonthlyPlan> {
-  return api<MonthlyPlan>("/api/plan/month");
+  return api<MonthlyPlan>(`/api/plan/month?lang=${uiLang()}`);
 }
 
 export interface GraduationStatus {
@@ -4585,7 +4589,7 @@ export interface CrashGuardState {
   behaviour: { id: string; kind: string; title: string; detail: string }[];
 }
 
-export const getCrashGuard = () => api<CrashGuardState>("/api/plan/crash-guard");
+export const getCrashGuard = () => api<CrashGuardState>(`/api/plan/crash-guard?lang=${uiLang()}`);
 
 // Warrants held at a broker (ADR 0026): /api/derivatives.
 export interface DerivativeTerms {

@@ -32,6 +32,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import day as day_text
+from app.foundation.lang import num, tr, use_lang
+
 logger = logging.getLogger(__name__)
 
 # (threshold, level, label), most severe first.
@@ -82,6 +85,9 @@ class MarketState:
 
 def _months(a: date, b: date) -> float:
     return round((b - a).days / 30.4375, 1)
+
+
+LEVEL_LABELS_DE = {"crash": "Crash", "bear": "Bärenmarkt", "correction": "Korrektur", "calm": "Ruhig"}
 
 
 def level_for(drawdown: float) -> tuple[str, str]:
@@ -242,12 +248,15 @@ def behaviour(db: Session, user_id: str, state: MarketState) -> list[dict[str, A
     for plan in running_savings_plans(db, user_id, cfg):
         if plan["running"]:
             continue
-        reason = "paused" if plan["not_running_reason"] == "paused" else "overdue"
+        reason = (tr("paused", "pausiert") if plan["not_running_reason"] == "paused"
+                  else tr("overdue", "überfällig"))
         findings.append({
             "id": f"plan-{plan['broker']}-{plan['isin'] or plan['name']}",
             "kind": "savings_plan_stopped",
-            "title": f"Savings plan {reason}: {plan['name']} ({plan['broker_label']})",
-            "detail": "Buying through a fall is what makes the recovery count. A paused plan buys nothing at the lower prices.",
+            "title": tr(f"Savings plan {reason}: {plan['name']} ({plan['broker_label']})",
+                        f"Sparplan {reason}: {plan['name']} ({plan['broker_label']})"),
+            "detail": tr("Buying through a fall is what makes the recovery count. A paused plan buys nothing at the lower prices.",
+                         "Erst das Weiterkaufen im Rückgang macht die Erholung wertvoll. Ein pausierter Plan kauft nichts zu den niedrigeren Kursen."),
         })
     held = _core_units_by_isin(db, user_id, set(cfg["core_isins"]), date.fromisoformat(state.peak_date))
     for isin, (name, high, now) in sorted(held.items()):
@@ -255,9 +264,12 @@ def behaviour(db: Session, user_id: str, state: MarketState) -> list[dict[str, A
             findings.append({
                 "id": f"core-sold-{isin}",
                 "kind": "core_sold",
-                "title": f"Core ETF units sold during the fall: {name} ({(high - now) / high:.0%} of the position)",
-                "detail": "Selling after a fall turns a paper loss into a real one and misses the way back. "
-                          "If this was planned (a withdrawal, a rebalance), ignore this.",
+                "title": tr(f"Core ETF units sold during the fall: {name} ({(high - now) / high:.0%} of the position)",
+                            f"Kern-ETF-Anteile im Rückgang verkauft: {name} ({100 * (high - now) / high:.0f} % der Position)"),
+                "detail": tr("Selling after a fall turns a paper loss into a real one and misses the way back. "
+                             "If this was planned (a withdrawal, a rebalance), ignore this.",
+                             "Ein Verkauf nach einem Rückgang macht aus einem Buchverlust einen echten und verpasst die "
+                             "Erholung. War das geplant (Entnahme, Umschichtung), ignorieren Sie den Hinweis."),
             })
     return findings
 
@@ -267,27 +279,39 @@ def behaviour(db: Session, user_id: str, state: MarketState) -> list[dict[str, A
 
 def _message(state: MarketState) -> str:
     if state.level == "calm":
-        return "Markets are within 10 % of their high. Nothing to do: keep the plan running."
+        return tr("Markets are within 10 % of their high. Nothing to do: keep the plan running.",
+                  "Die Märkte liegen weniger als 10 % unter ihrem Hoch. Nichts zu tun: Den Plan weiterlaufen lassen.")
     done = [e for e in state.episodes if e.recovery_date is not None]
-    lines = [f"{index_name(state.ticker)} is {state.drawdown:.0%} below its high of {state.peak_date}."]
+    lines = [tr(f"{index_name(state.ticker)} is {state.drawdown:.0%} below its high of {state.peak_date}.",
+                f"{index_name(state.ticker)} liegt {100 * state.drawdown:.0f} % unter dem Hoch vom "
+                f"{day_text(str(state.peak_date))}.")]
     if done:
         worst = max(done, key=lambda e: e.depth)
         longest = max(done, key=lambda e: e.months_to_recover or 0)
-        lines.append(
-            f"Since {state.history_start[:4] if state.history_start else 'the start of the data'}, "
+        since = state.history_start[:4] if state.history_start else None
+        lines.append(tr(
+            f"Since {since or 'the start of the data'}, "
             f"{len(done)} earlier fall{'s' if len(done) > 1 else ''} of 10 % or more all recovered; "
             f"the deepest was {worst.depth:.0%} ({worst.peak_date[:7]}), the slowest way back took "
-            f"{longest.months_to_recover:.0f} months."
-        )
+            f"{longest.months_to_recover:.0f} months.",
+            f"{'Seit ' + since if since else 'Seit Beginn der Daten'} wurden alle {len(done)} früheren Rückgänge "
+            f"von 10 % oder mehr aufgeholt; der tiefste betrug {100 * worst.depth:.0f} % ({worst.peak_date[:7]}), "
+            f"die längste Erholung dauerte {longest.months_to_recover:.0f} Monate."
+        ))
     if state.band and state.band["beyond"]:
-        lines.append(
+        lines.append(tr(
             f"The last day's fall of {state.band['loss']:.1%} was beyond the app's own 97.5 % risk band "
-            f"({state.band['var975']:.1%}): a day like this is expected about once in 40 trading days."
-        )
-    lines.append(
+            f"({state.band['var975']:.1%}): a day like this is expected about once in 40 trading days.",
+            f"Der Rückgang des letzten Tages von {num(100 * state.band['loss'], '.1f')} % lag außerhalb des eigenen "
+            f"97,5-%-Risikobands ({num(100 * state.band['var975'], '.1f')} %): So ein Tag ist etwa einmal in 40 "
+            "Handelstagen zu erwarten."
+        ))
+    lines.append(tr(
         "Your plan does not change: keep the savings plan running, do not sell the core. "
-        "New money now buys more units for the same euros."
-    )
+        "New money now buys more units for the same euros.",
+        "Ihr Plan ändert sich nicht: Sparplan weiterlaufen lassen, den Kern nicht verkaufen. "
+        "Neues Geld kauft jetzt mehr Anteile für denselben Betrag."
+    ))
     return " ".join(lines)
 
 
@@ -301,7 +325,12 @@ def stale_days(state: MarketState, today: date) -> int | None:
     return int(np.busday_count(last, today)) if today > last else 0
 
 
-def crash_guard(db: Session, user_id: str) -> dict[str, Any]:
+def crash_guard(db: Session, user_id: str, *, lang: str = "en") -> dict[str, Any]:
+    with use_lang(lang):
+        return _crash_guard(db, user_id)
+
+
+def _crash_guard(db: Session, user_id: str) -> dict[str, Any]:
     from app.foundation.settings import get_public_settings
 
     state = market_state(db)
@@ -311,7 +340,10 @@ def crash_guard(db: Session, user_id: str) -> dict[str, Any]:
         "stale": lag is not None and lag > STALE_TRADING_DAYS,
         "stale_since": state.as_of if lag is not None and lag > STALE_TRADING_DAYS else None,
         # The band reaches the client only as the message's sentence.
-        "market": {k: v for k, v in asdict(state).items() if k not in ("episodes", "band")},
+        "market": {
+            **{k: v for k, v in asdict(state).items() if k not in ("episodes", "band")},
+            "level_label": tr(state.level_label, LEVEL_LABELS_DE[state.level]),
+        },
         "episodes": [asdict(e) for e in state.episodes],
         "message": _message(state),
         "plan_note": note or None,
