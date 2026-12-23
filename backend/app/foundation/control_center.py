@@ -833,16 +833,20 @@ def _restore_test_items(now: datetime, items: list[AttentionItem]) -> None:
     finished = _parse_dt(status.get("finished_at"))
     if status.get("status") != "ok":
         items.append(AttentionItem(
-            "restore-test-failed", "error", "Last restore test of the backup failed",
-            str(status.get("detail") or "See /var/log/quantfolio-restore-test.log on the Proxmox host."),
-            "/settings/status", "View status",
+            "restore-test-failed", "error",
+            tr("Last restore test of the backup failed", "Der letzte Wiederherstellungstest der Sicherung ist fehlgeschlagen"),
+            str(status.get("detail") or tr("See /var/log/quantfolio-restore-test.log on the Proxmox host.",
+                                           "Siehe /var/log/quantfolio-restore-test.log auf dem Proxmox-Host.")),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
     elif finished is None or now - finished > RESTORE_TEST_MAX_AGE:
-        when = finished.strftime("%Y-%m-%d") if finished else "an unknown day"
+        when = day(finished.date()) if finished else tr("an unknown day", "einem unbekannten Tag")
         items.append(AttentionItem(
-            "restore-test-stale", "warning", "Backup restore test is overdue",
-            f"The last one ran on {when}. It should run on the 1st of each month on the Proxmox host.",
-            "/settings/status", "View status",
+            "restore-test-stale", "warning",
+            tr("Backup restore test is overdue", "Der Wiederherstellungstest der Sicherung ist überfällig"),
+            tr(f"The last one ran on {when}. It should run on the 1st of each month on the Proxmox host.",
+               f"Der letzte lief am {when}. Er sollte am 1. jedes Monats auf dem Proxmox-Host laufen."),
+            "/settings/status", tr("View status", "Status ansehen"),
         ))
 
 

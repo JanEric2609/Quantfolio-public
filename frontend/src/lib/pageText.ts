@@ -5,6 +5,11 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "Page": "Seite",
+  "Connection": "Verbindung",
+  "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",
+  "{n} items need attention": "{n} Punkte brauchen Aufmerksamkeit",
+  "No settings match “{query}”.": "Keine Einstellung passt zu „{query}“.",
   "every_two_weeks": "alle zwei Wochen",
   "every_two_months": "alle zwei Monate",
   "bimonthly": "alle zwei Monate",

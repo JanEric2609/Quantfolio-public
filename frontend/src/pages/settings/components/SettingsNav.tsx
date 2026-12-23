@@ -5,19 +5,19 @@ import type { AttentionItem, SettingsPageMeta } from "../../../lib/api";
 import { Input } from "../../../components/ui/input";
 import { cn } from "../../../lib/utils";
 import { AREAS, PAGE_ICONS, attentionByPath, useAttention, useSettingsModel, type SettingsModel } from "../lib/schema";
-import { useTx } from "../../../lib/pageText";
+import { fill, useTx } from "../../../lib/pageText";
 
 type SearchResult = { id: string; title: string; context: string; to: string };
 
-function search(model: SettingsModel, query: string): SearchResult[] {
+function search(model: SettingsModel, query: string, tx: (en: string) => string): SearchResult[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const matches = (...fields: (string | null | undefined)[]) => fields.some((field) => field?.toLowerCase().includes(q));
   const results: SearchResult[] = [];
 
   for (const page of model.pages) {
-    if (matches(page.label, page.description)) {
-      results.push({ id: `page-${page.path}`, title: page.label, context: "Page", to: `/settings/${page.path}` });
+    if (matches(page.label, tx(page.label), page.description)) {
+      results.push({ id: `page-${page.path}`, title: tx(page.label), context: tx("Page"), to: `/settings/${page.path}` });
     }
   }
   for (const connection of model.connections) {
@@ -26,7 +26,7 @@ function search(model: SettingsModel, query: string): SearchResult[] {
       results.push({
         id: `connection-${connection.id}`,
         title: connection.label,
-        context: `${page.label} › Connection`,
+        context: `${tx(page.label)} › ${tx("Connection")}`,
         to: `/settings/${page.path}?connection=${connection.id}`,
       });
     }
@@ -40,7 +40,7 @@ function search(model: SettingsModel, query: string): SearchResult[] {
     results.push({
       id: `entry-${entry.key}`,
       title: entry.label,
-      context: [page.label, connection?.label ?? entry.section].filter(Boolean).join(" › "),
+      context: [tx(page.label), connection?.label ?? entry.section].filter(Boolean).join(" › "),
       to: connection ? `/settings/${page.path}?connection=${connection.id}` : `/settings/${page.path}?focus=${entry.key}`,
     });
   }
@@ -48,6 +48,7 @@ function search(model: SettingsModel, query: string): SearchResult[] {
 }
 
 function Count({ items }: { items: AttentionItem[] | undefined }) {
+  const tx = useTx();
   const relevant = (items ?? []).filter((item) => item.severity !== "info");
   if (!relevant.length) return null;
   const error = relevant.some((item) => item.severity === "error");
@@ -57,7 +58,7 @@ function Count({ items }: { items: AttentionItem[] | undefined }) {
         "ml-auto min-w-5 rounded-full px-1.5 text-center text-[10px] font-semibold leading-5",
         error ? "bg-danger/15 text-danger" : "bg-warn/15 text-warn",
       )}
-      aria-label={`${relevant.length} item${relevant.length === 1 ? "" : "s"} need attention`}
+      aria-label={fill(tx(relevant.length === 1 ? "{n} item needs attention" : "{n} items need attention"), { n: relevant.length })}
     >
       {relevant.length}
     </span>
@@ -90,7 +91,7 @@ export function SettingsNav() {
   const model = useSettingsModel();
   const attention = useAttention();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => (model ? search(model, query) : []), [model, query]);
+  const results = useMemo(() => (model ? search(model, query, tx) : []), [model, query, tx]);
   const byPath = useMemo(() => attentionByPath(attention.data?.items), [attention.data]);
 
   return (
@@ -127,7 +128,7 @@ export function SettingsNav() {
               </Link>
             </li>
           ))}
-          {!results.length ? <li className="px-2.5 py-4 text-sm text-text-muted">No settings match “{query}”.</li> : null}
+          {!results.length ? <li className="px-2.5 py-4 text-sm text-text-muted">{fill(tx("No settings match “{query}”."), { query })}</li> : null}
         </ul>
       ) : (
         <div className="space-y-4">
