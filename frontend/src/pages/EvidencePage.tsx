@@ -179,6 +179,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
                       <span className="text-text-muted"> (effective {g.n_effective})</span>
                     )}
                   </span>
+                  {g.stopped && <span className="basis-full text-xs text-text-secondary">{g.stopped}</span>}
                 </li>
               ))}
             </ul>
