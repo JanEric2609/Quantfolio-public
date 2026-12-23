@@ -300,13 +300,13 @@ export function StockDetailPage() {
         <span className="mb-1"><InBookChip ticker={tk} /></span>
         {!ctx.isLoading && price != null && (
           <span className="text-xs text-text-muted mb-1" data-testid="price-time">
-            {quote?.as_of ? `Quote ${timeAgo(String(quote.as_of))}` : "Quote"}
-            {data?.price_basis?.last_session_in_progress ? " · today's session is still in progress" : ""}
+            {quote?.as_of ? fill(tx("Quote {n}"), { n: timeAgo(String(quote.as_of)) }) : tx("Quote")}
+            {data?.price_basis?.last_session_in_progress ? tx(" · today's session is still in progress") : ""}
           </span>
         )}
         {data?.report?.generated_at && (
           <span className="text-xs text-text-muted mb-1 flex items-center gap-1">
-            <Clock size={12} /> Report {timeAgo(data.report.generated_at)}
+            <Clock size={12} />{" "}{tx("Report")}{" "}{timeAgo(data.report.generated_at)}
             {data.report.cached && <Badge variant="outline" className="text-[10px] ml-1">{tx("cached")}</Badge>}
           </span>
         )}
