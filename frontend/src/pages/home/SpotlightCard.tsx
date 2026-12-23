@@ -210,7 +210,7 @@ export function SpotlightCard() {
       </CardHeader>
       <CardContent className="grid gap-5 md:grid-cols-3">
         <Block title={tx("Market")} to="/quantlab/regime"><MarketBlock m={s.market} /></Block>
-        <Block title="Discover" to="/discover?tab=track-record"><DiscoverBlock d={s.discover} /></Block>
+        <Block title={tx("Discover")} to="/discover?tab=track-record"><DiscoverBlock d={s.discover} /></Block>
         <Block title={tx("Your book")} to="/portfolio/risk"><BookBlock b={s.book} /></Block>
         {s.context?.available && <ContextBlock c={s.context} />}
       </CardContent>

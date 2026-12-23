@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "../../lib/utils";
+import { useTx } from "../../lib/pageText";
 
 /**
  * Long prose (an LLM thesis, a rationale) shown as two lines with a "More" toggle,
@@ -15,6 +16,7 @@ export function ClampText({
   /** Characters under which the text is never clamped. */
   threshold?: number;
 }) {
+  const tx = useTx();
   const [open, setOpen] = useState(false);
   const value = (text ?? "").trim();
   if (!value) return <span className={className}>—</span>;
@@ -34,7 +36,7 @@ export function ClampText({
           aria-expanded={open}
           className="mt-0.5 text-xs text-accent hover:underline"
         >
-          {open ? "Less" : "More"}
+          {open ? tx("Less") : tx("More")}
         </button>
       )}
     </span>

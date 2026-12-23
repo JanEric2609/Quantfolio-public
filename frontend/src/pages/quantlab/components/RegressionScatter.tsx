@@ -1,5 +1,6 @@
 import { ScatterChart } from "../../../components/charts/ScatterChart";
 import { formatNumber } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 const pct = (v: number) => `${formatNumber((v * 100), { digits: 1 })} %`;
 
@@ -21,15 +22,16 @@ export function fitLine(points: [number, number][]): { slope: number; intercept:
 }
 
 export function RegressionScatter({ data = [], benchmark }: { data?: [number, number][]; benchmark?: string }) {
+  const tx = useTx();
   const line = fitLine(data);
   return (
     <ScatterChart
-      ariaLabel="Daily returns of the portfolio against the benchmark"
+      ariaLabel={tx("Daily returns of the portfolio against the benchmark")}
       className="h-72"
       series={[{ name: "Trading days", data }]}
       regression={line ? { ...line, name: `Fit: slope ${formatNumber(line.slope, { digits: 2 })} (beta)` } : undefined}
       xName={`${benchmark ?? "Benchmark"} daily return (EUR)`}
-      yName="Portfolio daily return (EUR)"
+      yName={tx("Portfolio daily return (EUR)")}
       xFormat={pct}
       yFormat={pct}
     />

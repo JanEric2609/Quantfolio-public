@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import { TEXT as CORE } from "./de/core";
+import { TEXT as CORE2 } from "./de/core2";
 import { useUiStore } from "./store";
 
 /**
@@ -5,6 +8,8 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  ...CORE,
+  ...CORE2,
   "Page": "Seite",
   "Connection": "Verbindung",
   "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",
@@ -1152,8 +1157,13 @@ export function translateText(lang: "en" | "de", en: string): string {
   return lang === "de" ? (DE[en] ?? en) : en;
 }
 
+/** For helper functions outside React; the calling component re-renders through useTx. */
+export function trNow(en: string): string {
+  return translateText(useUiStore.getState().lang, en);
+}
+
 /** `const tx = useTx(); tx("Total value")` gives the text in the reader's language. */
 export function useTx(): (en: string) => string {
   const lang = useUiStore((s) => s.lang);
-  return (en) => translateText(lang, en);
+  return useCallback((en: string) => translateText(lang, en), [lang]);
 }

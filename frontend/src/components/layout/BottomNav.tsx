@@ -5,6 +5,7 @@ import { cn } from "../../lib/utils";
 import { mobileLabel } from "../../lib/navLabels";
 import { useUiStore } from "../../lib/store";
 import { isEntryActive, mobileSlots } from "../../lib/routeManifest";
+import { useTx } from "../../lib/pageText";
 
 const SLOTS = mobileSlots();
 
@@ -27,13 +28,14 @@ interface BottomNavProps {
  * the same height so nothing hides behind it.
  */
 export function BottomNav({ onMore, moreOpen = false }: BottomNavProps) {
+  const tx = useTx();
   const { pathname } = useLocation();
   const pending = useDecideCount();
   const lang = useUiStore((s) => s.lang);
 
   return (
     <nav
-      aria-label="Quick navigation"
+      aria-label={tx("Quick navigation")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden"
     >
       <ul className="grid grid-cols-5">
@@ -73,7 +75,7 @@ export function BottomNav({ onMore, moreOpen = false }: BottomNavProps) {
             className={cn(ITEM_CLASS, moreOpen ? "text-accent" : "text-text-secondary hover:text-text-primary")}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
-            <span className={LABEL_CLASS}>More</span>
+            <span className={LABEL_CLASS}>{tx("More")}</span>
           </button>
         </li>
       </ul>

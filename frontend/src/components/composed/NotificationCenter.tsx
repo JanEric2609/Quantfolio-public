@@ -6,6 +6,7 @@ import { listNotifications, markAllNotificationsRead, type NotificationItem } fr
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { useTx } from "../../lib/pageText";
 
 const SEVERITY_VARIANT: Record<string, "danger" | "warning" | "info"> = {
   critical: "danger",
@@ -61,6 +62,7 @@ function NotificationRow({ item, onNavigate }: { item: NotificationItem; onNavig
 }
 
 export function NotificationCenter() {
+  const tx = useTx();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
@@ -78,7 +80,7 @@ export function NotificationCenter() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
+        <Button variant="ghost" size="icon" aria-label={tx("Notifications")} className="relative">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
@@ -89,7 +91,7 @@ export function NotificationCenter() {
       </PopoverTrigger>
       <PopoverContent className="w-80 p-3" align="end">
         <div className="mb-1 flex items-center justify-between">
-          <h4 className="text-sm font-semibold">Notifications</h4>
+          <h4 className="text-sm font-semibold">{tx("Notifications")}</h4>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
@@ -99,14 +101,14 @@ export function NotificationCenter() {
               disabled={markAll.isPending}
             >
               <CheckCheck className="h-3.5 w-3.5" />
-              Mark all read
+              {tx("Mark all read")}
             </Button>
           )}
         </div>
-        {isLoading && <p className="text-xs text-text-muted">Loading…</p>}
-        {isError && <p className="text-xs text-danger">Failed to load notifications.</p>}
+        {isLoading && <p className="text-xs text-text-muted">{tx("Loading…")}</p>}
+        {isError && <p className="text-xs text-danger">{tx("Failed to load notifications.")}</p>}
         {!isLoading && !isError && items.length === 0 && (
-          <p className="text-xs text-text-muted">No notifications.</p>
+          <p className="text-xs text-text-muted">{tx("No notifications.")}</p>
         )}
         <div className="max-h-80 overflow-y-auto">
           {items.map((item) => (

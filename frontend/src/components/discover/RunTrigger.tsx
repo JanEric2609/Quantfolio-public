@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../..
 import { Textarea } from "../../components/ui/textarea";
 import { Badge } from "../../components/ui/badge";
 import { formatCurrency } from "../../lib/format";
+import { useTx } from "../../lib/pageText";
 
 interface RunTriggerProps {
   /** Public settings (GET /api/settings); only the investor-profile keys are read. */
@@ -24,6 +25,7 @@ interface RunTriggerProps {
 }
 
 export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatus, onCancel, isCancelling }: RunTriggerProps) {
+  const tx = useTx();
   const [description, setDescription] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -50,16 +52,16 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Discover New Opportunities</CardTitle>
+            <CardTitle>{tx("Discover New Opportunities")}</CardTitle>
             <CardDescription>
-              Run the discovery pipeline to find candidates matching your investor profile.
+              {tx("Run the discovery pipeline to find candidates matching your investor profile.")}
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <Textarea
-          placeholder="Optional focus description (e.g., 'dividend-focused European large caps')"
+          placeholder={tx("Optional focus description (e.g., 'dividend-focused European large caps')")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="min-h-[80px]"
@@ -91,14 +93,14 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
                   ) : (
                     <Square className="w-4 h-4 mr-2" />
                   )}
-                  {isCancelling ? "Stopping..." : "Stop"}
+                  {isCancelling ? tx("Stopping...") : tx("Stop")}
                 </Button>
                 <Button
                   variant="destructive"
                   size="icon"
                   className="h-11 w-11 rounded-l-none border-l border-destructive-foreground/20 sm:h-10 sm:w-10"
                   disabled={isCancelling}
-                  aria-label="More stop options"
+                  aria-label={tx("More stop options")}
                   aria-haspopup="menu"
                   aria-expanded={showDropdown}
                   onClick={() => setShowDropdown((prev) => !prev)}
@@ -118,7 +120,7 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
                     }}
                   >
                     <Zap className="w-4 h-4" />
-                    Immediate kill
+                    {tx("Immediate kill")}
                   </button>
                 </div>
               )}
@@ -134,13 +136,13 @@ export function RunTrigger({ profile, onStart, isStarting, activeRunId, runStatu
               ) : (
                 <Sparkles className="w-4 h-4 mr-2" />
               )}
-              {isStarting ? "Starting..." : "Discover new opportunities"}
+              {isStarting ? tx("Starting...") : tx("Discover new opportunities")}
             </Button>
           )}
           <Button variant="outline" size="sm" asChild>
             <Link to="/settings/profile">
               <Settings2 className="w-3.5 h-3.5 mr-1.5" />
-              Edit profile
+              {tx("Edit profile")}
             </Link>
           </Button>
         </div>

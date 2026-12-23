@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import { useCommandStore } from "../../lib/hotkeys";
 import { useUiStore } from "../../lib/store";
 import { paletteEntries } from "../../lib/routeManifest";
+import { useTx } from "../../lib/pageText";
 
 // Built from the route manifest, the same list as the sidebar and the bottom
 // nav, so the palette cannot drift from them. The manifest also lists pages
@@ -22,6 +23,7 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
+  const tx = useTx();
   const open = useUiStore((s) => s.searchOpen);
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   const density = useUiStore((s) => s.density);
@@ -34,19 +36,19 @@ export function CommandPalette() {
       ...PAGES.map((p) => ({ id: p.to, label: p.label, group: "Pages", icon: p.icon, keywords: p.keywords })),
       {
         id: "toggle-density",
-        label: "Toggle density",
+        label: tx("Toggle density"),
         group: "Actions",
         run: () => setDensity(density === "compact" ? "comfortable" : "compact"),
       },
       {
         id: "refresh-current-view",
-        label: "Refresh current view",
+        label: tx("Refresh current view"),
         group: "Actions",
         run: () => window.location.reload(),
       },
       ...commands.map((c) => ({ id: c.id, label: c.label, group: c.group, run: c.run })),
     ],
-    [commands, density, setDensity],
+    [commands, density, setDensity, tx],
   );
 
   const handleSelect = (item: CommandItem) => {
@@ -59,18 +61,18 @@ export function CommandPalette() {
   return (
     <Dialog open={open} onOpenChange={setSearchOpen}>
       <DialogContent aria-describedby={undefined} className="max-w-lg p-0">
-        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogTitle className="sr-only">{tx("Command palette")}</DialogTitle>
         <Command className="p-3">
           <div className="flex items-center border-b border-border px-2 pb-3">
             <Search className="mr-2 h-4 w-4 text-text-muted" />
             <Command.Input
-              placeholder="Search…"
+              placeholder={tx("Search…")}
               className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted"
             />
           </div>
           <Command.List className="max-h-72 overflow-y-auto py-2">
-            <Command.Empty className="px-3 py-4 text-center text-sm text-text-muted">No results.</Command.Empty>
-            <Command.Group heading="Pages" className="px-2 py-1 text-xs text-text-muted">
+            <Command.Empty className="px-3 py-4 text-center text-sm text-text-muted">{tx("No results.")}</Command.Empty>
+            <Command.Group heading={tx("Pages")} className="px-2 py-1 text-xs text-text-muted">
               {items
                 .filter((i) => i.group === "Pages")
                 .map((item) => (
@@ -87,7 +89,7 @@ export function CommandPalette() {
                 ))}
             </Command.Group>
             {items.some((i) => i.group !== "Pages") && (
-              <Command.Group heading="Actions" className="px-2 py-1 text-xs text-text-muted">
+              <Command.Group heading={tx("Actions")} className="px-2 py-1 text-xs text-text-muted">
                 {items
                   .filter((i) => i.group !== "Pages")
                   .map((item) => (

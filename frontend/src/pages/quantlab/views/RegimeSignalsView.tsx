@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { formatDate, formatNumber } from "../../../lib/format";
 import { regimeRuns, useRegimeHistory } from "../hooks/useRegimeHistory";
 import type { RegimeRun } from "../hooks/useRegimeHistory";
@@ -25,7 +25,7 @@ function Timeline({ runs }: { runs: RegimeRun[] }) {
   return (
     <section data-testid="regime-timeline" aria-labelledby="regime-tl" className="rounded-md bg-surface p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="regime-tl" className="text-sm font-semibold text-text-primary">Last {total >= 730 ? `${Math.round(total / 365 * 10) / 10} years` : total >= 90 ? `${Math.round(total / 30)} months` : `${total} days`}</h2>
+        <h2 id="regime-tl" className="text-sm font-semibold text-text-primary">{tx("Last")}{" "}{total >= 730 ? fill(tx("{n} years"), { n: Math.round(total / 365 * 10) / 10 }) : total >= 90 ? fill(tx("{n} months"), { n: Math.round(total / 30) }) : fill(tx("{total} days"), { total })}</h2>
         <ul className="flex flex-wrap gap-3 text-[11px] text-text-secondary">
           {[...share.entries()].sort((x, y) => y[1] - x[1]).map(([label, days]) => (
             <li key={label} className="flex items-center gap-1.5 capitalize">
@@ -96,18 +96,18 @@ export function RegimeSignalsView() {
 
   const metrics: MetricItem[] = [
     {
-      label: "Market state",
+      label: tx("Market state"),
       value: label.toUpperCase(),
       mono: false,
-      hint: data.available ? "statistical jump model" : (data.reason ?? "not classified yet"),
+      hint: data.available ? tx("statistical jump model") : (data.reason ?? tx("not classified yet")),
     },
     {
-      label: "In this state since",
+      label: tx("In this state since"),
       value: data.state_since ?? "-",
       mono: false,
-      hint: data.as_of ? `data to ${data.as_of}` : undefined,
+      hint: data.as_of ? fill(tx("data to {as_of}"), { as_of: data.as_of }) : undefined,
     },
-    { label: "Crisis", value: data.crisis ? "YES" : "NO", mono: false },
+    { label: tx("Crisis"), value: data.crisis ? "YES" : "NO", mono: false },
   ];
   if (data.vix != null)
     metrics.push({ label: "VIX", value: formatNumber(data.vix, { digits: 1 }), metricKey: "vix", metricValue: data.vix });

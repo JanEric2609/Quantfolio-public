@@ -4,8 +4,10 @@ import { useObsidianSyncStatus } from "../hooks/useVerification";
 import { SummaryStrip } from "../components/SummaryStrip";
 import { LlmProse } from "../../../components/composed/LlmProse";
 import { useState } from "react";
+import { useTx, fill } from "../../../lib/pageText";
 
 export function LlmResearchView() {
+  const tx = useTx();
   const [focus, setFocus] = useState("general");
   const { data: proposals, refetch: fetchProposals, isFetching: proposing } = useLlmPropose(3);
   const { data: analysis, refetch: fetchAnalysis, isFetching: analyzing } = useLlmAnalyze(focus);
@@ -18,22 +20,22 @@ export function LlmResearchView() {
     <div className="space-y-6">
       <SummaryStrip
         metrics={[
-          { label: "Proposals", value: proposals?.count != null ? String(proposals.count) : "—" },
-          { label: "Confidence", value: analysis?.confidence != null ? formatPercent(analysis.confidence, { digits: 0 }) : "—" },
-          { label: "Obsidian Sync", value: syncing ? `${hypothesisCount} notes` : "Off" },
+          { label: tx("Proposals"), value: proposals?.count != null ? String(proposals.count) : "—" },
+          { label: tx("Confidence"), value: analysis?.confidence != null ? formatPercent(analysis.confidence, { digits: 0 }) : "—" },
+          { label: tx("Obsidian Sync"), value: syncing ? `${hypothesisCount} notes` : "Off" },
         ]}
       />
 
       {/* Factor Proposals Section */}
       <div className="rounded-lg border border-border p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-foreground">LLM Factor Proposals</h3>
+          <h3 className="text-sm font-semibold text-foreground">{tx("LLM Factor Proposals")}</h3>
           <button
             onClick={() => fetchProposals()}
             disabled={proposing}
             className="px-3 py-1 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            {proposing ? "Generating..." : "Propose Factors"}
+            {proposing ? tx("Generating...") : tx("Propose Factors")}
           </button>
         </div>
         {proposals && proposals.proposals && proposals.proposals.length > 0 ? (
@@ -60,7 +62,7 @@ export function LlmResearchView() {
             ))}
             {proposals.reasoning && (
               <details className="text-[10px] text-muted-foreground/60">
-                <summary className="cursor-pointer hover:text-muted-foreground">Show CoT reasoning</summary>
+                <summary className="cursor-pointer hover:text-muted-foreground">{tx("Show CoT reasoning")}</summary>
                 <pre className="mt-1 whitespace-pre-wrap text-[10px] max-h-48 overflow-y-auto bg-muted/30 rounded p-2">
                   {proposals.reasoning.slice(0, 2000)}
                 </pre>
@@ -69,7 +71,7 @@ export function LlmResearchView() {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground/60">
-            {proposing ? "Generating factor proposals via Financial CoT..." : "Click 'Propose Factors' to generate LLM-backed factor hypotheses."}
+            {proposing ? tx("Generating factor proposals via Financial CoT...") : tx("Click 'Propose Factors' to generate LLM-backed factor hypotheses.")}
           </p>
         )}
       </div>
@@ -77,24 +79,24 @@ export function LlmResearchView() {
       {/* Market Analysis Section */}
       <div className="rounded-lg border border-border p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-foreground">Market Analysis</h3>
+          <h3 className="text-sm font-semibold text-foreground">{tx("Market Analysis")}</h3>
           <div className="flex items-center gap-2">
             <select
               value={focus}
               onChange={(e) => setFocus(e.target.value)}
               className="text-xs bg-muted border border-border rounded px-2 py-1"
             >
-              <option value="general">General</option>
-              <option value="regime">Regime Focus</option>
-              <option value="factors">Factor Focus</option>
-              <option value="portfolio">Portfolio Focus</option>
+              <option value="general">{tx("General")}</option>
+              <option value="regime">{tx("Regime Focus")}</option>
+              <option value="factors">{tx("Factor Focus")}</option>
+              <option value="portfolio">{tx("Portfolio Focus")}</option>
             </select>
             <button
               onClick={() => fetchAnalysis()}
               disabled={analyzing}
               className="px-3 py-1 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
-              {analyzing ? "Analyzing..." : "Analyze"}
+              {analyzing ? tx("Analyzing...") : tx("Analyze")}
             </button>
           </div>
         </div>
@@ -104,7 +106,7 @@ export function LlmResearchView() {
             <p className="text-xs text-muted-foreground italic">{analysis.regime_assessment}</p>
             {Boolean(analysis.risks && analysis.risks.length > 0) && (
               <div>
-                <p className="text-[10px] font-medium text-foreground mb-1">Risks</p>
+                <p className="text-[10px] font-medium text-foreground mb-1">{tx("Risks")}</p>
                 <ul className="list-disc list-inside text-[11px] text-danger/80 space-y-0.5">
                   {(analysis.risks ?? []).map((r: string, i: number) => <li key={i}>{r}</li>)}
                 </ul>
@@ -112,7 +114,7 @@ export function LlmResearchView() {
             )}
             {Boolean(analysis.opportunities && analysis.opportunities.length > 0) && (
               <div>
-                <p className="text-[10px] font-medium text-foreground mb-1">Opportunities</p>
+                <p className="text-[10px] font-medium text-foreground mb-1">{tx("Opportunities")}</p>
                 <ul className="list-disc list-inside text-[11px] text-success/80 space-y-0.5">
                   {(analysis.opportunities ?? []).map((o: string, i: number) => <li key={i}>{o}</li>)}
                 </ul>
@@ -120,7 +122,7 @@ export function LlmResearchView() {
             )}
             {Object.keys(analysis.factor_implications || {}).length > 0 && (
               <div>
-                <p className="text-[10px] font-medium text-foreground mb-1">Factor Implications</p>
+                <p className="text-[10px] font-medium text-foreground mb-1">{tx("Factor Implications")}</p>
                 <div className="grid grid-cols-2 gap-1">
                   {Object.entries(analysis.factor_implications || {}).map(([k, v]) => (
                     <div key={k} className="text-[10px]">
@@ -134,18 +136,18 @@ export function LlmResearchView() {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground/60">
-            {analyzing ? "Running Financial CoT analysis..." : "Select a focus and click 'Analyze' for LLM market analysis."}
+            {analyzing ? tx("Running Financial CoT analysis...") : tx("Select a focus and click 'Analyze' for LLM market analysis.")}
           </p>
         )}
       </div>
 
       {/* Obsidian Sync Status */}
       <div className="rounded-lg border border-border p-4">
-        <h3 className="text-sm font-semibold text-foreground mb-3">Obsidian Sync</h3>
+        <h3 className="text-sm font-semibold text-foreground mb-3">{tx("Obsidian Sync")}</h3>
         <div className="flex items-center gap-3">
           <div className={`w-2 h-2 rounded-full ${syncing ? "bg-success" : "bg-muted-foreground/30"}`} />
           <span className="text-xs text-muted-foreground">
-            {syncing ? `${hypothesisCount} factor hypotheses in vault` : "Obsidian integration not configured"}
+            {syncing ? fill(tx("{hypothesisCount} factor hypotheses in vault"), { hypothesisCount }) : tx("Obsidian integration not configured")}
           </span>
         </div>
       </div>

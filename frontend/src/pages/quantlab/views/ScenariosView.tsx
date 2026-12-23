@@ -9,6 +9,7 @@ import { useLongHistoryProjection, useProjection } from "../hooks/useProjection"
 import { useGoals } from "../hooks/useGoals";
 import type { Goal, LongHistoryProjection } from "../../../lib/api";
 import { formatNumber } from "../../../lib/format";
+import { useTx, fill } from "../../../lib/pageText";
 
 const eur = (v?: number | null) => (v == null ? "-" : formatCurrency(v, "EUR", { digits: 0 }));
 const pct = (v?: number | null, digits = 1) => formatPercent(v, { digits });
@@ -30,11 +31,12 @@ const yearsUntil = (date?: string | null): number | undefined => {
 
 /** The plan drawn from history instead of one model: before and after tax, and after a bad first decade. */
 function LongHistoryCard({ data, years }: { data: LongHistoryProjection; years: number }) {
+  const tx = useTx();
   if (!data.available || !data.terminal || !data.after_tax || !data.bad_start || !data.assumptions || !data.inputs) {
     return (
       <section className="rounded-md p-3 text-xs text-text-secondary bg-surface" data-testid="long-history">
-        <h2 className="mb-1 text-sm font-semibold text-text-primary">Checked against history</h2>
-        <p>{data.reason ?? "Not available."}</p>
+        <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("Checked against history")}</h2>
+        <p>{data.reason ?? tx("Not available.")}</p>
       </section>
     );
   }
@@ -43,42 +45,20 @@ function LongHistoryCard({ data, years }: { data: LongHistoryProjection; years: 
   const mix = data.inputs.mix;
   return (
     <section className="rounded-md p-3 text-xs text-text-secondary bg-surface space-y-1" data-testid="long-history">
-      <h2 className="text-sm font-semibold text-text-primary">Checked against history</h2>
-      <p>
-        The same plan replayed on {a.years_of_history.toLocaleString("de-DE")} years of {a.homes.length} euro-area
-        countries since 1870, in blocks of about {a.mean_block_years} years, for your mix ({pct(mix.equity, 0)} equity,{" "}
-        {pct(mix.bond, 0)} bonds, {pct(mix.cash, 0)} money market). Equity returns are cut by {pct(a.haircut, 0)} of their
-        historical premium, as in ADR 0022.
-      </p>
+      <h2 className="text-sm font-semibold text-text-primary">{tx("Checked against history")}</h2>
+      <p>{fill(tx("The same plan replayed on {n} years of {n2} euro-area countries since 1870, in blocks of about {mean_block_years} years, for your mix ({equity} equity, {bond} bonds, {cash} money market). Equity returns are cut by {haircut} of their historical premium, as in ADR 0022."), { n: a.years_of_history.toLocaleString("de-DE"), n2: a.homes.length, mean_block_years: a.mean_block_years, equity: pct(mix.equity, 0), bond: pct(mix.bond, 0), cash: pct(mix.cash, 0), haircut: pct(a.haircut, 0) })}</p>
       <ul className="list-disc space-y-0.5 pl-4">
-        <li>
-          In {years} years: median {eur(t.median)}, bad case (5th percentile) {eur(t.p5)}; {pct(t.p_below_contributed, 0)} of
-          paths end below the {eur(t.contributed)} paid in by then (portfolio today plus what you add).
-        </li>
-        <li>
-          After selling everything at the end and paying the flat tax on the nominal gain: median {eur(data.after_tax.median)}
-          {" "}(tax about {eur(data.after_tax.median_tax)}), bad case {eur(data.after_tax.p5)}.
-        </li>
-        <li>
-          If the first {data.bad_start.first_years} years go as badly as the worst tenth: median {eur(data.bad_start.median)},
-          bad case {eur(data.bad_start.p5)}.
-        </li>
+        <li>{fill(tx("In {years} years: median {median}, bad case (5th percentile) {p5}; {p_below_contributed} of paths end below the {contributed} paid in by then (portfolio today plus what you add)."), { years, median: eur(t.median), p5: eur(t.p5), p_below_contributed: pct(t.p_below_contributed, 0), contributed: eur(t.contributed) })}</li>
+        <li>{fill(tx("After selling everything at the end and paying the flat tax on the nominal gain: median {median} (tax about {median_tax}), bad case {p5}."), { median: eur(data.after_tax.median), median_tax: eur(data.after_tax.median_tax), p5: eur(data.after_tax.p5) })}</li>
+        <li>{fill(tx("If the first {first_years} years go as badly as the worst tenth: median {median}, bad case {p5}."), { first_years: data.bad_start.first_years, median: eur(data.bad_start.median), p5: eur(data.bad_start.p5) })}</li>
         {data.all_countries && (
-          <li>
-            All {data.all_countries.homes} countries instead: median {eur(data.all_countries.median)}, bad case{" "}
-            {eur(data.all_countries.p5)}.
-          </li>
+          <li>{fill(tx("All {homes} countries instead: median {median}, bad case {p5}."), { homes: data.all_countries.homes, median: eur(data.all_countries.median), p5: eur(data.all_countries.p5) })}</li>
         )}
         {data.goal && (
-          <li>
-            Chance of the goal: {pct(data.goal.probability, 0)} before tax, {pct(data.goal.probability_after_tax, 0)} after.
-          </li>
+          <li>{fill(tx("Chance of the goal: {probability} before tax, {probability_after_tax} after."), { probability: pct(data.goal.probability, 0), probability_after_tax: pct(data.goal.probability_after_tax, 0) })}</li>
         )}
       </ul>
-      <p className="text-text-muted">
-        Source: {a.source}. Yearly steps; the Vorabpauschale counts against the final tax and is not shown separately.
-        Estimate, not a forecast, tax advice or advice.
-      </p>
+      <p className="text-text-muted">{fill(tx("Source: {source}. Yearly steps; the Vorabpauschale counts against the final tax and is not shown separately. Estimate, not a forecast, tax advice or advice."), { source: a.source })}</p>
     </section>
   );
 }
@@ -91,6 +71,7 @@ function LongHistoryCard({ data, years }: { data: LongHistoryProjection; years: 
  * is higher and shown only for contrast.
  */
 export function ScenariosView() {
+  const tx = useTx();
   const [years, setYears] = useState(30);
   const [goal, setGoal] = useState("");
   const [contribution, setContribution] = useState("");
@@ -132,21 +113,21 @@ export function ScenariosView() {
   const g = d?.goal;
 
   const metrics: MetricItem[] = [
-    { label: `Median in ${years} years`, value: eur(d?.terminal.median), hint: "today's euros" },
-    { label: "Bad case (5th percentile)", value: eur(d?.terminal.p5), hint: "1 path in 20 ends lower" },
-    { label: "Portfolio today", value: eur(d?.terminal.start_value) },
+    { label: fill(tx("Median in {years} years"), { years }), value: eur(d?.terminal.median), hint: tx("today's euros") },
+    { label: tx("Bad case (5th percentile)"), value: eur(d?.terminal.p5), hint: tx("1 path in 20 ends lower") },
+    { label: tx("Portfolio today"), value: eur(d?.terminal.start_value) },
     {
-      label: `You add over ${years} years`,
+      label: fill(tx("You add over {years} years"), { years }),
       value: eur(d?.terminal.future_contributions),
-      hint: contribution ? `${eur(num(contribution))} a month` : undefined,
+      hint: contribution ? fill(tx("{n} a month"), { n: eur(num(contribution)) }) : undefined,
     },
-    { label: "Total paid in by then", value: eur(d?.terminal.contributed), hint: "today's portfolio plus what you add" },
+    { label: tx("Total paid in by then"), value: eur(d?.terminal.contributed), hint: tx("today's portfolio plus what you add") },
     {
-      label: "Chance of the goal",
+      label: tx("Chance of the goal"),
       value: g ? pct(g.probability, 0) : "-",
       hint: g
-        ? `${pct(g.probability_low_drift, 0)} – ${pct(g.probability_high_drift, 0)} if the return is 1 SE lower / higher`
-        : "set a goal below",
+        ? fill(tx("{probability_low_drift} – {probability_high_drift} if the return is 1 SE lower / higher"), { probability_low_drift: pct(g.probability_low_drift, 0), probability_high_drift: pct(g.probability_high_drift, 0) })
+        : tx("set a goal below"),
     },
   ];
 
@@ -156,7 +137,7 @@ export function ScenariosView() {
       <div className="space-y-4 pt-4">
         <section className="flex flex-wrap items-end gap-3 rounded-md p-3 text-xs bg-surface">
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Years</span>
+            <span className="text-text-muted">{tx("Years")}</span>
             <select className="rounded border border-line bg-surface px-2 py-1" value={years} onChange={(e) => setYears(Number(e.target.value))}>
               {[...new Set([5, 10, 15, 20, 25, 30, 40, years])].sort((a, b) => a - b).map((y) => (
                 <option key={y} value={y}>{y}</option>
@@ -164,27 +145,27 @@ export function ScenariosView() {
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Goal (€, today's money)</span>
+            <span className="text-text-muted">{tx("Goal (€, today's money)")}</span>
             <input className="w-32 rounded border border-line bg-surface px-2 py-1" inputMode="decimal" value={goal}
               placeholder={d?.inputs.goal_eur ? String(d.inputs.goal_eur) : "none"} onChange={(e) => setGoal(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Monthly contribution (€)</span>
+            <span className="text-text-muted">{tx("Monthly contribution (€)")}</span>
             <input className="w-28 rounded border border-line bg-surface px-2 py-1" inputMode="decimal" value={contribution}
               placeholder={d ? String(d.inputs.monthly_contribution_eur) : ""} onChange={(e) => setContribution(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-text-muted">Real return (% a year)</span>
+            <span className="text-text-muted">{tx("Real return (% a year)")}</span>
             <input className="w-20 rounded border border-line bg-surface px-2 py-1" inputMode="decimal" value={realReturn}
               placeholder={d ? formatNumber((100 * d.inputs.real_return), { digits: 1 }) : ""} onChange={(e) => setRealReturn(e.target.value)} />
           </label>
-          <span className="text-text-muted">Empty fields use your book and your settings.</span>
+          <span className="text-text-muted">{tx("Empty fields use your book and your settings.")}</span>
         </section>
 
         {goals.length > 0 && (
           <section className="rounded-md p-3 text-xs bg-surface" data-testid="goal-presets">
-            <h2 className="mb-1 text-sm font-semibold text-text-primary">Your goals</h2>
-            <p className="mb-2 text-text-muted">Pick one to fill in the goal amount, the years and the monthly amount below.</p>
+            <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("Your goals")}</h2>
+            <p className="mb-2 text-text-muted">{tx("Pick one to fill in the goal amount, the years and the monthly amount below.")}</p>
             <div className="flex flex-wrap gap-2">
               {goals.map((g) => (
                 <button
@@ -204,16 +185,13 @@ export function ScenariosView() {
         )}
 
         <section className="rounded-xl bg-surface p-4">
-          <h2 className="mb-1 text-sm font-semibold text-text-primary">Your book in today's euros</h2>
-          <p className="mb-2 text-[11px] text-text-muted">
-            Shaded: the middle half and nine in ten of {d?.inputs.paths.toLocaleString("de-DE") ?? "10.000"} simulated paths.
-            Dashed: the money you put in.
-          </p>
+          <h2 className="mb-1 text-sm font-semibold text-text-primary">{tx("Your book in today's euros")}</h2>
+          <p className="mb-2 text-[11px] text-text-muted">{fill(tx("Shaded: the middle half and nine in ten of {n} simulated paths. Dashed: the money you put in."), { n: d?.inputs.paths.toLocaleString("de-DE") ?? "10.000" })}</p>
           {proj.isLoading ? (
             <Skeleton className="h-80 w-full" />
           ) : (
             <FanChart
-              ariaLabel="Projected real wealth by year"
+              ariaLabel={tx("Projected real wealth by year")}
               className="h-80"
               steps={fan.length}
               labels={fan.map((f) => f.year)}
@@ -222,8 +200,8 @@ export function ScenariosView() {
                 { name: "Total paid in (portfolio today + contributions)", data: fan.map((f) => f.contributed), dashed: true },
                 ...(g ? [{ name: "Goal", data: fan.map(() => g.goal_eur), color: "#f59e0b", dashed: true }] : []),
               ]}
-              xName="Years from now"
-              yName="€ (today's money)"
+              xName={tx("Years from now")}
+              yName={tx("€ (today's money)")}
               yFormat={(v) => eur(v)}
             />
           )}
@@ -231,23 +209,19 @@ export function ScenariosView() {
 
         {d && (
           <section className="rounded-md p-3 text-xs text-text-secondary bg-surface space-y-1">
-            <h2 className="text-sm font-semibold text-text-primary">Assumptions</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{tx("Assumptions")}</h2>
             <p>
-              Return {pct(d.inputs.real_return)} a year after inflation, compounded ({d.assumptions.real_return_overridden
-                ? "your input" : `${d.assumptions.real_return_source}, as of ${d.assumptions.real_return_as_of}`}).{" "}
-              <Link to="/settings/profile#row-mc_cma_real_return" className="text-accent hover:underline">Change</Link>
+              {tx("Return")}{" "}{pct(d.inputs.real_return)}{" "}{tx("a year after inflation, compounded (")}{d.assumptions.real_return_overridden
+                ? tx("your input") : `${d.assumptions.real_return_source}, as of ${d.assumptions.real_return_as_of}`}).{" "}
+              <Link to="/settings/profile#row-mc_cma_real_return" className="text-accent hover:underline">{tx("Change")}</Link>
             </p>
+            <p>{fill(tx("Each path draws its own long-run return: ± {drift_standard_error} (one standard error, as if estimated from {calibration_years} years of data), because nobody knows the future average."), { drift_standard_error: pct(d.inputs.drift_standard_error), calibration_years: d.inputs.calibration_years })}</p>
+            <p>{fill(tx("Volatility {volatility} a year: {volatility_source}. Monthly shocks are {fat_tails}."), { volatility: pct(d.inputs.volatility), volatility_source: d.assumptions.volatility_source, fat_tails: d.assumptions.fat_tails })}</p>
             <p>
-              Each path draws its own long-run return: ± {pct(d.inputs.drift_standard_error)} (one standard error, as if
-              estimated from {d.inputs.calibration_years} years of data), because nobody knows the future average.
+              {tx("The average of all paths (")}{eur(d.terminal.mean)}{tx(") is higher than the median because a few paths do very well; the median is what to plan with.")}
+              {g ? fill(tx(" The chance of the goal is ±{mc_standard_error} from sampling alone."), { mc_standard_error: pct(g.mc_standard_error, 1) }) : ""}
             </p>
-            <p>Volatility {pct(d.inputs.volatility)} a year: {d.assumptions.volatility_source}. Monthly shocks are {d.assumptions.fat_tails}.</p>
-            <p>
-              The average of all paths ({eur(d.terminal.mean)}) is higher than the median because a few paths do very well;
-              the median is what to plan with.
-              {g ? ` The chance of the goal is ±${pct(g.mc_standard_error, 1)} from sampling alone.` : ""}
-            </p>
-            <p className="text-text-muted">Estimate, not a forecast or advice. Taxes and fees are not deducted.</p>
+            <p className="text-text-muted">{tx("Estimate, not a forecast or advice. Taxes and fees are not deducted.")}</p>
           </section>
         )}
 

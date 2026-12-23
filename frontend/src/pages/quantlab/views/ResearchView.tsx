@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
+import { useTx, fill } from "../../../lib/pageText";
 
 interface ResearchSyncResponse {
   synced: boolean;
@@ -13,6 +14,7 @@ interface ResearchSyncResponse {
 }
 
 export function ResearchView() {
+  const tx = useTx();
   const { data, isLoading, isError } = useResearchSummary();
   const sync = useMutation({
     mutationFn: () =>
@@ -22,24 +24,24 @@ export function ResearchView() {
   if (isLoading)
     return (
       <div className="p-4 text-sm text-text-secondary">
-        Loading research summary...
+        {tx("Loading research summary...")}
       </div>
     );
   if (isError)
     return (
       <div className="p-4 text-sm text-danger">
-        Failed to load research summary.
+        {tx("Failed to load research summary.")}
       </div>
     );
 
   const metrics: MetricItem[] = [
-    { label: "Total Reports", value: String(data?.total_reports ?? 0) },
+    { label: tx("Total Reports"), value: String(data?.total_reports ?? 0) },
     {
-      label: "Unique Tickers",
+      label: tx("Unique Tickers"),
       value: String(data?.unique_tickers?.length ?? 0),
     },
     {
-      label: "Latest Report",
+      label: tx("Latest Report"),
       value: data?.latest_report_date
         ? formatDate(data.latest_report_date)
         : "None",
@@ -60,7 +62,7 @@ export function ResearchView() {
           className="rounded border border-line bg-surface px-3 py-1 text-xs hover:bg-surface-2"
           disabled={sync.isPending}
         >
-          {sync.isPending ? "Syncing..." : "Sync to Obsidian"}
+          {sync.isPending ? tx("Syncing...") : tx("Sync to Obsidian")}
         </button>
       </div>
 
@@ -69,7 +71,7 @@ export function ResearchView() {
           Object.keys(data.ticker_counts).length > 0 && (
             <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
-                Reports by Ticker
+                {tx("Reports by Ticker")}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(data.ticker_counts as Record<string, number>)
@@ -90,7 +92,7 @@ export function ResearchView() {
 
         {sync.isError && (
           <div className="rounded-md border border-danger/50 p-3 text-xs text-danger">
-            Sync failed: {sync.error?.message ?? "Unknown error"}
+            {tx("Sync failed:")}{" "}{sync.error?.message ?? tx("Unknown error")}
           </div>
         )}
 
@@ -103,8 +105,8 @@ export function ResearchView() {
             }`}
           >
             {sync.data.synced
-              ? `Synced ${sync.data.synced_count}/${sync.data.reports_count} reports to Obsidian.`
-              : sync.data.message ?? "Sync partially completed."}
+              ? fill(tx("Synced {synced_count}/{reports_count} reports to Obsidian."), { synced_count: sync.data.synced_count, reports_count: sync.data.reports_count })
+              : sync.data.message ?? tx("Sync partially completed.")}
           </div>
         )}
       </div>

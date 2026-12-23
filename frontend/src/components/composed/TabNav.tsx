@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useTx } from "../../lib/pageText";
 
 /** One tab. `to` is a route path; set `param` instead for a `?tab=` tab set. */
 export interface TabNavItem {
@@ -38,19 +39,20 @@ const tabClass = (active: boolean) =>
  * On a phone the row scrolls sideways instead of pushing the page wider.
  */
 export function TabNav({ tabs, ariaLabel, paramName = "tab", defaultParam, className }: TabNavProps) {
+  const tx = useTx();
   const location = useLocation();
   const [params] = useSearchParams();
   const current = params.get(paramName) ?? defaultParam ?? tabs.find((t) => t.param)?.param;
 
   return (
-    <nav aria-label={ariaLabel} className={cn("-mx-4 px-4 lg:mx-0 lg:px-0", className)}>
+    <nav aria-label={tx(ariaLabel)} className={cn("-mx-4 px-4 lg:mx-0 lg:px-0", className)}>
       <div className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const content = (
             <>
               {Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
-              {tab.label}
+              {tx(tab.label)}
             </>
           );
           if (tab.param !== undefined) {

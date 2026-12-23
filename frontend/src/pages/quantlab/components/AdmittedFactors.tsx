@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../lib/api";
 import { formatDate, formatNumber } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 export interface AdmittedFactor {
   id: string;
@@ -21,6 +22,7 @@ interface DiagnosticsResult {
 }
 
 export function AdmittedFactors() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const retire = useMutation({
@@ -41,13 +43,13 @@ export function AdmittedFactors() {
   return (
     <section data-testid="admitted-factors" aria-labelledby="admitted-factors-h" className="space-y-2">
       <h3 id="admitted-factors-h" className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
-        Factors the miner kept
+        {tx("Factors the miner kept")}
       </h3>
       <div className="flex items-center gap-2 text-xs">
         <button type="button" className="text-accent underline" disabled={check.isPending} onClick={() => check.mutate()}>
-          {check.isPending ? "Checking…" : "Check the factor pipeline"}
+          {check.isPending ? tx("Checking…") : tx("Check the factor pipeline")}
         </button>
-        {check.isError ? <span role="alert" className="text-danger">The check could not run.</span> : null}
+        {check.isError ? <span role="alert" className="text-danger">{tx("The check could not run.")}</span> : null}
         {check.data ? <span className="text-text-secondary">{check.data.summary}</span> : null}
       </div>
       {check.data ? (
@@ -58,17 +60,17 @@ export function AdmittedFactors() {
         </ul>
       ) : null}
       {q.isLoading ? null : q.isError ? (
-        <p role="alert" className="text-xs text-text-muted">The factor library could not be loaded. Reload to try again.</p>
+        <p role="alert" className="text-xs text-text-muted">{tx("The factor library could not be loaded. Reload to try again.")}</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-text-muted">None yet. The miner admits a factor only after its out-of-sample checks.</p>
+        <p className="text-xs text-text-muted">{tx("None yet. The miner admits a factor only after its out-of-sample checks.")}</p>
       ) : (
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-text-muted">
             <tr>
-              <th className="px-3 py-1.5 font-medium">Factor</th>
+              <th className="px-3 py-1.5 font-medium">{tx("Factor")}</th>
               <th className="px-3 py-1.5 text-right font-medium">IC</th>
               <th className="px-3 py-1.5 text-right font-medium">ICIR</th>
-              <th className="px-3 py-1.5 text-right font-medium">Kept since</th>
+              <th className="px-3 py-1.5 text-right font-medium">{tx("Kept since")}</th>
               <th className="px-3 py-1.5" />
             </tr>
           </thead>
@@ -82,11 +84,11 @@ export function AdmittedFactors() {
                 <td className="px-3 py-1.5 text-right text-xs">
                   {confirmId === f.id ? (
                     <span className="space-x-2">
-                      <button type="button" className="text-danger underline" disabled={retire.isPending} onClick={() => retire.mutate(f.id)}>Retire it</button>
-                      <button type="button" className="underline" onClick={() => setConfirmId(null)}>Keep</button>
+                      <button type="button" className="text-danger underline" disabled={retire.isPending} onClick={() => retire.mutate(f.id)}>{tx("Retire it")}</button>
+                      <button type="button" className="underline" onClick={() => setConfirmId(null)}>{tx("Keep")}</button>
                     </span>
                   ) : (
-                    <button type="button" className="text-text-muted underline" onClick={() => setConfirmId(f.id)}>Retire</button>
+                    <button type="button" className="text-text-muted underline" onClick={() => setConfirmId(f.id)}>{tx("Retire")}</button>
                   )}
                 </td>
               </tr>

@@ -53,13 +53,13 @@ export function Trading212SyncButton() {
   });
   const reset = useMutation({
     mutationFn: resetTrading212Data,
-    onSuccess: () => toast.success("Synced Trading 212 data removed. Sync again to read the new account."),
+    onSuccess: () => toast.success(tx("Synced Trading 212 data removed. Sync again to read the new account.")),
     onError: (error: Error) => toast.error(error.message),
     onSettled: () => queryClient.invalidateQueries(),
   });
   const data = status.data;
   if (!data?.enabled) return null;
-  const badge = data.stale && data.state === "ready" ? { variant: "warning" as const, label: "out of date" } : STATE_BADGE[data.state];
+  const badge = data.stale && data.state === "ready" ? { variant: "warning" as const, label: tx("out of date") } : STATE_BADGE[data.state];
   const detail = [
     data.last_success_at ? fill(tx("Last successful sync {date}"), { date: formatDateTime(data.last_success_at) }) : tx("No successful sync yet"),
     data.message,
@@ -109,6 +109,7 @@ export function Trading212SyncButton() {
 
 /** Pies as Trading 212 last reported them. Read-only, and kept when a later read fails. */
 export function Trading212Pies() {
+  const tx = useTx();
   const status = useTrading212Status();
   const pies = useQuery({
     queryKey: ["trading212-pies"],
@@ -122,15 +123,14 @@ export function Trading212Pies() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Trading 212 pies</CardTitle>
+          <CardTitle>{tx("Trading 212 pies")}</CardTitle>
           <CardDescription>
-            Trading 212 did not answer the pie read, so no pies are shown. Positions in pies still count. If your API
-            key was created without the Pies permission, create a new one with it (Orders still off).
+            {tx("Trading 212 did not answer the pie read, so no pies are shown. Positions in pies still count. If your API key was created without the Pies permission, create a new one with it (Orders still off).")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild variant="outline" size="sm">
-            <Link to="/settings/bank?connection=trading212">Open Trading 212 settings</Link>
+            <Link to="/settings/bank?connection=trading212">{tx("Open Trading 212 settings")}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -140,13 +140,12 @@ export function Trading212Pies() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          Trading 212 pies
-          <ShieldCheck className="h-4 w-4 text-text-muted" aria-label="Read-only" />
+          {tx("Trading 212 pies")}
+          <ShieldCheck className="h-4 w-4 text-text-muted" aria-label={tx("Read-only")} />
         </CardTitle>
         <CardDescription>
-          As of {pies.data[0].synced_at ? formatDateTime(pies.data[0].synced_at) : "the last sync"}. Change them in the
-          Trading 212 app; Quantfolio only reads them.
-          {status.data?.pies_unavailable ? " The latest read failed, so these are older." : ""}
+          As of {pies.data[0].synced_at ? formatDateTime(pies.data[0].synced_at) : tx("the last sync")}{tx(". Change them in the Trading 212 app; Quantfolio only reads them.")}
+          {status.data?.pies_unavailable ? tx(" The latest read failed, so these are older.") : ""}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -177,10 +176,10 @@ export function Trading212Pies() {
                 <Table className="w-full text-sm">
                   <thead className="text-left text-xs text-text-secondary">
                     <tr className="border-b border-border">
-                      <th className="py-1 pr-3 font-medium">Holding</th>
-                      <th className="py-1 pr-3 text-right font-medium">Target</th>
-                      <th className="py-1 pr-3 text-right font-medium">Actual</th>
-                      <th className="py-1 text-right font-medium">Value</th>
+                      <th className="py-1 pr-3 font-medium">{tx("Holding")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{tx("Target")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{tx("Actual")}</th>
+                      <th className="py-1 text-right font-medium">{tx("Value")}</th>
                     </tr>
                   </thead>
                   <tbody>

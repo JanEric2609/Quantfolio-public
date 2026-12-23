@@ -56,6 +56,7 @@ import {
   type ConfigReviewResponse,
 } from "../../lib/api";
 import { formatDate, formatDateTime, formatNumber } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -151,10 +152,11 @@ function LoadingSkeleton() {
 // ---------------------------------------------------------------------------
 
 function WeightBars({ weights }: { weights: Record<string, number> | undefined }) {
+  const tx = useTx();
   if (!weights || Object.keys(weights).length === 0) {
     return (
       <p className="text-xs text-danger">
-        No "weights" key in this config — it will silently fall back to defaults if activated.
+        {tx("No \"weights\" key in this config — it will silently fall back to defaults if activated.")}
       </p>
     );
   }
@@ -164,10 +166,8 @@ function WeightBars({ weights }: { weights: Record<string, number> | undefined }
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-text-secondary">Signal Weights</p>
-        <p className={`text-xs ${Math.abs(total - 1) > 0.02 ? "text-warn" : "text-text-muted"}`}>
-          sums to {formatNumber(total, { digits: 2 })}
-        </p>
+        <p className="text-xs font-medium text-text-secondary">{tx("Signal Weights")}</p>
+        <p className={`text-xs ${Math.abs(total - 1) > 0.02 ? "text-warn" : "text-text-muted"}`}>{fill(tx("sums to {total}"), { total: formatNumber(total, { digits: 2 }) })}</p>
       </div>
       {entries.map(([key, value]) => (
         <div key={key} className="flex items-center gap-2 text-xs">
@@ -207,6 +207,7 @@ function ConfigRow({
   /** Status of another row with the identical settings (same version label), if any. */
   sameAs?: string;
 }) {
+  const tx = useTx();
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -224,7 +225,7 @@ function ConfigRow({
         </TableCell>
         <TableCell className="font-medium">
           {config.version_label}
-          {sameAs && <span className="block text-[11px] font-normal text-text-muted">same settings as the {sameAs}</span>}
+          {sameAs && <span className="block text-[11px] font-normal text-text-muted">{fill(tx("same settings as the {sameAs}"), { sameAs })}</span>}
         </TableCell>
         <TableCell>
           <Badge variant="secondary" className="text-xs">
@@ -243,13 +244,12 @@ function ConfigRow({
                     <span onClick={(e) => e.stopPropagation()} className="inline-flex">
                       <Badge variant="warning" className="text-xs gap-1">
                         <AlertTriangle className="w-3 h-3" />
-                        Stale
+                        {tx("Stale")}
                       </Badge>
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
-                    The code-level default for this config type has changed since this
-                    row was seeded or last approved. Sync to pull in the current default.
+                    {tx("The code-level default for this config type has changed since this row was seeded or last approved. Sync to pull in the current default.")}
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -272,8 +272,7 @@ function ConfigRow({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
-                    Overwrite this config's payload with the current code default,
-                    clearing the Stale badge.
+                    {tx("Overwrite this config's payload with the current code default, clearing the Stale badge.")}
                   </TooltipContent>
                 </Tooltip>
               </>
@@ -286,7 +285,7 @@ function ConfigRow({
         <TableCell className="text-right">
           {config.status === "active" && (
             <Badge variant="success" className="text-xs">
-              Active
+              {tx("Active")}
             </Badge>
           )}
           {config.status === "challenger" && config.config_type === AUTO_REVIEWED_CONFIG_TYPE && (
@@ -295,7 +294,7 @@ function ConfigRow({
                 <span onClick={(e) => e.stopPropagation()} className="inline-block">
                   <Button variant="outline" size="sm" disabled className="cursor-not-allowed">
                     <Lock className="w-3 h-3 mr-1" />
-                    Promote
+                    {tx("Promote")}
                   </Button>
                 </span>
               </TooltipTrigger>
@@ -317,7 +316,7 @@ function ConfigRow({
               ) : (
                 <ArrowUpRight className="w-3 h-3 mr-1" />
               )}
-              Promote
+              {tx("Promote")}
             </Button>
           )}
           {config.status === "champion" && (
@@ -326,11 +325,11 @@ function ConfigRow({
               className="text-xs"
               title={
                 config.config_type === AUTO_REVIEWED_CONFIG_TYPE
-                  ? "Previously active; the current active config beat it in the weekly automated review. Champions cannot be reactivated directly — the review promotes a new challenger, or you can seed one via Generate Perturbations."
-                  : "Previously active; the current active config beat it in a review. Champions cannot be reactivated directly — promote a new challenger, or create one from this config's JSON via Manual Add."
+                  ? tx("Previously active; the current active config beat it in the weekly automated review. Champions cannot be reactivated directly — the review promotes a new challenger, or you can seed one via Generate Perturbations.")
+                  : tx("Previously active; the current active config beat it in a review. Champions cannot be reactivated directly — promote a new challenger, or create one from this config's JSON via Manual Add.")
               }
             >
-              Champion
+              {tx("Champion")}
             </Badge>
           )}
         </TableCell>
@@ -343,20 +342,16 @@ function ConfigRow({
                 <p className="text-sm text-text-secondary">{config.description}</p>
               )}
               {config.parent_config_id && (
-                <p className="text-xs text-text-muted">
-                  Parent ID: {config.parent_config_id}
-                </p>
+                <p className="text-xs text-text-muted">{fill(tx("Parent ID: {parent_config_id}"), { parent_config_id: config.parent_config_id })}</p>
               )}
               {config.champion_at && (
-                <p className="text-xs text-text-muted">
-                  Champion since: {formatDateTime(config.champion_at)}
-                </p>
+                <p className="text-xs text-text-muted">{fill(tx("Champion since: {champion_at}"), { champion_at: formatDateTime(config.champion_at) })}</p>
               )}
               {config.config_type === "signal_weights" ? (
                 <WeightBars weights={config.config_json.weights as Record<string, number> | undefined} />
               ) : (
                 <div>
-                  <p className="text-xs font-medium text-text-secondary mb-1">Config JSON</p>
+                  <p className="text-xs font-medium text-text-secondary mb-1">{tx("Config JSON")}</p>
                   <pre className="text-xs bg-surface-2 p-3 rounded-md overflow-auto max-h-48 border border-border">
                     {JSON.stringify(config.config_json, null, 2)}
                   </pre>
@@ -364,7 +359,7 @@ function ConfigRow({
               )}
               {config.metrics_json && (
                 <div>
-                  <p className="text-xs font-medium text-text-secondary mb-1">Metrics</p>
+                  <p className="text-xs font-medium text-text-secondary mb-1">{tx("Metrics")}</p>
                   <pre className="text-xs bg-surface-2 p-3 rounded-md overflow-auto max-h-32 border border-border">
                     {JSON.stringify(config.metrics_json, null, 2)}
                   </pre>
@@ -391,6 +386,7 @@ function PerturbDialog({
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
 }) {
+  const tx = useTx();
   const [configType, setConfigType] = useState("signal_weights");
   const [nVariants, setNVariants] = useState("5");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -400,11 +396,11 @@ function PerturbDialog({
     try {
       const n = Math.min(20, Math.max(1, parseInt(nVariants, 10) || 5));
       const result = await perturbConfigs(configType, n);
-      toast.success(`Generated ${result.created.length} perturbation variant(s)`);
+      toast.success(fill(tx("Generated {n} perturbation variant(s)"), { n: result.created.length }));
       onSuccess();
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to generate perturbations");
+      toast.error(error instanceof Error ? error.message : tx("Failed to generate perturbations"));
     } finally {
       setIsSubmitting(false);
     }
@@ -414,34 +410,32 @@ function PerturbDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Generate Perturbations</DialogTitle>
+          <DialogTitle>{tx("Generate Perturbations")}</DialogTitle>
           <DialogDescription>
-            Create challenger variants from the current active config.
+            {tx("Create challenger variants from the current active config.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="text-sm text-text-secondary bg-surface-2 p-3 rounded border border-border">
-            <p className="font-medium mb-1">What are perturbations?</p>
+            <p className="font-medium mb-1">{tx("What are perturbations?")}</p>
             <p>
-              Perturbations auto-generate challenger config variants to test against the active one in the self-improvement loop.
-              For signal weights, it creates N copies with small random weight noise (renormalized); for prompt templates, it creates 4 fixed reasoning-style variants.
-              Pick how many weight variants to generate (default 5).
+              {tx("Perturbations auto-generate challenger config variants to test against the active one in the self-improvement loop. For signal weights, it creates N copies with small random weight noise (renormalized); for prompt templates, it creates 4 fixed reasoning-style variants. Pick how many weight variants to generate (default 5).")}
             </p>
           </div>
           <div className="space-y-2">
-            <Label>Config Type</Label>
+            <Label>{tx("Config Type")}</Label>
             <Select value={configType} onValueChange={setConfigType}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="signal_weights">Signal Weights</SelectItem>
-                <SelectItem value="prompt_template">Prompt Template</SelectItem>
+                <SelectItem value="signal_weights">{tx("Signal Weights")}</SelectItem>
+                <SelectItem value="prompt_template">{tx("Prompt Template")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Number of Variants (1-20)</Label>
+            <Label>{tx("Number of Variants (1-20)")}</Label>
             <Input
               type="number"
               min={1}
@@ -453,7 +447,7 @@ function PerturbDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
+            {tx("Cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting ? (
@@ -461,7 +455,7 @@ function PerturbDialog({
             ) : (
               <Wand2 className="w-4 h-4 mr-2" />
             )}
-            Generate
+            {tx("Generate")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -490,6 +484,7 @@ function ManualAddDialog({
   onSuccess: () => void;
   configs: ConfigResponse[];
 }) {
+  const tx = useTx();
   // signal_weights is excluded here — it's under automated weekly statistical
   // review (see AUTO_REVIEWED_CONFIG_TYPE) and manual challenger creation for
   // that type is disabled to avoid feeding uncontrolled variants into the
@@ -528,7 +523,7 @@ function ManualAddDialog({
         version_label: versionLabel || undefined,
         description: description || undefined,
       });
-      toast.success("Config created successfully");
+      toast.success(tx("Config created successfully"));
       onSuccess();
       onOpenChange(false);
       // Reset form
@@ -538,7 +533,7 @@ function ManualAddDialog({
       setConfigJson(templateFor("prompt_template", configs));
       setJsonError(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create config");
+      toast.error(error instanceof Error ? error.message : tx("Failed to create config"));
     } finally {
       setIsSubmitting(false);
     }
@@ -548,49 +543,46 @@ function ManualAddDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Manual Add Config</DialogTitle>
+          <DialogTitle>{tx("Manual Add Config")}</DialogTitle>
           <DialogDescription>
-            Create a new configuration manually.
+            {tx("Create a new configuration manually.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Config Type</Label>
+            <Label>{tx("Config Type")}</Label>
             <Select value={configType} onValueChange={handleTypeChange}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="prompt_template">Prompt Template</SelectItem>
-                <SelectItem value="universe">Universe</SelectItem>
+                <SelectItem value="prompt_template">{tx("Prompt Template")}</SelectItem>
+                <SelectItem value="universe">{tx("Universe")}</SelectItem>
               </SelectContent>
             </Select>
+            <p className="text-xs text-text-muted">{fill(tx("Prefilled from the active {n} config — edit in place rather than starting blank."), { n: typeLabel(configType).toLowerCase() })}</p>
             <p className="text-xs text-text-muted">
-              Prefilled from the active {typeLabel(configType).toLowerCase()} config — edit in place rather than starting blank.
-            </p>
-            <p className="text-xs text-text-muted">
-              Signal weights aren't listed here — they're promoted automatically by the weekly
-              statistical review. Use "Generate Perturbations" to seed challenger variants instead.
+              {tx("Signal weights aren't listed here — they're promoted automatically by the weekly statistical review. Use \"Generate Perturbations\" to seed challenger variants instead.")}
             </p>
           </div>
           <div className="space-y-2">
-            <Label>Version Label (optional)</Label>
+            <Label>{tx("Version Label (optional)")}</Label>
             <Input
-              placeholder="e.g. v1.2-manual"
+              placeholder={tx("e.g. v1.2-manual")}
               value={versionLabel}
               onChange={(e) => setVersionLabel(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>Description (optional)</Label>
+            <Label>{tx("Description (optional)")}</Label>
             <Input
-              placeholder="Brief description of this config"
+              placeholder={tx("Brief description of this config")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>Config JSON</Label>
+            <Label>{tx("Config JSON")}</Label>
             <Textarea
               className={`font-mono text-xs min-h-[140px] ${jsonError ? "border-danger" : ""}`}
               value={configJson}
@@ -604,11 +596,11 @@ function ManualAddDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
+            {tx("Cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            Create Config
+            {tx("Create Config")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -627,6 +619,7 @@ function ReviewRow({
   review: ConfigReviewResponse;
   configMap: Map<string, ConfigResponse>;
 }) {
+  const tx = useTx();
   const [expanded, setExpanded] = useState(false);
   const champion = configMap.get(review.champion_id);
   const promoted = review.promoted_id ? configMap.get(review.promoted_id) : null;
@@ -664,22 +657,16 @@ function ReviewRow({
       </div>
       {expanded && (
         <div className="px-4 py-3 bg-surface-2/30 border-b border-border/50 space-y-2">
-          <p className="text-xs text-text-muted">
-            Champion ID: {review.champion_id}
-          </p>
+          <p className="text-xs text-text-muted">{fill(tx("Champion ID: {champion_id}"), { champion_id: review.champion_id })}</p>
           {review.promoted_id && (
-            <p className="text-xs text-text-muted">
-              Promoted ID: {review.promoted_id}
-            </p>
+            <p className="text-xs text-text-muted">{fill(tx("Promoted ID: {promoted_id}"), { promoted_id: review.promoted_id })}</p>
           )}
           {review.rejected_ids.length > 0 && (
-            <p className="text-xs text-text-muted">
-              Rejected: {review.rejected_ids.length} config(s)
-            </p>
+            <p className="text-xs text-text-muted">{fill(tx("Rejected: {n} config(s)"), { n: review.rejected_ids.length })}</p>
           )}
           {review.challenger_results.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-text-secondary mb-1">Challenger Results</p>
+              <p className="text-xs font-medium text-text-secondary mb-1">{tx("Challenger Results")}</p>
               <pre className="text-xs bg-surface-2 p-3 rounded-md overflow-auto max-h-40 border border-border">
                 {JSON.stringify(review.challenger_results, null, 2)}
               </pre>
@@ -696,6 +683,7 @@ function ReviewRow({
 // ---------------------------------------------------------------------------
 
 export function ConfigsTab() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [perturbOpen, setPerturbOpen] = useState(false);
   const [manualAddOpen, setManualAddOpen] = useState(false);
@@ -723,10 +711,10 @@ export function ConfigsTab() {
     setActivatingId(id);
     try {
       await activateConfig(id);
-      toast.success("Config activated");
+      toast.success(tx("Config activated"));
       invalidateAll();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to activate config");
+      toast.error(error instanceof Error ? error.message : tx("Failed to activate config"));
     } finally {
       setActivatingId(null);
     }
@@ -736,10 +724,10 @@ export function ConfigsTab() {
     setSyncingId(id);
     try {
       await syncConfigToDefault(id);
-      toast.success("Config synced to current default");
+      toast.success(tx("Config synced to current default"));
       invalidateAll();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to sync config");
+      toast.error(error instanceof Error ? error.message : tx("Failed to sync config"));
     } finally {
       setSyncingId(null);
     }
@@ -752,7 +740,7 @@ export function ConfigsTab() {
   if (configsQuery.error) {
     return (
       <Card className="p-6">
-        <p className="text-sm text-danger">Failed to load configurations.</p>
+        <p className="text-sm text-danger">{tx("Failed to load configurations.")}</p>
       </Card>
     );
   }
@@ -796,7 +784,7 @@ export function ConfigsTab() {
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-text-muted" />
             <h3 className="text-sm font-semibold text-text-primary">
-              Configurations
+              {tx("Configurations")}
             </h3>
             <Badge variant="secondary" className="text-xs">
               {configs.length}
@@ -805,11 +793,11 @@ export function ConfigsTab() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setManualAddOpen(true)}>
               <Plus className="w-3.5 h-3.5 mr-1.5" />
-              Manual Add
+              {tx("Manual Add")}
             </Button>
             <Button size="sm" onClick={() => setPerturbOpen(true)}>
               <Wand2 className="w-3.5 h-3.5 mr-1.5" />
-              Generate Perturbations
+              {tx("Generate Perturbations")}
             </Button>
           </div>
         </div>
@@ -821,9 +809,9 @@ export function ConfigsTab() {
           <div className="rounded-full bg-surface-2 p-3">
             <SlidersHorizontal size={24} className="text-text-muted" />
           </div>
-          <h3 className="text-sm font-semibold text-text-primary">No Configurations</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{tx("No Configurations")}</h3>
           <p className="text-sm text-text-muted max-w-sm leading-relaxed">
-            Generate perturbations or manually add a config to get started.
+            {tx("Generate perturbations or manually add a config to get started.")}
           </p>
         </Card>
       ) : (
@@ -833,12 +821,12 @@ export function ConfigsTab() {
               <TableRow>
                 <TableHead className="w-8" />
                 <TableHead>Version</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Metrics</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead>{tx("Type")}</TableHead>
+                <TableHead>{tx("Status")}</TableHead>
+                <TableHead>{tx("Source")}</TableHead>
+                <TableHead>{tx("Created")}</TableHead>
+                <TableHead>{tx("Metrics")}</TableHead>
+                <TableHead className="text-right">{tx("Action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -872,10 +860,9 @@ export function ConfigsTab() {
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-sm font-semibold">Review History</CardTitle>
+              <CardTitle className="text-sm font-semibold">{tx("Review History")}</CardTitle>
               <p className="text-xs text-text-muted mt-0.5">
-                A challenger is promoted only once the champion has ≥30 resolved predictions
-                and the challenger clears it on a significance-corrected score and calibration.
+                {tx("A challenger is promoted only once the champion has ≥30 resolved predictions and the challenger clears it on a significance-corrected score and calibration.")}
               </p>
             </div>
             <Button
@@ -885,15 +872,15 @@ export function ConfigsTab() {
               onClick={async () => {
                 try {
                   await triggerReview();
-                  toast.success("Manual review triggered");
+                  toast.success(tx("Manual review triggered"));
                   invalidateAll();
                 } catch (error) {
-                  toast.error(error instanceof Error ? error.message : "Failed to trigger review");
+                  toast.error(error instanceof Error ? error.message : tx("Failed to trigger review"));
                 }
               }}
             >
               <Wand2 className="w-3.5 h-3.5 mr-1.5" />
-              Trigger Manual Review
+              {tx("Trigger Manual Review")}
             </Button>
           </div>
         </CardHeader>
@@ -905,9 +892,9 @@ export function ConfigsTab() {
             </div>
           ) : reviews.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-6 text-center space-y-2">
-              <p className="text-sm text-text-muted">No reviews yet.</p>
+              <p className="text-sm text-text-muted">{tx("No reviews yet.")}</p>
               <p className="text-xs text-text-muted">
-                Trigger a manual review or wait for scheduled reviews.
+                {tx("Trigger a manual review or wait for scheduled reviews.")}
               </p>
             </div>
           ) : (
@@ -915,10 +902,10 @@ export function ConfigsTab() {
               {/* Header row */}
               <div className="flex items-center gap-4 px-4 py-2 text-xs font-medium text-text-secondary border-b border-border">
                 <div className="w-5" />
-                <span className="w-28 shrink-0">Date</span>
-                <span className="shrink-0">Type</span>
-                <span className="flex-1">Champion</span>
-                <span className="shrink-0">Promoted</span>
+                <span className="w-28 shrink-0">{tx("Date")}</span>
+                <span className="shrink-0">{tx("Type")}</span>
+                <span className="flex-1">{tx("Champion")}</span>
+                <span className="shrink-0">{tx("Promoted")}</span>
               </div>
               {reviews.map((review) => (
                 <ReviewRow key={review.id} review={review} configMap={configMap} />

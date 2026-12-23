@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "../../../components/ui/dropdown-menu";
 import { cn } from "../../../lib/utils";
+import { useTx } from "../../../lib/pageText";
 
 export interface QuantLabView {
   id: string;
@@ -67,6 +68,7 @@ interface QuantLabHeaderProps {
 }
 
 function MoreViewsMenu({ currentId }: { currentId: string }) {
+  const tx = useTx();
   const current = MORE_VIEW_GROUPS.flatMap((group) => group.views).find((view) => view.id === currentId);
   return (
     <DropdownMenu>
@@ -81,19 +83,19 @@ function MoreViewsMenu({ currentId }: { currentId: string }) {
           )}
         >
           {/* The size sits on the span: the global `button { font: inherit }` rule beats a size on the button. */}
-          <span className="text-sm">{current ? current.label : "More views"}</span>
+          <span className="text-sm">{tx(current ? current.label : "More views")}</span>
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
         {MORE_VIEW_GROUPS.map((group) => (
           <DropdownMenuGroup key={group.label}>
-            <DropdownMenuLabel className="text-xs uppercase tracking-wide">{group.label}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs uppercase tracking-wide">{tx(group.label)}</DropdownMenuLabel>
             {group.views.map((view) => (
               <DropdownMenuItem key={view.id} asChild className={cn("min-h-11 sm:min-h-0", view.id === currentId && "text-accent")}>
                 <Link to={`/quantlab/${view.id}`} className="flex flex-col items-start">
-                  <span>{view.label}</span>
-                  {view.hint && <span className="text-[11px] font-normal text-text-muted">{view.hint}</span>}
+                  <span>{tx(view.label)}</span>
+                  {view.hint && <span className="text-[11px] font-normal text-text-muted">{tx(view.hint)}</span>}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -107,6 +109,7 @@ function MoreViewsMenu({ currentId }: { currentId: string }) {
 export function QuantLabHeader({
   onRefresh,
 }: QuantLabHeaderProps) {
+  const tx = useTx();
   const location = useLocation();
   const segments = location.pathname.split("/").filter(Boolean);
   const viewId = segments.at(-1) ?? "overview";
@@ -115,14 +118,14 @@ export function QuantLabHeader({
     <div className="space-y-4">
       <PageHeader
         title="Quant Lab"
-        subtitle="Risk, allocation, Monte Carlo and backtests on your book."
+        subtitle={tx("Risk, allocation, Monte Carlo and backtests on your book.")}
         icon={<FlaskConical className="h-6 w-6" />}
         actions={
           <>
             <Button asChild variant="outline" size="sm">
-              <Link to="/portfolio/holdings"><BarChart3 className="mr-2 h-4 w-4" />Portfolio</Link>
+              <Link to="/portfolio/holdings"><BarChart3 className="mr-2 h-4 w-4" />{tx("Portfolio")}</Link>
             </Button>
-            <Button size="icon" variant="ghost" title="Refresh view data" aria-label="Refresh view data" onClick={onRefresh}>
+            <Button size="icon" variant="ghost" title={tx("Refresh view data")} aria-label={tx("Refresh view data")} onClick={onRefresh}>
               <RefreshCw className="h-4 w-4" />
             </Button>
           </>
@@ -132,7 +135,7 @@ export function QuantLabHeader({
       <div className="flex items-stretch">
         <TabNav
           tabs={PRIMARY_TABS}
-          ariaLabel="Quant Lab views"
+          ariaLabel={tx("Quant Lab views")}
           className="mx-0 min-w-0 flex-1 px-0 lg:mx-0 lg:px-0"
         />
         <MoreViewsMenu currentId={viewId} />

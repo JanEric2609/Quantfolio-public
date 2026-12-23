@@ -11,8 +11,10 @@ import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
 import { MetricTooltip } from "../../../components/composed/MetricTooltip";
 import { XCircle, Grid3x3 } from "lucide-react";
+import { useTx } from "../../../lib/pageText";
 
 export function CorrelationFactorsView() {
+  const tx = useTx();
   const corr = useCorrelationMatrix();
   const factors = useQuantFactors();
   const [pair, setPair] = useState<[string, string]>();
@@ -35,8 +37,8 @@ export function CorrelationFactorsView() {
     return (
       <EmptyState
         icon={XCircle}
-        title="Failed to load correlation data"
-        body={corr.error instanceof Error ? corr.error.message : "An unexpected error occurred."}
+        title={tx("Failed to load correlation data")}
+        body={corr.error instanceof Error ? corr.error.message : tx("An unexpected error occurred.")}
       />
     );
   }
@@ -45,8 +47,8 @@ export function CorrelationFactorsView() {
     return (
       <EmptyState
         icon={Grid3x3}
-        title="Add more holdings"
-        body="A correlation matrix needs at least 2 assets with price history."
+        title={tx("Add more holdings")}
+        body={tx("A correlation matrix needs at least 2 assets with price history.")}
       />
     );
   }
@@ -59,10 +61,10 @@ export function CorrelationFactorsView() {
     : null;
 
   const metrics: MetricItem[] = [
-    { label: "Assets", value: String(assetCount), metricKey: "assets_count", metricValue: assetCount },
-    { label: "Factors", value: String(factorCount), metricKey: "factors_count", metricValue: factorCount },
+    { label: tx("Assets"), value: String(assetCount), metricKey: "assets_count", metricValue: assetCount },
+    { label: tx("Factors"), value: String(factorCount), metricKey: "factors_count", metricValue: factorCount },
     {
-      label: "Pair Correlation",
+      label: tx("Pair Correlation"),
       value: formatNumber(lastPairCorr, { digits: 3 }),
       metricKey: "pair_correlation",
       metricValue: lastPairCorr,
@@ -77,7 +79,7 @@ export function CorrelationFactorsView() {
         <Tabs defaultValue="matrix">
           <TabsList>
             <TabsTrigger value="matrix">Matrix</TabsTrigger>
-            <TabsTrigger value="factors">Factors</TabsTrigger>
+            <TabsTrigger value="factors">{tx("Factors")}</TabsTrigger>
           </TabsList>
           <TabsContent value="matrix" className="space-y-3">
             <section
@@ -85,7 +87,7 @@ export function CorrelationFactorsView() {
               style={{ background: "rgb(var(--c-surface))" }}
             >
               <HeatmapChart
-                ariaLabel="Portfolio correlation matrix"
+                ariaLabel={tx("Portfolio correlation matrix")}
                 className="h-96"
                 rows={corr.data?.assets ?? []}
                 cols={corr.data?.assets ?? []}
@@ -123,7 +125,7 @@ export function CorrelationFactorsView() {
                 </div>
                 <RollingBetaChart
                   name="Rolling correlation"
-                  yName="Correlation"
+                  yName={tx("Correlation")}
                   timeline={rolling.data?.timeline ?? []}
                 />
               </section>

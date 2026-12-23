@@ -14,12 +14,14 @@ import { SummaryStrip } from "../components/SummaryStrip";
 import type { MetricItem } from "../components/SummaryStrip";
 import { Database } from "lucide-react";
 import { BrokerBadge, BrokerFilterToggle, matchesBroker, useBrokerFilter } from "../../../components/portfolio/BrokerFilter";
+import { useTx, fill } from "../../../lib/pageText";
 
 const pct = (v?: number | null) => formatPercent(v, { digits: 2 });
 const num = (v?: number | null) => formatNumber(v, { digits: 3 });
 const fmt = (v?: number | string | null) => (v == null ? "—" : formatCurrency(Number(v), "EUR"));
 
 export function RealHoldingsView() {
+  const tx = useTx();
   const { data, isLoading } = useRealHoldings();
   const allPositions = data?.positions ?? [];
   const brokerFilter = useBrokerFilter(allPositions.map((p) => p.source));
@@ -38,16 +40,16 @@ export function RealHoldingsView() {
   if (isLoading)
     return (
       <div className="p-4 text-sm text-text-secondary">
-        Loading real holdings...
+        {tx("Loading real holdings...")}
       </div>
     );
   if (!data || data.position_count === 0)
     return (
       <EmptyState
         icon={Database}
-        title="No synced positions found"
-        description="Sync DKB, Scalable Capital or Trading 212 first, then backfill price data to activate analytics."
-        actionLabel={backfill.isRunning ? "Backfilling..." : "Backfill prices now"}
+        title={tx("No synced positions found")}
+        description={tx("Sync DKB, Scalable Capital or Trading 212 first, then backfill price data to activate analytics.")}
+        actionLabel={backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")}
         onAction={() => backfill.start()}
       />
     );
@@ -68,10 +70,10 @@ export function RealHoldingsView() {
   const withTicker = positions.filter((p) => p.ticker).length;
 
   const metrics: MetricItem[] = [
-    { label: filtered ? "Depot Value" : "Total Value", value: fmt(filtered ? shownTotal : data.total_value) },
-    { label: "Positions", value: String(positions.length) },
-    { label: "With Ticker", value: String(withTicker) },
-    { label: "ISIN Only", value: String(positions.length - withTicker) },
+    { label: filtered ? tx("Depot Value") : tx("Total Value"), value: fmt(filtered ? shownTotal : data.total_value) },
+    { label: tx("Positions"), value: String(positions.length) },
+    { label: tx("With Ticker"), value: String(withTicker) },
+    { label: tx("ISIN Only"), value: String(positions.length - withTicker) },
   ];
   const depotTotals = Object.entries(data.by_broker ?? {});
 
@@ -79,11 +81,11 @@ export function RealHoldingsView() {
   // fallback (no data yet) can't satisfy the full non-optional shape.
   const riskMetrics: Partial<Omit<QuantRiskMetrics, "drawdown">> = summaryQ.data?.metrics ?? {};
   const riskScorecard: MetricItem[] = [
-    { label: "Sharpe", value: num(riskMetrics.sharpe) },
-    { label: "Sortino", value: num(riskMetrics.sortino) },
-    { label: "Max DD", value: summaryQ.data?.max_drawdown?.max_drawdown != null ? pct(summaryQ.data.max_drawdown.max_drawdown) : "-" },
-    { label: "CVaR 95%", value: num(riskMetrics.historical_cvar) },
-    { label: "Beta", value: num(riskMetrics.beta) },
+    { label: tx("Sharpe"), value: num(riskMetrics.sharpe) },
+    { label: tx("Sortino"), value: num(riskMetrics.sortino) },
+    { label: tx("Max DD"), value: summaryQ.data?.max_drawdown?.max_drawdown != null ? pct(summaryQ.data.max_drawdown.max_drawdown) : "-" },
+    { label: tx("CVaR 95%"), value: num(riskMetrics.historical_cvar) },
+    { label: tx("Beta"), value: num(riskMetrics.beta) },
     { label: "Alpha", value: riskMetrics.alpha != null ? pct(riskMetrics.alpha) : "-" },
   ];
 
@@ -101,26 +103,26 @@ export function RealHoldingsView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <BrokerFilterToggle brokers={brokerFilter.brokers} value={brokerFilter.filter} onChange={brokerFilter.setFilter} />
           <span className="ml-auto text-xs text-text-muted">
-            Positions are snapshotted and tickers resolved after every sync and each evening.
+            {tx("Positions are snapshotted and tickers resolved after every sync and each evening.")}
           </span>
         </div>
 
         {depotTotals.length > 1 && (
-          <section className="rounded-xl bg-surface p-4" aria-label="Per depot">
-            <h2 className="mb-2 text-sm font-semibold text-text-primary">Per depot</h2>
+          <section className="rounded-xl bg-surface p-4" aria-label={tx("Per depot")}>
+            <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Per depot")}</h2>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {depotTotals.map(([source, depot]) => (
                 <div key={source} className="rounded p-2 text-xs bg-surface-2">
                   <div className="flex items-center gap-1.5">
                     <BrokerBadge source={source} />
-                    <span className="text-text-secondary">{depot.position_count} positions · {pct(depot.weight)}</span>
+                    <span className="text-text-secondary">{fill(tx("{position_count} positions · {weight}"), { position_count: depot.position_count, weight: pct(depot.weight) })}</span>
                   </div>
                   <div className="mt-1 text-sm font-medium" style={{ fontFamily: '"JetBrains Mono", monospace' }}>{fmt(depot.total_value)}</div>
                   <DepotPnl depot={depot} />
                 </div>
               ))}
               <div className="rounded p-2 text-xs bg-surface-2">
-                <div className="text-text-secondary">All depots</div>
+                <div className="text-text-secondary">{tx("All depots")}</div>
                 <div className="mt-1 text-sm font-medium" style={{ fontFamily: '"JetBrains Mono", monospace' }}>{fmt(data.total_value)}</div>
                 <DepotPnl
                   depot={depotTotals.reduce(
@@ -142,17 +144,17 @@ export function RealHoldingsView() {
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
             <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
-                Allocation by Ticker
+                {tx("Allocation by Ticker")}
               </h2>
               <DonutChart
-                ariaLabel="Real holdings allocation"
+                ariaLabel={tx("Real holdings allocation")}
                 className="h-72"
                 slices={slices}
               />
             </section>
             <section className="rounded-xl bg-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-text-primary">
-                Positions
+                {tx("Positions")}
               </h2>
               <div className="max-h-72 space-y-1 overflow-y-auto">
                 {positions.map((p) => {
@@ -193,16 +195,16 @@ export function RealHoldingsView() {
 
         {filtered && (
           <p className="text-xs text-text-muted">
-            The risk metrics, factor exposures and rebalancing below cover every depot together.
+            {tx("The risk metrics, factor exposures and rebalancing below cover every depot together.")}
           </p>
         )}
 
         {/* Risk Scorecard */}
         <section className="rounded-xl bg-surface p-4">
           <h2 className="mb-2 text-sm font-semibold text-text-primary">
-            Risk Metrics
+            {tx("Risk Metrics")}
             {summaryQ.isLoading && (
-              <span className="ml-2 text-xs text-text-muted">Loading...</span>
+              <span className="ml-2 text-xs text-text-muted">{tx("Loading...")}</span>
             )}
           </h2>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -227,9 +229,9 @@ export function RealHoldingsView() {
         {factorEntries.length > 0 && (
           <section className="rounded-xl bg-surface p-4">
             <h2 className="mb-2 text-sm font-semibold text-text-primary">
-              Factor Exposures
+              {tx("Factor Exposures")}
               {riskQ.isLoading && (
-                <span className="ml-2 text-xs text-text-muted">Loading...</span>
+                <span className="ml-2 text-xs text-text-muted">{tx("Loading...")}</span>
               )}
             </h2>
             <div className="space-y-2">
@@ -291,7 +293,8 @@ export function RealHoldingsView() {
 }
 
 function DepotPnl({ depot }: { depot: { cost_basis: number; costed_value: number; unrealized_pnl: number; total_value: number } }) {
-  if (depot.cost_basis <= 0) return <div className="text-text-muted">No purchase cost known</div>;
+  const tx = useTx();
+  if (depot.cost_basis <= 0) return <div className="text-text-muted">{tx("No purchase cost known")}</div>;
   const ratio = depot.unrealized_pnl / depot.cost_basis;
   return (
     <div>
@@ -300,7 +303,7 @@ function DepotPnl({ depot }: { depot: { cost_basis: number; costed_value: number
       </span>{" "}
       <span className="text-text-muted">unrealised</span>
       {depot.costed_value < depot.total_value - 0.005 && (
-        <div className="text-text-muted">covers the {fmt(depot.costed_value)} with a known cost</div>
+        <div className="text-text-muted">{fill(tx("covers the {costed_value} with a known cost"), { costed_value: fmt(depot.costed_value) })}</div>
       )}
     </div>
   );

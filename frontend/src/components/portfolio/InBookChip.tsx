@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { formatCurrency, formatPercent } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 
 export interface PositionShare {
   held: boolean;
@@ -13,6 +14,7 @@ export interface PositionShare {
 
 /** "In your book: 4 % (1.234 €)" on an asset page, linking to the X-ray; nothing when the real book does not hold it. */
 export function InBookChip({ ticker, isin }: { ticker?: string; isin?: string }) {
+  const tx = useTx();
   const q = useQuery({
     queryKey: ["portfolio", "position-share", ticker ?? "", isin ?? ""],
     queryFn: () => {
@@ -30,8 +32,6 @@ export function InBookChip({ ticker, isin }: { ticker?: string; isin?: string })
       to="/portfolio/risk"
       className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/15"
       data-testid="in-book-chip"
-    >
-      In your book: {formatPercent(q.data.share, { digits: 1 })} ({formatCurrency(q.data.value_eur, "EUR")})
-    </Link>
+    >{fill(tx("In your book: {share} ({value_eur})"), { share: formatPercent(q.data.share, { digits: 1 }), value_eur: formatCurrency(q.data.value_eur, "EUR") })}</Link>
   );
 }

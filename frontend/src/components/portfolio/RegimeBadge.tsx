@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type RegimeCurrent, type RegimeLabel } from "../../lib/api";
 import { Badge } from "../ui/badge";
 import { formatDate } from "../../lib/format";
+import { useTx } from "../../lib/pageText";
 
 const LABEL_VARIANT: Record<RegimeLabel, "success" | "danger" | "secondary"> = {
   bull: "success",
@@ -17,6 +18,7 @@ const LABEL_VARIANT: Record<RegimeLabel, "success" | "danger" | "secondary"> = {
  * Renders nothing until a regime snapshot exists (backend-first, minimal).
  */
 export function RegimeBadge() {
+  const tx = useTx();
   const { data } = useQuery({
     queryKey: ["regime-current"],
     queryFn: () => api<RegimeCurrent>("/api/data/regime/current"),
@@ -36,11 +38,11 @@ export function RegimeBadge() {
 
   return (
     <div className="flex items-center gap-2" title={title}>
-      <span className="text-xs text-text-secondary">Regime</span>
+      <span className="text-xs text-text-secondary">{tx("Regime")}</span>
       <Badge variant={variant} className={`capitalize${stale ? " opacity-50 grayscale" : ""}`}>
         {data.label}
       </Badge>
-      {data.crisis && <Badge variant="warning">Crisis</Badge>}
+      {data.crisis && <Badge variant="warning">{tx("Crisis")}</Badge>}
     </div>
   );
 }

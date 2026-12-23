@@ -6,6 +6,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../ui/tooltip";
+import { useTx, fill } from "../../lib/pageText";
 
 export type ConcernSeverity = "warn" | "info";
 
@@ -99,24 +100,24 @@ export function concernSlug(raw: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
-export function resolveConcernMeta(raw: string): ConcernMeta {
+export function resolveConcernMeta(raw: string, tx: (en: string) => string = (en) => en): ConcernMeta {
   const known = CONCERN_LABELS[raw];
-  if (known) return known;
+  if (known) return { ...known, label: tx(known.label), hint: tx(known.hint) };
   const stale = STALE_PATTERN.exec(raw);
   if (stale) {
     return {
-      label: `${stale[1]} price data stale`,
+      label: fill(tx("{n} price data stale"), { n: stale[1] }),
       severity: "warn",
-      hint: "Data ends at the shown date; metrics may be distorted.",
+      hint: tx("Data ends at the shown date; metrics may be distorted."),
     };
   }
   const earnings = EARNINGS_PATTERN.exec(raw);
   if (earnings) {
     const days = Number(earnings[2]);
     return {
-      label: days === 0 ? "Earnings today" : `Earnings in ${days} day${days === 1 ? "" : "s"}`,
+      label: days === 0 ? tx("Earnings today") : fill(tx(days === 1 ? "Earnings in {days} day" : "Earnings in {days} days"), { days }),
       severity: "warn",
-      hint: `The company reports on ${earnings[1]}. The price often moves several times a normal day's range on the report, in either direction. Buying before it is a bet on the result.`,
+      hint: fill(tx("The company reports on {n}. The price often moves several times a normal day's range on the report, in either direction. Buying before it is a bet on the result."), { n: earnings[1] }),
     };
   }
   return { label: raw, severity: "info", hint: raw };
@@ -128,7 +129,8 @@ interface ConcernBadgesProps {
 }
 
 function ConcernBadge({ raw }: { raw: string }) {
-  const meta = resolveConcernMeta(raw);
+  const tx = useTx();
+  const meta = resolveConcernMeta(raw, tx);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -154,6 +156,7 @@ function ConcernBadge({ raw }: { raw: string }) {
 }
 
 function MoreConcernsBadge({ hidden }: { hidden: string[] }) {
+  const tx = useTx();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -162,13 +165,13 @@ function MoreConcernsBadge({ hidden }: { hidden: string[] }) {
           data-testid="concern-badge-more"
           className="cursor-help px-2 py-0 text-[10px] font-medium"
         >
-          +{hidden.length} more
+          +{hidden.length} {tx("more")}
         </Badge>
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-xs">
         <ul className="space-y-1.5">
           {hidden.map((raw, i) => {
-            const meta = resolveConcernMeta(raw);
+            const meta = resolveConcernMeta(raw, tx);
             return (
               <li key={`${raw}-${i}`} className="space-y-0.5">
                 <p className="text-xs font-semibold">

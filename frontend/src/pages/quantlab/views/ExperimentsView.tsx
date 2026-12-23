@@ -12,9 +12,11 @@ import { useExperimentRun } from "../hooks/useExperimentRun";
 import { useExperiments } from "../hooks/useExperiments";
 import { useGraveyard } from "../hooks/useGraveyard";
 import { FlaskConical, XCircle } from "lucide-react";
+import { useTx, fill } from "../../../lib/pageText";
 
 /** Start an experiment: a name, one ticker (the runner tests the first) and one of the two strategies the runner knows (POST /api/quant/experiments). */
 function NewExperiment() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ name: "", ticker: "EUNL.DE", strategy_type: "momentum", benchmark_symbol: "EUNL.DE" });
@@ -33,35 +35,36 @@ function NewExperiment() {
       queryClient.invalidateQueries({ queryKey: ["quant", "experiments"] });
       setOpen(false);
       setV({ ...v, name: "" });
-      toast.success("Experiment created");
+      toast.success(tx("Experiment created"));
     },
-    onError: (err: Error) => toast.error(`Failed to create: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to create: {message}"), { message: err.message })),
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (v.name.trim() && v.ticker.trim()) create.mutate();
   };
   if (!open) {
-    return <Button size="sm" variant="outline" type="button" onClick={() => setOpen(true)}>New experiment</Button>;
+    return <Button size="sm" variant="outline" type="button" onClick={() => setOpen(true)}>{tx("New experiment")}</Button>;
   }
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3 text-xs" data-testid="new-experiment">
-      <label className="space-y-1"><span className="block text-text-muted">Name</span><Input aria-label="Experiment name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} className="w-44" /></label>
-      <label className="space-y-1"><span className="block text-text-muted">Ticker</span><Input aria-label="Experiment ticker" value={v.ticker} onChange={(e) => setV({ ...v, ticker: e.target.value })} className="w-32" /></label>
-      <label className="space-y-1"><span className="block text-text-muted">Strategy</span>
-        <select aria-label="Experiment strategy" className="h-9 rounded-md border border-border bg-surface px-2 text-sm" value={v.strategy_type} onChange={(e) => setV({ ...v, strategy_type: e.target.value })}>
+      <label className="space-y-1"><span className="block text-text-muted">{tx("Name")}</span><Input aria-label={tx("Experiment name")} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} className="w-44" /></label>
+      <label className="space-y-1"><span className="block text-text-muted">{tx("Ticker")}</span><Input aria-label={tx("Experiment ticker")} value={v.ticker} onChange={(e) => setV({ ...v, ticker: e.target.value })} className="w-32" /></label>
+      <label className="space-y-1"><span className="block text-text-muted">{tx("Strategy")}</span>
+        <select aria-label={tx("Experiment strategy")} className="h-9 rounded-md border border-border bg-surface px-2 text-sm" value={v.strategy_type} onChange={(e) => setV({ ...v, strategy_type: e.target.value })}>
           <option value="momentum">Momentum</option>
-          <option value="buy_hold">Buy and hold</option>
+          <option value="buy_hold">{tx("Buy and hold")}</option>
         </select>
       </label>
-      <label className="space-y-1"><span className="block text-text-muted">Benchmark</span><Input aria-label="Experiment benchmark" value={v.benchmark_symbol} onChange={(e) => setV({ ...v, benchmark_symbol: e.target.value })} className="w-28" /></label>
-      <Button size="sm" type="submit" disabled={!v.name.trim() || !v.ticker.trim() || create.isPending}>{create.isPending ? "Saving…" : "Create"}</Button>
-      <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
+      <label className="space-y-1"><span className="block text-text-muted">{tx("Benchmark")}</span><Input aria-label={tx("Experiment benchmark")} value={v.benchmark_symbol} onChange={(e) => setV({ ...v, benchmark_symbol: e.target.value })} className="w-28" /></label>
+      <Button size="sm" type="submit" disabled={!v.name.trim() || !v.ticker.trim() || create.isPending}>{create.isPending ? tx("Saving…") : tx("Create")}</Button>
+      <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>{tx("Cancel")}</Button>
     </form>
   );
 }
 
 export function ExperimentsView() {
+  const tx = useTx();
   const experiments = useExperiments();
   const graveyard = useGraveyard();
   const run = useExperimentRun();
@@ -84,8 +87,8 @@ export function ExperimentsView() {
     return (
       <EmptyState
         icon={XCircle}
-        title="Failed to load experiments"
-        body={experiments.error instanceof Error ? experiments.error.message : "An unexpected error occurred."}
+        title={tx("Failed to load experiments")}
+        body={experiments.error instanceof Error ? experiments.error.message : tx("An unexpected error occurred.")}
       />
     );
   }
@@ -96,16 +99,16 @@ export function ExperimentsView() {
   return (
     <Tabs defaultValue="active" className="space-y-3">
       <TabsList>
-        <TabsTrigger value="active">Active</TabsTrigger>
-        <TabsTrigger value="graveyard">Graveyard</TabsTrigger>
+        <TabsTrigger value="active">{tx("Active")}</TabsTrigger>
+        <TabsTrigger value="graveyard">{tx("Graveyard")}</TabsTrigger>
       </TabsList>
       <TabsContent value="active" className="space-y-3">
         <NewExperiment />
         {experimentList.length === 0 ? (
           <EmptyState
             icon={FlaskConical}
-            title="No experiments yet"
-            body="Create an experiment to start backtesting strategies."
+            title={tx("No experiments yet")}
+            body={tx("Create an experiment to start backtesting strategies.")}
           />
         ) : (
           <div className="space-y-2">
@@ -138,7 +141,7 @@ export function ExperimentsView() {
                     run.mutate(experiment.id);
                   }}
                 >
-                  Run
+                  {tx("Run")}
                 </Button>
               </div>
             ))}
@@ -149,8 +152,8 @@ export function ExperimentsView() {
         {graveyardList.length === 0 ? (
           <EmptyState
             icon={FlaskConical}
-            title="Graveyard is empty"
-            body="Rejected or deprecated experiments will appear here."
+            title={tx("Graveyard is empty")}
+            body={tx("Rejected or deprecated experiments will appear here.")}
           />
         ) : (
           <div className="space-y-2">

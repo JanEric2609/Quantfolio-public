@@ -16,6 +16,7 @@ import {
   SheetDescription,
 } from "../../../components/ui/sheet";
 import { Table } from "../../../components/ui/table";
+import { useTx } from "../../../lib/pageText";
 
 const TYPE_META: Record<
   RecentRun["type"],
@@ -34,6 +35,7 @@ function statusVariant(status: string): "success" | "danger" | "warning" | "seco
 }
 
 export function RunsView() {
+  const tx = useTx();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<RecentRun | null>(null);
 
@@ -58,8 +60,8 @@ export function RunsView() {
     return (
       <EmptyState
         icon={AlertCircle}
-        title="Couldn't load runs"
-        description="An error occurred while fetching recent runs. Try again in a moment."
+        title={tx("Couldn't load runs")}
+        description={tx("An error occurred while fetching recent runs. Try again in a moment.")}
       />
     );
   }
@@ -68,8 +70,8 @@ export function RunsView() {
     return (
       <EmptyState
         icon={History}
-        title="No runs yet"
-        description="Run a quant experiment or a strategy backtest and it will show up here."
+        title={tx("No runs yet")}
+        description={tx("Run a quant experiment or a strategy backtest and it will show up here.")}
       />
     );
   }
@@ -80,11 +82,11 @@ export function RunsView() {
         <Table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line bg-surface text-[10px] uppercase tracking-wider text-text-muted">
-              <th className="px-3 py-2 text-left">Type</th>
-              <th className="px-3 py-2 text-left">Name</th>
-              <th className="px-3 py-2 text-left">Status</th>
-              <th className="px-3 py-2 text-right">Metric</th>
-              <th className="px-3 py-2 text-right">When</th>
+              <th className="px-3 py-2 text-left">{tx("Type")}</th>
+              <th className="px-3 py-2 text-left">{tx("Name")}</th>
+              <th className="px-3 py-2 text-left">{tx("Status")}</th>
+              <th className="px-3 py-2 text-right">{tx("Metric")}</th>
+              <th className="px-3 py-2 text-right">{tx("When")}</th>
             </tr>
           </thead>
           <tbody>
@@ -100,7 +102,7 @@ export function RunsView() {
                   <td className="px-3 py-2">
                     <Badge variant={meta.badge} className="gap-1 text-[10px]">
                       <Icon className="h-3 w-3" />
-                      {meta.label}
+                      {tx(meta.label)}
                     </Badge>
                   </td>
                   <td className="px-3 py-2">
@@ -136,13 +138,13 @@ export function RunsView() {
                   {selected.title}
                 </SheetTitle>
                 <SheetDescription className="capitalize">
-                  {TYPE_META[selected.type].label} · {selected.subtitle}
+                  {tx(TYPE_META[selected.type].label)} · {selected.subtitle}
                 </SheetDescription>
               </SheetHeader>
 
               <div className="mt-4 space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-text-muted">Status</span>
+                  <span className="text-text-muted">{tx("Status")}</span>
                   <Badge variant={statusVariant(selected.status)} className="capitalize">
                     {selected.status}
                   </Badge>
@@ -154,11 +156,11 @@ export function RunsView() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-text-muted">When</span>
+                  <span className="text-text-muted">{tx("When")}</span>
                   <span className="text-text-secondary">{formatDateTime(selected.created_at)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-text-muted">Run ID</span>
+                  <span className="text-text-muted">{tx("Run ID")}</span>
                   <span className="truncate pl-3 font-mono text-[11px] text-text-secondary">{selected.id}</span>
                 </div>
               </div>
@@ -169,7 +171,7 @@ export function RunsView() {
                 onClick={() => navigate(TYPE_META[selected.type].route)}
               >
                 <ExternalLink className="h-4 w-4" />
-                Open in {TYPE_META[selected.type].label}
+                {tx("Open in")}{" "}{tx(TYPE_META[selected.type].label)}
               </Button>
             </>
           )}
