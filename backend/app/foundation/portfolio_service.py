@@ -22,6 +22,7 @@ from app.foundation.models.entities import (
     Portfolio,
     PortfolioSnapshot,
     PriceCache,
+    Security,
 )
 from app.foundation.live_positions import (
     BROKER_LABELS,
@@ -705,6 +706,20 @@ def invalidate_wealth_cache(user_id: str) -> None:
     _wealth_cache.pop(user_id, None)
 
 
+def ter_by_isin(db: Session, isins: list[str]) -> dict[str, float]:
+    """Yearly fund cost in percent per ISIN: the security master first, else the best-known listing (``Asset``)."""
+    if not isins:
+        return {}
+    found: dict[str, float] = {}
+    for isin, ter in db.query(Security.isin, Security.ter).filter(Security.isin.in_(isins), Security.ter.isnot(None)):
+        found[isin] = float(ter)
+    missing = [i for i in isins if i not in found]
+    if missing:
+        for isin, ter in db.query(Asset.isin, Asset.ter).filter(Asset.isin.in_(missing), Asset.ter.isnot(None)):
+            found.setdefault(isin, float(ter))
+    return found
+
+
 def wealth_summary(db: Session, user_id: str) -> dict:
     """Return wealth summary with short TTL cache to avoid redundant reconciliation.
 
@@ -768,6 +783,10 @@ def wealth_summary(db: Session, user_id: str) -> dict:
                 "currency": holding.currency,
             }
         )
+
+    ters = ter_by_isin(db, [p["isin"] for p in positions if p["isin"]])
+    for p in positions:
+        p["ter_pct"] = ters.get(p["isin"]) if p["isin"] else None
 
     total_value = cash_value + dkb_security_value + broker_security_value + manual_value
     thirty_days_ago = date.today() - timedelta(days=30)

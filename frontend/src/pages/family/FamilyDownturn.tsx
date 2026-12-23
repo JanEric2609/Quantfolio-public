@@ -75,6 +75,8 @@ export function FamilyDownturn() {
     queryFn: () => api<MarketHistoryPoint[]>(`/api/market/history/${MARKET}?days=3650`),
     staleTime: 3600_000,
   });
+  const wealth = useWealth();
+  const invested = wealth.data?.security_value ?? wealth.data?.total_value ?? 0;
   const points = Array.isArray(history.data) ? history.data : [];
   if (points.length < 250) return null;
   const falls = worstFalls(points);
@@ -88,6 +90,7 @@ export function FamilyDownturn() {
           {falls.map((f) => (
             <li key={f.peak}>
               {t("downFall").replace("{depth}", formatPercent(Math.abs(f.depth), { digits: 0 })).replace("{year}", f.peak.slice(0, 4))}{" "}
+              {invested > 0 ? `${t("downMoney").replace("{amount}", formatCurrency(invested * Math.abs(f.depth)))} ` : ""}
               {f.recovered ? t("downBack").replace("{months}", String(monthsBetween(f.trough, f.recovered))) : t("downNot")}
             </li>
           ))}

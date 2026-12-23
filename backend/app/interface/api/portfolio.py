@@ -16,11 +16,11 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Asset, ConnectedAccount, Holding, PortfolioSnapshot, Security, TargetAllocation, TransactionLog, WatchlistItem, User
+from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Asset, ConnectedAccount, Holding, PortfolioSnapshot, TargetAllocation, TransactionLog, WatchlistItem, User
 from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
-from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, wealth_summary
+from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, ter_by_isin, wealth_summary
 from app.interface.api.params import DaysQuery, ROWS_BOUND
 
 logger = logging.getLogger(__name__)
@@ -93,24 +93,10 @@ def list_holdings(
         .all()
     )
     out = [HoldingOut.model_validate(h) for h in holdings]
-    ters = _ter_by_isin(db, [h.isin for h in out if h.isin])
+    ters = ter_by_isin(db, [h.isin for h in out if h.isin])
     for row in out:
         row.ter_pct = ters.get(row.isin) if row.isin else None
     return out
-
-
-def _ter_by_isin(db: Session, isins: list[str]) -> dict[str, float]:
-    """Yearly fund cost in percent per ISIN: the security master first, else the best-known listing (``Asset``)."""
-    if not isins:
-        return {}
-    found: dict[str, float] = {}
-    for isin, ter in db.query(Security.isin, Security.ter).filter(Security.isin.in_(isins), Security.ter.isnot(None)):
-        found[isin] = float(ter)
-    missing = [i for i in isins if i not in found]
-    if missing:
-        for isin, ter in db.query(Asset.isin, Asset.ter).filter(Asset.isin.in_(missing), Asset.ter.isnot(None)):
-            found.setdefault(isin, float(ter))
-    return found
 
 
 @router.get("/instrument-search")

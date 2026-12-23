@@ -5,6 +5,14 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "Fund costs": "Fondskosten",
+  "About {amount} a year.": "Etwa {amount} im Jahr.",
+  "Over 10 years about {ten}, over 20 years about {twenty}.": "In 10 Jahren etwa {ten}, in 20 Jahren etwa {twenty}.",
+  "An estimate for today's funds, if they grew 5 % a year. The fund takes these costs itself; you get no bill.": "Eine Schätzung für Ihre heutigen Fonds, falls sie 5 % im Jahr wachsen. Der Fonds zieht die Kosten selbst ab; Sie bekommen keine Rechnung.",
+  "Cost unknown for {count} more.": "Für {count} weitere sind die Kosten unbekannt.",
+  "Your data": "Ihre Daten",
+  "A ZIP file with tables you can open in Excel. Sign-in details are not included.": "Eine ZIP-Datei mit Tabellen, die Excel öffnen kann. Zugangsdaten sind nicht enthalten.",
+  "Download my data": "Meine Daten herunterladen",
   "{amount} to invest": "{amount} zum Anlegen",
   "Signed in successfully": "Erfolgreich angemeldet",
   "Sign in failed": "Anmeldung fehlgeschlagen",

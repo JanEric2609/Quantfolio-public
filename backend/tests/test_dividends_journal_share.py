@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 from app.foundation import dividend_calendar as dc
 from app.foundation import trade_journal as tj
 from app.foundation.core.db import Base
-from app.foundation.models.entities import ActivityLedgerEntry, DkbAccount, DkbPosition, User
+from app.foundation.models.entities import ActivityLedgerEntry, DkbAccount, DkbPosition, Holding, Portfolio, User
 from app.foundation.position_share import position_share
 
 TODAY = date(2026, 12, 10)
@@ -60,6 +60,25 @@ def test_calendar_multiplies_by_quantity_and_skips_funds_that_pay_nothing(monkey
     assert [i["ticker"] for i in out["upcoming"]] == ["SAP.DE"]
     assert out["upcoming"][0]["amount_eur"] == 20.0 and out["upcoming_total_eur"] == 20.0
     assert out["next"]["status"] == "expected"
+
+
+def test_calendar_adds_holdings_typed_in_by_hand_and_totals_the_year(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    portfolio = Portfolio(user_id=user.id, name="Main", currency="EUR")
+    db.add(portfolio)
+    db.flush()
+    db.add(Holding(portfolio_id=portfolio.id, name="SAP", ticker="SAP.DE", asset_type="stock", quantity=Decimal("5"),
+                   currency="EUR", source="manual"))
+    db.flush()
+    dc.clear_cache()
+    monkeypatch.setattr(dc.market, "dividend_history", lambda _db, ticker, start, **_k: [
+        {"ex_date": "2025-12-20", "amount": 2.0}, {"ex_date": "2026-06-20", "amount": 1.0}])
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["upcoming"][0]["quantity"] == 15.0
+    assert out["upcoming_total_eur"] == 30.0  # inside 120 days
+    assert out["next_12m_total_eur"] == 45.0  # both payouts of the year
 
 
 def _trade(db, user, side="buy", days_ago=3, isin="DE0007164600"):

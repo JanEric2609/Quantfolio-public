@@ -5,6 +5,7 @@ from conftest import _memory_db
 
 from app.interface.api.portfolio import snapshots
 from app.foundation.models.entities import (
+    Asset,
     DkbAccount,
     DkbPosition,
     DkbTransaction,
@@ -82,6 +83,20 @@ def test_wealth_snapshot_includes_manual_holdings():
     assert summary["total_value"] == 75
     assert rows[-1]["total_value"] == 75
     assert rows[-1]["security_value"] == 75
+
+
+def test_wealth_positions_carry_the_yearly_fund_cost():
+    db = _memory_db()
+    user = User(username="fees", password_hash="hash")
+    db.add(user)
+    db.commit()
+    portfolio = main_portfolio(db, user.id)
+    db.add(Asset(symbol="ETF.DE", isin="IE00B4L5Y983", name="World ETF", asset_type="etf", ter=Decimal("0.2")))
+    db.add(Holding(portfolio_id=portfolio.id, name="World ETF", ticker="ETF.DE", isin="IE00B4L5Y983",
+                   quantity=Decimal("3"), avg_buy_price=Decimal("25"), currency="EUR"))
+    db.commit()
+
+    assert wealth_summary(db, user.id)["positions"][0]["ter_pct"] == 0.2
 
 
 def test_snapshots_filter_sparse_rows_by_calendar_window():
