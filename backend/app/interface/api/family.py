@@ -1,7 +1,7 @@
 """Family mode endpoints: the owner manages family accounts; every user keeps own preferences."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from app.foundation import auth as auth_service, family, invites
 from app.foundation.auth import current_user, require_admin
 from app.foundation.core.db import get_db
 from app.foundation.core.security import limiter
+from app.foundation.data_export import export_zip
 from app.foundation.models.entities import User
 
 router = APIRouter(prefix="/api", tags=["family"])
@@ -71,6 +72,21 @@ def put_preferences(
     payload: PreferencesIn, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> PreferencesOut:
     return PreferencesOut(**family.save_preferences(db, user, **payload.model_dump()))
+
+
+@router.get(
+    "/me/export",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}, "description": "ZIP of CSV files"}},
+)
+def export_my_data(user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
+    """The caller's own data as CSV files (both Settings pages, "Download my data")."""
+    language = family.get_preferences(db, user)["language"]
+    return Response(
+        content=export_zip(db, user.id, language=language),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="quantfolio-{date.today().isoformat()}.zip"'},
+    )
 
 
 def _out(db: Session, u: User) -> FamilyUserOut:

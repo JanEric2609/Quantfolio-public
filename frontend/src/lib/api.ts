@@ -386,6 +386,8 @@ export type WealthSummary = {
     quantity: number;
     current_price?: number;
     current_value: number;
+    /** Yearly fund cost in percent, when known. */
+    ter_pct?: number | null;
     currency?: string;
     last_synced?: string;
   }[];

@@ -4,12 +4,12 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../lib/api";
 import { useTx } from "../../../lib/pageText";
+import { decimal, today } from "../../../lib/formInput";
 import { Button } from "../../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 
-const today = () => new Date().toISOString().slice(0, 10);
 const FUND_CLASSES = ["other", "aktien", "misch", "immobilien"] as const;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -44,9 +44,9 @@ export function AddLotDialog() {
           name: v.name.trim() || undefined,
           fund_class: v.fund_class,
           acquired_at: v.acquired_at,
-          quantity: Number(v.quantity),
-          cost_basis_eur: Number(v.cost_basis_eur),
-          fees_eur: Number(v.fees_eur || 0),
+          quantity: decimal(v.quantity),
+          cost_basis_eur: decimal(v.cost_basis_eur),
+          fees_eur: decimal(v.fees_eur || "0"),
           source: "manual",
         }),
       }),
@@ -57,7 +57,7 @@ export function AddLotDialog() {
     },
     onError: (err: Error) => toast.error(`Failed to add lot: ${err.message}`),
   });
-  const valid = v.isin.trim().length >= 5 && Number(v.quantity) > 0 && Number(v.cost_basis_eur) > 0;
+  const valid = v.isin.trim().length >= 5 && decimal(v.quantity) > 0 && decimal(v.cost_basis_eur) > 0 && decimal(v.fees_eur || "0") >= 0;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (valid) create.mutate();
@@ -110,9 +110,9 @@ export function RecordSaleDialog() {
         body: JSON.stringify({
           isin: v.isin.trim().toUpperCase(),
           sell_date: v.sell_date,
-          sell_quantity: Number(v.sell_quantity),
-          sell_price_per_unit_eur: Number(v.sell_price_per_unit_eur),
-          sell_fees_eur: Number(v.sell_fees_eur || 0),
+          sell_quantity: decimal(v.sell_quantity),
+          sell_price_per_unit_eur: decimal(v.sell_price_per_unit_eur),
+          sell_fees_eur: decimal(v.sell_fees_eur || "0"),
           source: "manual",
         }),
       }),
@@ -123,7 +123,7 @@ export function RecordSaleDialog() {
     },
     onError: (err: Error) => toast.error(`Failed to record sale: ${err.message}`),
   });
-  const valid = v.isin.trim().length >= 5 && Number(v.sell_quantity) > 0 && Number(v.sell_price_per_unit_eur) > 0;
+  const valid = v.isin.trim().length >= 5 && decimal(v.sell_quantity) > 0 && decimal(v.sell_price_per_unit_eur) > 0 && decimal(v.sell_fees_eur || "0") >= 0;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (valid) sell.mutate();

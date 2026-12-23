@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null };
+export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null; ter_pct?: number | null };
 export type Wealth = { total_value: number; cash_value?: number; security_value?: number; positions: WealthPosition[] };
 export type FamilyHolding = { id: string; isin?: string | null; name: string; ticker: string | null; asset_type: string; quantity: number | string; avg_buy_price: number | string | null };
 export type Payout = { ticker: string; name: string | null; ex_date: string; status: string; amount_eur: number | null };
-export type Dividends = { upcoming: Payout[]; next: Payout | null; received_12m_eur?: number | null; received_last_12m_eur?: number | null };
+export type Dividends = { upcoming: Payout[]; next: Payout | null; next_12m_total_eur?: number | null; received_12m_eur?: number | null; received_last_12m_eur?: number | null };
 export type WatchItem = { id: string; name: string; ticker: string | null };
 
 export const useWealth = () => useQuery({ queryKey: ["family-wealth"], queryFn: () => api<Wealth>("/api/portfolio/wealth") });
