@@ -21,6 +21,7 @@ from app.foundation.quant import (
     parametric_var,
 )
 from app.foundation.settings import get_risk_free_rate
+from app.foundation.lang import tr
 
 router = APIRouter(tags=["quant-portfolio"])
 logger = logging.getLogger(__name__)
@@ -199,7 +200,7 @@ def portfolio_quant_summary(
     if not returns:
         return {
             "available": False,
-            "message": "Not enough priced history to compute analytics.",
+            "message": tr("Not enough priced history to compute analytics.", "Nicht genug Kurshistorie, um die Kennzahlen zu berechnen."),
             "diagnostics": diagnostics,
         }
     risk = quant_metrics.full_risk_report(returns, risk_free=get_risk_free_rate(db))
@@ -381,11 +382,11 @@ def portfolio_allocator(
     prices, missing = candidate_prices(db, tickers)
     base["missing_history"] = missing
     if not prices:
-        return {**base, "available": False, "reason": "No price history for any candidate yet."}
+        return {**base, "available": False, "reason": tr("No price history for any candidate yet.", "Noch für keinen Kandidaten Kurshistorie.")}
     span = history_span(prices)
     base["history"] = span
     if span["days"] < 60:
-        return {**base, "available": False, "reason": f"Only {span['days']} shared trading days; at least 60 are needed."}
+        return {**base, "available": False, "reason": tr(f"Only {span['days']} shared trading days; at least 60 are needed.", f"Nur {span['days']} gemeinsame Handelstage; mindestens 60 sind nötig.")}
     returns = price_matrix_to_returns(prices).tail(504)
     values: dict[str, float] = {}
     for u in universe:
@@ -504,7 +505,7 @@ def portfolio_projection_long_history(
     if history is None:
         return {
             "available": False,
-            "reason": "The long-history data (JST Macrohistory R.6) is not installed on this server.",
+            "reason": tr("The long-history data (JST Macrohistory R.6) is not installed on this server.", "Die Langzeitdaten (JST Macrohistory R.6) sind auf diesem Server nicht installiert."),
             "estimate": True,
             "not_tax_advice": True,
         }

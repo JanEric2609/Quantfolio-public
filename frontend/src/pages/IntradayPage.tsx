@@ -79,9 +79,9 @@ function IndexCard({ idx, now }: { idx: IntradayIndex; now: number }) {
         )}
         <p>
           {tx("Today's CFD:")}{" "}{cfdToday
-            ? `${cfdToday.direction} ${cfdToday.status}${cfdToday.paper_pnl_before_costs ? `, paper ${fmt(cfdToday.paper_pnl_before_costs)} EUR before costs` : ""}`
-              + `${cfdToday.paper_net_eur ? `, paper net ${fmt(cfdToday.paper_net_eur)} EUR` : ""}; your journal: ${cfdToday.journal_status ?? "-"}`
-            : "none"}
+            ? `${tx(cfdToday.direction)} ${tx(cfdToday.status)}${cfdToday.paper_pnl_before_costs ? fill(tx(", paper {x} EUR before costs"), { x: fmt(cfdToday.paper_pnl_before_costs) }) : ""}`
+              + `${cfdToday.paper_net_eur ? fill(tx(", paper net {x} EUR"), { x: fmt(cfdToday.paper_net_eur) }) : ""}${fill(tx("; your journal: {status}"), { status: tx(cfdToday.journal_status ?? "-") })}`
+            : tx("none")}
         </p>
       </CardContent>
     </Card>
@@ -198,12 +198,12 @@ function JournalTable({ rows, onChanged }: { rows: CfdJournalRow[]; onChanged: (
                 <td className={stacked.td} data-label={tx("Market")}>{r.market_key} {r.direction}</td>
                 <td className={stacked.td} data-label={tx("Suggested")}>{r.quantity_suggested ? Number(r.quantity_suggested).toFixed(4) : "-"}</td>
                 <td className={stacked.td} data-label={tx("Yours")}>{r.quantity ? Number(r.quantity).toFixed(4) : "-"}</td>
-                <td className={stacked.td} data-label="In">{fmt(r.entry_level, 1)}</td>
+                <td className={stacked.td} data-label={tx("In::cfd")}>{fmt(r.entry_level, 1)}</td>
                 <td className={stacked.td} data-label={tx("Out")}>{fmt(r.exit_level, 1)}</td>
-                <td className={stacked.td} data-label={tx("Slippage")}>{slip == null ? "-" : `${Math.abs(slip).toFixed(1)} pts ${slip > 0 ? "worse" : slip < 0 ? "better" : "(none)"}`}</td>
+                <td className={stacked.td} data-label={tx("Slippage")}>{slip == null ? "-" : fill(tx(slip > 0 ? "{x} pts worse" : slip < 0 ? "{x} pts better" : "{x} pts (none)"), { x: Math.abs(slip).toFixed(1) })}</td>
                 <td className={stacked.td} data-label={tx("Real / paper EUR")}>{fmt(r.real_pnl_eur)} / {fmt(r.paper_net_eur)}{r.rule === "other" ? tx(" (your own rule)") : ""}</td>
                 <td className={stacked.td} data-label={tx("Nights")}>{r.nights_held ?? "-"}</td>
-                <td className={stacked.td} data-label={tx("Status")}>{r.status}</td>
+                <td className={stacked.td} data-label={tx("Status")}>{tx(r.status)}</td>
                 <td className={stacked.td} data-label={tx("Your answer")}>
                   {(r.status === "sent" || r.status === "entered") && (
                     <div className="flex flex-wrap items-center gap-1">

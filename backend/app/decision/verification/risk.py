@@ -27,6 +27,7 @@ from app.foundation.etf_lookthrough import portfolio_lookthrough
 from app.foundation.portfolio_price_service import PortfolioPriceService
 from app.foundation.portfolio_utils import holding_market_value
 from app.foundation.settings import get_risk_free_rate
+from app.foundation.lang import num, tr
 
 logger = logging.getLogger(__name__)
 
@@ -280,20 +281,22 @@ def check_risk_alerts(
         alerts.append(RiskAlert(
             type="drawdown",
             severity="critical",
-            title="Deep drawdown in progress",
-            message=(
+            title=tr("Deep drawdown in progress", "Tiefer Rückgang läuft"),
+            message=tr((
                 f"Your current holdings are {abs(assessment.current_drawdown):.1%} below their "
                 f"peak over the last {window} trading days."
+            ), f"Ihre aktuellen Positionen liegen {num(abs(assessment.current_drawdown), '.1%')} unter ihrem Hoch der letzten {window} Handelstage."
             ),
         ))
     elif assessment.current_drawdown <= thresholds.drawdown_warning:
         alerts.append(RiskAlert(
             type="drawdown",
             severity="warning",
-            title="Elevated drawdown",
-            message=(
+            title=tr("Elevated drawdown", "Erhöhter Rückgang"),
+            message=tr((
                 f"Your current holdings are {abs(assessment.current_drawdown):.1%} below their "
                 f"peak over the last {window} trading days."
+            ), f"Ihre aktuellen Positionen liegen {num(abs(assessment.current_drawdown), '.1%')} unter ihrem Hoch der letzten {window} Handelstage."
             ),
         ))
 
@@ -307,13 +310,13 @@ def check_risk_alerts(
                 alerts.append(RiskAlert(
                     type="concentration",
                     severity="info",
-                    title="Effective diversification via ETFs",
+                    title=tr("Effective diversification via ETFs", "Tatsächliche Streuung durch ETFs"),
                     message=(
-                        f"Your portfolio shows {assessment.concentration_index:.2f} HHI at the holding level, "
+                        tr(f"Your portfolio shows {assessment.concentration_index:.2f} HHI at the holding level, "
                         f"but look-through analysis reveals ~{assessment.lookthrough_count} underlying positions "
                         f"with an effective HHI of {assessment.lookthrough_hhi:.2f}. "
                         f"Your {etf_count} ETF position{'s' if etf_count > 1 else ''} significantly reduce "
-                        f"concentration risk."
+                        f"concentration risk.", f"Auf Positionsebene hat Ihr Portfolio einen HHI von {num(assessment.concentration_index, '.2f')}; die Durchschau zeigt aber rund {assessment.lookthrough_count} enthaltene Titel mit einem effektiven HHI von {num(assessment.lookthrough_hhi, '.2f')}. Ihre {etf_count} ETF-Position{'en' if etf_count > 1 else ''} senk{'en' if etf_count > 1 else 't'} das Klumpenrisiko deutlich.")
                     ),
                 ))
 
@@ -326,24 +329,25 @@ def check_risk_alerts(
                 alerts.append(RiskAlert(
                     type="currency",
                     severity="warning",
-                    title=f"Foreign currency exposure: {cur}",
+                    title=tr(f"Foreign currency exposure: {cur}", f"Fremdwährungsrisiko: {cur}"),
                     message=(
-                        f"{pct:.0%} of your portfolio moves with {cur} "
+                        tr(f"{pct:.0%} of your portfolio moves with {cur} "
                         f"(base currency: {base}), counting the currencies "
                         f"inside index ETFs.  Currency fluctuations may "
-                        f"impact your returns."
+                        f"impact your returns.", f"{pct * 100:.0f} % Ihres Portfolios bewegen sich mit {cur} (Basiswährung: {base}), einschließlich der Währungen in Index-ETFs. Wechselkurse können Ihre Rendite beeinflussen.")
                     ),
                 ))
         if assessment.stale_currency_weights:
             alerts.append(RiskAlert(
                 type="currency",
                 severity="warning",
-                title="Currency look-through weights are out of date",
-                message=(
+                title=tr("Currency look-through weights are out of date", "Währungsgewichte der ETFs sind veraltet"),
+                message=tr((
                     "The index currency weights used for your ETFs are over six "
                     "months old: " + ", ".join(assessment.stale_currency_weights)
                     + ".  The monthly refresh has not succeeded since; the "
                     "currency exposure above may have drifted."
+                ), "Die für Ihre ETFs verwendeten Index-Währungsgewichte sind über sechs Monate alt: " + ", ".join(assessment.stale_currency_weights) + ". Die monatliche Aktualisierung ist seither nicht gelungen; das Währungsrisiko oben kann abweichen."
                 ),
             ))
 

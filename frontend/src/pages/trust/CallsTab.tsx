@@ -204,8 +204,9 @@ export function CallsTab() {
           icon={ListChecks}
           title={tx("No resolved calls yet")}
           description={
-            "Calls appear here once their horizon has passed and they have been scored against your ETF. " +
-            `Discover ideas and advisor trades resolve after ${data?.horizon_days ? `${data.horizon_days} trading days` : "their horizon"}.`
+            fill(tx("Calls appear here once their horizon has passed and they have been scored against your ETF. Discover ideas and advisor trades resolve after {horizon}."), {
+              horizon: data?.horizon_days ? fill(tx("{n} trading days"), { n: data.horizon_days }) : tx("their horizon"),
+            })
           }
         />
       ) : (

@@ -24,6 +24,7 @@ from app.foundation.auth import current_user
 from app.decision.graduation import GraduationResult, evaluate_graduation, ladder_state
 from app.foundation.settings import get_public_settings
 from app.interface.api.params import LimitQuery
+from app.foundation.lang import tr
 
 router = APIRouter(prefix="/api/graduation", tags=["graduation"])
 
@@ -40,9 +41,10 @@ def _passive_core_block(db: Session) -> dict[str, Any]:
         "mode": settings.get("decision_loop_mode", "passive_core"),
         "ticker": ticker,
         "isin": settings.get("passive_core_isin", "IE00B4L5Y983"),
-        "message": (
-            f"Recommendations are paused pending statistical proof — hold {ticker}. "
-            "See /evidence for gate status."
+        "message": tr(
+            f"Recommendations are paused pending statistical proof — hold {ticker}. See /evidence for gate status.",
+            f"Empfehlungen pausieren, bis der statistische Nachweis vorliegt — halten Sie {ticker}. "
+            "Den Stand der Prüfung sehen Sie unter /evidence.",
         ),
     }
 

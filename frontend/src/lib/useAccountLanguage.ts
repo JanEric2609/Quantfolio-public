@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { FamilyPreferences } from "./api";
 import { useSavePreferences } from "./i18n";
 import { forgetPickedLanguage, pickedLanguage } from "./langChoice";
@@ -12,6 +13,15 @@ import { useUiStore } from "./store";
 export function useAccountLanguage(preferences: FamilyPreferences | undefined) {
   const setLang = useUiStore((s) => s.setLang);
   const save = useSavePreferences();
+  // Server-composed text is in the language of the request that fetched it, so a switch refetches.
+  const queryClient = useQueryClient();
+  const lang = useUiStore((s) => s.lang);
+  const shownLang = useRef(lang);
+  useEffect(() => {
+    if (shownLang.current === lang) return;
+    shownLang.current = lang;
+    void queryClient.invalidateQueries();
+  }, [lang, queryClient]);
   const server = preferences?.language;
   const chosen = preferences?.language_set;
   useEffect(() => {

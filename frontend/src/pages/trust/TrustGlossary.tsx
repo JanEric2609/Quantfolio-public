@@ -7,14 +7,14 @@ function terms(v?: TrustVerdict): { term: string; meaning: string }[] {
   const clip = tests?.clip != null ? `${Math.round(tests.clip * 100)} %` : "a fixed bound";
   return [
   {
-    term: "Call",
+    term: trNow("Call"),
     meaning:
       trNow("One prediction the system made and wrote down before the outcome was known: a Discover pick, a daily advisor trade, a weekly mandate expectation, a daily regime label."),
   },
   {
     term: trNow("Pre-registered test"),
     meaning:
-      `The test, its settings and its bar were fixed in advance (ADR 0018), before the results they judge${tests ? `; days count from ${tests.start}` : ""}. Changing them later would be a look at the data.`,
+      fill(trNow("The test, its settings and its bar were fixed in advance (ADR 0018), before the results they judge{from}. Changing them later would be a look at the data."), { from: tests ? fill(trNow("; days count from {start}"), { start: tests.start }) : "" }),
   },
   {
     term: trNow("Trading day (the unit)"),
@@ -29,7 +29,7 @@ function terms(v?: TrustVerdict): { term: string; meaning: string }[] {
   {
     term: trNow("Evidence (e-value)"),
     meaning:
-      `A running score of how hard the record is to explain by luck: it bets on each day's return against your ETF (capped at plus or minus ${clip} a day), valid however often you look. Skill and harm are both tested, so one verdict needs ${threshold ?? "a higher bar"}, which keeps false discoveries at 5 %. Mandates have no benchmark and are not tested.`,
+      fill(trNow("A running score of how hard the record is to explain by luck: it bets on each day's return against your ETF (capped at plus or minus {clip} a day), valid however often you look. Skill and harm are both tested, so one verdict needs {threshold}, which keeps false discoveries at 5 %. Mandates have no benchmark and are not tested."), { clip: String(clip), threshold: String(threshold ?? trNow("a higher bar")) }),
   },
   {
     term: trNow("Chance the edge is positive"),
@@ -43,7 +43,7 @@ function terms(v?: TrustVerdict): { term: string; meaning: string }[] {
   },
   {
     term: trNow("Too early"),
-    meaning: `Fewer than ${tests?.min_days_for_state ?? "the minimum number of"} trading days and no evidence either way. This is an answer, not a gap.`,
+    meaning: fill(trNow("Fewer than {min} trading days and no evidence either way. This is an answer, not a gap."), { min: String(tests?.min_days_for_state ?? trNow("the minimum number of")) }),
   },
   {
     term: trNow("90 % interval"),
@@ -62,7 +62,7 @@ function terms(v?: TrustVerdict): { term: string; meaning: string }[] {
   },
   {
     term: trNow("Calibration"),
-    meaning: fill(trNow("When we said 70 %, did it happen about 70 % of the time? Drawn from {n} calls with a stated probability; no probability is stated at all before {n2} issue dates."), { n: v?.min_calls_for_reliability ?? "enough", n2: v?.min_n_eff_for_probability ?? 100 }),
+    meaning: fill(trNow("When we said 70 %, did it happen about 70 % of the time? Drawn from {n} calls with a stated probability; no probability is stated at all before {n2} issue dates."), { n: v?.min_calls_for_reliability ?? trNow("enough"), n2: v?.min_n_eff_for_probability ?? 100 }),
   },
   {
     term: trNow("Range coverage"),

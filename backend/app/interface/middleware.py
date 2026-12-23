@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.foundation.lang import use_lang
+
 logger = logging.getLogger(__name__)
 
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -95,3 +97,20 @@ class CrossSiteRequestGuard:
             logger.warning("Could not resolve allowed origins for the cross-site guard", exc_info=True)
             allowed = set()
         return origin.rstrip("/").lower() not in allowed
+
+
+class RequestLanguage:
+    """Compose a page's sentences in the reader's language (``X-UI-Language: de``).
+
+    Reads only: a write may store what it composes, and stored text stays English.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") != "GET":
+            return await self.app(scope, receive, send)
+        lang = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"x-ui-language"), None)
+        with use_lang(lang):
+            return await self.app(scope, receive, send)

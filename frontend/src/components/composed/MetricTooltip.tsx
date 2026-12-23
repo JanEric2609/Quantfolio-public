@@ -52,14 +52,14 @@ export function MetricTooltip({
   return (
     <TapTooltip
       side={side}
-      ariaLabel={fill(tx("About {label}"), { label: meta.label })}
+      ariaLabel={fill(tx("About {label}"), { label: tx(meta.label) })}
       hitArea
       className="inline-flex text-text-muted"
       contentClassName="p-3"
       content={
       <div className="space-y-1.5">
         {/* Header: metric name */}
-        <p className="font-semibold text-text-primary text-sm">{meta.label}</p>
+        <p className="font-semibold text-text-primary text-sm">{tx(meta.label)}</p>
 
         {/* Current value with severity badge */}
         {value != null && !isNaN(value) && (
@@ -77,7 +77,7 @@ export function MetricTooltip({
                       : "bg-danger/15 text-danger"
                 }`}
               >
-                {severity}
+                {tx(severity)}
               </span>
             )}
           </div>
@@ -85,12 +85,12 @@ export function MetricTooltip({
 
         {/* Description */}
         <p className="text-xs text-text-secondary leading-relaxed">
-          {meta.description}
+          {tx(meta.description)}
         </p>
 
         {/* Unit + severity reference */}
         <div className="flex items-center gap-2 text-[11px] text-text-muted pt-0.5 border-t border-border/50">
-          <span>{unitLabel}</span>
+          <span>{tx(unitLabel)}</span>
           {meta.severity && (
             <>
               <span className="text-border">|</span>

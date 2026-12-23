@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.interface.api import routers
-from app.interface.middleware import CrossSiteRequestGuard
+from app.interface.middleware import CrossSiteRequestGuard, RequestLanguage
 from app.foundation.core.config import _DEFAULT_JWT_SECRET, get_settings
 from app.foundation.core.db import create_all, pool_capacity, SessionLocal
 from app.foundation.core.logging_setup import configure_logging
@@ -321,6 +321,7 @@ def create_app() -> FastAPI:
             return await self.app(scope, receive, send_wrapper)
 
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestLanguage)
     # Cookie-authenticated unsafe requests the browser marks cross-site are refused.
     app.add_middleware(CrossSiteRequestGuard, allowed_origins=_current_frontend_origins)
     # Optional Host allow-list (ALLOWED_HOSTS); off when unset.

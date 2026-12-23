@@ -38,6 +38,7 @@ import numpy as np
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import num, tr
 from app.foundation import quant_metrics as qm
 from app.foundation.broker_fees import BACKTEST_COMMISSION_BPS, BACKTEST_SLIPPAGE_BPS
 from app.foundation.technical import bollinger_series, rsi_series
@@ -58,6 +59,16 @@ from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR as TRADING_DAYS  
 
 Signal = Callable[[pd.Series, dict[str, Any]], pd.Series]
 
+
+
+LABELS_DE: dict[str, tuple[str, str]] = {
+    "buy_hold": ("Kaufen und halten", "Immer investiert. Die Messlatte, die jede Timing-Regel schlagen muss."),
+    "trend": ("Über dem gleitenden Durchschnitt", "Investiert, solange der Schlusskurs über seinem N-Tage-Durchschnitt liegt, sonst in Bargeld (Faber 2007)."),
+    "sma_cross": ("Kreuzung gleitender Durchschnitte", "Investiert, solange der schnelle Durchschnitt über dem langsamen liegt."),
+    "momentum": ("Zeitreihen-Momentum", "Investiert, solange der Kurs über seinem Stand vor N Tagen liegt (Moskowitz, Ooi und Pedersen 2012)."),
+    "rsi_mean_reversion": ("RSI-Rückkehr zum Mittelwert", "Kauft, wenn Wilders RSI unter die Überverkauft-Marke fällt, verkauft oberhalb der Überkauft-Marke."),
+    "bollinger_breakout": ("Bollinger-Ausbruch", "Kauft bei Schluss über dem oberen Band, verkauft bei Schluss unter dem mittleren Band."),
+}
 
 def _hold_state(enter: pd.Series, leave: pd.Series) -> pd.Series:
     """1 from an entry until the next exit, else 0 (exits win on a tie)."""
@@ -154,7 +165,7 @@ STRATEGIES: dict[str, Strategy] = {
 
 def strategy_catalog() -> list[dict[str, Any]]:
     return [
-        {"key": key, "label": s.label, "about": s.about, "defaults": s.defaults, "grid_size": len(s.grid)}
+        {"key": key, "label": tr(s.label, LABELS_DE[key][0]), "about": tr(s.about, LABELS_DE[key][1]), "defaults": s.defaults, "grid_size": len(s.grid)}
         for key, s in STRATEGIES.items()
     ]
 
@@ -288,7 +299,7 @@ def run_strategy_backtest(
     symbol = ticker.strip().upper()
     lookback = max(strategy.lookback(), int(max(chosen.values(), default=0)))
     base: dict[str, Any] = {
-        "ticker": symbol, "strategy": strategy_key, "label": strategy.label, "params": chosen,
+        "ticker": symbol, "strategy": strategy_key, "label": tr(strategy.label, LABELS_DE[strategy_key][0]), "params": chosen,
         "available": False, "currency": "EUR",
     }
 
@@ -378,27 +389,28 @@ def run_strategy_backtest(
             breakeven_bps = max(0.0, commission_bps + spread_bps + spare)
 
     if not timing:
-        verdict, why = "reference", "Buy and hold is the reference; there is no timing to test."
+        verdict, why = "reference", tr("Buy and hold is the reference; there is no timing to test.", "Kaufen und halten ist die Referenz; hier gibt es kein Timing zu prüfen.")
     elif eval_years < MIN_EVALUATION_YEARS:
         verdict, why = "too_short", (
-            f"{eval_years:.1f} years after the warm-up; below {MIN_EVALUATION_YEARS:.0f} years a timing rule's "
-            "excess is mostly noise."
+            tr(f"{eval_years:.1f} years after the warm-up; below {MIN_EVALUATION_YEARS:.0f} years a timing rule's "
+            "excess is mostly noise.", f"{num(eval_years, '.1f')} Jahre nach der Anlaufphase; unter {MIN_EVALUATION_YEARS:.0f} Jahren ist die Überrendite einer Timing-Regel überwiegend Rauschen.")
         )
     elif dsr is not None and dsr >= DSR_THRESHOLD and (pbo is None or pbo <= PBO_THRESHOLD):
-        verdict, why = "evidence", (
+        verdict, why = "evidence", tr((
             f"The excess over holding survives {n_trials} trials (DSR {dsr:.2f})"
             + (f" and the parameter choice is unlikely to be overfit (PBO {pbo:.0%})." if pbo is not None else ".")
-        )
+        ), f"Die Überrendite gegenüber Halten übersteht {n_trials} Versuche (DSR {num(dsr, '.2f')})"
+            + (f", und die Parameterwahl ist wahrscheinlich nicht überangepasst (PBO {pbo * 100:.0f} %)." if pbo is not None else "."))
     else:
         reasons = []
         if dsr is None or dsr < DSR_THRESHOLD:
             reasons.append(
-                f"the excess over holding is within what {n_trials} tries would produce by luck "
-                f"(DSR {dsr:.2f} < {DSR_THRESHOLD})" if dsr is not None else "the excess over holding has no variance"
+                tr(f"the excess over holding is within what {n_trials} tries would produce by luck "
+                f"(DSR {dsr:.2f} < {DSR_THRESHOLD})", f"die Überrendite gegenüber Halten liegt in dem, was {n_trials} Versuche per Zufall liefern würden (DSR {num(dsr or 0.0, '.2f')} < {num(DSR_THRESHOLD, '.2f')})") if dsr is not None else tr("the excess over holding has no variance", "die Überrendite gegenüber Halten schwankt gar nicht")
             )
         if pbo is not None and pbo > PBO_THRESHOLD:
-            reasons.append(f"the best parameters in-sample usually rank below the median out-of-sample (PBO {pbo:.0%})")
-        verdict, why = "insufficient_evidence", "Insufficient evidence: " + "; ".join(reasons) + "."
+            reasons.append(tr(f"the best parameters in-sample usually rank below the median out-of-sample (PBO {pbo:.0%})", f"die besten Parameter in der Stichprobe liegen außerhalb meist unter dem Median (PBO {(pbo or 0.0) * 100:.0f} %)"))
+        verdict, why = "insufficient_evidence", tr("Insufficient evidence: ", "Zu wenig Belege: ") + "; ".join(reasons) + "."
 
     pos_change = position.diff().fillna(position)
     trade_rows = [

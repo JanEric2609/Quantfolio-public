@@ -23,22 +23,22 @@ function SignalRow({ s }: { s: TrustForwardLabSignal }) {
   return (
     <li className="space-y-0.5 border-t border-border pt-2 first:border-t-0 first:pt-0" data-testid={`forward-lab-${s.signal}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm text-text-primary">
-        <span className="font-medium">{s.label}</span>
+        <span className="font-medium">{tx(s.label)}</span>
         <Badge variant={state.variant} className="w-fit text-xs">
-          {state.label}
+          {tx(state.label)}
         </Badge>
       </div>
       <p className="text-xs text-text-secondary">
         {s.days === 0
           ? tx("No day scored yet.")
-          : `${s.days} days on ${s.names} stocks · mean ${bp(s.mean_daily)} a day` +
-            (s.ci90_daily ? ` (90 %: ${bp(s.ci90_daily[0])} to ${bp(s.ci90_daily[1])})` : "") +
-            ` · evidence: works ${fmtE(s.e_skill)}, backwards ${fmtE(s.e_harm)}`}
+          : fill(tx("{days} days on {names} stocks · mean {mean} a day"), { days: s.days, names: s.names, mean: bp(s.mean_daily) }) +
+            (s.ci90_daily ? fill(tx(" (90 %: {lo} to {hi})"), { lo: bp(s.ci90_daily[0]), hi: bp(s.ci90_daily[1]) }) : "") +
+            fill(tx(" · evidence: works {skill}, backwards {harm}"), { skill: fmtE(s.e_skill), harm: fmtE(s.e_harm) })}
       </p>
       {r && (
         <p className="text-xs text-text-muted">{fill(tx("Stress checks: noise alone reached the bar in {n} of resamples; without its 5 best days {without_best_days}; first half {first_half}, second half {second_half}."), { n: r.false_alarm == null ? "—" : `${formatNumber((r.false_alarm * 100), { digits: 1 })} %`, without_best_days: fmtE(r.without_best_days), first_half: fmtE(r.first_half), second_half: fmtE(r.second_half) })}</p>
       )}
-      <p className="text-[11px] text-text-muted">{s.source}</p>
+      <p className="text-[11px] text-text-muted">{tx(s.source)}</p>
     </li>
   );
 }
@@ -55,16 +55,23 @@ function ScanChecks({ checks }: { checks: TrustScanChecks }) {
       <p className="text-xs text-text-secondary">
         {tx("Does the news reading just follow the price?")}{" "}{n.nights === 0
           ? tx("Not enough rated nights yet.")
-          : `${n.nights} nights: it agrees with the five days before it was read (rank IC ${ic(n.ic_past.mean)}, same sign on ` +
-            `${n.sign_agreement == null ? "—" : `${formatNumber(n.sign_agreement * 100, { digits: 0 })} %`} of stocks); what it predicts for the ` +
-            `next 5 days is ${ic(n.forward["5"]?.mean)}, and ${ic(n.resid["5"]?.mean)} once the earlier move is removed.`}
+          : fill(tx("{nights} nights: it agrees with the five days before it was read (rank IC {past}, same sign on {agree} of stocks); what it predicts for the next 5 days is {forward}, and {resid} once the earlier move is removed."), {
+              nights: n.nights,
+              past: ic(n.ic_past.mean),
+              agree: n.sign_agreement == null ? "—" : `${formatNumber(n.sign_agreement * 100, { digits: 0 })} %`,
+              forward: ic(n.forward["5"]?.mean),
+              resid: ic(n.resid["5"]?.mean),
+            })}
       </p>
       <p className="text-xs text-text-secondary">
         {tx("Stock dispersion as a crash warning:")}{" "}{d.latest.dispersion == null
           ? tx("no reading yet.")
-          : `now at the ${formatNumber((d.latest.percentile_in_history ?? 0) * 100, { digits: 0 })}th percentile of its history. ` +
-            `Link to the next 21-day fall (history, descriptive): ${ic(d.history.dispersion.ic)} against ` +
-            `${ic(d.history.realised_vol_baseline.ic)} for plain volatility; forward so far ${d.forward.dispersion.n} days.`}
+          : fill(tx("now at the {pct}th percentile of its history. Link to the next 21-day fall (history, descriptive): {ic} against {base} for plain volatility; forward so far {days} days."), {
+              pct: formatNumber((d.latest.percentile_in_history ?? 0) * 100, { digits: 0 }),
+              ic: ic(d.history.dispersion.ic),
+              base: ic(d.history.realised_vol_baseline.ic),
+              days: d.forward.dispersion.n,
+            })}
       </p>
     </div>
   );

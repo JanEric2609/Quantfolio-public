@@ -1,4 +1,5 @@
 import { useLocation, useMatches } from "react-router-dom";
+import { useTx } from "../../lib/pageText";
 import { titleForPath } from "../../lib/routeManifest";
 
 /**
@@ -21,6 +22,7 @@ export interface RouteMeta {
 export function useRouteMeta(): RouteMeta {
   const matches = useMatches();
   const { pathname } = useLocation();
+  const tx = useTx();
   let title: string | undefined;
   let noPageHeader = false;
   for (let i = matches.length - 1; i >= 0; i--) {
@@ -28,5 +30,7 @@ export function useRouteMeta(): RouteMeta {
     if (!title && handle?.title) title = handle.title;
     if (handle?.noPageHeader) noPageHeader = true;
   }
-  return { title: title ?? titleForPath(pathname) ?? "", noPageHeader };
+  // Route titles are English; "Area — Page" is translated part by part.
+  const full = title ?? titleForPath(pathname) ?? "";
+  return { title: full.split(" — ").map(tx).join(" — "), noPageHeader };
 }

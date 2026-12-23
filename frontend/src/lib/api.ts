@@ -63,6 +63,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "include",
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      // The server composes some sentences from live figures; this says in which language.
+      "X-UI-Language": uiLang(),
       ...(init?.headers ?? {})
     },
     ...init

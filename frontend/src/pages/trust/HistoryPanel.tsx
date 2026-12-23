@@ -65,7 +65,7 @@ function TiltCard({ card }: { card: TrustTiltCard }) {
         </div>
         <StatusChip
           passed={card.passed}
-          label={`${card.passed ? "Passed our tests" : "Did not pass"}${card.long_short_t != null ? ` · t = ${formatNumber(card.long_short_t, { digits: 2 })} vs bar ${formatNumber(card.t_bar, { digits: 1 })}` : ""}`}
+          label={`${card.passed ? tx("Passed our tests") : tx("Did not pass")}${card.long_short_t != null ? ` · ${fill(tx("t = {t} vs bar {bar}"), { t: formatNumber(card.long_short_t, { digits: 2 }), bar: formatNumber(card.t_bar, { digits: 1 }) })}` : ""}`}
         />
       </div>
       <DecayBars card={card} />

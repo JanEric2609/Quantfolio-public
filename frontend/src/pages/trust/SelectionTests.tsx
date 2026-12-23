@@ -138,7 +138,7 @@ export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: Trust
         {weighted ? "." : ")."}
         {!primary ? tx(" Kept for the record: the primary test above asks the same question with less noise.") : ""}
         {sel.rho1 != null
-          ? ` Day-to-day correlation of the first three months: ${formatNumber(sel.rho1, { digits: 2 })}${sel.rho1_flag ? " (above 0.15: noted, the test stays valid)" : ""}.`
+          ? " " + fill(tx("Day-to-day correlation of the first three months: {rho}{flag}."), { rho: formatNumber(sel.rho1, { digits: 2 }), flag: sel.rho1_flag ? tx(" (above 0.15: noted, the test stays valid)") : "" })
           : ""}
         {te != null
           ? fill(tx(" Risk budget: the basket moves {te} a year apart from MSCI World (tracking error), mostly from its sector, style and currency tilt. That is reported, not tested."), { te: fmtPct(te, 0) })

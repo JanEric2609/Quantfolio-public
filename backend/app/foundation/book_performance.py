@@ -33,6 +33,7 @@ from typing import Any
 from scipy.optimize import brentq
 from sqlalchemy.orm import Session
 from app.foundation.comparators import UCITS_MIX, comparator_indexes
+from app.foundation.lang import tr
 
 logger = logging.getLogger(__name__)
 
@@ -201,7 +202,7 @@ def compute_book_performance(
     holdings, meta, broker_price = _load_holdings(db, user_id, start, end)
     base: dict[str, Any] = {"available": False, "currency": "EUR", "series": [], "estimate": True}
     if len(holdings) < 1:
-        return {**base, "reason": "No position snapshots yet. They are taken after every sync and at 20:00 UTC."}
+        return {**base, "reason": tr("No position snapshots yet. They are taken after every sync and at 20:00 UTC.", "Noch keine Positionsstände. Sie werden nach jedem Abgleich und um 20:00 UTC erfasst.")}
     snap_days = sorted(holdings)
     first = max(snap_days[0], start.isoformat()) if start else snap_days[0]
     today = min(date.today(), end).isoformat() if end else date.today().isoformat()
@@ -228,7 +229,7 @@ def compute_book_performance(
     calendar.update(d for d in snap_days if d >= first)
     days = sorted(d for d in calendar if first <= d <= today)
     if len(days) < 2:
-        return {**base, "reason": "Fewer than two priced days since the first snapshot.", "unpriced": unpriced}
+        return {**base, "reason": tr("Fewer than two priced days since the first snapshot.", "Seit dem ersten Stand gibt es weniger als zwei Tage mit Kursen."), "unpriced": unpriced}
 
     def held_on(day: str) -> dict[str, float]:
         i = bisect_right(snap_days, day) - 1

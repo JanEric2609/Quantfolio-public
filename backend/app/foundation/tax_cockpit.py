@@ -49,6 +49,7 @@ from app.foundation.fund_class import (
     FundClass,
     classify_fund_class_with_source,
 )
+from app.foundation.lang import day as fmt_day, tr
 
 logger = logging.getLogger(__name__)
 
@@ -1363,13 +1364,13 @@ def _harvest_holdings(
             ))
             continue
         if pos.avg_buy_price is None:
-            skipped.append({"isin": isin, "name": pos.name, "reason": "no tax lots and no average buy price"})
+            skipped.append({"isin": isin, "name": pos.name, "reason": tr("no tax lots and no average buy price", "keine Steuer-Tranchen und kein durchschnittlicher Kaufkurs")})
             continue
         if lots:
             warnings.append({
                 "code": "lots_mismatch",
-                "message": f"The tax lots for {pos.name or isin} do not match the depot quantity; "
-                "only a sale of the whole position is suggested for it.",
+                "message": tr((f"The tax lots for {pos.name or isin} do not match the depot quantity; "
+                "only a sale of the whole position is suggested for it."), f"Die Steuer-Tranchen für {pos.name or isin} passen nicht zur Depotmenge; dafür wird nur ein Verkauf der ganzen Position vorgeschlagen."),
             })
         fund_class, _ = _classify_holding(user_fund_class=None, isin=isin, etf_index=etf_index)
         holdings.append(HarvestHolding(
@@ -1396,28 +1397,28 @@ def _nv_warnings(settings: dict[str, Any], today: date) -> tuple[list[dict[str, 
             valid_until = None
     days = (valid_until - today).days if valid_until else None
     if days is not None and days < 0:
-        warnings.append({"code": "nv_expired", "message": f"The NV certificate expired on {valid_until}. "
-                         "Banks withhold tax again until a new one is filed."})
+        warnings.append({"code": "nv_expired", "message": tr((f"The NV certificate expired on {valid_until}. "
+                         "Banks withhold tax again until a new one is filed."), f"Die NV-Bescheinigung ist am {fmt_day(valid_until or today)} abgelaufen. Die Banken behalten wieder Steuer ein, bis eine neue vorliegt.")})
     elif days is not None and days <= NV_EXPIRY_WARNING_DAYS:
-        warnings.append({"code": "nv_expiring", "message": f"The NV certificate expires on {valid_until}. "
-                         "Apply for a new one at the Finanzamt in time."})
+        warnings.append({"code": "nv_expiring", "message": tr((f"The NV certificate expires on {valid_until}. "
+                         "Apply for a new one at the Finanzamt in time."), f"Die NV-Bescheinigung läuft am {fmt_day(valid_until or today)} ab. Beantragen Sie rechtzeitig eine neue beim Finanzamt.")})
     kind = settings.get("tax_health_insurance") or "unknown"
     if kind == "de_family":
-        warnings.append({"code": "family_insurance", "message": "German family health insurance has an income "
+        warnings.append({"code": "family_insurance", "message": tr(("German family health insurance has an income "
                          "limit that capital income above the Sparer-Pauschbetrag counts toward. The room below "
-                         "is capped at it."})
+                         "is capped at it."), "Die deutsche Familienversicherung hat eine Einkommensgrenze, zu der Kapitalerträge über dem Sparer-Pauschbetrag zählen. Der Spielraum unten ist darauf begrenzt.")})
     elif kind == "foreign":
-        warnings.append({"code": "foreign_insurance", "message": "Austrian ÖGK co-insurance of a child in "
+        warnings.append({"code": "foreign_insurance", "message": tr(("Austrian ÖGK co-insurance of a child in "
                          "education has no income limit (Sec. 123 ASVG), but for a family member living in Germany "
                          "EU rules (Reg. 883/2004 Art. 1(i)) may test the German family-insurance limit instead, "
                          "so the room is kept within it to be safe. Austrian Familienbeihilfe (17,212 € a year, "
-                         "Sec. 5 FLAG) does not count income taxed at the flat rate."})
+                         "Sec. 5 FLAG) does not count income taxed at the flat rate."), "Die Mitversicherung eines Kindes in Ausbildung bei der österreichischen ÖGK hat keine Einkommensgrenze (§ 123 ASVG). Für ein in Deutschland lebendes Familienmitglied könnten EU-Regeln (VO 883/2004 Art. 1 Buchst. i) aber die deutsche Grenze der Familienversicherung anwenden, deshalb bleibt der Spielraum vorsichtshalber darunter. Die österreichische Familienbeihilfe (17.212 € pro Jahr, § 5 FLAG) zählt pauschal besteuerte Erträge nicht mit.")})
     elif kind == "unknown":
-        warnings.append({"code": "insurance_unknown", "message": "Set your health insurance in the tax settings: "
-                         "German family insurance has an income limit that realised gains count toward."})
+        warnings.append({"code": "insurance_unknown", "message": tr(("Set your health insurance in the tax settings: "
+                         "German family insurance has an income limit that realised gains count toward."), "Legen Sie Ihre Krankenversicherung in den Steuereinstellungen fest: Die deutsche Familienversicherung hat eine Einkommensgrenze, zu der realisierte Gewinne zählen.")})
     if settings.get("tax_bafoeg"):
-        warnings.append({"code": "bafoeg", "message": "BAföG counts capital income and assets over the "
-                         "allowance; a realised gain can reduce it."})
-    warnings.append({"code": "return_nv", "message": "Hand the NV certificate back to every bank once its "
-                     "conditions stop holding, e.g. when you start working."})
+        warnings.append({"code": "bafoeg", "message": tr(("BAföG counts capital income and assets over the "
+                         "allowance; a realised gain can reduce it."), "BAföG zählt Kapitalerträge und Vermögen über dem Freibetrag mit; ein realisierter Gewinn kann es kürzen.")})
+    warnings.append({"code": "return_nv", "message": tr(("Hand the NV certificate back to every bank once its "
+                     "conditions stop holding, e.g. when you start working."), "Geben Sie die NV-Bescheinigung jeder Bank zurück, sobald die Voraussetzungen wegfallen, z. B. wenn Sie zu arbeiten beginnen.")})
     return warnings, {"valid_until": valid_until.isoformat() if valid_until else None, "expires_in_days": days}

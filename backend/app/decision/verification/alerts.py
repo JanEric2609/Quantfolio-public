@@ -25,6 +25,7 @@ from app.foundation.instrument_taxonomy import classify_instrument
 from app.foundation.models.entities import Holding
 from app.foundation.portfolio_utils import holding_market_value
 from app.foundation.settings import get_setting_row
+from app.foundation.lang import tr
 
 logger = logging.getLogger(__name__)
 
@@ -168,13 +169,14 @@ def check_concentration_alerts(portfolio_id: str, db: Session) -> list[RiskAlert
             RiskAlert(
                 type="concentration_context",
                 severity="info",
-                title="Single-holding portfolio — diversification context",
-                message=(
+                title=tr("Single-holding portfolio — diversification context", "Nur eine Position — zur Einordnung"),
+                message=tr((
                     f"{largest.name} is currently your only holding and therefore "
                     f"makes up 100% of this portfolio. That is not flagged as a "
                     f"risk by itself, but a single position carries undiversified "
                     f"single-asset risk — consider adding further positions over "
                     f"time."
+                ), f"{largest.name} ist derzeit Ihre einzige Position und macht damit 100 % des Portfolios aus. Das wird für sich nicht als Risiko gemeldet, aber eine einzelne Position trägt das volle Einzelwertrisiko — erwägen Sie, mit der Zeit weitere Positionen aufzubauen."
                 ),
             )
         )
@@ -186,10 +188,11 @@ def check_concentration_alerts(portfolio_id: str, db: Session) -> list[RiskAlert
                 RiskAlert(
                     type="concentration_single",
                     severity="critical" if largest_pct >= 0.50 else "warning",
-                    title="Single-position concentration risk",
-                    message=(
+                    title=tr("Single-position concentration risk", "Klumpenrisiko durch eine Position"),
+                    message=tr((
                         f"{largest_single.name} represents {largest_pct:.0%} of your portfolio. "
                         f"Consider diversifying to reduce single-stock risk."
+                    ), f"{largest_single.name} macht {largest_pct * 100:.0f} % Ihres Portfolios aus. Erwägen Sie eine breitere Streuung, um das Einzelaktienrisiko zu senken."
                     ),
                 )
             )

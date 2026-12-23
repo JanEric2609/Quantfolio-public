@@ -105,7 +105,7 @@ export function TradeJournalCard() {
                       </span>
                     )}
                   </div>
-                  {e.why && <p className="text-text-secondary">{e.why}{e.horizon_months ? ` (${e.horizon_months < 12 ? `${e.horizon_months} months` : `${e.horizon_months / 12} y`})` : ""}</p>}
+                  {e.why && <p className="text-text-secondary">{e.why}{e.horizon_months ? ` (${e.horizon_months < 12 ? fill(tx("{n} months"), { n: e.horizon_months }) : fill(tx("{n} y"), { n: e.horizon_months / 12 })})` : ""}</p>}
                   <NoteForm entry={e} horizons={d.horizons} />
                 </li>
               ))}

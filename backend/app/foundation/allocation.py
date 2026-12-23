@@ -28,9 +28,17 @@ import numpy as np
 import pandas as pd
 
 from app.foundation.quant_metrics import TRADING_DAYS_PER_YEAR
+from app.foundation.lang import tr
 
 DRIFT_HORIZON_MONTHS = 12
 
+METHOD_LABELS_DE: dict[str, str] = {
+    "equal": "Gleichgewichtet (1/N)",
+    "inverse_vol": "Inverse Schwankung",
+    "min_variance": "Minimale Varianz",
+    "erc": "Gleicher Risikobeitrag",
+    "hrp": "Hierarchische Risikoparität",
+}
 METHOD_LABELS: dict[str, str] = {
     "equal": "Equal weight (1/N)",
     "inverse_vol": "Inverse volatility",
@@ -217,7 +225,7 @@ def allocation_candidates(
         w = w / w.sum() if w.sum() > 0 else w
         stats = portfolio_stats(w, cov, cur)
         methods[kind] = {
-            "label": METHOD_LABELS[kind],
+            "label": tr(METHOD_LABELS[kind], METHOD_LABELS_DE[kind]),
             "weights": {a: float(x) for a, x in zip(assets, w)},
             **stats,
             "risk_contributions": dict(zip(assets, stats["risk_contributions"])),

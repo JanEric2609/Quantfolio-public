@@ -39,10 +39,9 @@ function ModelRow({ m }: { m: TrustPlanBandModel }) {
       <p className="text-xs text-text-muted">
         {m.n_scored === 0
           ? fill(tx("Nothing to check yet: the first band is checked on {first_check}."), { first_check: fmtDay(m.first_check) })
-          : `Checked ${m.n_scored}: ${m.inside} inside, ${m.below} below, ${m.above} above (expected 8 in 10 inside). ` +
-            `${m.n_independent} of them cover years that do not overlap` +
+          : fill(tx("Checked {scored}: {inside} inside, {below} below, {above} above (expected 8 in 10 inside). {independent} of them cover years that do not overlap"), { scored: m.n_scored, inside: m.inside, below: m.below, above: m.above, independent: m.n_independent }) +
             (m.coverage_low != null && m.coverage_high != null
-              ? `; inside-rate interval ${fmtPct(m.coverage_low, 0)} to ${fmtPct(m.coverage_high, 0)}.`
+              ? fill(tx("; inside-rate interval {lo} to {hi}."), { lo: fmtPct(m.coverage_low, 0), hi: fmtPct(m.coverage_high, 0) })
               : ".")}
       </p>
     </div>

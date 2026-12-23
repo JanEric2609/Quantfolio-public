@@ -41,37 +41,38 @@ export function TypeSummary({
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           <Stat
             label={tx("Dates that beat the ETF")}
-            value={`${fmtPct(type.hit_rate)} (${type.hits} of ${type.n})`}
+            value={fill(tx("{rate} ({hits} of {n})"), { rate: fmtPct(type.hit_rate), hits: type.hits, n: type.n })}
             sub={hitCi ? fill(tx("90 % interval {hitCi} (exact)"), { hitCi }) : null}
           />
           {type.benchmarked ? (
             <Stat
               label={tx("Mean excess vs ETF")}
-              value={`${fmtPp(type.mean_excess)} per date`}
-              sub={excessCi ? fill(tx("90 % interval {excessCi} (Newey-West)"), { excessCi }) : fill(tx("interval needs {n} dates"), { n: verdict?.min_units_for_interval ?? "more" })}
+              value={fill(tx("{pp} per date"), { pp: fmtPp(type.mean_excess) })}
+              sub={excessCi ? fill(tx("90 % interval {excessCi} (Newey-West)"), { excessCi }) : fill(tx("interval needs {n} dates"), { n: verdict?.min_units_for_interval ?? tx("more") })}
             />
           ) : (
-            <Stat label={tx("Compared with")} value={type.benchmark_label} />
+            <Stat label={tx("Compared with")} value={tx(type.benchmark_label)} />
           )}
           <Stat
             label={tx("Rebalance dates")}
-            value={`${type.n}${type.n_needed ? ` of ${fmtNeeded(type.n_needed, type.n_needed_is_lower_bound)}` : ""}`}
+            value={type.n_needed ? fill(tx("{n} of {needed}"), { n: type.n, needed: fmtNeeded(type.n_needed, type.n_needed_is_lower_bound) }) : `${type.n}`}
             sub={
               (type.n_needed ? `${cadenceText(type)}; ` : "") +
-              `${type.n_calls ?? type.n} calls; ${type.call_hit_rate != null ? `${fmtPct(type.call_hit_rate)} of calls hit` : ""}` +
-              (type.n_delisted ? `; ${type.n_delisted} stopped trading (kept, at the last close)` : "") +
-              (type.n_unscored ? `; ${type.n_unscored} resolved calls could not be scored: no benchmark price` : "")
+              fill(tx("{n} calls; "), { n: type.n_calls ?? type.n }) +
+              (type.call_hit_rate != null ? fill(tx("{rate} of calls hit"), { rate: fmtPct(type.call_hit_rate) }) : "") +
+              (type.n_delisted ? fill(tx("; {n} stopped trading (kept, at the last close)"), { n: type.n_delisted }) : "") +
+              (type.n_unscored ? fill(tx("; {n} resolved calls could not be scored: no benchmark price"), { n: type.n_unscored }) : "")
             }
           />
           <Stat
             label={type.benchmarked ? tx("Per-date evidence (secondary)") : tx("Evidence (e-value now)")}
-            value={`skill ${formatNumber(type.e_skill, { digits: 1 })} · harm ${formatNumber(type.e_harm, { digits: 1 })}`}
+            value={fill(tx("skill {skill} · harm {harm}"), { skill: formatNumber(type.e_skill, { digits: 1 }), harm: formatNumber(type.e_harm, { digits: 1 }) })}
             sub={
               !type.benchmarked
                 ? tx("not tested: no benchmark to compare against")
-                : `with calls in flight at their worst: skill ${formatNumber((type.e_skill_lower ?? type.e_skill), { digits: 1 })} · harm ${formatNumber((type.e_harm_lower ?? type.e_harm), { digits: 1 })}` +
-                  (type.family ? `; the state comes from the daily test (${type.family})` : "") +
-                  (verdict?.ebh_threshold != null ? `, which needs ${verdict.ebh_threshold}` : "")
+                : fill(tx("with calls in flight at their worst: skill {skill} · harm {harm}"), { skill: formatNumber((type.e_skill_lower ?? type.e_skill), { digits: 1 }), harm: formatNumber((type.e_harm_lower ?? type.e_harm), { digits: 1 }) }) +
+                  (type.family ? fill(tx("; the state comes from the daily test ({family})"), { family: type.family }) : "") +
+                  (verdict?.ebh_threshold != null ? fill(tx(", which needs {n}"), { n: verdict.ebh_threshold }) : "")
             }
           />
         </dl>
@@ -81,21 +82,22 @@ export function TypeSummary({
         </p>
       )}
 
-      {type.calibration_caption ? <p className="text-sm text-text-primary">{type.calibration_caption}</p> : null}
+      {type.calibration_caption ? <p className="text-sm text-text-primary">{tx(type.calibration_caption)}</p> : null}
       {type.brier != null ? (
         <p className="text-xs text-text-muted">
-          Brier {formatNumber(type.brier, { digits: 3 })} on {type.n_stated_p}{" "}{tx("calls with a stated probability")}
+          {fill(tx("Brier {brier} on {n} calls with a stated probability"), { brier: formatNumber(type.brier, { digits: 3 }), n: type.n_stated_p })}
           {type.bss != null
-            ? `; skill vs the base rate ${formatNumber(type.bss, { digits: 2 })}${
-                type.bss_ci ? ` (90 % interval ${formatNumber(type.bss_ci[0], { digits: 2 })} to ${formatNumber(type.bss_ci[1], { digits: 2 })})` : ` (interval needs ${verdict?.min_calls_for_interval ?? "more"} calls)`
-              }`
+            ? fill(tx("; skill vs the base rate {bss}"), { bss: formatNumber(type.bss, { digits: 2 }) }) +
+              (type.bss_ci
+                ? fill(tx(" (90 % interval {ci_low} to {ci_high})"), { ci_low: formatNumber(type.bss_ci[0], { digits: 2 }), ci_high: formatNumber(type.bss_ci[1], { digits: 2 }) })
+                : fill(tx(" (interval needs {n} calls)"), { n: verdict?.min_calls_for_interval ?? tx("more") }))
             : ""}
           .
         </p>
       ) : null}
       {coverage && coverage.n > 0 ? (
         <p className="text-xs text-text-muted">
-          {tx("Stated ranges (")}{fmtPct(coverage.nominal)}{" "}{tx("nominal): the outcome landed inside")}{" "}{coverage.k} of {coverage.n} times
+          {fill(tx("Stated ranges ({nominal} nominal): the outcome landed inside {k} of {n} times"), { nominal: fmtPct(coverage.nominal), k: coverage.k, n: coverage.n })}
           {coverage.ci_low != null && coverage.ci_high != null
             ? fill(tx(" (90 % interval {ci_low} to {ci_high})"), { ci_low: fmtPct(coverage.ci_low), ci_high: fmtPct(coverage.ci_high) })
             : ""}
@@ -106,7 +108,7 @@ export function TypeSummary({
       {hasCalls && type.next_resolution_at ? (
         <p className="text-xs text-text-muted">{fill(tx("Next resolution {next_resolution_at}."), { next_resolution_at: fmtDay(type.next_resolution_at) })}</p>
       ) : null}
-      {type.note ? <p className="text-xs text-text-muted">{type.note}</p> : null}
+      {type.note ? <p className="text-xs text-text-muted">{tx(type.note)}</p> : null}
       {hasCalls ? (
         <details className="text-xs text-text-muted">
           <summary className="cursor-pointer">{tx("Evidence card")}</summary>

@@ -79,9 +79,9 @@ export function FeedManager() {
       }),
     onSuccess: (data) => {
       if (data.ok) {
-        toast.success(`Feed test passed: ${data.feed_title || "Unnamed feed"} (${data.items.length} sample items)`);
+        toast.success(fill(tx("Feed test passed: {title} ({n} sample items)"), { title: data.feed_title || tx("Unnamed feed"), n: data.items.length }));
       } else {
-        toast.error(`Feed test failed: ${data.error || "Unknown error"}`);
+        toast.error(fill(tx("Feed test failed: {error}"), { error: data.error || tx("Unknown error") }));
       }
     },
     onError: (error) => {

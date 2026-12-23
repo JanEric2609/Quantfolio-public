@@ -154,7 +154,7 @@ export function FamilyCard({ family, start }: { family: TrustFamilyTest; start: 
           ? tx("The weights hold the score's rank exposure fixed and take the least risky mix of stocks for it, with covariances from the year before each run (Ledoit, Wolf and Zhao, 2019). ")
           : ""}
         {family.rho1 != null
-          ? `Day-to-day correlation of the first three months: ${formatNumber(family.rho1, { digits: 2 })}${family.rho1_flag ? " (above 0.15: noted, the test stays valid)" : ""}.`
+          ? fill(tx("Day-to-day correlation of the first three months: {rho}{flag}."), { rho: formatNumber(family.rho1, { digits: 2 }), flag: family.rho1_flag ? tx(" (above 0.15: noted, the test stays valid)") : "" })
           : ""}
       </p>
       </Disclosure>

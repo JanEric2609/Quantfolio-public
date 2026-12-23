@@ -3,6 +3,7 @@ import { TEXT as CORE } from "./de/core";
 import { TEXT as CORE2 } from "./de/core2";
 import { TEXT as PAGES } from "./de/pages";
 import { SETTINGS } from "./de/settings";
+import { TEMPLATES } from "./de/templates";
 import { TEXT as ADMIN } from "./de/admin";
 import { useUiStore } from "./store";
 
@@ -16,6 +17,7 @@ export const DE: Record<string, string> = {
   ...PAGES,
   ...ADMIN,
   ...SETTINGS,
+  ...TEMPLATES,
   "Page": "Seite",
   "Connection": "Verbindung",
   "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",
