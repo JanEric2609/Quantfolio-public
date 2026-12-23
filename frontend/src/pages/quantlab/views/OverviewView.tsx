@@ -162,10 +162,10 @@ export function OverviewView() {
       ? [{
           label: tx("World, bonds, gold"),
           value: pct(perf.ucits_mix_return),
-          hint: `${tx("Since the start")}; ${tx("calmer version")} ${pct(perf.calm_mix_return)}`,
+          hint: `${tx("Since the start")}; ${tx("calmer version")} ${pct(perf.calm_mix_return)}. ${tx("Its bonds are hedged to euros, so the dollar does not move them.")}${perf.ucits_mix_as_of ? ` ${tx("Prices to")} ${formatDate(perf.ucits_mix_as_of)}.` : ""}`,
         }]
       : []),
-    { label: tx("Max drawdown"), value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `your real book (deposits excluded) since ${formatDate(perf.start)}; Portfolio > Risk uses today's holdings over a shorter window` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
+    { label: tx("Max drawdown"), value: series.length ? pct(maxDd) : "-", hint: perf?.start ? `${tx("Your real book, deposits excluded, since")} ${formatDate(perf.start)}. ${tx("Portfolio > Risk instead measures today's holdings over up to a year.")}` : undefined, metricKey: "max_drawdown", metricValue: series.length ? maxDd : undefined },
     {
       label: tx("Money put in"),
       value: perf?.available ? formatCurrency((perf.value_start_eur ?? 0) + (perf.net_contributions_eur ?? 0), "EUR") : "-",

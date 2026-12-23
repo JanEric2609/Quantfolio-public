@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_right
 from datetime import date
+from typing import Any
 
 import numpy as np
 from sqlalchemy.orm import Session
@@ -60,18 +61,20 @@ def _rebased(days: list[str], levels: list[float], wanted: list[str]) -> list[fl
 
 def comparator_indexes(
     db: Session, wanted: list[str], *, rate_cache: dict | None = None,
-) -> dict[str, list[float | None]]:
+) -> dict[str, Any]:
     """The two comparators on the *wanted* days (ISO dates, ascending), 100 at the first of them."""
     from app.foundation.eur_prices import eur_closes
 
     empty: list[float | None] = [None] * len(wanted)
     if not wanted:
-        return {"ucits_mix": [], "calm_mix": []}
+        return {"ucits_mix": [], "calm_mix": [], "as_of": None}
     cache = rate_cache if rate_cache is not None else {}
     # The volatility needs a quarter of history before the first day asked for.
     span = (date.today() - date.fromisoformat(wanted[0])).days + 150
     closes = [eur_closes(db, symbol, days=span, rate_cache=cache) for symbol in UCITS_MIX]
     days, mix, calm = mix_levels(closes)
     if not days:
-        return {"ucits_mix": empty, "calm_mix": list(empty)}
-    return {"ucits_mix": _rebased(days, mix, wanted), "calm_mix": _rebased(days, calm, wanted)}
+        return {"ucits_mix": empty, "calm_mix": list(empty), "as_of": None}
+    return {"ucits_mix": _rebased(days, mix, wanted), "calm_mix": _rebased(days, calm, wanted),
+            # The last day all three funds have a close: later days only carry it forward.
+            "as_of": days[-1]}

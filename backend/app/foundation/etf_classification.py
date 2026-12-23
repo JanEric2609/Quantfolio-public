@@ -98,7 +98,8 @@ def propagate_asset_types(db: Session, isins: list[str]) -> dict[str, int]:
             continue
         changed = 0
         for holding in db.query(Holding).filter(Holding.isin == isin).all():
-            if holding.asset_type != asset.asset_type:
+            # "other" is the registry saying it does not know: it never replaces a type that says more.
+            if holding.asset_type != asset.asset_type and not (asset.asset_type == "other" and holding.asset_type):
                 holding.asset_type = asset.asset_type
                 changed += 1
         counts[isin] = changed

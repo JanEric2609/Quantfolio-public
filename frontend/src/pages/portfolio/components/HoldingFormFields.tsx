@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../../components/ui/form";
 import type { HoldingFormData } from "./holdingSchema";
 
-const assetTypes = ["stock", "etf", "bond", "fund", "cash", "crypto", "other"] as const;
+const assetTypes = ["stock", "etf", "bond", "fund", "money_market", "etc", "cash", "crypto", "derivative", "other"] as const;
 const currencies = ["EUR", "USD", "GBP", "CHF", "JPY"] as const;
 
 export function HoldingFormFields({ form }: { form: UseFormReturn<HoldingFormData> }) {

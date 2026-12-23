@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 
-export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null; ter_pct?: number | null };
+export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null; asset_class?: string | null; ter_pct?: number | null };
 export type Wealth = { total_value: number; cash_value?: number; security_value?: number; positions: WealthPosition[] };
 export type FamilyHolding = { id: string; isin?: string | null; name: string; ticker: string | null; asset_type: string; quantity: number | string; avg_buy_price: number | string | null };
 export type Payout = { ticker: string; name: string | null; ex_date: string; status: string; amount_eur: number | null };
@@ -30,23 +30,29 @@ export function investedAmount(holdings: FamilyHolding[]): number {
   return holdings.reduce((sum, h) => sum + Number(h.quantity) * Number(h.avg_buy_price ?? 0), 0);
 }
 
+/** Classes shown under their own name; shares and share funds keep "Stock" / "ETF (fund)". */
+const OWN_ROW = new Set(["bonds", "money_market", "commodities", "crypto", "real_estate", "derivatives"]);
+
 export function shareByType(positions: WealthPosition[]): { type: string; value: number; share: number }[] {
   const total = positions.reduce((s, p) => s + p.current_value, 0);
   const byType = new Map<string, number>();
-  for (const p of positions) byType.set(p.asset_type ?? "other", (byType.get(p.asset_type ?? "other") ?? 0) + p.current_value);
+  for (const p of positions) {
+    const key = p.asset_class && OWN_ROW.has(p.asset_class) ? p.asset_class : p.asset_type ?? "other";
+    byType.set(key, (byType.get(key) ?? 0) + p.current_value);
+  }
   return [...byType.entries()]
     .map(([type, value]) => ({ type, value, share: total > 0 ? value / total : 0 }))
     .sort((a, b) => b.value - a.value);
 }
 
 export type Bucket = "equities" | "bonds" | "cash";
-const BUCKET_OF: Record<string, Bucket> = { stock: "equities", etf: "equities", fund: "equities", bond: "bonds", bond_etf: "bonds", cash: "cash" };
+const BUCKET_OF: Record<string, Bucket> = { equities: "equities", mixed: "equities", bonds: "bonds", money_market: "cash", cash: "cash" };
 
 /** Current share (0..100) of each bucket; positions of other types are left out of the total. */
 export function currentMix(positions: WealthPosition[], accountCash = 0): Record<Bucket, number> {
   const sums: Record<Bucket, number> = { equities: 0, bonds: 0, cash: Math.max(0, accountCash) };
   for (const p of positions) {
-    const b = BUCKET_OF[p.asset_type ?? ""];
+    const b = BUCKET_OF[p.asset_class ?? ""];
     if (b) sums[b] += p.current_value;
   }
   const total = sums.equities + sums.bonds + sums.cash;

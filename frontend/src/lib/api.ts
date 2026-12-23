@@ -383,6 +383,8 @@ export type WealthSummary = {
     symbol?: string;
     name: string;
     asset_type?: string;
+    /** What it invests in (bonds, money_market ...); see lib/assetClass.ts. */
+    asset_class?: string;
     quantity: number;
     current_price?: number;
     current_value: number;
@@ -1125,6 +1127,7 @@ export interface BookPerformance {
   simple_mix_return?: number | null;
   simple_mix_annualised?: number | null;
   ucits_mix_return?: number | null;
+  ucits_mix_as_of?: string | null;
   calm_mix_return?: number | null;
   /** The USD rate behind the EUR figures of US assets, and its age in days. */
   fx_usd?: { eur_per_usd: number; as_of: string; age_days: number } | null;

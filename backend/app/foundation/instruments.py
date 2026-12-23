@@ -34,7 +34,7 @@ def upsert(db: Session, key: str, *, isin: str | None = None, name: str | None =
     if row is None and isin:  # the ISIN is unique: an instrument that already has it is the one to refresh
         row = db.scalar(select(Instrument).where(Instrument.isin == isin))
     if row is None:
-        row = Instrument(key=key, symbols_json="{}", asset_class=asset_class or "etf")
+        row = Instrument(key=key, symbols_json="{}", asset_class=asset_class or "unknown")
         try:
             with db.begin_nested():
                 db.add(row)

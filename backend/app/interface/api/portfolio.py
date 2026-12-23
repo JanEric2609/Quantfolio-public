@@ -20,7 +20,8 @@ from app.foundation.models.entities import ASSET_TYPES, ActivityLedgerEntry, Ass
 from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, TransactionOut, WatchlistIn, WatchlistAlertIn, WatchlistOut
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
-from app.foundation.portfolio_service import allocation_by_asset_type, dkb_availability, main_portfolio, ter_by_isin, wealth_summary
+from app.foundation.asset_class import TARGET_BUCKET
+from app.foundation.portfolio_service import allocation_by_asset_class, dkb_availability, main_portfolio, ter_by_isin, wealth_summary
 from app.interface.api.params import DaysQuery, ROWS_BOUND
 
 logger = logging.getLogger(__name__)
@@ -442,18 +443,6 @@ def delete_transaction(transaction_id: str, db: Session = Depends(get_db), user:
 # --- Target allocation (merged from app/api/target_allocation.py, Wave 6 W6.1;
 # URLs unchanged: /api/portfolio/target-allocation[/drift]) ---
 
-# Map holding-level asset types to target-level taxonomy
-HOLDING_TYPE_TO_TARGET: dict[str, str | None] = {
-    "stock": "equities",
-    "etf": "equities",
-    "bond": "bonds",
-    "bond_etf": "bonds",
-    "fund": "equities",
-    "cash": "cash",
-    "other": None,
-}
-
-
 def _serialize_target_allocation(row: TargetAllocation) -> dict[str, Any]:
     return {
         "id": row.id,
@@ -527,14 +516,13 @@ def get_drift(
     """
     portfolio = main_portfolio(db, user.id)
     holdings = db.query(Holding).filter(Holding.portfolio_id == portfolio.id).all()
-    raw = allocation_by_asset_type(holdings)
+    raw = allocation_by_asset_class(holdings)
 
-    # Map holding-level asset types to target-level taxonomy
     current: dict[str, float] = {}
-    for holding_type, pct in raw.items():
-        target_type = HOLDING_TYPE_TO_TARGET.get(holding_type)
-        if target_type:
-            current[target_type] = current.get(target_type, 0.0) + pct
+    for asset_class, pct in raw.items():
+        bucket = TARGET_BUCKET.get(asset_class)
+        if bucket:
+            current[bucket] = current.get(bucket, 0.0) + pct
 
     # Fill in missing asset types with 0
     for at in ASSET_TYPES:

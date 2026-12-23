@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError, MultipleResultsFound
 from sqlalchemy.orm import Session
 
+from app.foundation.asset_class import asset_class_of, wrapper_from_name
 from app.foundation.models.entities import (
     ActivityLedgerEntry,
     ApiKey,
@@ -275,7 +276,7 @@ def sync_dkb_positions_to_holdings(db: Session, user_id: str) -> dict[str, int]:
                 "avg_buy_unknown": False,
                 "avg_buy_price": None,
                 "name": pos.name,
-                "asset_type": existing_asset.asset_type if existing_asset else "etf",
+                "asset_type": _evidenced_type(existing_asset, pos.name) or "etf",
                 "broker_asset_type": None,
                 "sources": set(),
             }
@@ -332,11 +333,11 @@ def sync_dkb_positions_to_holdings(db: Session, user_id: str) -> dict[str, int]:
             holding.quantity = agg["quantity"]
             holding.avg_buy_price = agg["avg_buy_price"]
             holding.source = source
-            matched_asset = asset_map.get(isin)
+            evidenced = _evidenced_type(asset_map.get(isin), agg["name"])
             if agg["broker_asset_type"] and _broker_type_applies(agg["broker_asset_type"], holding.asset_type):
                 holding.asset_type = agg["broker_asset_type"]
-            elif matched_asset is not None:
-                holding.asset_type = matched_asset.asset_type
+            elif evidenced is not None:
+                holding.asset_type = evidenced
             if not _is_real_name(holding.name, holding.ticker or "", isin):
                 holding.name = agg["name"]
             holding.dkb_available = on_dkb
@@ -387,7 +388,14 @@ def dkb_availability(isin: str | None) -> bool:
     return bool(isin and isin.upper() in DKB_TRADABLE_ISINS)
 
 
-def allocation_by_asset_type(holdings: list[Holding]) -> dict[str, float]:
+def _evidenced_type(asset: Asset | None, name: str | None) -> str | None:
+    """The registry's asset type; where it has none (or only "other"), what the name says, else ``None``."""
+    if asset is not None and asset.asset_type and asset.asset_type != "other":
+        return asset.asset_type
+    return wrapper_from_name(name) or (asset.asset_type if asset is not None else None)
+
+
+def allocation_by_asset_class(holdings: list[Holding]) -> dict[str, float]:
     if not holdings:
         return {}
 
@@ -447,12 +455,12 @@ def allocation_by_asset_type(holdings: list[Holding]) -> dict[str, float]:
             continue
 
         value = Decimal(holding.quantity) * price
-        totals[holding.asset_type] += value
+        totals[asset_class_of(holding.asset_type, holding.name, holding.isin)] += value
         grand_total += value
 
     if grand_total == 0:
         return {}
-    return {asset_type: float((value / grand_total) * 100) for asset_type, value in totals.items()}
+    return {asset_class: float((value / grand_total) * 100) for asset_class, value in totals.items()}
 
 
 def portfolio_performance(holdings: list[Holding]) -> dict:
@@ -762,6 +770,7 @@ def wealth_summary(db: Session, user_id: str) -> dict:
                 "symbol": position.ticker,
                 "name": position.name,
                 "asset_type": synced_asset_types.get(position.isin),
+                "asset_class": asset_class_of(synced_asset_types.get(position.isin), position.name, position.isin),
                 "quantity": float(position.quantity),
                 "current_price": float(position.current_price) if position.current_price is not None else None,
                 "current_value": float(value),
@@ -778,6 +787,7 @@ def wealth_summary(db: Session, user_id: str) -> dict:
                 "symbol": holding.ticker,
                 "name": holding.name,
                 "asset_type": holding.asset_type,
+                "asset_class": asset_class_of(holding.asset_type, holding.name, holding.isin),
                 "quantity": float(holding.quantity),
                 "current_value": float(value),
                 "currency": holding.currency,

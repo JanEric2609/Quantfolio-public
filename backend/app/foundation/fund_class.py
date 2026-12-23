@@ -49,6 +49,8 @@ MONEY_MARKET_KEYWORDS: frozenset[str] = frozenset(
     {
         "overnight rate", "overnight index", "overnight deposit",
         "eonia", "estr", "€str", "sonia", "sofr", "ester",
+        # "... € Cash" funds read as an equity-shaped ETF without these.
+        "€ cash", "eur cash",
     }
 )
 
@@ -60,6 +62,8 @@ BOND_KEYWORDS: frozenset[str] = frozenset(
         # "UBS BBG US Liquid Corp 1-5 UCITS ETF" went through Discover as an
         # equity-shaped "etf" (run b5a132a4, 2026-11-19).
         "liquid corp", "corporates", "high yield", "gilt",
+        # Fixed-maturity ("term") corporate bond funds.
+        "ibonds", "€ corporate", "eur corporate",
     }
 )
 

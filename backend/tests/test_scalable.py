@@ -1206,7 +1206,7 @@ def test_only_the_owner_changes_scalable_settings(api):
 
 
 def test_allocation_ignores_other_users_positions(fake):
-    from app.foundation.portfolio_service import allocation_by_asset_type
+    from app.foundation.portfolio_service import allocation_by_asset_class
 
     db = _memory_db()
     me, other = _user(db, "me"), _user(db, "other")
@@ -1214,7 +1214,7 @@ def test_allocation_ignores_other_users_positions(fake):
     db.add_all([
         Holding(portfolio_id=portfolio.id, isin=EUNL, name="MSCI World", asset_type="etf",
                 quantity=Decimal("10"), avg_buy_price=Decimal("100")),
-        Holding(portfolio_id=portfolio.id, isin=AAPL, name="Apple", asset_type="stock",
+        Holding(portfolio_id=portfolio.id, isin=AAPL, name="A single bond", asset_type="bond",
                 quantity=Decimal("10"), avg_buy_price=Decimal("100")),
     ])
     other_depot = ConnectedAccount(user_id=other.id, source="scalable", external_id="x", name="d",
@@ -1225,8 +1225,8 @@ def test_allocation_ignores_other_users_positions(fake):
                           name="MSCI World", quantity=Decimal("1"), current_value=Decimal("1000000")))
     db.commit()
     holdings = db.query(Holding).filter_by(portfolio_id=portfolio.id).all()
-    allocation = allocation_by_asset_type(holdings)
-    assert allocation["etf"] == pytest.approx(allocation["stock"])
+    allocation = allocation_by_asset_class(holdings)
+    assert allocation["equities"] == pytest.approx(allocation["bonds"])
 
 
 def test_harvest_keeps_depots_apart_and_uses_scalables_fee(fake):

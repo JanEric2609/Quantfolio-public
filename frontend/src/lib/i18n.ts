@@ -161,6 +161,12 @@ const TEXT = {
   typeStock: { de: "Aktie", en: "Stock" },
   typeEtf: { de: "ETF (Fonds)", en: "ETF (fund)" },
   typeOther: { de: "Sonstiges", en: "Other" },
+  typeBonds: { de: "Anleihen", en: "Bonds" },
+  typeMoneyMarket: { de: "Geldmarkt", en: "Money market" },
+  typeCommodities: { de: "Gold und Rohstoffe", en: "Gold and commodities" },
+  typeCrypto: { de: "Krypto", en: "Crypto" },
+  typeRealEstate: { de: "Immobilien", en: "Real estate" },
+  typeDerivatives: { de: "Derivate", en: "Derivatives" },
   colValue: { de: "Wert", en: "Value" },
   colQty: { de: "Anzahl", en: "Quantity" },
   // dividends

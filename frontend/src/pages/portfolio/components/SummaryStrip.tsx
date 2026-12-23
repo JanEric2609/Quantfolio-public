@@ -9,6 +9,7 @@ import { BrokerBadge, brokerOf } from "../../../components/portfolio/BrokerFilte
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { useTx } from "../../../lib/pageText";
+import { assetClassLabel } from "../../../lib/assetClass";
 
 export function SummaryStrip() {
   const tx = useTx();
@@ -42,7 +43,7 @@ export function SummaryStrip() {
   }
 
   const breakdown = Object.entries((wealth.data?.positions ?? []).reduce<Record<string, number>>((totals, position) => {
-    const key = position.asset_type ?? position.source;
+    const key = tx(assetClassLabel(position.asset_class ?? "other"));
     totals[key] = (totals[key] ?? 0) + position.current_value;
     return totals;
   }, {})).slice(0, 4);
