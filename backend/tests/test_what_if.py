@@ -12,7 +12,7 @@ def _series(values: np.ndarray) -> dict[str, float]:
     return {(date(2018, 1, 1) + timedelta(days=i)).isoformat(): float(v) for i, v in enumerate(values)}
 
 
-def _factor(n: int = 600, seed: int = 1) -> np.ndarray:
+def _factor(n: int = 1500, seed: int = 1) -> np.ndarray:
     return np.random.default_rng(seed).normal(0, 0.01, n)
 
 
@@ -60,3 +60,13 @@ def test_book_what_if_builds_the_book_from_weights(monkeypatch) -> None:
     monkeypatch.setattr(tail_risk, "_daily_returns", lambda db, s, d: f if s == "EUNL.DE" else {})
     out = what_if.book_what_if(None, "u")  # type: ignore[arg-type]
     assert out["available"] and out["rows"][0]["change_eur"] == -400.0
+
+
+def test_a_book_closing_earlier_than_the_factor_is_not_understated() -> None:
+    """A book that IS the US index, priced at 17:30: the last third of each US day lands on the book's next day."""
+    rng = np.random.default_rng(3)
+    early, late = rng.normal(0, 0.008, 2500), rng.normal(0, 0.0057, 2500)
+    factor = early + late
+    book = early + np.concatenate([[0.0], late[:-1]])
+    hit = what_if.conditional_move(_series(book), _series(factor), -0.2)
+    assert hit is not None and -0.22 < hit["move"] < -0.17

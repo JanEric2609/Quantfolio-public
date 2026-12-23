@@ -89,9 +89,13 @@ def outlook(p: PlanInputs, crash: float, horizons: tuple[int, ...] = HORIZONS) -
 def book_outlook(db: Session, user_id: str) -> dict[str, Any]:
     from app.foundation.stress_episodes import measured_episodes
     from app.foundation.wealth_planner import book_plan_inputs
+    from app.foundation.xray import book_xray
 
     base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR", "real_terms": True}
-    inputs, vol_source = book_plan_inputs(db, user_id, years=max(HORIZONS), paths=5_000)
+    # The same book value as the stress board above it on the Risk tab (securities, no warrants).
+    xray = book_xray(db, user_id)
+    value = float(xray["securities_value"]) if xray.get("available") else 0.0
+    inputs, vol_source = book_plan_inputs(db, user_id, years=max(HORIZONS), paths=5_000, start_value=value)
     if inputs.start_value <= 0:
         return {**base, "available": False, "reason": "No synced securities yet."}
     gfc = next((r for r in measured_episodes(db) if r["id"] == "gfc_2008"), None)

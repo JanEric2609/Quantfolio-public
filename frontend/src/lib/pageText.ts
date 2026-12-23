@@ -379,7 +379,7 @@ export const DE: Record<string, string> = {
   "The outlook could not be loaded. Reload to try again.": "Der Ausblick konnte nicht geladen werden. Seite neu laden und erneut versuchen.",
   "Middle outcome": "Mittleres Ergebnis",
   "Bad case (1 in 20)": "Schlechter Fall (1 von 20)",
-  "Chance of ending below the {amount} paid in": "Wahrscheinlichkeit, unter den eingezahlten {amount} zu enden",
+  "Chance of ending below today's value plus what you add ({amount})": "Wahrscheinlichkeit, unter dem heutigen Wert plus Einzahlungen ({amount}) zu enden",
   "Chance of a {pct} fall along the way": "Wahrscheinlichkeit eines Rückgangs um {pct} unterwegs",
   "Chance of reaching {amount}": "Wahrscheinlichkeit, {amount} zu erreichen",
   "Your plan under stress": "Ihr Plan unter Stress",

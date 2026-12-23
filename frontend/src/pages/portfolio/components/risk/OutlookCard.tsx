@@ -79,7 +79,7 @@ export function OutlookCard() {
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
               <Tile label={tx("Middle outcome")} value={eur(h.base.p50)} />
               <Tile label={tx("Bad case (1 in 20)")} value={eur(h.base.p5)} tone="text-danger" />
-              <Tile label={fill(tx("Chance of ending below the {amount} paid in"), { amount: eur(h.paid_in) })} value={pct(h.base.p_below_paid_in)} />
+              <Tile label={fill(tx("Chance of ending below today's value plus what you add ({amount})"), { amount: eur(h.paid_in) })} value={pct(h.base.p_below_paid_in)} />
               {h.falls.slice(0, 1).map((f) => (
                 <Tile key={f.fall} label={fill(tx("Chance of a {pct} fall along the way"), { pct: pct(f.fall) })} value={pct(f.probability)} />
               ))}

@@ -60,14 +60,17 @@ def test_book_outlook_empty_book() -> None:
 
 
 def test_book_outlook_uses_the_measured_2008_fall(monkeypatch) -> None:
-    from app.foundation import stress_episodes, wealth_planner
+    from app.foundation import stress_episodes, wealth_planner, xray
 
-    monkeypatch.setattr(wealth_planner, "book_plan_inputs", lambda *a, **k: (_inputs(), "test"))
+    seen: dict = {}
+    monkeypatch.setattr(xray, "book_xray", lambda db, u: {"available": True, "securities_value": 10_000})
+    monkeypatch.setattr(wealth_planner, "book_plan_inputs", lambda *a, **k: seen.update(k) or (_inputs(), "test"))
     monkeypatch.setattr(stress_episodes, "measured_episodes",
                         lambda db: [{"id": "gfc_2008", "shock": -0.4, "source": "measured"}])
     out = risk_outlook.book_outlook(None, "u")  # type: ignore[arg-type]
     assert out["available"] and out["crash"] == -0.4 and out["crash_measured"] is True
     assert len(out["horizons"]) == 5
+    assert seen["start_value"] == 10_000.0
 
 
 def test_new_risk_endpoints_need_a_session(monkeypatch) -> None:
