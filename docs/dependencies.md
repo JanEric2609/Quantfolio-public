@@ -32,7 +32,7 @@ cd ../frontend && npm audit
 | Runtime | Production today | CI | Support ends | Next step |
 |---|---|---|---|---|
 | Python | 3.11.2 (Debian 12) | 3.11 | 3.11: Oct 2027 | Move with the Debian 13 upgrade, before Oct 2027 |
-| Node (web build) | 20 | 22 | 20: ended Apr 2026 | Upgrade the web container to Node 22 |
+| Node (web build) | 20 until `upgrade-node24.sh` is run | 24 | 20: ended Apr 2026; 24: Apr 2028 | Run `infra/scripts/upgrade-node24.sh` once on the web container; move to 26 before Apr 2028 |
 | Debian | 12 | n/a | LTS June 2028 | Debian 13 brings Python 3.13 |
 
 `requires-python` stays `>=3.11`.

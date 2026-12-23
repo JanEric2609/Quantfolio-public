@@ -9,6 +9,8 @@ APP_UPSTREAM="${APP_UPSTREAM:-10.0.0.21:8000}"
 HEALTH_URL="${HEALTH_URL:-http://${APP_UPSTREAM}/health}"
 WEB_PROBE_URL="${WEB_PROBE_URL:-}"
 NODE_MAX_OLD_SPACE="${NODE_MAX_OLD_SPACE:-1536}"
+NODE_TARGET_MAJOR=24
+NODE_UPGRADE_HINT="Upgrade once, on the Proxmox host: pct exec 113 -- sh ${APP_DIR}/infra/scripts/upgrade-node24.sh"
 
 log() {
   printf '\n==> %s\n' "$*" >&2
@@ -27,11 +29,21 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || die "Missing required command: $1"
 }
 
-require_node_18() {
+# Fail only when the build cannot run (Vite needs 20.19+ or 22.12+). An older
+# but working release gets a warning, so a routine update never stops here
+# after the app container has already been updated.
+require_buildable_node() {
+  node -e 'const [a, b] = process.versions.node.split(".").map(Number);
+    process.exit((a === 20 && b >= 19) || (a === 22 && b >= 12) || a > 22 ? 0 : 1)' ||
+    die "Node.js $(node --version) cannot build the frontend. ${NODE_UPGRADE_HINT}"
+}
+
+warn_old_node() {
   local major
-  major="$(node -p "process.versions.node.split('.')[0]")"
-  [[ "${major}" =~ ^[0-9]+$ ]] || die "Unable to determine Node.js version"
-  [[ "${major}" -ge 18 ]] || die "Node.js >= 18 is required; found $(node --version)"
+  major="$(node -p 'process.versions.node.split(".")[0]')"
+  if [[ "${major}" -lt "${NODE_TARGET_MAJOR}" ]]; then
+    printf '\nWARNING: the web container runs Node.js %s. %s\n' "$(node --version)" "${NODE_UPGRADE_HINT}" >&2
+  fi
 }
 
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -49,7 +61,7 @@ require_command node
 require_command npm
 require_command curl
 require_command caddy
-require_node_18
+require_buildable_node
 
 log "Checking working tree"
 if ! as_app_user git -C "${APP_DIR}" diff --quiet || ! as_app_user git -C "${APP_DIR}" diff --cached --quiet; then
@@ -85,11 +97,13 @@ while [[ $attempt -lt $max_attempts ]]; do
       if curl -fsSLk "${WEB_PROBE_URL}" | grep -q 'id="root"'; then
         log "Health check passed"
         printf '\nFrontend update completed successfully.\n'
+        warn_old_node
         exit 0
       fi
     elif grep -q 'id="root"' "${FRONTEND_DIR}/dist/index.html"; then
       log "Health check passed"
       printf '\nFrontend update completed successfully.\n'
+      warn_old_node
       exit 0
     fi
   fi

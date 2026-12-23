@@ -24,8 +24,11 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 apt-get update
-apt-get install -y python3 python3-venv python3-pip nodejs npm postgresql redis-server caddy rsync \
+apt-get install -y python3 python3-venv python3-pip postgresql redis-server caddy rsync \
   ca-certificates curl gnupg lsb-release
+
+# Debian 12's own nodejs is too old to build the frontend.
+sh infra/scripts/upgrade-node24.sh
 
 # Docker — optional; only infra/docker-compose.yml uses it (the app itself runs on systemd).
 if ! command -v docker >/dev/null 2>&1; then

@@ -15,7 +15,7 @@ echo "=== npm ===" && npm --version 2>/dev/null || echo "MISSING"
 echo "=== PostgreSQL (optional) ===" && psql --version 2>/dev/null || echo "not found — will use SQLite"
 ```
 
-Requirements: Python ≥3.11, Node ≥18, npm ≥9.
+Requirements: Python ≥3.11, Node 24 (the build needs at least 20.19 or 22.12), npm ≥9.
 
 ## Step 2 — Backend setup
 
@@ -81,7 +81,7 @@ cd frontend && npx tsc --noEmit && echo "TypeScript OK" || echo "TypeScript FAIL
 
 ```
 ✓ Python 3.11.6
-✓ Node 20.11.0
+✓ Node 24.0.0
 ✓ pip install -e ".[dev]" done
 ✓ PostgreSQL database ready
 ✓ alembic upgrade head done
