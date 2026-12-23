@@ -1,5 +1,6 @@
+from collections.abc import Awaitable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
@@ -35,7 +36,7 @@ async def check_redis() -> bool:
     try:
         import redis.asyncio
         redis_client = redis.asyncio.from_url(settings.redis_url)
-        await redis_client.ping()
+        await cast(Awaitable[bool], redis_client.ping())
         await redis_client.close()
         return True
     except Exception:

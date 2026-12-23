@@ -4,7 +4,7 @@ import json
 import secrets
 import threading
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy import text
@@ -142,7 +142,8 @@ class ChallengeStore:
         if client:
             key = f"quantfolio:passkey:{challenge}"
             raw = client.getdel(key)
-            return json.loads(raw) if raw else None
+            # decode_responses=True, so a str; redis-py types it loosely.
+            return json.loads(cast(str, raw)) if raw else None
         item = self._memory.pop(challenge, None)
         if item is None:
             return None
