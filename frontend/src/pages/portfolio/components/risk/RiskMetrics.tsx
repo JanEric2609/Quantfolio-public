@@ -46,7 +46,7 @@ export function RiskMetrics({ risk }: { risk: RiskAssessment }) {
   const n = risk.return_basis.n_obs;
   const hasReturns = n > 0;
   const ratiosReady = !risk.insufficient_history;
-  const ratioHint = ratiosReady ? "annualised, over the same window" : `${n} of ${MIN_RETURNS_FOR_RATIOS} daily returns needed`;
+  const ratioHint = ratiosReady ? tx("annualised, over the same window") : fill(tx("{n} of {total} daily returns needed"), { n, total: MIN_RETURNS_FOR_RATIOS });
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <Tile

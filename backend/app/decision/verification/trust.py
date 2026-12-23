@@ -398,7 +398,7 @@ def _prediction_type(db: Session, user_id: str, key: str, now: datetime, benchma
         data.n_delisted += int(delisted)
     # Label with what the outcomes were actually measured against, not today's setting.
     symbols = ", ".join(sorted(measured_against)) or benchmark
-    data.benchmark_label = f"your passive core ETF ({symbols})"
+    data.benchmark_label = tr(f"your passive core ETF ({symbols})", f"Ihr passiver Kern-ETF ({symbols})")
     data.next_resolution_at = _earliest_future(pending, now)
     return data
 
@@ -422,9 +422,12 @@ def _mandate_type(db: Session, user_id: str, now: datetime) -> _TypeData:
     data = _TypeData(
         key="mandates",
         benchmarked=False,
-        benchmark_label="a coin flip (a stated expectation has no naive benchmark)",
-        note="A hit means the stated expectation held; partial and missed both count as not hit, "
-        "unresolvable decisions are left out.",
+        benchmark_label=tr("a coin flip (a stated expectation has no naive benchmark)",
+                           "ein Münzwurf (eine geäußerte Erwartung hat keinen naiven Vergleich)"),
+        note=tr("A hit means the stated expectation held; partial and missed both count as not hit, "
+                "unresolvable decisions are left out.",
+                "Ein Treffer heißt, die geäußerte Erwartung ist eingetreten; teilweise und verfehlt zählen beide als "
+                "kein Treffer, nicht auflösbare Entscheidungen bleiben außen vor."),
     )
     pending: list[datetime | None] = []
     for row in rows:
@@ -890,7 +893,8 @@ def build_verdict(db: Session, user_id: str, *, now: datetime | None = None) -> 
             "ci_high": ci[1] if ci else None,
             "n": len(excess),
             "n_calls": len(pooled),
-            "benchmark_label": labels[0] if len(labels) == 1 else f"your passive core ETF ({benchmark})",
+            "benchmark_label": labels[0] if len(labels) == 1
+            else tr(f"your passive core ETF ({benchmark})", f"Ihr passiver Kern-ETF ({benchmark})"),
         }
 
     horizons_all = [c.horizon_days for k in TESTED_KEYS for c in by_type[k].calls if c.horizon_days]

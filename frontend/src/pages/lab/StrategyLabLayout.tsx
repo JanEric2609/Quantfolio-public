@@ -34,7 +34,7 @@ export function StrategyLabLayout() {
             <Badge variant={active.moves_money ? "default" : "outline"} className="gap-1">
               {active.moves_money ? tx("Can change your plan") : tx("Paper only")}
             </Badge>
-            <span>{active.consequence}</span>
+            <span>{tx(active.consequence)}</span>
           </div>
         )}
       </div>

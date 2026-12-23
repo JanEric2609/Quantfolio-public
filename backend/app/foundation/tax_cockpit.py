@@ -83,7 +83,8 @@ def _box3_estimation_allowed(db: Session) -> tuple[bool, str | None]:
     if not enabled:
         return False, reason
     if s.get("tax_residency_country") != "NL":
-        return False, "Dutch Box 3 estimation requires tax_residency_country = 'NL'."
+        return False, tr("Dutch Box 3 estimation requires tax_residency_country = 'NL'.",
+                         "Die Schätzung für die niederländische Box 3 setzt tax_residency_country = 'NL' voraus.")
     return True, None
 
 
@@ -612,8 +613,9 @@ def _kap_mapping(
     return {
         "form": "Anlage KAP",
         "year_hint": (
-            f"{computation_year}-form layout (Anlage KAP-INV) — "
-            "verify against the current year's form."
+            tr(f"{computation_year}-form layout (Anlage KAP-INV) — verify against the current year's form.",
+               f"Zeilen nach dem Formular {computation_year} (Anlage KAP-INV) — bitte mit dem Formular des "
+               "aktuellen Jahres abgleichen.")
         ),
         "line_7_kapitalertraege": float(dividends_gross + interest + sales_net + vorab),
         "line_8_gewinne_aktien": float(sales_net),

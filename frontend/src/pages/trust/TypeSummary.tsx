@@ -35,7 +35,7 @@ export function TypeSummary({
         <Heading className="text-sm font-semibold text-text-primary">{type.label}</Heading>
         <EvidenceChip type={type} />
       </div>
-      <p className="text-xs text-text-secondary">{STATE_META[type.state].meaning}</p>
+      <p className="text-xs text-text-secondary">{tx(STATE_META[type.state].meaning)}</p>
 
       {hasCalls ? (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

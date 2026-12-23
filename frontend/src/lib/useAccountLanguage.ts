@@ -20,7 +20,8 @@ export function useAccountLanguage(preferences: FamilyPreferences | undefined) {
   useEffect(() => {
     if (shownLang.current === lang) return;
     shownLang.current = lang;
-    void queryClient.invalidateQueries();
+    // Cancel first: a request still on its first load would otherwise be reused, in the old language.
+    void queryClient.cancelQueries().then(() => queryClient.invalidateQueries());
   }, [lang, queryClient]);
   const server = preferences?.language;
   const chosen = preferences?.language_set;

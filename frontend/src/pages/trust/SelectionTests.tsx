@@ -97,7 +97,7 @@ export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: Trust
         </Badge>
       </div>
       <p className="text-xs text-text-secondary">
-        {meta.meaning}
+        {tx(meta.meaning)}
         {sel.provisional ? tx(" Provisional until the noise check's last look at 252 trading days.") : ""}
       </p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

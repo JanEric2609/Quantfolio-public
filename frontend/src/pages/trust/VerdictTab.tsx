@@ -130,7 +130,7 @@ function ThreeNumbers({ data }: { data: TrustVerdict }) {
       <BigNumber
         label={tx("Evidence")}
         sub={
-          <>{fill(tx("{meaning} e-value {e_skill} for skill, {e_harm} for harm; one verdict needs {threshold}."), { meaning: STATE_META[data.state].meaning, e_skill: fmtE(f1.e_skill), e_harm: fmtE(f1.e_harm), threshold: f1.threshold })}</>
+          <>{fill(tx("{meaning} e-value {e_skill} for skill, {e_harm} for harm; one verdict needs {threshold}."), { meaning: tx(STATE_META[data.state].meaning), e_skill: fmtE(f1.e_skill), e_harm: fmtE(f1.e_harm), threshold: f1.threshold })}</>
         }
       >
         <EvidenceChip type={{ state: f1.state, n: f1.n_days, n_needed: null, benchmarked: true, type: "ideas" }} />

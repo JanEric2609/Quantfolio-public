@@ -5,7 +5,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { fmtDay, fmtE } from "./trustFormat";
 import { useTrustForwardLab } from "./useTrust";
 import { formatNumber } from "../../lib/format";
-import { useTx, fill } from "../../lib/pageText";
+import { useTx, fill, trNow } from "../../lib/pageText";
 
 const STATE: Record<TrustForwardLabSignal["state"], { label: string; variant: "secondary" | "success" | "danger" }> = {
   not_started: { label: "Not started", variant: "secondary" },
@@ -101,7 +101,7 @@ function EtfRules({ rules }: { rules: TrustEtfRules }) {
       <ul className="space-y-0.5 text-xs text-text-secondary">
         {names.map((n) => (
           <li key={n}>
-            {ETF_RULE_LABELS[n]}{tx(": worst fall")}{" "}{pct1(rules.history?.[n]?.max_drawdown)}{tx(", volatility")}{" "}
+            {tx(ETF_RULE_LABELS[n])}{tx(": worst fall")}{" "}{pct1(rules.history?.[n]?.max_drawdown)}{tx(", volatility")}{" "}
             {pct1(rules.history?.[n]?.ann_vol)}{" "}{tx("(history); since")}{" "}{fmtDay(rules.start)}:{" "}
             {rules.forward?.[n]?.days ?? 0}{" "}{tx("days, worst fall")}{" "}{pct1(rules.forward?.[n]?.max_drawdown)}
             {rules.weights_now?.[n] != null ? fill(tx(" · in the ETF now: {n}"), { n: pct1(rules.weights_now[n]) }) : ""}
@@ -117,10 +117,11 @@ function EtfRules({ rules }: { rules: TrustEtfRules }) {
 
 function alarmLine(a: TrustAlarmQuality): string {
   const decided = a.hits + a.false_alarms;
-  if (a.alarms === 0) return "no alarms yet";
-  const rate = a.hit_rate == null ? "no verdict yet" : `${formatNumber(a.hit_rate * 100, { digits: 0 })} % of ${decided}`;
-  const fa = a.false_alarms_per_year == null ? "" : `, ${formatNumber(a.false_alarms_per_year, { digits: 1 })} false alarms a year`;
-  return `${a.alarms} alarm${a.alarms === 1 ? "" : "s"}, ${rate} hit${fa}${a.pending ? `, ${a.pending} still open` : ""}`;
+  if (a.alarms === 0) return trNow("no alarms yet");
+  const rate = a.hit_rate == null ? trNow("no verdict yet") : fill(trNow("{n} % of {total}"), { n: formatNumber(a.hit_rate * 100, { digits: 0 }), total: decided });
+  const fa = a.false_alarms_per_year == null ? "" : fill(trNow(", {n} false alarms a year"), { n: formatNumber(a.false_alarms_per_year, { digits: 1 }) });
+  const open = a.pending ? fill(trNow(", {n} still open"), { n: a.pending }) : "";
+  return fill(trNow(a.alarms === 1 ? "{n} alarm, {rate} hit{fa}{open}" : "{n} alarms, {rate} hit{fa}{open}"), { n: a.alarms, rate, fa, open });
 }
 
 function RegimeRule({ r }: { r: TrustRegimeRule }) {

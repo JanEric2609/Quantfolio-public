@@ -17,6 +17,7 @@ export interface BookXray {
 }
 
 function View({ title, view }: { title: string; view: XrayView | null }) {
+  const tx = useTx();
   if (!view) return null;
   return (
     <section aria-label={title} className="min-w-0 space-y-1.5">
@@ -25,7 +26,7 @@ function View({ title, view }: { title: string; view: XrayView | null }) {
         {view.rows.map((r) => (
           <li key={r.name} className="space-y-0.5">
             <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className={`min-w-0 truncate ${r.name === "Not classified" ? "text-text-muted" : "text-text-primary"}`}>{r.name}</span>
+              <span className={`min-w-0 truncate ${r.name === "Not classified" ? "text-text-muted" : "text-text-primary"}`}>{tx(r.name)}</span>
               <span className="shrink-0 font-mono tabular-nums text-text-secondary">{formatPercent(r.weight)}</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">

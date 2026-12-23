@@ -112,7 +112,7 @@ export function FamilyCard({ family, start }: { family: TrustFamilyTest; start: 
         </div>
         <EvidenceChip type={chip} />
       </div>
-      <p className="text-xs text-text-secondary">{STATE_META[family.state].meaning}</p>
+      <p className="text-xs text-text-secondary">{tx(STATE_META[family.state].meaning)}</p>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         <Stat

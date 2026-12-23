@@ -93,7 +93,7 @@ export function TrustGlossary({ methodNote, verdict }: { methodNote?: string; ve
         {terms(verdict).map((t) => (
           <div key={t.term}>
             <dt className="text-xs font-semibold text-text-primary">{t.term}</dt>
-            <dd className="text-xs text-text-secondary">{t.meaning}</dd>
+            <dd className="text-xs text-text-secondary">{tx(t.meaning)}</dd>
           </div>
         ))}
       </dl>

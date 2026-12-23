@@ -1,5 +1,6 @@
 import type { TrustCall, TrustState, TrustTypeVerdict } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
+import { trNow, fill } from "../../lib/pageText";
 
 export type ChipTone = "neutral" | "good" | "warn" | "bad";
 
@@ -40,16 +41,16 @@ export function chipLabel(
 ): string {
   switch (t.state) {
     case "skill":
-      return "Evidence of skill";
+      return trNow("Evidence of skill");
     case "harm":
-      return t.benchmarked ? "Evidence of harm vs your ETF" : "Evidence of harm";
+      return t.benchmarked ? trNow("Evidence of harm vs your ETF") : trNow("Evidence of harm");
     case "no_evidence":
-      return "No evidence yet";
+      return trNow("No evidence yet");
     default:
-      if (t.type === "regime") return "Not scored yet";
+      if (t.type === "regime") return trNow("Not scored yet");
       return t.n_needed != null
-        ? `Too early (${t.n} of ${fmtNeeded(t.n_needed, t.n_needed_is_lower_bound)})`
-        : `Too early (${t.n})`;
+        ? fill(trNow("Too early ({n} of {total})"), { n: t.n, total: fmtNeeded(t.n_needed, t.n_needed_is_lower_bound) })
+        : fill(trNow("Too early ({n})"), { n: t.n });
   }
 }
 

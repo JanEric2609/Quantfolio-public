@@ -177,7 +177,7 @@ export function CallsTab() {
               aria-pressed={type === f.key}
               onClick={() => setFilter(f.key)}
             >
-              {f.label}
+              {tx(f.label)}
             </Button>
           ))}
         </div>
