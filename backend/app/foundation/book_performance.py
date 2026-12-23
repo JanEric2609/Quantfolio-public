@@ -32,6 +32,7 @@ from typing import Any
 
 from scipy.optimize import brentq
 from sqlalchemy.orm import Session
+from app.foundation.comparators import UCITS_MIX, comparator_indexes
 
 logger = logging.getLogger(__name__)
 
@@ -261,6 +262,7 @@ def compute_book_performance(
         if closes:
             mix_lookups.append(_price_lookup(closes)[1])
     mix = simple_mix_index(days, mix_lookups) if len(mix_lookups) == len(SIMPLE_MIX) else [None] * len(days)
+    simple = comparator_indexes(db, days, rate_cache=rate_cache)
 
     unit = 100.0
     q_prev = held_on(days[0])
@@ -326,6 +328,10 @@ def compute_book_performance(
     annualise = span >= DAYS_PER_YEAR
     mix_last = series[-1]["simple_mix"]
     mix_total = (mix_last / 100.0 - 1.0) if mix_last else None
+    for i, point in enumerate(series):
+        point["ucits_mix"], point["calm_mix"] = simple["ucits_mix"][i], simple["calm_mix"][i]
+    ucits_total, calm_total = (
+        (series[-1][k] / 100.0 - 1.0) if series[-1][k] else None for k in ("ucits_mix", "calm_mix"))
     return {
         **base,
         "available": True,
@@ -343,6 +349,9 @@ def compute_book_performance(
         "benchmark_annualised": (
             (1.0 + bench_total) ** (DAYS_PER_YEAR / span) - 1.0 if annualise and bench_total is not None else None
         ),
+        "ucits_mix": list(UCITS_MIX),
+        "ucits_mix_return": ucits_total,
+        "calm_mix_return": calm_total,
         "simple_mix": list(SIMPLE_MIX),
         "simple_mix_return": mix_total,
         "fx_usd": usd_rate_note(db) if mix_total is not None else None,

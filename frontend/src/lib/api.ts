@@ -1104,7 +1104,7 @@ export interface BookPerformance {
   end?: string;
   days?: number;
   benchmark?: string;
-  series: Array<{ date: string; unit_value: number; value: number; net_flow: number; benchmark: number | null; simple_mix?: number | null }>;
+  series: Array<{ date: string; unit_value: number; value: number; net_flow: number; benchmark: number | null; simple_mix?: number | null; ucits_mix?: number | null; calm_mix?: number | null }>;
   value_start_eur?: number;
   value_end_eur?: number;
   net_contributions_eur?: number;
@@ -1118,6 +1118,8 @@ export interface BookPerformance {
   simple_mix?: string[];
   simple_mix_return?: number | null;
   simple_mix_annualised?: number | null;
+  ucits_mix_return?: number | null;
+  calm_mix_return?: number | null;
   /** The USD rate behind the EUR figures of US assets, and its age in days. */
   fx_usd?: { eur_per_usd: number; as_of: string; age_days: number } | null;
   irr_annualised?: number | null;
