@@ -43,6 +43,7 @@ export const DE: Record<string, string> = {
   "Tuition": "Lehrgeld",
   "Earned": "Verdient",
   "Proven": "Bewährt",
+  "and": "und",
   "{amount} investable": "{amount} anlegbar",
   "Trading 212 savings pot:": "Trading-212-Spartopf:",
   "(kept apart, not part of the investable cash)": "(getrennt gehalten, zählt nicht zum anlegbaren Geld)",

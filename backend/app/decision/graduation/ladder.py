@@ -237,9 +237,11 @@ def bayesian_panel(x: Sequence[float] | np.ndarray) -> dict[str, Any] | None:
         "posterior_mean": post_mean,
         "posterior_sd": math.sqrt(post_var),
         "quarter_kelly_weight": min(kelly, PROVEN_WEIGHT_MAX_PCT / 100.0),
-        "note": (
+        "note": tr(
             "The prior expects a small negative alpha; with a few years of daily data at this "
-            "tracking error the posterior barely moves, so the weight stays near 0 for years."
+            "tracking error the posterior barely moves, so the weight stays near 0 for years.",
+            "Die Vorannahme erwartet ein leicht negatives Alpha; mit wenigen Jahren Tagesdaten bei diesem "
+            "Tracking Error bewegt sich das Ergebnis kaum, deshalb bleibt das Gewicht jahrelang nahe 0.",
         ),
     }
 
