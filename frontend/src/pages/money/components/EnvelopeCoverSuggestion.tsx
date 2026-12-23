@@ -6,6 +6,7 @@ import { api } from "../../../lib/api";
 import { formatCurrency } from "../../../lib/format";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { useTx, fill } from "../../../lib/pageText";
 
 export interface CoverCandidate {
   category_id: string;
@@ -28,6 +29,7 @@ export function EnvelopeCoverSuggestion({
   month: number;
   candidates: CoverCandidate[];
 }) {
+  const tx = useTx();
   const [dismissed, setDismissed] = useState(false);
   const [fromCategoryId, setFromCategoryId] = useState(candidates[0]?.category_id ?? "");
   const queryClient = useQueryClient();
@@ -46,7 +48,7 @@ export function EnvelopeCoverSuggestion({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["envelopes", year, month] });
-      toast.success(`Moved ${formatCurrency(deficit)} to ${toCategoryName}`);
+      toast.success(fill(tx("Moved {deficit} to {toCategoryName}"), { deficit: formatCurrency(deficit), toCategoryName }));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -55,9 +57,9 @@ export function EnvelopeCoverSuggestion({
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-danger/30 bg-danger/5 p-2 text-sm">
-      <span>Move {formatCurrency(deficit)} from</span>
+      <span>{fill(tx("Move {deficit} from"), { deficit: formatCurrency(deficit) })}</span>
       <Select value={fromCategoryId} onValueChange={setFromCategoryId}>
-        <SelectTrigger className="h-7 w-36" aria-label="Cover from category">
+        <SelectTrigger className="h-7 w-36" aria-label={tx("Cover from category")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -68,7 +70,7 @@ export function EnvelopeCoverSuggestion({
           ))}
         </SelectContent>
       </Select>
-      <span>to cover {toCategoryName}?</span>
+      <span>{fill(tx("to cover {toCategoryName}?"), { toCategoryName })}</span>
       <Button
         size="sm"
         variant="outline"
@@ -76,13 +78,13 @@ export function EnvelopeCoverSuggestion({
         disabled={cover.isPending || !fromCategoryId}
         onClick={() => cover.mutate()}
       >
-        Move
+        {tx("Move")}
       </Button>
       <Button
         size="sm"
         variant="ghost"
         className="h-11 w-11 p-0 sm:h-7 sm:w-7"
-        aria-label="Dismiss suggestion"
+        aria-label={tx("Dismiss suggestion")}
         onClick={() => setDismissed(true)}
       >
         <X className="h-4 w-4" />

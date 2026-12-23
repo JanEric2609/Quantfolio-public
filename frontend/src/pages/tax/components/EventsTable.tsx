@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { today } from "../../../lib/formInput";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -120,9 +120,9 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
       queryClient.invalidateQueries({ queryKey: ["tax", "overview"] });
       form.reset(defaultEventValues(year));
       setCreateOpen(false);
-      toast.success("Tax event added");
+      toast.success(tx("Tax event added"));
     },
-    onError: (err: Error) => toast.error(`Failed to add tax event: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to add tax event: {message}"), { message: err.message })),
   });
 
   const items = events.data?.items ?? [];
@@ -135,7 +135,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
         onRowClick={onRowClick}
         enableFilter
         csvFilename={`tax-events-${year}.csv`}
-        emptyState={<span>No tax events recorded for {year}.</span>}
+        emptyState={<span>{fill(tx("No tax events recorded for {year}."), { year })}</span>}
         rightSlot={
           <DialogTrigger asChild>
             <Button size="sm" className="gap-2">
@@ -186,7 +186,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
                 }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date</FormLabel>
+                    <FormLabel>{tx("Date")}</FormLabel>
                     <FormControl>
                       <Input type="date" {...field} />
                     </FormControl>
@@ -199,7 +199,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
                 name="institution"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Bank</FormLabel>
+                    <FormLabel>{tx("Bank")}</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
@@ -219,7 +219,7 @@ export function EventsTable({ year, onRowClick }: { year: number; onRowClick?: (
                 )}
               />
               <TextField control={form.control} name="isin" label="ISIN" />
-              <TextField control={form.control} name="name" label="Name" />
+              <TextField control={form.control} name="name" label={tx("Name")} />
               <NumberField control={form.control} name="gross_eur" label={tx("Gross (EUR)")} />
               <NumberField control={form.control} name="withheld_eur" label={tx("Withheld (EUR)")} />
               <NumberField control={form.control} name="foreign_wht_eur" label={tx("Foreign WHT (EUR)")} />

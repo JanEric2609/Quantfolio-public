@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { getResearchExtracts, type ResearchExtract } from "../../../lib/api";
 import { Card, CardContent } from "../../../components/ui/card";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 function ageLabel(extract: ResearchExtract): string {
   if (!extract.newest) return "Not loaded";
@@ -24,7 +24,7 @@ export function ResearchExtractsPanel() {
   return (
     <Card className="bg-surface border-border">
       <CardContent className="pt-4">
-        {extracts.isLoading && <div className="text-sm text-text-muted">Loading…</div>}
+        {extracts.isLoading && <div className="text-sm text-text-muted">{tx("Loading…")}</div>}
         {extracts.isError && (
           <div className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
             {tx("Failed to load research extracts")}
@@ -32,7 +32,7 @@ export function ResearchExtractsPanel() {
         )}
         {staleCount > 0 && (
           <div className="mb-3 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">
-            {staleCount} extract{staleCount === 1 ? " is" : "s are"} out of date.
+            {staleCount} extract{staleCount === 1 ? " is" : tx("s are")}{" "}{tx("out of date.")}
           </div>
         )}
         <div className="grid gap-3 md:grid-cols-2">
@@ -48,7 +48,7 @@ export function ResearchExtractsPanel() {
               </div>
               <div className={`mt-1 text-xs ${e.stale ? "text-warn" : "text-text-secondary"}`}>{ageLabel(e)}</div>
               <div className="mt-1 text-xs text-text-muted">
-                {e.rows.toLocaleString()} rows · {e.stale_after_days > 0 ? `stale after ${e.stale_after_days} days` : "one-off pull"}
+                {e.rows.toLocaleString()}{" "}{tx("rows ·")}{" "}{e.stale_after_days > 0 ? fill(tx("stale after {stale_after_days} days"), { stale_after_days: e.stale_after_days }) : tx("one-off pull")}
               </div>
               <div className="mt-2 text-xs text-text-secondary">{e.used_for}</div>
               <div className="mt-1 text-[11px] text-text-muted">{e.refresh}</div>

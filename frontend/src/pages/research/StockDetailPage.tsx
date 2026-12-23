@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -185,8 +185,8 @@ export function StockDetailPage() {
     mutationFn: () =>
       api<ResearchReportResponse>(`/api/research/stock/${encodeURIComponent(tk)}/report`, { method: "POST" }),
     onSuccess: (r) => {
-      if (r.error === "not_found") toast.error("Not found: no provider has data for this ticker.");
-      else if (r.error) toast.error(r.summary || "The report could not be written.");
+      if (r.error === "not_found") toast.error(tx("Not found: no provider has data for this ticker."));
+      else if (r.error) toast.error(r.summary || tx("The report could not be written."));
       ctx.refetch();
     },
   });
@@ -202,7 +202,7 @@ export function StockDetailPage() {
       api<RiskProfileResponse>("/api/research/risk-profile", { method: "PUT", body: JSON.stringify({ risk_profile: profile }) }),
     onSuccess: () => {
       riskProfile.refetch();
-      toast.success("Risk profile updated");
+      toast.success(tx("Risk profile updated"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -261,7 +261,7 @@ export function StockDetailPage() {
         title={tk}
         subtitle={fundamentals?.name ? String(fundamentals.name) : quote?.name ? String(quote.name) : undefined}
         breadcrumb={[
-          { label: "Watchlist", href: "/discover?tab=watchlist" },
+          { label: tx("Watchlist"), href: "/discover?tab=watchlist" },
           { label: tk },
         ]}
         actions={
@@ -276,7 +276,7 @@ export function StockDetailPage() {
               disabled={reportMut.isPending}
             >
               <RefreshCw size={14} className={`mr-1 ${reportMut.isPending ? "animate-spin" : ""}`} />
-              {report?.cached ? "Refresh report" : "Generate report"}
+              {report?.cached ? tx("Refresh report") : tx("Generate report")}
             </Button>
           </div>
         }
@@ -300,13 +300,13 @@ export function StockDetailPage() {
         <span className="mb-1"><InBookChip ticker={tk} /></span>
         {!ctx.isLoading && price != null && (
           <span className="text-xs text-text-muted mb-1" data-testid="price-time">
-            {quote?.as_of ? `Quote ${timeAgo(String(quote.as_of))}` : "Quote"}
-            {data?.price_basis?.last_session_in_progress ? " · today's session is still in progress" : ""}
+            {quote?.as_of ? fill(tx("Quote {n}"), { n: timeAgo(String(quote.as_of)) }) : tx("Quote")}
+            {data?.price_basis?.last_session_in_progress ? tx(" · today's session is still in progress") : ""}
           </span>
         )}
         {data?.report?.generated_at && (
           <span className="text-xs text-text-muted mb-1 flex items-center gap-1">
-            <Clock size={12} /> Report {timeAgo(data.report.generated_at)}
+            <Clock size={12} />{" "}{tx("Report")}{" "}{timeAgo(data.report.generated_at)}
             {data.report.cached && <Badge variant="outline" className="text-[10px] ml-1">{tx("cached")}</Badge>}
           </span>
         )}
@@ -333,11 +333,11 @@ export function StockDetailPage() {
       <EChart
         option={buildLineOption(chartData)}
         height={320}
-        ariaLabel={`Price chart for ${tk}`}
+        ariaLabel={fill(tx("Price chart for {tk}"), { tk })}
       />
     ) : (
       <div className="h-[320px] flex items-center justify-center text-text-muted text-sm">
-        {ctx.isLoading ? "Loading price history…" : "No price data available"}
+        {ctx.isLoading ? tx("Loading price history…") : tx("No price data available")}
       </div>
     )}
   </CardContent>
@@ -350,7 +350,7 @@ export function StockDetailPage() {
         <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:[mask-image:none]">
         <TabsList className="w-max">
           <TabsTrigger value="verdicts"><Target size={14} className="mr-1" /> {tx("Outlook")}</TabsTrigger>
-          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> {tx("Report")}<InfoTooltip text="AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors." side="bottom" /></TabsTrigger>
+          <TabsTrigger value="report" className="gap-1"><CheckCircle2 size={14} /> {tx("Report")}<InfoTooltip text={tx("AI-generated research report analyzing the stock's fundamentals, technicals, and risk factors.")} side="bottom" /></TabsTrigger>
           <TabsTrigger value="news"><Newspaper size={14} className="mr-1" /> {tx("News")}</TabsTrigger>
           <TabsTrigger value="fundamentals"><Target size={14} className="mr-1" /> {tx("Fundamentals")}</TabsTrigger>
           {isEtf && <TabsTrigger value="etf"><PieChart size={14} className="mr-1" /> {tx("ETF")}</TabsTrigger>}
@@ -361,7 +361,7 @@ export function StockDetailPage() {
         <TabsContent value="verdicts" className="space-y-4">
         {riskProfile.data && (
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-[11px] text-text-muted inline-flex items-center gap-1">{tx("Risk:")} <InfoTooltip text="Sets the risk tolerance used for AI analysis. Conservative = capital preservation, Aggressive = growth focus." side="right" /></span>
+            <span className="text-[11px] text-text-muted inline-flex items-center gap-1">{tx("Risk:")} <InfoTooltip text={tx("Sets the risk tolerance used for AI analysis. Conservative = capital preservation, Aggressive = growth focus.")} side="right" /></span>
             {(["conservative", "moderate", "aggressive"] as const).map((p) => (
               <button
                 key={p}
@@ -383,7 +383,7 @@ export function StockDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm flex items-center gap-2">
-              <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Multi-Horizon Verdicts")} <InfoTooltip text="Language-model opinions on price direction up to one year ahead. Not backtested, not calibrated, not financial advice. The model states no confidence." side="right" /></span>
+              <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Multi-Horizon Verdicts")} <InfoTooltip text={tx("Language-model opinions on price direction up to one year ahead. Not backtested, not calibrated, not financial advice. The model states no confidence.")} side="right" /></span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -399,7 +399,7 @@ export function StockDetailPage() {
               </div>
             ) : verdicts.length === 0 ? (
               <div className="text-sm text-text-muted flex items-center gap-3">
-                <span>{verdictsQ.data?.error === "not_found" ? "Not found: no provider has data for this ticker." : (verdictsQ.data?.error ?? "No verdicts available.")}</span>
+                <span>{verdictsQ.data?.error === "not_found" ? tx("Not found: no provider has data for this ticker.") : (verdictsQ.data?.error ?? tx("No verdicts available."))}</span>
                 <Button size="sm" variant="outline" onClick={() => verdictsQ.refetch()}>{tx("Try again")}</Button>
               </div>
             ) : (
@@ -457,9 +457,9 @@ export function StockDetailPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <Newspaper size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Sentiment")} <InfoTooltip text="Net tone of the headlines of the last 21 days: positive minus negative articles, as a share of those FinBERT scored. It reads headlines only, not social media or analyst reports." side="right" /></span>
+                    <Newspaper size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Sentiment")} <InfoTooltip text={tx("Net tone of the headlines of the last 21 days: positive minus negative articles, as a share of those FinBERT scored. It reads headlines only, not social media or analyst reports.")} side="right" /></span>
                     {sentData && sentData.total > 0 && (
-                      <span className="text-[10px] text-text-muted font-normal">({sentData.scored ?? sentData.total} scored of {sentData.total} stored articles, 21d)</span>
+                      <span className="text-[10px] text-text-muted font-normal">{fill(tx("({n} scored of {total} stored articles, 21d)"), { n: sentData.scored ?? sentData.total, total: sentData.total })}</span>
                     )}
                   </CardTitle>
                 </CardHeader>
@@ -481,8 +481,8 @@ export function StockDetailPage() {
                       </span>
                       <span className="text-xs text-text-muted" data-testid="net-tone">
                         {sentData.net_tone == null
-                          ? "not enough scored news (needs at least 3 articles)"
-                          : `net tone ${sentData.net_tone > 0 ? "+" : ""}${formatNumber(sentData.net_tone, { digits: 2 })} from ${sentData.scored} scored articles`}
+                          ? tx("not enough scored news (needs at least 3 articles)")
+                          : fill(tx("net tone {n}{net_tone} from {scored} scored articles"), { n: sentData.net_tone > 0 ? "+" : "", net_tone: formatNumber(sentData.net_tone, { digits: 2 }), scored: String(sentData.scored) })}
                       </span>
                     </div>
                     {/* Stacked bar */}
@@ -490,7 +490,7 @@ export function StockDetailPage() {
                       <div
                         className="h-full bg-success transition-all"
                         style={{ width: `${sentData.positive_pct * 100}%` }}
-                        title={`Positive: ${formatPercent(sentData.positive_pct, { digits: 1 })}`}
+                        title={fill(tx("Positive: {positive_pct}"), { positive_pct: formatPercent(sentData.positive_pct, { digits: 1 }) })}
                       />
                       <div
                         className="h-full bg-surface-3 transition-all"
@@ -500,13 +500,13 @@ export function StockDetailPage() {
                       <div
                         className="h-full bg-danger transition-all"
                         style={{ width: `${sentData.negative_pct * 100}%` }}
-                        title={`Negative: ${formatPercent(sentData.negative_pct, { digits: 1 })}`}
+                        title={fill(tx("Negative: {negative_pct}"), { negative_pct: formatPercent(sentData.negative_pct, { digits: 1 }) })}
                       />
                     </div>
                     <div className="flex items-center gap-4 text-[11px] text-text-muted">
-                      <span><span className="inline-block w-2 h-2 rounded-full bg-success mr-1" />{`${formatPercent(sentData.positive_pct, { digits: 0 })} positive`}</span>
+                      <span><span className="inline-block w-2 h-2 rounded-full bg-success mr-1" />{fill(tx("{positive_pct} positive"), { positive_pct: formatPercent(sentData.positive_pct, { digits: 0 }) })}</span>
                       <span><span className="inline-block w-2 h-2 rounded-full bg-surface-3 mr-1" />{`${formatPercent(sentData.neutral_pct, { digits: 0 })} neutral`}</span>
-                      <span><span className="inline-block w-2 h-2 rounded-full bg-danger mr-1" />{`${formatPercent(sentData.negative_pct, { digits: 0 })} negative`}</span>
+                      <span><span className="inline-block w-2 h-2 rounded-full bg-danger mr-1" />{fill(tx("{negative_pct} negative"), { negative_pct: formatPercent(sentData.negative_pct, { digits: 0 }) })}</span>
                     </div>
                     </div>
                   ) : null}
@@ -536,7 +536,7 @@ export function StockDetailPage() {
                     ))}
                     {!noMoreNews && (
                       <Button variant="outline" size="sm" onClick={() => loadOlderNews.mutate(tk)} disabled={loadOlderNews.isPending}>
-                        {loadOlderNews.isPending ? "Loading…" : "Show older headlines"}
+                        {loadOlderNews.isPending ? tx("Loading…") : tx("Show older headlines")}
                       </Button>
                     )}
                   </div>
@@ -553,7 +553,7 @@ export function StockDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Quality checks")} <InfoTooltip text="Nine pass/fail checks on profitability, leverage, valuation and efficiency, from summary ratios. Not the full Piotroski F-score. A check without data is shown as not available and is not counted as failed." side="right" /></span>
+                  <Target size={14} /> <span className="inline-flex items-center gap-1.5">{tx("Quality checks")} <InfoTooltip text={tx("Nine pass/fail checks on profitability, leverage, valuation and efficiency, from summary ratios. Not the full Piotroski F-score. A check without data is shown as not available and is not counted as failed.")} side="right" /></span>
                   <span className="text-[10px] text-text-muted font-normal">{tx("(Piotroski-inspired)")}</span>
                 </CardTitle>
               </CardHeader>
@@ -564,9 +564,9 @@ export function StockDetailPage() {
                   <div className="space-y-3">
                     <div className="flex items-baseline gap-3">
                       <span className={`text-3xl font-display font-bold ${pColor}`}>{pScore}</span>
-                      <span className="text-sm text-text-muted">of {pTotal} checks passed{piotroski.data && piotroski.data.total > pTotal ? ` (${piotroski.data.total - pTotal} not available)` : ""}</span>
+                      <span className="text-sm text-text-muted">of {pTotal}{" "}{tx("checks passed")}{piotroski.data && piotroski.data.total > pTotal ? fill(tx(" ({n} not available)"), { n: piotroski.data.total - pTotal }) : ""}</span>
                       <span className={`text-sm font-medium ${pColor}`}>
-                        {pShare != null && pShare >= 7 / 9 ? "Strong fundamentals" : pShare != null && pShare >= 4 / 9 ? "Mixed signals" : "Weak fundamentals"}
+                        {pShare != null && pShare >= 7 / 9 ? tx("Strong fundamentals") : pShare != null && pShare >= 4 / 9 ? tx("Mixed signals") : tx("Weak fundamentals")}
                       </span>
                     </div>
                     {([["Quality", pSignals.filter((s) => s.group !== "valuation")], ["Valuation", pSignals.filter((s) => s.group === "valuation")]] as const)
@@ -606,11 +606,11 @@ export function StockDetailPage() {
                       </ul>
                     )}
                     <p className="text-[10px] text-text-muted italic">
-                      Uses proxy metrics from available provider data. Strong at 7 of 9 criteria or the same share of those that apply; n/a = not meaningful or no data; left out, not counted as failed.
+                      {tx("Uses proxy metrics from available provider data. Strong at 7 of 9 criteria or the same share of those that apply; n/a = not meaningful or no data; left out, not counted as failed.")}
                     </p>
                   </div>
                 ) : (
-                  <p className="text-sm text-text-muted">{piotroski.data?.source === "unavailable" ? "Not found, or too little data to run the checks." : "Too few checks have data to give a result."}</p>
+                  <p className="text-sm text-text-muted">{piotroski.data?.source === "unavailable" ? tx("Not found, or too little data to run the checks.") : tx("Too few checks have data to give a result.")}</p>
                 )}
               </CardContent>
             </Card>
@@ -681,7 +681,7 @@ export function StockDetailPage() {
                     <EChart
                       option={buildBarChartOption(profile.top_holdings.map((h) => ({ label: h.ticker, value: h.weight })))}
                       height={320}
-                      ariaLabel={`Top 10 holdings for ${tk}`}
+                      ariaLabel={fill(tx("Top 10 holdings for {tk}"), { tk })}
                     />
                   </CardContent>
                 </Card>
@@ -698,7 +698,7 @@ export function StockDetailPage() {
                       <EChart
                         option={buildPieChartOption(Object.entries(profile.sectors).map(([name, value]) => ({ name, value })))}
                         height={280}
-                        ariaLabel={`Sector breakdown for ${tk}`}
+                        ariaLabel={fill(tx("Sector breakdown for {tk}"), { tk })}
                       />
                     </CardContent>
                   </Card>
@@ -712,10 +712,10 @@ export function StockDetailPage() {
                       <EChart
                         option={buildPieChartOption(Object.entries(profile.regions).map(([name, value]) => ({ name, value })))}
                         height={280}
-                        ariaLabel={`Geographic breakdown for ${tk}`}
+                        ariaLabel={fill(tx("Geographic breakdown for {tk}"), { tk })}
                       />
                       {profile.regions_source && (
-                        <p className="mt-2 text-xs text-text-muted">Country weights of the {profile.regions_source}</p>
+                        <p className="mt-2 text-xs text-text-muted">{fill(tx("Country weights of the {regions_source}"), { regions_source: profile.regions_source })}</p>
                       )}
                     </CardContent>
                   </Card>

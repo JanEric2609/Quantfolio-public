@@ -4,8 +4,10 @@ import { CheckCircle2, Lock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Skeleton } from "../ui/skeleton";
 import { getMonthlyPlan, type PlanSleeve } from "../../lib/api";
+import { useTx, fill } from "../../lib/pageText";
 
 function Consequence({ sleeve }: { sleeve: PlanSleeve }) {
+  const tx = useTx();
   return (
     <div className="flex items-start gap-3">
       {sleeve.unlocked ? (
@@ -17,8 +19,8 @@ function Consequence({ sleeve }: { sleeve: PlanSleeve }) {
         <p className="font-medium text-text-primary">
           {sleeve.label}:{" "}
           {sleeve.unlocked
-            ? `may receive money, up to ${sleeve.max_pct} % of the book`
-            : "receives no money (target 0 %)"}
+            ? fill(tx("may receive money, up to {max_pct} % of the book"), { max_pct: sleeve.max_pct })
+            : tx("receives no money (target 0 %)")}
         </p>
         <p className="text-text-secondary">{sleeve.status}</p>
       </div>
@@ -31,16 +33,16 @@ function Consequence({ sleeve }: { sleeve: PlanSleeve }) {
  * lets money do, read from the same plan the "This month" page shows.
  */
 export function EvidenceConsequences() {
+  const tx = useTx();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
   const sleeves = (plan.data?.sleeves ?? []).filter((s) => s.key !== "core");
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">What this means for your money</CardTitle>
+        <CardTitle className="text-base">{tx("What this means for your money")}</CardTitle>
         <CardDescription>
-          The core always gets the savings plan. The other two parts of the book get money only once their
-          evidence check passes. See <Link to="/plan" className="text-accent underline-offset-2 hover:underline">This month</Link>.
+          {tx("The core always gets the savings plan. The other two parts of the book get money only once their evidence check passes. See")}{" "}<Link to="/plan" className="text-accent underline-offset-2 hover:underline">{tx("This month")}</Link>.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -50,7 +52,7 @@ export function EvidenceConsequences() {
             <Skeleton className="h-10 w-full" />
           </>
         ) : plan.isError ? (
-          <p className="text-sm text-text-secondary">Could not load the plan, so the consequences are not shown.</p>
+          <p className="text-sm text-text-secondary">{tx("Could not load the plan, so the consequences are not shown.")}</p>
         ) : (
           sleeves.map((s) => <Consequence key={s.key} sleeve={s} />)
         )}

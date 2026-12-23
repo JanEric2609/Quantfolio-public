@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type TradeCheckSummary } from "../../../lib/api";
 import { formatCurrency, formatDate } from "../../../lib/format";
 import { Table } from "../../../components/ui/table";
+import { useTx, fill } from "../../../lib/pageText";
 
 const pct = (v?: number | null) => (v == null ? "–" : `${(v * 100).toFixed(0)} %`);
 const eur = (v?: number | null, digits = 0) => formatCurrency(v, "EUR", { digits });
@@ -14,6 +15,7 @@ const eur = (v?: number | null, digits = 0) => formatCurrency(v, "EUR", { digits
  * checked trades (a manual book, or a run reset today).
  */
 export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
+  const tx = useTx();
   const q = useQuery({
     queryKey: ["paper-trade-check", portfolioId],
     queryFn: () => api<TradeCheckSummary>(`/api/paper-portfolio/${portfolioId}/trade-check`),
@@ -22,7 +24,7 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
   if (q.isError) {
     return (
       <p role="alert" className="text-xs text-text-muted">
-        The trade check could not be loaded. Reload to try again.
+        {tx("The trade check could not be loaded. Reload to try again.")}
       </p>
     );
   }
@@ -33,12 +35,12 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
   return (
     <details className="rounded-md border border-border p-2">
       <summary className="cursor-pointer text-text-primary">
-        Trade check (shadow): would have stopped {d.would_block} of {d.trades_checked} trades
+        {tx("Trade check (shadow): would have stopped")}{" "}{d.would_block} of {d.trades_checked} trades
         {d.checked_nav_eur != null && (
           <>
             {" · "}
-            <span title="Blocked buys counted as money held in MSCI World, blocked sells as positions kept (ADR 0021). An estimate.">
-              estimated value with the check on
+            <span title={tx("Blocked buys counted as money held in MSCI World, blocked sells as positions kept (ADR 0021). An estimate.")}>
+              {tx("estimated value with the check on")}
             </span>{" "}
             <strong className="tabular-nums">{eur(d.checked_nav_eur)}</strong>
             {" ("}
@@ -53,41 +55,34 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
       <div className="mt-2 space-y-2">
         {d.nav_net_of_spread_eur != null && (d.spread_not_paid_eur ?? 0) > 0 && (
           <p className="text-text-muted">
-            Paper fills pay the fee but not the spread. Net of the half-spread ({eur(d.spread_not_paid_eur ?? 0, 2)}),
-            the value is <strong className="tabular-nums">{eur(d.nav_net_of_spread_eur)}</strong> against the booked{" "}
+            {tx("Paper fills pay the fee but not the spread. Net of the half-spread (")}{eur(d.spread_not_paid_eur ?? 0, 2)}{tx("), the value is")}{" "}<strong className="tabular-nums">{eur(d.nav_net_of_spread_eur)}</strong>{" "}{tx("against the booked")}{" "}
             {d.nav_eur != null ? eur(d.nav_eur) : "value"}.
           </p>
         )}
         <p className="text-text-muted">
-          A trade passes when the edge its source has shown so far (calibrated calls, or the run's own resolved trades
-          against MSCI World, shrunk toward a coin flip) is larger than its cost: fee, half the spread and tax on a
-          realised gain (none while the NV certificate covers the year). The value with the check on counts a blocked
-          buy's money as held in MSCI World and a blocked sell's position as kept, so it mixes the run's cash with an
-          index holding: an estimate, not a second portfolio. Costs paid so far {eur(d.cost_paid_eur, 2)}, of
-          which {eur(d.cost_of_blocked_eur, 2)} on trades the check would have stopped. {d.open} trade
-          {d.open === 1 ? " is" : "s are"} still inside the 21 trading days they are measured over.
+          {tx("A trade passes when the edge its source has shown so far (calibrated calls, or the run's own resolved trades against MSCI World, shrunk toward a coin flip) is larger than its cost: fee, half the spread and tax on a realised gain (none while the NV certificate covers the year). The value with the check on counts a blocked buy's money as held in MSCI World and a blocked sell's position as kept, so it mixes the run's cash with an index holding: an estimate, not a second portfolio. Costs paid so far")}{" "}{eur(d.cost_paid_eur, 2)}{tx(", of which")}{" "}{eur(d.cost_of_blocked_eur, 2)}{" "}{tx("on trades the check would have stopped.")}{" "}{d.open} trade
+          {d.open === 1 ? " is" : tx("s are")}{" "}{tx("still inside the 21 trading days they are measured over.")}
         </p>
         {d.call_bias && d.call_bias.resolved_calls > 0 && (
           <p className="text-text-muted" title={d.call_bias.reading}>
-            Calls against days: {pct(d.call_bias.call_hit_rate)} of {d.call_bias.resolved_calls} resolved calls beat the
-            index, but only {pct(d.call_bias.day_hit_rate)} of {d.call_bias.days} days did on average
+            {tx("Calls against days:")}{" "}{pct(d.call_bias.call_hit_rate)} of {d.call_bias.resolved_calls}{" "}{tx("resolved calls beat the index, but only")}{" "}{pct(d.call_bias.day_hit_rate)} of {d.call_bias.days}{" "}{tx("days did on average")}
             {d.call_bias.design_effect != null && d.call_bias.design_effect > 1.5
-              ? ` (the calls of a day move together: the per-call evidence is about ${d.call_bias.design_effect.toFixed(1)}x too firm)`
+              ? fill(tx(" (the calls of a day move together: the per-call evidence is about {n}x too firm)"), { n: d.call_bias.design_effect.toFixed(1) })
               : ""}
-            . {pct(d.call_bias.buy_share)} of the calls are buys.
-            {d.call_bias.enough ? "" : " Counts only until 20 days have resolved."}
+            . {pct(d.call_bias.buy_share)}{" "}{tx("of the calls are buys.")}
+            {d.call_bias.enough ? "" : tx(" Counts only until 20 days have resolved.")}
           </p>
         )}
         <div className="overflow-x-auto">
           <Table className="w-full text-left tabular-nums">
             <thead className="text-text-muted">
               <tr>
-                <th className="pr-2 font-normal">Day</th>
-                <th className="pr-2 font-normal">Trade</th>
-                <th className="pr-2 text-right font-normal">Cost</th>
-                <th className="pr-2 text-right font-normal">Edge</th>
-                <th className="pr-2 font-normal">Check</th>
-                <th className="text-right font-normal">Added vs. index</th>
+                <th className="pr-2 font-normal">{tx("Day")}</th>
+                <th className="pr-2 font-normal">{tx("Trade")}</th>
+                <th className="pr-2 text-right font-normal">{tx("Cost")}</th>
+                <th className="pr-2 text-right font-normal">{tx("Edge")}</th>
+                <th className="pr-2 font-normal">{tx("Check")}</th>
+                <th className="text-right font-normal">{tx("Added vs. index")}</th>
               </tr>
             </thead>
             <tbody>
@@ -100,18 +95,18 @@ export function TradeCheckPanel({ portfolioId }: { portfolioId: string }) {
                   <td className="pr-2 text-right">{eur(r.cost_eur, 2)}</td>
                   <td className="pr-2 text-right">{eur(r.edge_eur, 2)}</td>
                   <td className={`pr-2 ${r.verdict === "block" ? "text-warn" : "text-success"}`}>
-                    {r.verdict === "block" ? "would stop" : "pass"}
+                    {r.verdict === "block" ? tx("would stop") : "pass"}
                   </td>
                   <td className="text-right">
                     {r.contribution_eur == null ? "–" : eur(r.contribution_eur, 2)}
-                    {!r.resolved && r.contribution_eur != null ? " (open)" : ""}
+                    {!r.resolved && r.contribution_eur != null ? tx(" (open)") : ""}
                   </td>
                 </tr>
               ))}
             </tbody>
           </Table>
         </div>
-        <p className="text-text-muted">Shadow mode: the run trades as before. Estimates, not tax advice.</p>
+        <p className="text-text-muted">{tx("Shadow mode: the run trades as before. Estimates, not tax advice.")}</p>
       </div>
     </details>
   );

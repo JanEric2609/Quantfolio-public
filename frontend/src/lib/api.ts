@@ -63,6 +63,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "include",
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      // The server composes some sentences from live figures; this says in which language.
+      "X-UI-Language": uiLang(),
       ...(init?.headers ?? {})
     },
     ...init
@@ -4824,6 +4826,8 @@ export const postCfdJournal = (positionId: string, body: CfdJournalAction) =>
 
 export type FamilyPreferences = {
   language: "de" | "en";
+  /** False while nobody chose a language for this account. */
+  language_set?: boolean;
   ui_mode: "simple" | "full";
   sections: string[];
   knowledge_level: "beginner" | "informed" | "expert";

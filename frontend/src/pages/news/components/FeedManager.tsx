@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui
 import { Badge } from "../../../components/ui/badge";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { CheckCircle, XCircle, Rss, TestTube, Pencil, Trash2, Plus, Check, X } from "lucide-react";
+import { useTx, fill } from "../../../lib/pageText";
 
 type FeedHealth = {
   url: string;
@@ -43,6 +44,7 @@ type FeedTestResponse = {
 };
 
 export function FeedManager() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [testUrl, setTestUrl] = useState("");
   const [newUrl, setNewUrl] = useState("");
@@ -62,10 +64,10 @@ export function FeedManager() {
       queryClient.invalidateQueries({ queryKey: ["news-rss"] });
       setNewUrl("");
       setEditing(null);
-      toast.success("Feeds saved");
+      toast.success(tx("Feeds saved"));
     },
-    onError: (error) => toast.error("Could not save the feeds", {
-      description: error instanceof Error ? error.message : "Unknown error",
+    onError: (error) => toast.error(tx("Could not save the feeds"), {
+      description: error instanceof Error ? error.message : tx("Unknown error"),
     }),
   });
 
@@ -77,14 +79,14 @@ export function FeedManager() {
       }),
     onSuccess: (data) => {
       if (data.ok) {
-        toast.success(`Feed test passed: ${data.feed_title || "Unnamed feed"} (${data.items.length} sample items)`);
+        toast.success(fill(tx("Feed test passed: {title} ({n} sample items)"), { title: data.feed_title || tx("Unnamed feed"), n: data.items.length }));
       } else {
-        toast.error(`Feed test failed: ${data.error || "Unknown error"}`);
+        toast.error(fill(tx("Feed test failed: {error}"), { error: data.error || tx("Unknown error") }));
       }
     },
     onError: (error) => {
-      toast.error("Feed test failed", {
-        description: error instanceof Error ? error.message : "Unknown error",
+      toast.error(tx("Feed test failed"), {
+        description: error instanceof Error ? error.message : tx("Unknown error"),
       });
     },
   });
@@ -113,7 +115,7 @@ export function FeedManager() {
             }}
           >
             <Input
-              aria-label="New feed URL"
+              aria-label={tx("New feed URL")}
               placeholder="https://example.com/feed.xml"
               value={newUrl}
               onChange={(e) => setNewUrl(e.target.value)}
@@ -121,7 +123,7 @@ export function FeedManager() {
             />
             <Button type="submit" disabled={save.isPending || !newUrl.trim()}>
               <Plus className="mr-1 h-4 w-4" />
-              Add
+              {tx("Add")}
             </Button>
           </form>
           {feeds.isPending ? (
@@ -131,7 +133,7 @@ export function FeedManager() {
               ))}
             </div>
           ) : feeds.isError ? (
-            <div className="text-sm text-text-secondary">Failed to load the feeds</div>
+            <div className="text-sm text-text-secondary">{tx("Failed to load the feeds")}</div>
           ) : (
             <ul className="space-y-2">
               {(feeds.data?.feeds ?? []).map((feed) => (
@@ -146,16 +148,16 @@ export function FeedManager() {
                       }}
                     >
                       <Input
-                        aria-label="Feed URL"
+                        aria-label={tx("Feed URL")}
                         value={editing.value}
                         onChange={(e) => setEditing({ url: feed.url, value: e.target.value })}
                         className="flex-1"
                         autoFocus
                       />
-                      <Button type="submit" size="icon" variant="ghost" aria-label="Save feed" disabled={save.isPending}>
+                      <Button type="submit" size="icon" variant="ghost" aria-label={tx("Save feed")} disabled={save.isPending}>
                         <Check className="h-4 w-4" />
                       </Button>
-                      <Button type="button" size="icon" variant="ghost" aria-label="Cancel" onClick={() => setEditing(null)}>
+                      <Button type="button" size="icon" variant="ghost" aria-label={tx("Cancel")} onClick={() => setEditing(null)}>
                         <X className="h-4 w-4" />
                       </Button>
                     </form>
@@ -165,19 +167,19 @@ export function FeedManager() {
                         <p className="truncate text-sm font-medium text-text-primary">{feed.title || feed.url}</p>
                         <p className="truncate text-xs text-text-secondary">
                           {feed.title ? `${feed.url} · ` : ""}
-                          {feed.status === "ok" ? `${feed.items} items` : feed.error || "unreachable"}
+                          {feed.status === "ok" ? fill(tx("{items} items"), { items: feed.items }) : feed.error || "unreachable"}
                         </p>
                       </div>
                       <Badge
                         variant="outline"
                         className={feed.status === "ok" ? "border-success/50 text-success" : "border-danger/50 text-danger"}
                       >
-                        {feed.status === "ok" ? "OK" : "Error"}
+                        {feed.status === "ok" ? "OK" : tx("Error")}
                       </Badge>
                       <Button
                         size="icon"
                         variant="ghost"
-                        aria-label={`Edit ${feed.url}`}
+                        aria-label={fill(tx("Edit {url}"), { url: feed.url })}
                         onClick={() => setEditing({ url: feed.url, value: feed.url })}
                       >
                         <Pencil className="h-4 w-4" />
@@ -185,7 +187,7 @@ export function FeedManager() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        aria-label={`Remove ${feed.url}`}
+                        aria-label={fill(tx("Remove {url}"), { url: feed.url })}
                         disabled={save.isPending}
                         onClick={() => save.mutate(urls.filter((u) => u !== feed.url))}
                       >
@@ -196,13 +198,13 @@ export function FeedManager() {
                 </li>
               ))}
               {(feeds.data?.feeds ?? []).length === 0 && (
-                <p className="text-sm text-text-secondary">No feeds configured</p>
+                <p className="text-sm text-text-secondary">{tx("No feeds configured")}</p>
               )}
             </ul>
           )}
           {feeds.data?.source === "settings" ? (
             <Button variant="outline" size="sm" disabled={save.isPending} onClick={() => save.mutate([])}>
-              Restore the defaults
+              {tx("Restore the defaults")}
             </Button>
           ) : null}
         </CardContent>
@@ -212,13 +214,13 @@ export function FeedManager() {
         <CardHeader>
           <CardTitle className="text-base text-text-primary flex items-center gap-2">
             <TestTube className="h-4 w-4 text-accent" />
-            Test a feed before adding it
+            {tx("Test a feed before adding it")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex gap-2">
             <Input
-              aria-label="Feed URL to test"
+              aria-label={tx("Feed URL to test")}
               placeholder="https://example.com/feed.xml"
               value={testUrl}
               onChange={(e) => setTestUrl(e.target.value)}
@@ -228,7 +230,7 @@ export function FeedManager() {
               onClick={() => testFeed.mutate(testUrl)}
               disabled={testFeed.isPending || !testUrl.trim()}
             >
-              {testFeed.isPending ? "Testing..." : "Test"}
+              {testFeed.isPending ? tx("Testing...") : tx("Test")}
             </Button>
           </div>
           {testFeed.data && (
@@ -237,14 +239,14 @@ export function FeedManager() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-success">
                     <CheckCircle className="h-4 w-4" />
-                    <span className="font-medium">Feed is reachable</span>
+                    <span className="font-medium">{tx("Feed is reachable")}</span>
                   </div>
                   {testFeed.data.feed_title && (
-                    <p className="text-text-secondary">Title: {testFeed.data.feed_title}</p>
+                    <p className="text-text-secondary">{fill(tx("Title: {feed_title}"), { feed_title: testFeed.data.feed_title })}</p>
                   )}
                   {testFeed.data.items.length > 0 && (
                     <div className="space-y-1">
-                      <p className="text-text-secondary">Sample items:</p>
+                      <p className="text-text-secondary">{tx("Sample items:")}</p>
                       {testFeed.data.items.map((item, i) => (
                         <a
                           key={i}
@@ -261,14 +263,14 @@ export function FeedManager() {
                   {!urls.includes(testUrl.trim()) && (
                     <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate([...urls, testUrl.trim()])}>
                       <Plus className="mr-1 h-4 w-4" />
-                      Add this feed
+                      {tx("Add this feed")}
                     </Button>
                   )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-danger">
                   <XCircle className="h-4 w-4" />
-                  <span>{testFeed.data.error || "Feed test failed"}</span>
+                  <span>{testFeed.data.error || tx("Feed test failed")}</span>
                 </div>
               )}
             </div>

@@ -96,7 +96,7 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
           value={frequency}
           onChange={(event) => setFrequency(event.target.value)}
         >
-          {Object.entries(SCHEDULE).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(SCHEDULE).map(([value, label]) => <option key={value} value={value}>{tx(label)}</option>)}
         </select>
       </label>
       <Button type="submit" size="sm" className="h-9" disabled={!valid || save.isPending}>{tx("Save")}</Button>
@@ -140,7 +140,7 @@ export function BrokerSavingsPlans() {
       amount: plan.amount,
       schedule: [
         plan.frequency && SCHEDULE[plan.frequency]
-          ? SCHEDULE[plan.frequency]
+          ? tx(SCHEDULE[plan.frequency])
           : plan.pie_id ? "last buy, not counted"
             : plan.runs > 1 ? "schedule not recognised" : "schedule shows after the next run",
         plan.next_execution_date ? `next ${formatDate(plan.next_execution_date)}` : null,

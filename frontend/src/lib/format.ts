@@ -1,4 +1,5 @@
-// One formatter for the whole app. The UI is German: every number, percentage,
+
+import { trNow } from "./pageText";// One formatter for the whole app. The UI is German: every number, percentage,
 // currency and date renders with the fixed `de-DE` locale ("1.234,56 €",
 // "12,3 %", "30.09.2026") regardless of the browser/OS language, so a phone set
 // to English does not flip half the screens to dot decimals.
@@ -227,7 +228,7 @@ export function formatSignedDelta(
   kind: "currency" | "percent" | "number" = "number",
   opts: { currency?: string; digits?: number } = {},
 ): SignedDelta {
-  if (isBlank(value)) return { text: EMPTY, tone: "flat", arrow: "▬", label: "no change data" };
+  if (isBlank(value)) return { text: EMPTY, tone: "flat", arrow: "▬", label: trNow("no change data") };
   const tone = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const arrow = value > 0 ? "▲" : value < 0 ? "▼" : "▬";
   const formatted =

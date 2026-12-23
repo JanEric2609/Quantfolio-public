@@ -8,6 +8,7 @@ import { Input } from "../../../components/ui/input";
 import { Badge } from "../../../components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../../../components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { useTx, fill } from "../../../lib/pageText";
 
 export interface ExpenseRule {
   id: string;
@@ -25,6 +26,7 @@ const MATCH_TYPES = [
 
 /** The rules that sort bank lines into categories, with a button to run them now. */
 export function CategorizationRules({ categories }: { categories: { id: string; name: string }[] }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [pattern, setPattern] = useState("");
@@ -47,7 +49,7 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
     onSuccess: () => {
       refresh();
       setPattern("");
-      toast.success("Rule added");
+      toast.success(tx("Rule added"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -55,7 +57,7 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
     mutationFn: (id: string) => api(`/api/budget/rules/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       refresh();
-      toast.success("Rule deleted");
+      toast.success(tx("Rule deleted"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -69,7 +71,7 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
           return head === "expenses" || head === "categories" || head.startsWith("budget") || head.startsWith("envelope");
         },
       });
-      toast.success(`Sorted ${r.rule_categorized} by rule, ${r.llm_categorized} by the local model`);
+      toast.success(fill(tx("Sorted {rule_categorized} by rule, {llm_categorized} by the local model"), { rule_categorized: r.rule_categorized, llm_categorized: r.llm_categorized }));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -78,47 +80,47 @@ export function CategorizationRules({ categories }: { categories: { id: string; 
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="outline" size="sm">
-          <Wand2 className="mr-1 h-4 w-4" /> Rules
+          <Wand2 className="mr-1 h-4 w-4" />{" "}{tx("Rules")}
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
-          <SheetTitle>Categorisation rules</SheetTitle>
+          <SheetTitle>{tx("Categorisation rules")}</SheetTitle>
         </SheetHeader>
         <div className="mt-4 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Input aria-label="Rule pattern" className="w-44" placeholder="Text to match" value={pattern} onChange={(e) => setPattern(e.target.value)} />
+            <Input aria-label={tx("Rule pattern")} className="w-44" placeholder={tx("Text to match")} value={pattern} onChange={(e) => setPattern(e.target.value)} />
             <Select value={matchType} onValueChange={setMatchType}>
-              <SelectTrigger aria-label="Match type" className="w-28"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={tx("Match type")} className="w-28"><SelectValue /></SelectTrigger>
               <SelectContent>{MATCH_TYPES.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger aria-label="Rule category" className="w-40"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectTrigger aria-label={tx("Rule category")} className="w-40"><SelectValue placeholder={tx("Category")} /></SelectTrigger>
               <SelectContent>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select>
-            <Button size="sm" disabled={!pattern.trim() || !categoryId || create.isPending} onClick={() => create.mutate()}>Add</Button>
+            <Button size="sm" disabled={!pattern.trim() || !categoryId || create.isPending} onClick={() => create.mutate()}>{tx("Add")}</Button>
           </div>
           <Button variant="outline" size="sm" disabled={run.isPending} onClick={() => run.mutate()}>
-            {run.isPending ? "Sorting…" : "Sort uncategorised now"}
+            {run.isPending ? tx("Sorting…") : tx("Sort uncategorised now")}
           </Button>
           {rules.isError ? (
-            <p role="alert" className="text-sm text-danger">Couldn't load the rules.</p>
+            <p role="alert" className="text-sm text-danger">{tx("Couldn't load the rules.")}</p>
           ) : rules.isPending ? (
-            <p className="text-sm text-text-muted">Loading…</p>
+            <p className="text-sm text-text-muted">{tx("Loading…")}</p>
           ) : (rules.data ?? []).length === 0 ? (
-            <p className="text-sm text-text-muted">No rules yet.</p>
+            <p className="text-sm text-text-muted">{tx("No rules yet.")}</p>
           ) : (
             <ul className="divide-y divide-border">
               {(rules.data ?? []).map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                   <span className="min-w-0 truncate">
                     <span className="font-mono">{r.pattern}</span>
-                    <span className="text-text-muted"> → {r.category_id ? names[r.category_id] ?? "Unknown" : "None"}</span>
+                    <span className="text-text-muted"> → {r.category_id ? names[r.category_id] ?? tx("Unknown") : tx("None")}</span>
                   </span>
                   <span className="flex items-center gap-2">
                     {r.source === "user" ? <Badge variant="info">yours</Badge> : null}
                     {r.source === "user" ? (
-                      <Button variant="ghost" size="sm" aria-label={`Delete rule ${r.pattern}`} onClick={() => remove.mutate(r.id)}>
+                      <Button variant="ghost" size="sm" aria-label={fill(tx("Delete rule {pattern}"), { pattern: r.pattern })} onClick={() => remove.mutate(r.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     ) : null}

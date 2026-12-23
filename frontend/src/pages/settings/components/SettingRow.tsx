@@ -5,7 +5,7 @@ import { cn } from "../../../lib/utils";
 import { differsFromDefault, formatValue, fromDraft, type DraftValue } from "../lib/values";
 import { HelpPopover } from "./HelpPopover";
 import { SettingControl } from "./SettingControl";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 const WIDE_INPUTS = new Set(["json", "provider_chain"]);
 
@@ -65,7 +65,7 @@ export function SettingRow({
           ) : null}
           {entry.status === "experimental" ? (
             <Badge variant="outline" className="border-info/40 px-1.5 py-0 text-[10px] font-normal text-info">
-              Experimental
+              {tx("Experimental")}
             </Badge>
           ) : null}
           {entry.extended_help ? (
@@ -85,19 +85,19 @@ export function SettingRow({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
           {changedFromDefault ? (
             <>
-              <span>Default: {formatValue(entry, entry.default)}</span>
+              <span>{fill(tx("Default: {entry}"), { entry: formatValue(entry, entry.default) })}</span>
               <button
                 type="button"
                 onClick={() => onChange(resetValue(entry))}
                 className="inline-flex items-center gap-1 text-accent hover:underline"
               >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />{" "}{tx("Reset")}
               </button>
             </>
           ) : null}
           {safeDocUrl && !entry.extended_help ? (
             <a href={safeDocUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">
-              Docs <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              {tx("Docs")}{" "}<ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           ) : null}
         </div>

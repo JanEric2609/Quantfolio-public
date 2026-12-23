@@ -1,3 +1,4 @@
+import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
 import { PasskeyOffer } from "./PasskeyOffer";
 import { cn } from "../../lib/utils";
 import { useUiStore } from "../../lib/store";
+import { useTx } from "../../lib/pageText";
 
 const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "overview", to: "/family", key: "navOverview", icon: Home },
@@ -21,6 +23,7 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
 
 /** Simple interface for family accounts: few sections, big text, German or English. */
 export function FamilyShell() {
+  const tx = useTx();
   const { data, isLoading, isError } = useMe();
   const { t, lang } = useT();
   const save = useSavePreferences();
@@ -29,15 +32,13 @@ export function FamilyShell() {
   const { pathname } = useLocation();
 
   const level = data?.preferences.knowledge_level;
-  const lang2 = data?.preferences.language;
   const setLevel = useUiStore((s) => s.setLevel);
-  const setStoreLang = useUiStore((s) => s.setLang);
+  useAccountLanguage(data?.role === "family" ? data.preferences : undefined);
   const textSize = useUiStore((s) => s.textSize);
   const setTextSize = useUiStore((s) => s.setTextSize);
   useEffect(() => {
     if (level) setLevel(level);
-    if (lang2 === "de" || lang2 === "en") setStoreLang(lang2);
-  }, [level, lang2, setLevel, setStoreLang]);
+  }, [level, setLevel]);
 
   useEffect(() => {
     document.title = t("appName");
@@ -66,7 +67,7 @@ export function FamilyShell() {
       <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
           <span className="font-display text-lg font-semibold">{t("appName")}</span>
-          <nav aria-label="Main" className="hidden flex-1 gap-1 md:flex">
+          <nav aria-label={tx("Main")} className="hidden flex-1 gap-1 md:flex">
             {shown.map((n) => (
               <NavLink
                 key={n.id}
@@ -109,7 +110,7 @@ export function FamilyShell() {
             </button>
           </div>
         </div>
-        <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+        <nav aria-label={tx("Main (mobile)")} className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
           {shown.map((n) => (
             <NavLink
               key={n.id}

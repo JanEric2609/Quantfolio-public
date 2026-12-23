@@ -21,10 +21,10 @@ export function CissCard() {
   return (
     <section data-testid="ciss-card" className="rounded-md bg-surface p-3 text-sm text-text-secondary">
       <p>
-        <span className="font-semibold text-text-primary">{fill(tx("Euro-area stress (ECB CISS): {n}"), { n: WORD[data.level] })}</span>{" "}
+        <span className="font-semibold text-text-primary">{fill(tx("Euro-area stress (ECB CISS): {n}"), { n: tx(WORD[data.level]) })}</span>{" "}
         <span className="font-mono tabular-nums">{formatNumber(data.value, { digits: 3 })}</span>
-        {" "}on {data.as_of}{tx(", at or above")}{" "}{Math.round(data.percentile * 100)}{" "}{tx("% of the last")}{" "}{data.window_days} days
-        {change != null ? fill(tx("; {n} {n2} in 20 days"), { n: change >= 0 ? "up" : "down", n2: formatNumber(Math.abs(change), { digits: 3 }) }) : ""}.
+        {" "}{fill(tx("on {n}"), { n: data.as_of ?? "" })}{tx(", at or above")}{" "}{Math.round(data.percentile * 100)}{" "}{tx("% of the last")}{" "}{fill(tx("{n} days"), { n: data.window_days ?? "" })}
+        {change != null ? fill(tx("; {n} {n2} in 20 days"), { n: change >= 0 ? tx("up") : tx("down"), n2: formatNumber(Math.abs(change), { digits: 3 }) }) : ""}.
       </p>
       <p className="text-xs text-text-muted">{tx("A second opinion next to the jump model. A monitor only: nothing in the app acts on it.")}</p>
     </section>

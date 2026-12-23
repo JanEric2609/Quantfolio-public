@@ -3,9 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui
 import { formatCurrency, formatNumber } from "../../lib/format";
 import { getLearningSleeve, setLearningFillPrice, type LearningSleeve } from "../../lib/api";
 import { Table } from "../ui/table";
+import { useTx, fill } from "../../lib/pageText";
 
 /** The learning sleeve: what you bought, the same amounts in the world ETF, and the fills against paper prices. */
 export function LearningSleeveCard() {
+  const tx = useTx();
   const [data, setData] = useState<LearningSleeve | null>(null);
   const [prices, setPrices] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -19,20 +21,16 @@ export function LearningSleeveCard() {
   return (
     <Card data-testid="learning-sleeve">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Learning sleeve</CardTitle>
+        <CardTitle className="text-base">{tx("Learning sleeve")}</CardTitle>
         <CardDescription>{data.note}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <p>
-          {data.count_filled} of {data.count_planned} planned purchases made. Put in {formatCurrency(data.invested_eur)};
-          worth {formatCurrency(data.real_value_eur)} now. The same amounts in the world ETF would be worth{" "}
-          {formatCurrency(data.shadow_value_eur)}.
-        </p>
+        <p>{fill(tx("{count_filled} of {count_planned} planned purchases made. Put in {invested_eur}; worth {real_value_eur} now. The same amounts in the world ETF would be worth {shadow_value_eur}."), { count_filled: data.count_filled, count_planned: data.count_planned, invested_eur: formatCurrency(data.invested_eur), real_value_eur: formatCurrency(data.real_value_eur), shadow_value_eur: formatCurrency(data.shadow_value_eur) })}</p>
         <div className="overflow-x-auto">
           <Table className="w-full text-left text-xs">
             <thead className="text-text-muted">
-              <tr><th className="py-1 pr-3">Month</th><th className="pr-3">Pick</th><th className="pr-3">Amount</th>
-                <th className="pr-3">Status</th><th className="pr-3">Fill vs paper</th><th>Real fill price</th></tr>
+              <tr><th className="py-1 pr-3">{tx("Month")}</th><th className="pr-3">{tx("Pick")}</th><th className="pr-3">{tx("Amount")}</th>
+                <th className="pr-3">{tx("Status")}</th><th className="pr-3">{tx("Fill vs paper")}</th><th>{tx("Real fill price")}</th></tr>
             </thead>
             <tbody>
               {data.purchases.map((p) => (
@@ -45,11 +43,11 @@ export function LearningSleeveCard() {
                   <td>
                     {p.status === "filled" ? (
                       <span className="flex items-center gap-1">
-                        <input aria-label={`Real fill price for ${p.ticker}`} inputMode="decimal"
+                        <input aria-label={fill(tx("Real fill price for {ticker}"), { ticker: p.ticker })} inputMode="decimal"
                           className="w-20 rounded border border-border bg-transparent px-1"
                           placeholder={p.fill_price_eur == null ? "" : `${formatNumber(p.fill_price_eur, { digits: 2 })}${p.fill_price_is_implied ? " (implied)" : ""}`}
                           value={prices[p.id] ?? ""} onChange={(e) => setPrices({ ...prices, [p.id]: e.target.value })} />
-                        <button type="button" className="underline" onClick={() => save(p.id)}>Save</button>
+                        <button type="button" className="underline" onClick={() => save(p.id)}>{tx("Save")}</button>
                       </span>
                     ) : "—"}
                   </td>

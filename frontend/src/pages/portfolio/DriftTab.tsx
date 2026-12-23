@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import {
   api,
   type DriftWithTargetsResponse,
@@ -39,6 +39,7 @@ function DriftBar({
   targetPct: number;
   tolerance: number;
 }) {
+  const tx = useTx();
   const drift = currentPct - targetPct;
   const absDrift = Math.abs(drift);
   const withinTolerance = absDrift <= tolerance;
@@ -55,7 +56,7 @@ function DriftBar({
       <div className="flex flex-wrap justify-between gap-x-3 text-sm">
         <span className="text-text-primary font-medium">{label}</span>
         <span className={cn("font-mono text-xs", colorClass)}>
-          {formatPercentPoints(currentPct, { digits: 1 })} vs target {formatPercentPoints(targetPct, { digits: 1 })}
+          {formatPercentPoints(currentPct, { digits: 1 })}{" "}{tx("vs target")}{" "}{formatPercentPoints(targetPct, { digits: 1 })}
           {drift !== 0 && (
             <span className="ml-1">
               ({formatPercentPoints(drift, { digits: 1, signed: true })})
@@ -167,7 +168,7 @@ function EditTargetForm({
       <div className="flex items-center justify-between">
         <span className="text-sm text-text-secondary">
           {tx("Total:")} <span className={cn("font-mono", Math.abs(total - 100) < 0.5 ? "text-success" : "text-danger")}>{formatPercentPoints(total, { digits: 1 })}</span>
-          {needsNormalize && " (should be ~100%)"}
+          {needsNormalize && tx(" (should be ~100%)")}
         </span>
       </div>
       {ASSET_ORDER.map((at) => (
@@ -198,7 +199,7 @@ function EditTargetForm({
                     [at]: { ...prev[at], tolerance_pct: Math.max(prev[at].tolerance_pct - 1, 0) },
                   }));
                 }}
-                aria-label={`Decrease ${ASSET_LABELS[at] ?? at} tolerance`}
+                aria-label={fill(tx("Decrease {n} tolerance"), { n: ASSET_LABELS[at] ?? at })}
               >
                 −
               </Button>
@@ -213,7 +214,7 @@ function EditTargetForm({
                     [at]: { ...prev[at], tolerance_pct: Math.min(prev[at].tolerance_pct + 1, 20) },
                   }));
                 }}
-                aria-label={`Increase ${ASSET_LABELS[at] ?? at} tolerance`}
+                aria-label={fill(tx("Increase {n} tolerance"), { n: ASSET_LABELS[at] ?? at })}
               >
                 +
               </Button>
@@ -333,11 +334,11 @@ export function DriftTab() {
             </div>
           ) : Object.keys(byType).length > 0 ? (
             <p className="text-sm text-text-secondary">
-              No target allocation set. Click "Set Targets" to define your target allocation and see drift analysis.
+              {tx("No target allocation set. Click \"Set Targets\" to define your target allocation and see drift analysis.")}
             </p>
           ) : (
             <p className="text-sm text-text-secondary">
-              No holdings yet — add holdings to see your allocation vs targets.
+              {tx("No holdings yet — add holdings to see your allocation vs targets.")}
             </p>
           )}
         </CardContent>
@@ -355,16 +356,14 @@ export function DriftTab() {
                 <div key={key} className="flex justify-between items-center text-sm">
                   <span className="text-text-secondary">
                     {sleeves.labels[key] ?? key}
-                    {!sleeves.unlocked[key] && " (locked)"}
+                    {!sleeves.unlocked[key] && tx(" (locked)")}
                   </span>
                   <span className="font-mono font-semibold">
                     {formatPercentPoints(Number(value), { digits: 1 })}
                   </span>
                 </div>
               ))}
-              <p className="text-xs text-text-muted">
-                From this month's plan (±{sleeves.band_pp} points drift band), not hand-typed numbers.
-              </p>
+              <p className="text-xs text-text-muted">{fill(tx("From this month's plan (±{band_pp} points drift band), not hand-typed numbers."), { band_pp: sleeves.band_pp })}</p>
             </div>
           </CardContent>
         </Card>
@@ -388,13 +387,13 @@ export function DriftTab() {
             </div>
           ) : (
             <p className="text-sm text-text-secondary">
-              No holdings yet — add holdings to see your allocation.
+              {tx("No holdings yet — add holdings to see your allocation.")}
             </p>
           )}
         </CardContent>
       </Card>
       <Link to="/quantlab/holdings" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-        Factor exposure and covariance rebalance in Quant Lab
+        {tx("Factor exposure and covariance rebalance in Quant Lab")}
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
       </Link>
     </div>

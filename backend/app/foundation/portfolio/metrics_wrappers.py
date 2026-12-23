@@ -300,7 +300,8 @@ def generate_rebalancing_suggestions(
     Teilfreistellung, and the flat-rate tax on it before any allowance or NV
     certificate. Lines without prices are left as they are.
     """
-    from app.foundation.allocation import METHOD_LABELS, allocate_contribution, allocation_candidates, drift_sales
+    from app.foundation.allocation import METHOD_LABELS, METHOD_LABELS_DE, allocate_contribution, allocation_candidates, drift_sales
+    from app.foundation.lang import tr
     from app.foundation.portfolio.bridge import build_real_price_matrix, get_real_holdings_summary
     from app.foundation.settings import get_public_settings
     from app.foundation.tax_calc import teilfreistellung_pct_for_fund_class
@@ -310,7 +311,9 @@ def generate_rebalancing_suggestions(
     use_sleeves = target == "sleeves" and sleeve_plan is not None
     if not use_sleeves and target not in METHOD_LABELS:
         target = "erc"  # no plan given, or an unknown name
-    methods_out = {**METHOD_LABELS, **({"sleeves": "Your plan (core / tilt / stock picks)"} if sleeve_plan else {})}
+    methods_out = {k: tr(v, METHOD_LABELS_DE[k]) for k, v in METHOD_LABELS.items()}
+    if sleeve_plan:
+        methods_out["sleeves"] = tr("Your plan (core / tilt / stock picks)", "Ihr Plan (Kern / Beimischung / Einzeltitel)")
     settings = get_public_settings(db)
     contribution = float(settings.get("monthly_contribution_eur") or 0) if contribution_eur is None else contribution_eur
     if use_sleeves and contribution_eur is None and sleeve_plan:

@@ -9,6 +9,7 @@ import { PageHeader } from "../components/composed/PageHeader";
 import { BookCurves } from "../components/paper/BookCurves";
 import { getBooks, type BookCardDto } from "../lib/api";
 import { formatSignedDelta } from "../lib/format";
+import { useTx } from "../lib/pageText";
 
 type Tone = BookCardDto["tone"];
 
@@ -25,6 +26,7 @@ function statValue(stat: NonNullable<BookCardDto["stat"]>): ReactNode {
 
 /** Every paper book looks the same: a name, a status word, one number, one line, one link. */
 function BookCard({ book }: { book: BookCardDto | null }) {
+  const tx = useTx();
   if (!book) return <Card className="h-32 animate-pulse p-4" aria-busy="true" />;
   return (
     <Card className="flex flex-col justify-between gap-3 p-4" data-testid="paper-book">
@@ -42,7 +44,7 @@ function BookCard({ book }: { book: BookCardDto | null }) {
         {book.line && <p className="text-xs text-text-secondary">{book.line}</p>}
       </div>
       <Link to={book.to} className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
-        Open <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        {tx("Open")}{" "}<ArrowRight className="h-3 w-3" aria-hidden="true" />
       </Link>
     </Card>
   );
@@ -52,19 +54,20 @@ const PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
 
 /** One list of every paper book, same card each, all from the one books endpoint (roadmap C1). */
 export function PaperBooksPage() {
+  const tx = useTx();
   const books = useQuery({ queryKey: ["books"], queryFn: getBooks, retry: false });
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Paper books" subtitle="Everything tested with fake money, in one list. None of it touches your real holdings." />
+      <PageHeader title={tx("Paper books")} subtitle={tx("Everything tested with fake money, in one list. None of it touches your real holdings.")} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="paper-books">
         {books.isLoading && PLACEHOLDERS.map((i) => <BookCard key={i} book={null} />)}
         {books.data?.books.map((b) => <BookCard key={b.key} book={b} />)}
-        {books.isError && <p className="text-sm text-text-secondary">The books could not be loaded right now.</p>}
+        {books.isError && <p className="text-sm text-text-secondary">{tx("The books could not be loaded right now.")}</p>}
       </div>
       <BookCurves />
       <p className="text-xs text-text-muted">
-        Whether any of it may move real money is decided on <Link className="underline" to="/evidence">Evidence</Link>.
+        {tx("Whether any of it may move real money is decided on")}{" "}<Link className="underline" to="/evidence">{tx("Evidence")}</Link>.
       </p>
     </div>
   );

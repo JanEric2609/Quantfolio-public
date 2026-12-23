@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { useQuery } from "@tanstack/react-query";
 import { api, type GainHarvest, type GainHarvestStep } from "../../../lib/api";
 import { formatCurrency, formatNumber } from "../../../lib/format";
@@ -60,9 +60,7 @@ export function GainHarvestCard({ year }: { year: number }) {
           <div className="text-text-secondary">{tx("Already used")}</div>
           <div className="text-base text-text-primary">{formatCurrency(used, "EUR")}</div>
           {mode === "allowance" && h.room.projected_capital_income_eur != null ? (
-            <div className="text-text-secondary">
-              {formatCurrency(h.room.projected_capital_income_eur, "EUR")} expected by year end
-            </div>
+            <div className="text-text-secondary">{fill(tx("{projected_capital_income_eur} expected by year end"), { projected_capital_income_eur: formatCurrency(h.room.projected_capital_income_eur, "EUR") })}</div>
           ) : null}
         </div>
         <div className="rounded-md bg-surface-2 p-2">

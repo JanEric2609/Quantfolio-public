@@ -20,7 +20,7 @@ import { MaskedInput } from "./MaskedInput";
 import { SettingRow } from "./SettingRow";
 import { ScalableLoginCard } from "./ScalableLoginCard";
 import { TelegramPairingCard } from "./TelegramPairingCard";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 /** Meta that the settings API echoes as a public value, so the drawer can prefill it. */
 const PREFILLED_META: Record<string, Record<string, string>> = {
@@ -90,7 +90,7 @@ export function ConnectionDrawer({
       if (result.ok) toast.success(`${connection.label}: ${result.message}`);
       else toast.error(`${connection.label}: ${result.message}`);
     },
-    onError: (error: Error) => toast.error(`Test failed: ${error.message}`),
+    onError: (error: Error) => toast.error(fill(tx("Test failed: {message}"), { message: error.message })),
   });
 
   const persist = async () => {
@@ -131,9 +131,7 @@ export function ConnectionDrawer({
             <span className={cn("h-2 w-2 rounded-full", STATE_DOT[status.state])} aria-hidden="true" />
             <span className="font-medium">{status.label}</span>
             {status.lastTest ? (
-              <span className="text-text-muted">
-                · tested {formatDistanceToNow(new Date(status.lastTest.tested_at), { addSuffix: true })}
-              </span>
+              <span className="text-text-muted">{fill(tx("· tested {n}"), { n: formatDistanceToNow(new Date(status.lastTest.tested_at), { addSuffix: true }) })}</span>
             ) : null}
           </div>
           {status.lastTest && !status.lastTest.ok ? (
@@ -174,7 +172,7 @@ export function ConnectionDrawer({
                   value={meta[field.key] ?? ""}
                   onChange={(value) => setMeta((current) => ({ ...current, [field.key]: value }))}
                   configured={credentialStored}
-                  placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`}
+                  placeholder={field.placeholder ?? fill(tx("Enter {n}"), { n: field.label.toLowerCase() })}
                   ariaLabel={field.label}
                 />
               ) : (
@@ -206,7 +204,7 @@ export function ConnectionDrawer({
                   setCredentialError(undefined);
                 }}
                 configured={credentialStored}
-                placeholder={`Enter ${connection.secret_label.toLowerCase()}`}
+                placeholder={fill(tx("Enter {n}"), { n: connection.secret_label.toLowerCase() })}
                 ariaLabel={connection.secret_label}
               />
               {credentialError ? (
@@ -229,7 +227,7 @@ export function ConnectionDrawer({
                   value={meta[field.key] ?? ""}
                   onChange={(value) => setMeta((current) => ({ ...current, [field.key]: value }))}
                   configured={credentialStored}
-                  placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}`}
+                  placeholder={field.placeholder ?? fill(tx("Enter {n}"), { n: field.label.toLowerCase() })}
                   ariaLabel={field.label}
                 />
               ) : (
@@ -270,7 +268,7 @@ export function ConnectionDrawer({
               ) : null}
               {docUrl ? (
                 <a href={docUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-accent hover:underline">
-                  Provider documentation <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tx("Provider documentation")}{" "}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : null}
             </details>
@@ -289,18 +287,18 @@ export function ConnectionDrawer({
               }}
             >
               {test.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <PlugZap className="mr-2 h-4 w-4" aria-hidden="true" />}
-              {dirty ? "Save & test" : "Test connection"}
+              {dirty ? tx("Save & test") : tx("Test connection")}
             </Button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
             <Button type="button" variant="ghost" onClick={() => close(false)} disabled={busy}>
-              {dirty ? "Cancel" : "Close"}
+              {dirty ? tx("Cancel") : tx("Close")}
             </Button>
             <Button type="submit" form={`connection-${connection.id}`} disabled={busy || !dirty}>
               {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              Save
+              {tx("Save")}
             </Button>
           </div>
         </div>

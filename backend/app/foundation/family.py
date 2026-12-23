@@ -80,6 +80,8 @@ def default_preferences(user: User) -> dict:
     family = user.role == FAMILY_ROLE
     return {
         "language": "en",
+        # False until the person (or their invite) chose one; the browser's own choice stands until then.
+        "language_set": False,
         "ui_mode": "simple" if family else "full",
         "sections": list(DEFAULT_SECTIONS) if family else list(SECTIONS),
         "knowledge_level": "beginner" if family else "expert",
@@ -93,7 +95,8 @@ def get_preferences(db: Session, user: User) -> dict:
     row = db.get(UserPreference, user.id)
     if row is None:
         return out
-    out["language"] = row.language if row.language in LANGUAGES else out["language"]
+    out["language_set"] = row.language in LANGUAGES
+    out["language"] = row.language if out["language_set"] else out["language"]
     out["ui_mode"] = row.ui_mode if row.ui_mode in UI_MODES else out["ui_mode"]
     out["knowledge_level"] = row.knowledge_level if row.knowledge_level in LEVELS else out["knowledge_level"]
     if row.brokers_json:
@@ -143,9 +146,8 @@ def save_preferences(
     row = db.get(UserPreference, user.id)
     if row is None:
         current = default_preferences(user)
-        row = UserPreference(
-            user_id=user.id, language=current["language"], ui_mode=current["ui_mode"], sections_json=None
-        )
+        # An empty language means "not chosen": saving another preference must not fix the screen to English.
+        row = UserPreference(user_id=user.id, language="", ui_mode=current["ui_mode"], sections_json=None)
         db.add(row)
     if language is not None:
         row.language = language

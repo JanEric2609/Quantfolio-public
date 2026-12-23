@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import tr
 from app.foundation.models.entities import (
     DiscoveryPrediction,
     PaperHolding,
@@ -122,7 +123,8 @@ def compute_what_would_change(db: Session, user_id: str) -> dict[str, Any]:
             "graduated": graduated,
             "champion_strategy_id": None,
             "rows": [],
-            "note": "no champion strategy yet — run the advisor loop first",
+            "note": tr("no champion strategy yet — run the advisor loop first",
+                       "noch keine führende Strategie — starten Sie zuerst den Berater-Durchlauf"),
             "actionable": False,
             "research_only": RESEARCH_ONLY_NOTE,
             "estimate": True,

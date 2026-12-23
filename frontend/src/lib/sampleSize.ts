@@ -31,7 +31,7 @@ export interface WindowInfo {
 }
 
 function windowsShort(win: WindowInfo): string {
-  return `${win.windows} of ${win.min} independent months; nearby dates share one market window`;
+  return fill(trNow("{n} of {min} independent months; nearby dates share one market window"), { n: win.windows, min: win.min });
 }
 
 export interface SampleCheck {
@@ -40,8 +40,10 @@ export interface SampleCheck {
   note: string;
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
+function plural(n: number, word: "date" | "day"): string {
+  const one = word === "date" ? "{n} date" : "{n} day";
+  const many = word === "date" ? "{n} dates" : "{n} days";
+  return fill(trNow(n === 1 ? one : many), { n });
 }
 
 export function hitRateSample(resolved: number, win?: WindowInfo): SampleCheck {
@@ -55,7 +57,7 @@ export function hitRateSample(resolved: number, win?: WindowInfo): SampleCheck {
     return { enough: false, note: fill(trNow("{resolved} resolved, but {win}"), { resolved, win: windowsShort(win) }) };
   }
   const half = win?.ciHalfWidth != null ? win.ciHalfWidth : Math.sqrt(0.25 / resolved) * 1.96;
-  const over = win ? ` over ${win.windows} independent months` : "";
+  const over = win ? fill(trNow(" over {n} independent months"), { n: win.windows }) : "";
   return { enough: true, note: fill(trNow("{resolved} resolved{over} · 50 % is chance · ±{n} points"), { resolved, over, n: Math.round(100 * half) }) };
 }
 
@@ -71,7 +73,7 @@ export function icSample(dates: number, win?: WindowInfo): SampleCheck {
   }
   return {
     enough: true,
-    note: `mean over ${plural(dates, "date")}${win ? ` (${win.windows} independent months)` : ""}`,
+    note: fill(trNow("mean over {dates}"), { dates: plural(dates, "date") }) + (win ? fill(trNow(" ({n} independent months)"), { n: win.windows }) : ""),
   };
 }
 
@@ -87,4 +89,4 @@ export function annualisedSample(days: number): SampleCheck {
 }
 
 /** The label shown in place of a number whose sample is too small. */
-export const TOO_EARLY = "Too early";
+export const TOO_EARLY = "Too early"; // shown through tx()

@@ -88,8 +88,8 @@ export function BrokerReview({ source, enabled }: { source: ReconcileBroker; ena
           })}
         </ul>
         <div className="flex items-center justify-end gap-2">
-          <span className="text-xs text-text-muted">{chosen} of {open.length} decided</span>
-          <Button type="button" onClick={() => apply.mutate()} disabled={!chosen || apply.isPending}>{fill(tx("Apply {n} decision{n2}"), { n: chosen || "", n2: chosen === 1 ? "" : "s" })}</Button>
+          <span className="text-xs text-text-muted">{fill(tx("{n} of {total} decided"), { n: chosen, total: open.length })}</span>
+          <Button type="button" onClick={() => apply.mutate()} disabled={!chosen || apply.isPending}>{fill(tx(chosen === 1 ? "Apply {n} decision" : "Apply {n} decisions"), { n: chosen || "" })}</Button>
         </div>
       </CardContent>
     </Card>

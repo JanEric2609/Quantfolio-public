@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +51,7 @@ export function WatchlistTab() {
     mutationFn: (id: string) => api(`/api/portfolio/watchlist/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-      toast.success("Watchlist item deleted");
+      toast.success(tx("Watchlist item deleted"));
     },
     onError: (error: Error) => toast.error(error.message),
     onSettled: () => setDeleteId(null),
@@ -62,7 +62,7 @@ export function WatchlistTab() {
       api(`/api/portfolio/watchlist/${id}/alert`, { method: "PATCH", body: JSON.stringify({ target_price: targetPrice }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-      toast.success("Alert updated");
+      toast.success(tx("Alert updated"));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -72,7 +72,7 @@ export function WatchlistTab() {
     // The endpoint returns the saved payload without an id, and /recommendations
     // is a retired redirect; the stock page is where the analysis is read.
     onSuccess: (_data, ticker) => {
-      toast.success(`Analysis saved for ${ticker}`);
+      toast.success(fill(tx("Analysis saved for {ticker}"), { ticker }));
       navigate(`/research/stocks/${encodeURIComponent(ticker)}`);
     },
     onError: (error: Error) => toast.error(error.message),
@@ -112,15 +112,13 @@ export function WatchlistTab() {
                       ) : (
                         <DeltaText delta={formatSignedDelta(item.dayChange, "percent")} />
                       )}
-                      <span className="text-text-muted">Added {formatDate(item.added_date)}</span>
+                      <span className="text-text-muted">{fill(tx("Added {added_date}"), { added_date: formatDate(item.added_date) })}</span>
                     </div>
                     {/* Alert UI */}
                     <div className="mt-2 flex items-center gap-2">
                       {item.target_price != null ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={item.alert_triggered ? "success" : "secondary"}>
-                            Target: {formatCurrency(Number(item.target_price))}
-                          </Badge>
+                          <Badge variant={item.alert_triggered ? "success" : "secondary"}>{fill(tx("Target: {n}"), { n: formatCurrency(Number(item.target_price)) })}</Badge>
                           {item.alert_triggered && <Bell className="h-3.5 w-3.5 text-success" />}
                           <Button
                             size="sm"
@@ -136,7 +134,7 @@ export function WatchlistTab() {
                           <Input
                             type="number"
                             inputMode="decimal"
-                            aria-label={`Target price for ${item.ticker ?? item.name}`}
+                            aria-label={fill(tx("Target price for {n}"), { n: item.ticker ?? item.name })}
                             step="0.01"
                             placeholder={tx("Target price")}
                             value={targetInputs[item.id] ?? ""}
@@ -150,7 +148,7 @@ export function WatchlistTab() {
                             onClick={() => {
                               const parsed = parseFloat(targetInputs[item.id] ?? "");
                               if (!Number.isFinite(parsed) || parsed <= 0) {
-                                toast.error("Please enter a valid positive target price");
+                                toast.error(tx("Please enter a valid positive target price"));
                                 return;
                               }
                               setAlert.mutate({ id: item.id, targetPrice: parsed }, {
@@ -170,7 +168,7 @@ export function WatchlistTab() {
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Actions for ${item.ticker}`}>
+                        <Button variant="ghost" size="icon" aria-label={fill(tx("Actions for {ticker}"), { ticker: String(item.ticker) })}>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>

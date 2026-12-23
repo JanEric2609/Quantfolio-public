@@ -51,6 +51,7 @@ from app.foundation.tax_cockpit import (
     get_user_jurisdiction,
     list_events,
 )
+from app.foundation.lang import day, tr
 
 ZERO = Decimal("0")
 BANKS: tuple[tuple[str, str], ...] = (
@@ -114,6 +115,38 @@ HOW_TO: dict[str, dict[str, str]] = {
                 "them by 15 December and cannot be withdrawn.",
     },
 }
+
+HOW_TO_DE: dict[str, dict[str, str]] = {
+    "dkb": {
+        "fsa": "DKB Banking (Web oder App): Mein Profil › Steuerliche Angaben › Freistellungsauftrag, Betrag ändern "
+               "und bestätigen. Ein Auftrag gilt für Girokonto, Tagesgeld und Depot. Änderungen wirken für das "
+               "laufende oder nächste Jahr, nie für ein vergangenes.",
+        "nv": "Die NV-Bescheinigung als Datei im DKB Banking hochladen (Mein Profil › Steuerliche Angaben); nach der "
+              "Annahme steht sie unter Freistellungsaufträge.",
+        "loss": "Bei der DKB eine Verlustbescheinigung (§ 43a Abs. 3 EStG) im Banking oder über den Service "
+                "anfordern; der Antrag muss bis 15. Dezember bei der DKB sein und kann nicht zurückgenommen werden.",
+    },
+    "scalable": {
+        "fsa": "Scalable-App: Profil › Freistellungsauftrag (Web: Profil › Steuern). Ein Auftrag gilt für Depot und "
+               "Tagesgeldkonto. Änderungen für das laufende Jahr sind bis 31. Dezember möglich.",
+        "nv": "Scalable eine Kopie schicken (nie das Original): beim Support in der App oder über das Kontaktformular "
+              "einen persönlichen Upload-Link anfordern oder per Post an Scalable Capital Bank GmbH, Seitzstraße 8e, "
+              "80538 München. Sie muss bis 15. Dezember ankommen, um für dieses Jahr zu gelten.",
+        "loss": "Beim Scalable-Support eine Verlustbescheinigung (§ 43a Abs. 3 EStG) anfordern; der Antrag muss bis "
+                "15. Dezember dort sein und kann nicht zurückgenommen werden.",
+    },
+    "trading212": {
+        "fsa": "Trading-212-App: den Freistellungsauftrag in der Steuerübersicht anlegen oder ändern. Trading 212 "
+               "behält bei in Deutschland Steuerpflichtigen darüber deutsche Steuer ein.",
+        "loss": "Beim Trading-212-Support eine Verlustbescheinigung (§ 43a Abs. 3 EStG) anfordern; der Antrag muss "
+                "bis 15. Dezember dort sein und kann nicht zurückgenommen werden.",
+    },
+}
+
+
+def _how_to(bank: str) -> dict[str, str]:
+    return (HOW_TO_DE if tr("en", "de") == "de" else HOW_TO).get(bank, {})
+
 
 SOURCES: list[dict[str, str]] = [
     {"label": "§ 20 Abs. 9 EStG (Sparer-Pauschbetrag)", "url": "https://www.gesetze-im-internet.de/estg/__20.html"},
@@ -579,9 +612,12 @@ def compute_allowance_plan(db: Session, user_id: str, year: int, today: date | N
                        projected_total, allowance, church_rate)
     if settings.get("_bank_settings_other_user"):
         actions.append({"code": "bank_settings_other_user", "severity": "info",
-                        "title": "The per-bank settings belong to another account",
-                        "message": "Another user on this installation entered the Freistellungsaufträge and NV copies, "
-                                   "so they aren't applied to your plan.",
+                        "title": tr("The per-bank settings belong to another account",
+                                    "Die Angaben je Bank gehören zu einem anderen Konto"),
+                        "message": tr("Another user on this installation entered the Freistellungsaufträge and NV "
+                                      "copies, so they aren't applied to your plan.",
+                                      "Ein anderer Benutzer dieser Installation hat die Freistellungsaufträge und "
+                                      "NV-Kopien eingetragen; sie gelten deshalb nicht für Ihren Plan."),
                         "bank": None, "deadline": None, "how_to": None})
 
     def money(value: Decimal | None) -> float | None:
@@ -626,7 +662,7 @@ def compute_allowance_plan(db: Session, user_id: str, year: int, today: date | N
                 "recommended_fsa_eur": money(b.recommended_fsa_eur),
                 "recommended_withheld_eur": money(b.recommended_withheld_eur),
                 "change_eur": money(b.change_eur),
-                "how_to": HOW_TO.get(b.bank, {}),
+                "how_to": _how_to(b.bank),
                 **deep(detail[b.bank]),
             }
             for b in plan.banks
@@ -662,44 +698,60 @@ def _actions(
     if nv["valid_for_year"] and nv["banks_known"]:
         for b in plan.banks:
             if not b.nv_filed and b.projected_eur > 0:
-                add("nv_missing_at_bank", "action", f"Send the NV certificate to {b.label}",
-                    f"{b.label} doesn't have your NV certificate, so it withholds tax on everything above its "
+                add("nv_missing_at_bank", "action", tr((
+                f"Send the NV certificate to {b.label}"), f"NV-Bescheinigung an {b.label} schicken"),
+                    tr((
+                f"{b.label} doesn't have your NV certificate, so it withholds tax on everything above its "
                     f"Freistellungsauftrag ({_fmt(b.fsa_eur or Decimal('0'))}): about "
                     f"{_fmt(b.projected_withheld_eur)} this year on {_fmt(b.projected_eur)} of projected income. "
-                    "A copy is enough.",
+                    "A copy is enough."), f"{b.label} hat Ihre NV-Bescheinigung nicht und behält deshalb Steuer auf alles über Ihrem Freistellungsauftrag ({_fmt(b.fsa_eur or Decimal('0'))}) ein: in diesem Jahr etwa {_fmt(b.projected_withheld_eur)} auf {_fmt(b.projected_eur)} erwartete Erträge. Eine Kopie genügt."),
                     bank=b.bank, deadline=_deadline(year, NV_SCALABLE_DEADLINE) if b.bank == "scalable" and current
-                    else None, how_to=HOW_TO.get(b.bank, {}).get("nv"))
+                    else None, how_to=_how_to(b.bank).get("nv"))
     elif nv["has_certificate"] and not nv["banks_known"]:
-        add("nv_banks_unknown", "warning", "Which banks have your NV certificate?",
-            "Tick it per bank in the tax settings. Until then the cockpit assumes every bank has a copy, and a bank "
-            "that doesn't will withhold tax.")
+        add("nv_banks_unknown", "warning", tr((
+                "Which banks have your NV certificate?"), "Welche Banken haben Ihre NV-Bescheinigung?"),
+            tr((
+                "Tick it per bank in the tax settings. Until then the cockpit assumes every bank has a copy, and a bank "
+            "that doesn't will withhold tax."), "Haken Sie sie je Bank in den Steuereinstellungen an. Bis dahin nimmt das Cockpit an, dass jede Bank eine Kopie hat; eine Bank ohne Kopie behält Steuer ein."))
     if nv["ends_midyear"]:
-        add("nv_ends_midyear", "warning", f"The NV certificate ends on {nv['valid_until']}, before the year is over",
-            "A certificate normally runs to 31 December; one that ends earlier was revoked (or the date is mistyped). "
+        add("nv_ends_midyear", "warning", tr((
+                f"The NV certificate ends on {nv['valid_until']}, before the year is over"), f"Die NV-Bescheinigung endet am {day(nv['valid_until'])}, vor Jahresende"),
+            tr((
+                "A certificate normally runs to 31 December; one that ends earlier was revoked (or the date is mistyped). "
             "From then on each bank applies its Freistellungsauftrag again, so this plan treats the year as not "
-            "covered.")
+            "covered."), "Eine Bescheinigung läuft normalerweise bis zum 31. Dezember; endet sie früher, wurde sie widerrufen (oder das Datum ist falsch eingetragen). Ab dann wendet jede Bank wieder ihren Freistellungsauftrag an, deshalb behandelt dieser Plan das Jahr als nicht abgedeckt."))
     elif nv["has_certificate"] and not nv["valid_for_year"]:
-        add("nv_expired", "warning", "The NV certificate has expired",
-            f"It ran until {nv['valid_until']}. Banks withhold tax again until a new one is filed; apply at the "
-            "Finanzamt (form NV 1 A, also in ELSTER).")
+        add("nv_expired", "warning", tr((
+                "The NV certificate has expired"), "Die NV-Bescheinigung ist abgelaufen"),
+            tr((
+                f"It ran until {nv['valid_until']}. Banks withhold tax again until a new one is filed; apply at the "
+            "Finanzamt (form NV 1 A, also in ELSTER)."), f"Sie galt bis {day(nv['valid_until'])}. Die Banken behalten wieder Steuer ein, bis eine neue vorliegt; beantragen Sie sie beim Finanzamt (Formular NV 1 A, auch in ELSTER)."))
     elif nv["ends_this_year"]:
-        add("nv_ends", "info", f"The NV certificate ends on 31 December {year}",
-            "Apply for the next one in time (form NV 1 A at the Finanzamt or in ELSTER) and send a copy to every bank.")
+        add("nv_ends", "info", tr((
+                f"The NV certificate ends on 31 December {year}"), f"Die NV-Bescheinigung endet am 31. Dezember {year}"),
+            tr((
+                "Apply for the next one in time (form NV 1 A at the Finanzamt or in ELSTER) and send a copy to every bank."), "Beantragen Sie die nächste rechtzeitig (Formular NV 1 A beim Finanzamt oder in ELSTER) und schicken Sie jeder Bank eine Kopie."))
     if nv["valid_for_year"] and not eligibility.likely_eligible:
-        add("nv_return", "warning", "Your income may be too high for the NV certificate",
-            f"Projected income ({_fmt(eligibility.income_eur)}) is above the limit of {_fmt(eligibility.limit_eur)}. "
-            "If the conditions no longer hold you must hand it back to the Finanzamt (Sec. 44a(2) sentence 4 EStG).")
+        add("nv_return", "warning", tr((
+                "Your income may be too high for the NV certificate"), "Ihr Einkommen ist für die NV-Bescheinigung vielleicht zu hoch"),
+            tr((
+                f"Projected income ({_fmt(eligibility.income_eur)}) is above the limit of {_fmt(eligibility.limit_eur)}. "
+            "If the conditions no longer hold you must hand it back to the Finanzamt (Sec. 44a(2) sentence 4 EStG)."), f"Die erwarteten Einkünfte ({_fmt(eligibility.income_eur)}) liegen über der Grenze von {_fmt(eligibility.limit_eur)}. Gelten die Voraussetzungen nicht mehr, müssen Sie die Bescheinigung an das Finanzamt zurückgeben (§ 44a Abs. 2 Satz 4 EStG)."))
 
     # 2. The split.
     if plan.over_assigned:
-        add("fsa_over_assigned", "action", "Your Freistellungsaufträge add up to more than the allowance",
-            f"{_fmt(plan.assigned_eur + plan.other_banks_eur)} is on file but the allowance is {_fmt(allowance)}. "
-            "The banks report every order to the Bundeszentralamt für Steuern; lower one so the total fits.")
+        add("fsa_over_assigned", "action", tr((
+                "Your Freistellungsaufträge add up to more than the allowance"), "Ihre Freistellungsaufträge übersteigen zusammen den Pauschbetrag"),
+            tr((
+                f"{_fmt(plan.assigned_eur + plan.other_banks_eur)} is on file but the allowance is {_fmt(allowance)}. "
+            "The banks report every order to the Bundeszentralamt für Steuern; lower one so the total fits."), f"{_fmt(plan.assigned_eur + plan.other_banks_eur)} sind hinterlegt, der Pauschbetrag ist aber {_fmt(allowance)}. Die Banken melden jeden Auftrag an das Bundeszentralamt für Steuern; senken Sie einen, damit die Summe passt."))
     for row in rows:
         b = by_bank[row.bank]
         if row.fsa_eur is None and not b.nv_covers and b.projected_eur > 0:
-            add("fsa_unknown", "info", f"Enter the Freistellungsauftrag you gave {b.label}",
-                "Without it the cockpit can't tell how much tax the bank withholds. Enter 0 if you gave none.",
+            add("fsa_unknown", "info", tr((
+                tr(f"Enter the Freistellungsauftrag you gave {b.label}", "Tragen Sie in den Steuereinstellungen den Freistellungsauftrag je Bank ein (oder hinterlegen Sie eine NV-Bescheinigung), um steuerfreie Gewinnmitnahmen zu planen.")), f"Tragen Sie den Freistellungsauftrag bei {b.label} ein"),
+                tr((
+                "Without it the cockpit can't tell how much tax the bank withholds. Enter 0 if you gave none."), "Ohne ihn kann das Cockpit nicht sagen, wie viel Steuer die Bank einbehält. Tragen Sie 0 ein, wenn Sie keinen erteilt haben."),
                 bank=b.bank)
     moves = [b for b in plan.banks if b.change_eur != 0]
     saving = plan.projected_withheld_eur - plan.recommended_withheld_eur
@@ -707,23 +759,29 @@ def _actions(
         parts = ", ".join(f"{b.label} {_fmt(b.fsa_eur or Decimal('0'))} → {_fmt(b.recommended_fsa_eur)}"
                           for b in moves)
         lowered_under_nv = [b.label for b in moves if b.nv_covers and b.change_eur < 0]
-        later = (f" The NV certificate makes {', '.join(lowered_under_nv)}'s order idle this year; give it one "
-                 "again for the year the certificate ends." if lowered_under_nv else "")
-        add("fsa_resplit", "action" if saving > Decimal("1") else "info", "Change the Freistellungsauftrag split",
-            f"{parts}. That lowers the tax the banks withhold this year by about {_fmt(saving)}. A bank can't go "
-            f"below what it has already used.{later}",
+        later = (tr(f" The NV certificate makes {', '.join(lowered_under_nv)}'s order idle this year; give it one "
+                    "again for the year the certificate ends.",
+                    f" Durch die NV-Bescheinigung liegt der Auftrag bei {', '.join(lowered_under_nv)} in diesem Jahr brach; "
+                    "erteilen Sie ihn für das Jahr, in dem die Bescheinigung endet, neu.") if lowered_under_nv else "")
+        add("fsa_resplit", "action" if saving > Decimal("1") else "info", tr((
+                "Change the Freistellungsauftrag split"), "Freistellungsauftrag anders aufteilen"),
+            tr((
+                f"{parts}. That lowers the tax the banks withhold this year by about {_fmt(saving)}. A bank can't go "
+            f"below what it has already used.{later}"), f"{parts}. Damit behalten die Banken in diesem Jahr etwa {_fmt(saving)} weniger Steuer ein. Unter den bereits genutzten Betrag kann eine Bank nicht gehen.{later}"),
             deadline=_deadline(year, FSA_CHANGE_DEADLINE) if current else None,
-            how_to=" ".join(HOW_TO[b.bank]["fsa"] for b in moves if b.bank in HOW_TO))
+            how_to=" ".join(_how_to(b.bank)["fsa"] for b in moves if b.bank in HOW_TO))
     # Withholding the allowance (or, with a valid NV certificate, the Grundfreibetrag) would have
     # covered is not lost, but only the tax return brings it back.
     refundable = plan.projected_withheld_eur if (
         (nv["valid_for_year"] and eligibility.likely_eligible) or projected_total <= allowance
     ) else Decimal("0")
     if refundable > Decimal("1"):
-        add("anlage_kap", "info", "Withheld tax comes back only with a tax return",
-            f"With the current orders about {_fmt(refundable)} is withheld although your allowance would cover it. "
+        add("anlage_kap", "info", tr((
+                "Withheld tax comes back only with a tax return"), "Einbehaltene Steuer gibt es nur mit einer Steuererklärung zurück"),
+            tr((
+                f"With the current orders about {_fmt(refundable)} is withheld although your allowance would cover it. "
             "Fix the split or the NV certificate first; whatever is withheld anyway comes back through Anlage KAP "
-            "(Sec. 32d(4) EStG) with each bank's Steuerbescheinigung.")
+            "(Sec. 32d(4) EStG) with each bank's Steuerbescheinigung."), f"Mit den jetzigen Aufträgen werden etwa {_fmt(refundable)} einbehalten, obwohl Ihr Pauschbetrag das abdecken würde. Korrigieren Sie zuerst die Aufteilung oder die NV-Bescheinigung; was trotzdem einbehalten wird, kommt über die Anlage KAP (§ 32d Abs. 4 EStG) mit der Steuerbescheinigung jeder Bank zurück."))
 
     # 3. Losses at one bank, gains at the other.
     for bank, (aktien_left, other_left) in loss_left.items():
@@ -731,26 +789,32 @@ def _actions(
             continue
         others = [b for b in plan.banks if b.bank != bank and b.projected_eur > 0]
         if others:
-            add("verlustbescheinigung", "action", f"Ask {BANK_LABELS[bank]} for a Verlustbescheinigung",
+            add("verlustbescheinigung", "action", tr((
+                f"Ask {BANK_LABELS[bank]} for a Verlustbescheinigung"), f"Verlustbescheinigung bei {BANK_LABELS[bank]} anfordern"),
+                tr((
                 f"{BANK_LABELS[bank]} holds {_fmt(aktien_left + other_left)} of losses it can't offset, while "
                 f"{', '.join(o.label for o in others)} books income. Banks don't offset across each other; with the "
-                "certificate the tax return can.",
+                "certificate the tax return can."), f"Bei {BANK_LABELS[bank]} liegen {_fmt(aktien_left + other_left)} nicht verrechenbare Verluste, während {', '.join(o.label for o in others)} Erträge bucht. Banken verrechnen nicht untereinander; mit der Bescheinigung kann das die Steuererklärung."),
                 bank=bank, deadline=_deadline(year, VERLUSTBESCHEINIGUNG_DEADLINE) if current else None,
-                how_to=HOW_TO.get(bank, {}).get("loss"))
+                how_to=_how_to(bank).get("loss"))
 
     # 4. NV certificate worth applying for.
     if not nv["valid_for_year"] and eligibility.likely_eligible:
-        add("nv_apply", "info", "You may qualify for an NV certificate",
-            f"Projected income {_fmt(eligibility.income_eur)} is within {_fmt(eligibility.limit_eur)} (Grundfreibetrag "
+        add("nv_apply", "info", tr((
+                "You may qualify for an NV certificate"), "Sie könnten eine NV-Bescheinigung bekommen"),
+            tr((
+                f"Projected income {_fmt(eligibility.income_eur)} is within {_fmt(eligibility.limit_eur)} (Grundfreibetrag "
             "plus Sparer-Pauschbetrag). With an NV certificate filed at both banks nothing is withheld and gains up "
             "to that limit can be realised tax-free. Apply at the Finanzamt with form NV 1 A (also in ELSTER). It is "
             "not issued when a loss carry-forward is assessed or you file a tax return on application "
-            "(BMF 14.05.2025 Rn. 252).")
+            "(BMF 14.05.2025 Rn. 252)."), f"Die erwarteten Einkünfte von {_fmt(eligibility.income_eur)} liegen innerhalb von {_fmt(eligibility.limit_eur)} (Grundfreibetrag plus Sparer-Pauschbetrag). Liegt eine NV-Bescheinigung bei beiden Banken vor, wird nichts einbehalten und Gewinne bis zu dieser Grenze lassen sich steuerfrei realisieren. Beantragen Sie sie beim Finanzamt mit dem Formular NV 1 A (auch in ELSTER). Sie wird nicht erteilt, wenn ein Verlustvortrag festgestellt ist oder Sie auf Antrag eine Steuererklärung abgeben (BMF 14.05.2025 Rn. 252)."))
 
     if unassigned_count:
-        add("events_without_bank", "info", f"{unassigned_count} tax events have no bank",
-            "They count toward the yearly total but not toward any bank's Freistellungsauftrag. Set the bank on "
-            "each manual event.")
+        add("events_without_bank", "info", tr((
+                f"{unassigned_count} tax events have no bank"), f"{unassigned_count} Steuerereignisse ohne Bank"),
+            tr((
+                "They count toward the yearly total but not toward any bank's Freistellungsauftrag. Set the bank on "
+            "each manual event."), "Sie zählen zur Jahressumme, aber zu keinem Freistellungsauftrag einer Bank. Legen Sie bei jedem manuellen Ereignis die Bank fest."))
     order = {"action": 0, "warning": 1, "info": 2}
     actions.sort(key=lambda a: order.get(a["severity"], 3))
     return actions
@@ -808,15 +872,15 @@ def compute_gain_harvest(db: Session, user_id: str, year: int, today: date | Non
         )
 
         if room.grundfreibetrag_assumed:
-            warnings.append({"code": "grundfreibetrag_assumed", "message": f"The Grundfreibetrag for {year} is "
-                             "not in the table yet; the latest known one is used."})
+            warnings.append({"code": "grundfreibetrag_assumed", "message": tr((f"The Grundfreibetrag for {year} is "
+                             "not in the table yet; the latest known one is used."), f"Der Grundfreibetrag für {year} steht noch nicht in der Tabelle; der letzte bekannte wird verwendet.")})
         room_eur = room.room_eur
         for bank in banks:
             if not bank["nv_covers"]:
                 bank_room[bank["bank"]] = fsa_left(bank)
-                warnings.append({"code": "nv_not_at_bank", "message": f"{bank['label']} has no copy of the NV "
+                warnings.append({"code": "nv_not_at_bank", "message": tr((f"{bank['label']} has no copy of the NV "
                                  f"certificate: gains realised there are kept within its Freistellungsauftrag "
-                                 f"({fsa_left(bank):.0f} € left this year). Send it a copy to harvest more."})
+                                 f"({fsa_left(bank):.0f} € left this year). Send it a copy to harvest more."), f"{bank['label']} hat keine Kopie der NV-Bescheinigung: Dort realisierte Gewinne bleiben innerhalb des Freistellungsauftrags ({fsa_left(bank):.0f} € in diesem Jahr übrig). Schicken Sie eine Kopie, um mehr zu nutzen.")})
         room_payload = {
             "mode": mode,
             "grundfreibetrag_eur": float(room.grundfreibetrag_eur),
@@ -846,9 +910,9 @@ def compute_gain_harvest(db: Session, user_id: str, year: int, today: date | Non
         room_eur = max(Decimal("0"), Decimal(str(allowance_plan["available_eur"] or 0)) - covered)
         bank_room = {bank["bank"]: fsa_left(bank) for bank in banks}
         room_eur = min(room_eur, sum(bank_room.values(), Decimal("0")))
-        warnings.append({"code": "allowance_only", "message": "Without an NV certificate only what each bank's "
+        warnings.append({"code": "allowance_only", "message": tr(("Without an NV certificate only what each bank's "
                          "Freistellungsauftrag still covers this year is tax-free; the room already allows for the "
-                         "interest and dividends still expected."})
+                         "interest and dividends still expected."), "Ohne NV-Bescheinigung ist nur steuerfrei, was die Freistellungsaufträge in diesem Jahr noch abdecken; die erwarteten Zinsen und Dividenden sind bereits berücksichtigt.")})
         room_payload = {
             "mode": mode,
             "sparer_pauschbetrag_eur": float(allowance_plan["allowance_eur"] or 0),
@@ -857,14 +921,14 @@ def compute_gain_harvest(db: Session, user_id: str, year: int, today: date | Non
             "room_eur": float(room_eur),
         }
     if year < today.year:
-        warnings.append({"code": "past_year", "message": f"{year} is over; nothing can be realised in it any more."})
+        warnings.append({"code": "past_year", "message": tr((f"{year} is over; nothing can be realised in it any more."), f"{year} ist vorbei; darin lässt sich nichts mehr realisieren.")})
     elif year > today.year:
         # A sale placed now settles in this year and uses this year's room.
-        warnings.append({"code": "future_year", "message": f"Gains for {year} can only be realised in {year}; "
-                         f"a sale now counts for {today.year}. Plan these trades from January {year}."})
+        warnings.append({"code": "future_year", "message": tr((f"Gains for {year} can only be realised in {year}; "
+                         f"a sale now counts for {today.year}. Plan these trades from January {year}."), f"Gewinne für {year} lassen sich nur in {year} realisieren; ein Verkauf jetzt zählt für {today.year}. Planen Sie diese Trades ab Januar {year}.")})
     else:
-        warnings.append({"code": "settle_in_year", "message": "Trade by mid-December so the sale settles in the "
-                         "tax year, and buy the same units back the same day."})
+        warnings.append({"code": "settle_in_year", "message": tr(("Trade by mid-December so the sale settles in the "
+                         "tax year, and buy the same units back the same day."), "Handeln Sie bis Mitte Dezember, damit der Verkauf im Steuerjahr abgerechnet wird, und kaufen Sie dieselben Stücke am selben Tag zurück.")})
 
     holdings, skipped, lot_warnings = _harvest_holdings(db, user_id)
     steps = [] if year != today.year else plan_gain_harvest(
@@ -932,17 +996,24 @@ def tax_position(db: Session, user_id: str, year: int, today: date | None = None
     owed = max(ZERO, final - withheld)
     nv = plan.get("nv") or {}
     if final == 0 and withheld == 0:
-        headline = "No tax on this year's capital income, and none withheld."
+        headline = tr("No tax on this year's capital income, and none withheld.",
+                      "Auf die Kapitalerträge dieses Jahres fällt keine Steuer an, und nichts wird einbehalten.")
     elif final == 0:
         how = "Anlage KAP with the Günstigerprüfung" if g.use_tariff else "Anlage KAP"
-        headline = (f"No tax is owed, but the banks will withhold about {_fmt(withheld)}; "
-                    f"a tax return with {how} gets it back.")
+        how_de = "der Anlage KAP mit Günstigerprüfung" if g.use_tariff else "der Anlage KAP"
+        headline = tr(f"No tax is owed, but the banks will withhold about {_fmt(withheld)}; "
+                      f"a tax return with {how} gets it back.",
+                      f"Es fällt keine Steuer an, aber die Banken behalten etwa {_fmt(withheld)} ein; "
+                      f"eine Steuererklärung mit {how_de} holt sie zurück.")
     elif refund > 0:
-        headline = f"About {_fmt(final)} is owed; a return would get back about {_fmt(refund)} of what is withheld."
+        headline = tr(f"About {_fmt(final)} is owed; a return would get back about {_fmt(refund)} of what is withheld.",
+                      f"Etwa {_fmt(final)} sind fällig; eine Erklärung holt etwa {_fmt(refund)} des Einbehaltenen zurück.")
     elif owed > 0:
-        headline = f"About {_fmt(owed)} more than the banks withhold is owed; a return is required."
+        headline = tr(f"About {_fmt(owed)} more than the banks withhold is owed; a return is required.",
+                      f"Etwa {_fmt(owed)} mehr als die Banken einbehalten sind fällig; eine Steuererklärung ist nötig.")
     else:
-        headline = f"About {_fmt(final)} is owed, and the banks withhold it."
+        headline = tr(f"About {_fmt(final)} is owed, and the banks withhold it.",
+                      f"Etwa {_fmt(final)} sind fällig, und die Banken behalten sie ein.")
     return {
         **base,
         "applicable": True,
@@ -959,8 +1030,12 @@ def tax_position(db: Session, user_id: str, year: int, today: date | None = None
         "nv_valid_for_year": bool(nv.get("valid_for_year")),
         "headline": headline,
         "notes": [
-            "Final tax: the lower of the flat 25 % (plus Soli and church tax) and the personal tariff on capital "
-            "income above the Sparer-Pauschbetrag and the 36 € Sonderausgaben-Pauschbetrag.",
-            "Under the tariff, church tax and Soli are left out; below the Soli exemption limit there is none.",
+            tr("Final tax: the lower of the flat 25 % (plus Soli and church tax) and the personal tariff on capital "
+               "income above the Sparer-Pauschbetrag and the 36 € Sonderausgaben-Pauschbetrag.",
+               "Endgültige Steuer: der niedrigere Wert aus 25 % pauschal (plus Soli und Kirchensteuer) und dem "
+               "persönlichen Tarif auf Kapitalerträge über dem Sparer-Pauschbetrag und dem "
+               "Sonderausgaben-Pauschbetrag von 36 €."),
+            tr("Under the tariff, church tax and Soli are left out; below the Soli exemption limit there is none.",
+               "Beim Tarif sind Kirchensteuer und Soli nicht enthalten; unter der Soli-Freigrenze fällt keiner an."),
         ],
     }

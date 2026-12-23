@@ -17,6 +17,7 @@ from typing import Any, NamedTuple
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import num, tr
 from app.decision.desk import desk_status, scorecard
 from app.decision.graduation import ladder_state
 from app.decision.paper_portfolio import get_or_create_paper_portfolio, get_summary
@@ -69,11 +70,14 @@ def _paper(db: Session, user: User) -> dict[str, Any]:
     bench = s.get("benchmark") or {}
     excess = bench.get("excess_return_pct") if bench.get("available") else None
     return book(
-        "paper", "Paper portfolio", "/paper/portfolio", "good", "Running",
-        stat={"label": "Since start", "kind": "percent_delta", "value": s["total_return_pct"]},
-        line=(f"{s['total_value']:,.0f} {s['currency']}, {'ahead of' if excess >= 0 else 'behind'} MSCI World by "
-              f"{abs(excess) * 100:.1f} pts" if excess is not None
-              else f"{s['total_value']:,.0f} {s['currency']}, {s['holding_count']} holdings"),
+        "paper", tr("Paper portfolio", "Musterdepot"), "/paper/portfolio", "good", tr("Running", "Läuft"),
+        stat={"label": tr("Since start", "Seit Start"), "kind": "percent_delta", "value": s["total_return_pct"]},
+        line=(tr(f"{s['total_value']:,.0f} {s['currency']}, {'ahead of' if excess >= 0 else 'behind'} MSCI World by "
+                 f"{abs(excess) * 100:.1f} pts",
+                 f"{num(s['total_value'], ',.0f')} {s['currency']}, {num(abs(excess) * 100, '.1f')} Punkte "
+                 f"{'vor' if excess >= 0 else 'hinter'} dem MSCI World") if excess is not None
+              else tr(f"{s['total_value']:,.0f} {s['currency']}, {s['holding_count']} holdings",
+                      f"{num(s['total_value'], ',.0f')} {s['currency']}, {s['holding_count']} Positionen")),
         data={"total_value": s["total_value"], "currency": s["currency"], "holding_count": s["holding_count"],
               "total_return_pct": s["total_return_pct"], "excess_return_pct": excess},
     )
@@ -86,10 +90,10 @@ def _llm(db: Session, user: User) -> dict[str, Any]:
     weight = state["satellite_weight_pct"] if funded else 0
     stage = llm["stage"] if llm else 0
     return book(
-        "llm", "LLM advisor", "/advisor", "good" if llm and stage > 0 else "watch",
-        (llm or {}).get("stage_name") or "Collecting evidence",
-        stat={"label": "Real weight earned", "kind": "percent_points", "value": weight},
-        line="Daily paper decisions, scored against MSCI World.",
+        "llm", tr("LLM advisor", "LLM-Berater"), "/advisor", "good" if llm and stage > 0 else "watch",
+        (llm or {}).get("stage_name") or tr("Collecting evidence", "Sammelt Belege"),
+        stat={"label": tr("Real weight earned", "Verdientes echtes Gewicht"), "kind": "percent_points", "value": weight},
+        line=tr("Daily paper decisions, scored against MSCI World.", "Tägliche Papierentscheidungen, gemessen am MSCI World."),
         data={"stage": stage, "satellite_weight_pct": state["satellite_weight_pct"], "funded": funded},
     )
 
@@ -97,9 +101,10 @@ def _llm(db: Session, user: User) -> dict[str, Any]:
 def _mandates(db: Session, user: User) -> dict[str, Any]:
     n = len(llm_portfolio_api.list_llm_portfolios(user=user, db=db))
     return book(
-        "mandates", "Mandates", "/mandates", "watch" if n else "off", "Comparing" if n else "Not started",
-        stat={"label": "Rule sets", "kind": "count", "value": n},
-        line="Rule sets side by side on paper. Not advice.",
+        "mandates", tr("Mandates", "Mandate"), "/mandates", "watch" if n else "off",
+        tr("Comparing", "Vergleicht") if n else tr("Not started", "Nicht gestartet"),
+        stat={"label": tr("Rule sets", "Regelwerke"), "kind": "count", "value": n},
+        line=tr("Rule sets side by side on paper. Not advice.", "Regelwerke nebeneinander auf dem Papier. Keine Beratung."),
         data={"rule_sets": n},
     )
 
@@ -110,9 +115,10 @@ def _desk(db: Session, user: User) -> dict[str, Any]:
     halted = bool(status["halt"].get("halted"))
     use = status["usage_today"]
     return book(
-        "desk", "Derivatives desk", "/desk", "off" if halted else "good", "Halted" if halted else "Running",
-        stat={"label": "Open now", "kind": "ratio", "value": f"{use['open_live']} / {use['max_open_live']}"},
-        line=f"{cells} paper cells collecting evidence.",
+        "desk", tr("Derivatives desk", "Derivate-Desk"), "/desk", "off" if halted else "good",
+        tr("Halted", "Angehalten") if halted else tr("Running", "Läuft"),
+        stat={"label": tr("Open now", "Derzeit offen"), "kind": "ratio", "value": f"{use['open_live']} / {use['max_open_live']}"},
+        line=tr(f"{cells} paper cells collecting evidence.", f"{cells} Papierzellen sammeln Belege."),
         data={"halted": halted, "open_live": use["open_live"], "max_open_live": use["max_open_live"], "cells": cells},
     )
 
@@ -121,9 +127,11 @@ def _algo(_db: Session, user: User) -> dict[str, Any]:
     o = algo_api.overview(user)
     funded = int(o["funded_candidates"])
     return book(
-        "algo", "Algo (research)", "/algo", "good" if funded > 0 else "watch", "Funded" if funded > 0 else "Paper only",
-        stat={"label": "Paper cells", "kind": "count", "value": len(o["paper_cells"])},
-        line="No rule has earned real money yet." if funded == 0 else f"{funded} rule(s) funded.",
+        "algo", tr("Algo (research)", "Algo (Forschung)"), "/algo", "good" if funded > 0 else "watch",
+        tr("Funded", "Finanziert") if funded > 0 else tr("Paper only", "Nur auf dem Papier"),
+        stat={"label": tr("Paper cells", "Papierzellen"), "kind": "count", "value": len(o["paper_cells"])},
+        line=(tr("No rule has earned real money yet.", "Noch keine Regel hat echtes Geld verdient.") if funded == 0
+              else tr(f"{funded} rule(s) funded.", f"{funded} Regel(n) finanziert.")),
         data={"funded_candidates": funded, "paper_cells": len(o["paper_cells"])},
     )
 

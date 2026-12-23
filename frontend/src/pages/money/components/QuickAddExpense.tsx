@@ -10,12 +10,14 @@ import { CategoryChips, type CategoryChipItem } from "./CategoryChips";
 import { deriveFavorites, type FavoriteExpense } from "./favorites";
 import { type ExpenseRow } from "./ExpenseTable";
 import { formatCurrency } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 interface Category extends CategoryChipItem {
   type: "income" | "expense" | "investment";
 }
 
 export function QuickAddExpense() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [raw, setRaw] = useState("");
@@ -66,7 +68,7 @@ export function QuickAddExpense() {
       }),
     onSuccess: () => {
       refresh();
-      toast.success("Expense added");
+      toast.success(tx("Expense added"));
       setRaw("");
       setOpen(false);
     },
@@ -76,11 +78,11 @@ export function QuickAddExpense() {
   const handleCategorySelect = (categoryId: string) => {
     const amount = rawToAmount(raw);
     if (amount <= 0) {
-      toast.error("Enter an amount first");
+      toast.error(tx("Enter an amount first"));
       return;
     }
     const category = expenseCategories.find((c) => c.id === categoryId);
-    createExpense.mutate({ amount, description: category?.name ?? "Expense", category_id: categoryId });
+    createExpense.mutate({ amount, description: category?.name ?? tx("Expense"), category_id: categoryId });
   };
 
   const handleFavorite = (favorite: FavoriteExpense) => {
@@ -101,19 +103,19 @@ export function QuickAddExpense() {
     >
       <SheetTrigger asChild>
         <Button size="sm">
-          <Plus className="h-4 w-4 mr-1" /> Quick Add
+          <Plus className="h-4 w-4 mr-1" />{" "}{tx("Quick Add")}
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="mx-auto w-full max-w-md space-y-4">
         <SheetHeader>
-          <SheetTitle>Log an expense</SheetTitle>
+          <SheetTitle>{tx("Log an expense")}</SheetTitle>
         </SheetHeader>
         <div className="text-center text-4xl font-semibold tabular-nums" aria-live="polite">
           {formatRawAmount(raw)}
         </div>
         <Numpad value={raw} onChange={setRaw} />
         {favorites.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Quick repeat">
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={tx("Quick repeat")}>
             {favorites.map((favorite) => (
               <button
                 key={favorite.key}

@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
+from app.foundation.lang import day, tr
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -92,10 +93,10 @@ def compute_regime_snapshot(db=None) -> dict[str, Any]:
 
     snap = RegimeStore(db).get_latest_snapshot(source=MODEL_SOURCE)
     if snap is None:
-        return _unknown("The jump model has not classified the market yet.")
+        return _unknown(tr("The jump model has not classified the market yet.", "Das Jump-Modell hat den Markt noch nicht eingestuft."))
     ts = _as_datetime(snap.get("ts"))
     if ts is None or datetime.now(UTC) - ts > timedelta(days=STALE_AFTER_DAYS):
-        out = _unknown(f"The last jump-model classification is from {ts.date() if ts else 'an unknown day'}.")
+        out = _unknown(tr(f"The last jump-model classification is from {ts.date() if ts else 'an unknown day'}.", f"Die letzte Einstufung des Jump-Modells stammt vom {day(ts.date()) if ts else 'unbekannten Tag'}."))
         out["stale"] = True
         return out
     payload = snap.get("payload") or {}
@@ -134,4 +135,4 @@ def get_or_refresh_regime(db) -> dict[str, Any]:
         return compute_regime_snapshot(db)
     except Exception as exc:  # noqa: BLE001 - a broken read is "unknown", not a crash
         logger.warning("regime snapshot read failed: %s", exc)
-        return _unknown("The regime could not be read.")
+        return _unknown(tr("The regime could not be read.", "Die Marktphase konnte nicht gelesen werden."))

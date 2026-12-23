@@ -2,8 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../../lib/api";
 import { credentialToJSON, prepareCreationOptions } from "../../../lib/webauthn";
+import { useTx, fill } from "../../../lib/pageText";
 
 export function usePasskeyRegister(name = "Settings passkey", labels?: { ok: string; fail: string }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -29,8 +31,8 @@ export function usePasskeyRegister(name = "Settings passkey", labels?: { ok: str
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["passkeys"] });
-      toast.success(labels?.ok ?? "Passkey registered");
+      toast.success(labels?.ok ?? tx("Passkey registered"));
     },
-    onError: (err: any) => toast.error(labels ? labels.fail : `Passkey registration failed: ${err.message ?? err}`),
+    onError: (err: any) => toast.error(labels ? labels.fail : fill(tx("Passkey registration failed: {n}"), { n: String(err.message ?? err) })),
   });
 }

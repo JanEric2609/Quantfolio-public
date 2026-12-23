@@ -80,7 +80,7 @@ export function FundamentalsGrid({ fundamentals }: { fundamentals: Record<string
             data-testid={`fund-${key}`}
             data-greyed={greyed ? "true" : undefined}
             className={`rounded-md border border-border bg-surface-2 p-3 ${greyed ? "opacity-50" : ""}`}
-            title={greyed ? "Book equity is too small for this ratio to mean anything (typically after years of buybacks)." : FIELD_HELP[key]}
+            title={greyed ? tx("Book equity is too small for this ratio to mean anything (typically after years of buybacks).") : FIELD_HELP[key]}
           >
             <div className="text-[11px] uppercase tracking-wider text-text-muted">{tx(label)}</div>
             {naReason(key) ? (
@@ -98,8 +98,8 @@ export function FundamentalsGrid({ fundamentals }: { fundamentals: Record<string
     </div>
     {periodEnd && (
       <p className="text-[11px] text-text-muted mt-2" data-testid="fund-period-note">
-        Growth covers the {periodWord ? `${periodWord} to` : "reporting period ending"} {periodEnd}
-        {periodWord ? ", against the same period a year earlier" : fundamentals.growth_basis === "quarter_yoy" ? "; companies that report twice a year show six months here" : ""}.
+        {tx("Growth covers the")}{" "}{periodWord ? `${periodWord} to` : tx("reporting period ending")} {periodEnd}
+        {periodWord ? tx(", against the same period a year earlier") : fundamentals.growth_basis === "quarter_yoy" ? tx("; companies that report twice a year show six months here") : ""}.
       </p>
     )}
     </>

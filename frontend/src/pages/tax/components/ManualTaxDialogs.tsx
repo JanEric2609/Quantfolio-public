@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../lib/api";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { decimal, today } from "../../../lib/formInput";
 import { Button } from "../../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
@@ -53,9 +53,9 @@ export function AddLotDialog() {
     onSuccess: () => {
       invalidate();
       setOpen(false);
-      toast.success("Lot added");
+      toast.success(tx("Lot added"));
     },
-    onError: (err: Error) => toast.error(`Failed to add lot: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to add lot: {message}"), { message: err.message })),
   });
   const valid = v.isin.trim().length >= 5 && decimal(v.quantity) > 0 && decimal(v.cost_basis_eur) > 0 && decimal(v.fees_eur || "0") >= 0;
   const submit = (e: FormEvent) => {
@@ -77,16 +77,16 @@ export function AddLotDialog() {
         </DialogHeader>
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           <Field label="ISIN"><Input value={v.isin} onChange={set("isin")} aria-label="ISIN" /></Field>
-          <Field label={tx("Name")}><Input value={v.name} onChange={set("name")} aria-label="Name" /></Field>
+          <Field label={tx("Name")}><Input value={v.name} onChange={set("name")} aria-label={tx("Name")} /></Field>
           <Field label={tx("Fund class")}>
-            <select className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm" value={v.fund_class} onChange={set("fund_class")} aria-label="Fund class">
+            <select className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm" value={v.fund_class} onChange={set("fund_class")} aria-label={tx("Fund class")}>
               {FUND_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label={tx("Acquired")}><Input type="date" value={v.acquired_at} onChange={set("acquired_at")} aria-label="Acquired" /></Field>
-          <Field label={tx("Quantity")}><Input inputMode="decimal" value={v.quantity} onChange={set("quantity")} aria-label="Quantity" /></Field>
-          <Field label={tx("Cost basis (EUR)")}><Input inputMode="decimal" value={v.cost_basis_eur} onChange={set("cost_basis_eur")} aria-label="Cost basis" /></Field>
-          <Field label={tx("Fees (EUR)")}><Input inputMode="decimal" value={v.fees_eur} onChange={set("fees_eur")} aria-label="Fees" /></Field>
+          <Field label={tx("Acquired")}><Input type="date" value={v.acquired_at} onChange={set("acquired_at")} aria-label={tx("Acquired")} /></Field>
+          <Field label={tx("Quantity")}><Input inputMode="decimal" value={v.quantity} onChange={set("quantity")} aria-label={tx("Quantity")} /></Field>
+          <Field label={tx("Cost basis (EUR)")}><Input inputMode="decimal" value={v.cost_basis_eur} onChange={set("cost_basis_eur")} aria-label={tx("Cost basis")} /></Field>
+          <Field label={tx("Fees (EUR)")}><Input inputMode="decimal" value={v.fees_eur} onChange={set("fees_eur")} aria-label={tx("Fees")} /></Field>
           <DialogFooter className="col-span-2">
             <Button type="submit" disabled={!valid || create.isPending}>{create.isPending ? tx("Saving…") : tx("Save lot")}</Button>
           </DialogFooter>
@@ -119,9 +119,9 @@ export function RecordSaleDialog() {
     onSuccess: () => {
       invalidate();
       setOpen(false);
-      toast.success("Sale recorded");
+      toast.success(tx("Sale recorded"));
     },
-    onError: (err: Error) => toast.error(`Failed to record sale: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to record sale: {message}"), { message: err.message })),
   });
   const valid = v.isin.trim().length >= 5 && decimal(v.sell_quantity) > 0 && decimal(v.sell_price_per_unit_eur) > 0 && decimal(v.sell_fees_eur || "0") >= 0;
   const submit = (e: FormEvent) => {
@@ -140,10 +140,10 @@ export function RecordSaleDialog() {
         </DialogHeader>
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           <Field label="ISIN"><Input value={v.isin} onChange={set("isin")} aria-label="ISIN" /></Field>
-          <Field label={tx("Sold on")}><Input type="date" value={v.sell_date} onChange={set("sell_date")} aria-label="Sold on" /></Field>
-          <Field label={tx("Quantity")}><Input inputMode="decimal" value={v.sell_quantity} onChange={set("sell_quantity")} aria-label="Quantity" /></Field>
-          <Field label={tx("Price per unit (EUR)")}><Input inputMode="decimal" value={v.sell_price_per_unit_eur} onChange={set("sell_price_per_unit_eur")} aria-label="Price per unit" /></Field>
-          <Field label={tx("Fees (EUR)")}><Input inputMode="decimal" value={v.sell_fees_eur} onChange={set("sell_fees_eur")} aria-label="Fees" /></Field>
+          <Field label={tx("Sold on")}><Input type="date" value={v.sell_date} onChange={set("sell_date")} aria-label={tx("Sold on")} /></Field>
+          <Field label={tx("Quantity")}><Input inputMode="decimal" value={v.sell_quantity} onChange={set("sell_quantity")} aria-label={tx("Quantity")} /></Field>
+          <Field label={tx("Price per unit (EUR)")}><Input inputMode="decimal" value={v.sell_price_per_unit_eur} onChange={set("sell_price_per_unit_eur")} aria-label={tx("Price per unit")} /></Field>
+          <Field label={tx("Fees (EUR)")}><Input inputMode="decimal" value={v.sell_fees_eur} onChange={set("sell_fees_eur")} aria-label={tx("Fees")} /></Field>
           <DialogFooter className="col-span-2">
             <Button type="submit" disabled={!valid || sell.isPending}>{sell.isPending ? tx("Saving…") : tx("Record sale")}</Button>
           </DialogFooter>
@@ -166,9 +166,9 @@ export function DeleteRow({ kind, id, onDone }: { kind: "lot" | "event"; id: str
     onSuccess: () => {
       invalidate();
       onDone();
-      toast.success(kind === "lot" ? "Lot deleted" : "Event deleted");
+      toast.success(kind === "lot" ? tx("Lot deleted") : tx("Event deleted"));
     },
-    onError: (err: Error) => toast.error(`Failed to delete: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to delete: {message}"), { message: err.message })),
   });
   if (!confirm) {
     return <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>{kind === "lot" ? tx("Delete lot") : tx("Delete event")}</Button>;

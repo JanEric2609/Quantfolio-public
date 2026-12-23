@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { updateSettings, type SettingsCatalogEntry, type SettingsPayload } from "../../../lib/api";
 import { ATTENTION_KEY, SETTINGS_KEY } from "./schema";
 import { buildDraft, buildPayload, isDirty, type Draft, type DraftValue } from "./values";
+import { useTx, fill } from "../../../lib/pageText";
 
 /**
  * Draft state for a set of public settings: what the inputs show, which
@@ -84,6 +85,7 @@ export function useLeaveGuard(dirty: boolean) {
 }
 
 export function useSaveSettings(label: string) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: { settings?: Record<string, unknown>; integrations?: Record<string, Record<string, unknown>> }) =>
@@ -91,8 +93,8 @@ export function useSaveSettings(label: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SETTINGS_KEY, exact: true });
       queryClient.invalidateQueries({ queryKey: ATTENTION_KEY });
-      toast.success(`${label} saved`);
+      toast.success(fill(tx("{label} saved"), { label }));
     },
-    onError: (error: Error) => toast.error(`Save failed: ${error.message}`),
+    onError: (error: Error) => toast.error(fill(tx("Save failed: {message}"), { message: error.message })),
   });
 }

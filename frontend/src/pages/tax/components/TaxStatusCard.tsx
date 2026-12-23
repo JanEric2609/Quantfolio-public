@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -46,10 +46,10 @@ export function TaxStatusCard() {
     mutationFn: (body: TaxSettings) =>
       api<{ settings: TaxSettings }>("/api/tax/settings", { method: "PUT", body: JSON.stringify(body) }),
     onSuccess: () => {
-      toast.success("Tax status saved.");
+      toast.success(tx("Tax status saved."));
       qc.invalidateQueries({ queryKey: ["tax"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tx("Could not save.")),
   });
 
   const set = (patch: TaxSettings) => setDraft((d) => ({ ...d, ...patch }));
@@ -124,7 +124,7 @@ export function TaxStatusCard() {
                           className={fieldClass}
                           value={toTri(draft[filedKey])}
                           onChange={(e) => set({ [filedKey]: fromTri(e.target.value as Tri) })}
-                          aria-label={`NV copy at ${b.label}`}
+                          aria-label={fill(tx("NV copy at {label}"), { label: b.label })}
                         >
                           <option value="unknown">{tx("Not answered (assumed yes)")}</option>
                           <option value="yes">{tx("Yes")}</option>
@@ -139,7 +139,7 @@ export function TaxStatusCard() {
                         value={draft[fsaKey] ?? ""}
                         placeholder={tx("none")}
                         onChange={(e) => set({ [fsaKey]: num(e.target.value) })}
-                        aria-label={`Freistellungsauftrag at ${b.label}`}
+                        aria-label={fill(tx("Freistellungsauftrag at {label}"), { label: b.label })}
                       />
                     </td>
                   </tr>
@@ -192,7 +192,7 @@ export function TaxStatusCard() {
               className={fieldClass}
               value={draft.tax_health_insurance ?? "unknown"}
               onChange={(e) => set({ tax_health_insurance: e.target.value as TaxSettings["tax_health_insurance"] })}
-              aria-label="Health insurance"
+              aria-label={tx("Health insurance")}
             >
               <option value="unknown">{tx("Not set")}</option>
               <option value="de_family">{tx("German family insurance")}</option>
@@ -205,7 +205,7 @@ export function TaxStatusCard() {
               type="checkbox"
               checked={draft.tax_bafoeg === true}
               onChange={(e) => set({ tax_bafoeg: e.target.checked })}
-              aria-label="Receiving BAföG"
+              aria-label={tx("Receiving BAföG")}
             />
             {tx("Receiving BAföG")}
           </label>
@@ -214,7 +214,7 @@ export function TaxStatusCard() {
               type="checkbox"
               checked={draft.tax_spouse_allowance === true}
               onChange={(e) => set({ tax_spouse_allowance: e.target.checked })}
-              aria-label="Married, filing jointly"
+              aria-label={tx("Married, filing jointly")}
             />
             {tx("Married, filing jointly")}
           </label>

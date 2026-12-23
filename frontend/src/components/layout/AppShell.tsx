@@ -1,3 +1,4 @@
+import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -67,11 +68,8 @@ export function AppShell() {
     staleTime: 60_000,
   });
 
-  const serverLang = role.data?.preferences.language;
-  const setLang = useUiStore((s) => s.setLang);
-  useEffect(() => {
-    if (serverLang === "de" || serverLang === "en") setLang(serverLang);
-  }, [serverLang, setLang]);
+  // Family accounts are handled by their own shell.
+  useAccountLanguage(role.data?.role === "family" ? undefined : role.data?.preferences);
   const serverLevel = role.data?.preferences.knowledge_level;
   const setLevel = useUiStore((s) => s.setLevel);
   useEffect(() => {

@@ -25,14 +25,18 @@ def use_lang(lang: str | None) -> Iterator[None]:
         _LANG.reset(token)
 
 
+def current_lang() -> str:
+    return _LANG.get()
+
+
 def tr(en: str, de: str) -> str:
     return de if _LANG.get() == "de" else en
 
 
 def num(value: float, spec: str) -> str:
-    """``format(value, spec)`` with a decimal comma in German (no thousands separators in *spec*)."""
+    """``format(value, spec)``, with German decimal comma and thousands dot."""
     text = format(value, spec)
-    return text.replace(".", ",") if _LANG.get() == "de" else text
+    return text.translate(str.maketrans(",.", ".,")) if _LANG.get() == "de" else text
 
 
 def day(value: date | str) -> str:

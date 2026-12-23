@@ -290,3 +290,16 @@ def test_holdings_carry_the_funds_ter(env):
         assert r.status_code in (200, 201), r.text
     ter = {h["ticker"]: h["ter_pct"] for h in c.get("/api/portfolio/holdings").json()}
     assert ter == {"EUNL.DE": 0.2, "SXR8.DE": 0.07, "AAPL": None}
+
+
+def test_language_counts_as_chosen_only_once_chosen(env):
+    db, owner = env
+    oc = _client(db, owner)
+    assert oc.get("/api/me").json()["preferences"]["language_set"] is False
+    # Saving something else must not fix the screen to English.
+    other = oc.put("/api/me/preferences", json={"knowledge_level": "informed"}).json()
+    assert other["language_set"] is False and other["language"] == "en"
+    chosen = oc.put("/api/me/preferences", json={"language": "de"}).json()
+    assert chosen["language_set"] is True and chosen["language"] == "de"
+    invited = family.create_family_user(db, "mum", "mum-password-1", "de")
+    assert family.get_preferences(db, invited)["language_set"] is True

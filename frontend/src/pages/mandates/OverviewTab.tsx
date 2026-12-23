@@ -17,6 +17,7 @@ import {
   type MandateReviewTriggerResponse,
   type MandateReviewJobStatus,
 } from "../../lib/api";
+import { useTx, fill } from "../../lib/pageText";
 
 const MANDATES = ["A", "B"] as const;
 
@@ -27,6 +28,7 @@ const ROLE: Record<"A" | "B", string> = {
 const POLL_INTERVAL_MS = 2500;
 
 function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null; mandate: "A" | "B" }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
 
@@ -36,10 +38,10 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
       body: JSON.stringify({ mandate }),
     }),
     onSuccess: () => {
-      toast.success(`Mandate ${mandate} portfolio created`);
+      toast.success(fill(tx("Mandate {mandate} portfolio created"), { mandate }));
       queryClient.invalidateQueries({ queryKey: ["llm-portfolio-list"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to create mandate"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tx("Failed to create mandate")),
   });
 
   const triggerReview = useMutation({
@@ -47,9 +49,9 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
       api<MandateReviewTriggerResponse>(`/api/llm-portfolio/${portfolio!.id}/review`, { method: "POST" }),
     onSuccess: (res) => {
       setJobId(res.job_id);
-      toast.message(`Review queued for Mandate ${mandate}`);
+      toast.message(fill(tx("Review queued for Mandate {mandate}"), { mandate }));
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to trigger review"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tx("Failed to trigger review")),
   });
 
   const jobStatus = useQuery({
@@ -69,7 +71,7 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
     if (jobId != null && jobStatus.data?.status === "not_found_or_completed") {
       queryClient.invalidateQueries({ queryKey: ["llm-portfolio-list"] });
       queryClient.invalidateQueries({ queryKey: ["llm-portfolio-journal", portfolio?.id] });
-      toast.success(`Mandate ${mandate} review finished — see the Journal tab.`);
+      toast.success(fill(tx("Mandate {mandate} review finished — see the Journal tab."), { mandate }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, jobStatus.data?.status]);
@@ -78,15 +80,15 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Mandate {mandate} · {ROLE[mandate]}</CardTitle>
+          <CardTitle className="text-base">{fill(tx("Mandate {mandate} · {n}"), { mandate, n: ROLE[mandate] })}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-text-muted">
-            No paper portfolio for this mandate yet. Create one to start its weekly reviews.
+            {tx("No paper portfolio for this mandate yet. Create one to start its weekly reviews.")}
           </p>
           <Button size="sm" variant="outline" onClick={() => createMandate.mutate()} disabled={createMandate.isPending}>
             <PlusCircle className="h-4 w-4 mr-2" />
-            {createMandate.isPending ? "Creating…" : "Create mandate"}
+            {createMandate.isPending ? tx("Creating…") : tx("Create mandate")}
           </Button>
         </CardContent>
       </Card>
@@ -97,7 +99,7 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base flex items-center gap-2">
-          Mandate {mandate} · {ROLE[mandate]}
+          {tx("Mandate")}{" "}{mandate} · {ROLE[mandate]}
           <Badge variant="secondary" className="text-[10px]">{portfolio.managed_by}</Badge>
         </CardTitle>
         <Button
@@ -107,21 +109,21 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
           disabled={triggerReview.isPending || isRunning}
         >
           <RefreshCw className={`h-4 w-4 mr-2 ${isRunning ? "animate-spin" : ""}`} />
-          {isRunning ? "Reviewing…" : "Trigger review"}
+          {isRunning ? tx("Reviewing…") : tx("Trigger review")}
         </Button>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-3 gap-3">
-          <KpiTile label="Total Value" value={formatCurrency(Number(portfolio.total_value))} />
-          <KpiTile label="Cash Balance" value={formatCurrency(Number(portfolio.cash_balance))} />
-          <KpiTile label="Holdings" value={formatNumber(portfolio.holdings_count, { decimals: 0 })} />
+          <KpiTile label={tx("Total Value")} value={formatCurrency(Number(portfolio.total_value))} />
+          <KpiTile label={tx("Cash Balance")} value={formatCurrency(Number(portfolio.cash_balance))} />
+          <KpiTile label={tx("Holdings")} value={formatNumber(portfolio.holdings_count, { decimals: 0 })} />
         </div>
         <div className="mt-3">
           <PaperRunCard portfolioId={portfolio.id} invalidate={[["llm-portfolio-list"]]} />
         </div>
         {jobId != null && jobStatus.data?.status === "not_found_or_completed" && (
           <p className="mt-3 text-xs text-text-muted">
-            Review finished — check the Journal tab for the decision.
+            {tx("Review finished — check the Journal tab for the decision.")}
           </p>
         )}
       </CardContent>
@@ -130,6 +132,7 @@ function MandateCard({ portfolio, mandate }: { portfolio: MandateListItem | null
 }
 
 export function OverviewTab() {
+  const tx = useTx();
   const portfoliosQuery = useQuery({
     queryKey: ["llm-portfolio-list"],
     queryFn: () => api<MandateListItem[]>("/api/llm-portfolio/"),
@@ -147,8 +150,8 @@ export function OverviewTab() {
     return (
       <Card>
         <CardContent className="flex items-center justify-between gap-3 pt-6">
-          <div className="text-sm text-danger">Failed to load mandate portfolios.</div>
-          <Button variant="outline" size="sm" onClick={() => portfoliosQuery.refetch()}>Retry</Button>
+          <div className="text-sm text-danger">{tx("Failed to load mandate portfolios.")}</div>
+          <Button variant="outline" size="sm" onClick={() => portfoliosQuery.refetch()}>{tx("Retry")}</Button>
         </CardContent>
       </Card>
     );
@@ -159,14 +162,14 @@ export function OverviewTab() {
   return (
     <div className="space-y-4">
       <Disclosure
-        title="A (LLM) against B (fixed rule) on the same shortlist"
-        summary="Paper only. A minus B is what the LLM adds over a simple rule."
+        title={tx("A (LLM) against B (fixed rule) on the same shortlist")}
+        summary={tx("Paper only. A minus B is what the LLM adds over a simple rule.")}
       >
         <ul className="list-disc space-y-1 pl-4 text-xs text-text-secondary">
-          <li>Same Discover shortlist, same limits: at most 15 % in one stock, at least 40 % in ETFs.</li>
-          <li>Mandate A: a bounded LLM tool loop ends in one buy, sell or hold a week.</li>
-          <li>Mandate B: shortlisted names with the best 12-1 month momentum, skipping the most volatile, at inverse-volatility weights.</li>
-          <li>Nothing here is ever executed at a broker.</li>
+          <li>{tx("Same Discover shortlist, same limits: at most 15 % in one stock, at least 40 % in ETFs.")}</li>
+          <li>{tx("Mandate A: a bounded LLM tool loop ends in one buy, sell or hold a week.")}</li>
+          <li>{tx("Mandate B: shortlisted names with the best 12-1 month momentum, skipping the most volatile, at inverse-volatility weights.")}</li>
+          <li>{tx("Nothing here is ever executed at a broker.")}</li>
         </ul>
       </Disclosure>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

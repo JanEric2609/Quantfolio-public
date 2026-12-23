@@ -33,7 +33,7 @@ export function CommandPalette() {
 
   const items: CommandItem[] = useMemo(
     () => [
-      ...PAGES.map((p) => ({ id: p.to, label: p.label, group: "Pages", icon: p.icon, keywords: p.keywords })),
+      ...PAGES.map((p) => ({ id: p.to, label: tx(p.label), group: "Pages", icon: p.icon, keywords: p.keywords })),
       {
         id: "toggle-density",
         label: tx("Toggle density"),

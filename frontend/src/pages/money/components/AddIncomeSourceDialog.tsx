@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../../components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { useTx } from "../../../lib/pageText";
 
 const incomeSourceSchema = z.object({
   name: z.string().trim().min(1, "Name required"),
@@ -30,6 +31,7 @@ export function AddIncomeSourceDialog({ onSave, open, onOpenChange, initialValue
   initialValues?: Partial<IncomeSourceFormData>;
   pending?: boolean;
 }) {
+  const tx = useTx();
   const [innerOpen, setInnerOpen] = useState(false);
   const actualOpen = open ?? innerOpen;
   const setOpen = onOpenChange ?? setInnerOpen;
@@ -44,16 +46,16 @@ export function AddIncomeSourceDialog({ onSave, open, onOpenChange, initialValue
   return (
     <Dialog open={actualOpen} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Add Income Source</Button>
+        <Button size="sm"><Plus className="h-4 w-4 mr-1" />{" "}{tx("Add Income Source")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Income Source</DialogTitle>
+          <DialogTitle>{tx("Add Income Source")}</DialogTitle>
         </DialogHeader>
         <Form {...form}><form className="grid gap-3" onSubmit={form.handleSubmit(handleSubmit)}>
-          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>Amount</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="currency" render={({ field }) => <FormItem><FormLabel>Currency</FormLabel><Select value={field.value} onValueChange={field.onChange}>
+          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>{tx("Name")}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>{tx("Amount")}</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="currency" render={({ field }) => <FormItem><FormLabel>{tx("Currency")}</FormLabel><Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="EUR">EUR</SelectItem>
@@ -62,17 +64,17 @@ export function AddIncomeSourceDialog({ onSave, open, onOpenChange, initialValue
               <SelectItem value="CHF">CHF</SelectItem>
             </SelectContent>
           </Select><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="cadence" render={({ field }) => <FormItem><FormLabel>Cadence</FormLabel><Select value={field.value} onValueChange={field.onChange}>
+          <FormField control={form.control} name="cadence" render={({ field }) => <FormItem><FormLabel>{tx("Cadence")}</FormLabel><Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="weekly">Weekly</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-              <SelectItem value="quarterly">Quarterly</SelectItem>
-              <SelectItem value="annual">Annual</SelectItem>
+              <SelectItem value="weekly">{tx("Weekly")}</SelectItem>
+              <SelectItem value="monthly">{tx("Monthly")}</SelectItem>
+              <SelectItem value="quarterly">{tx("Quarterly")}</SelectItem>
+              <SelectItem value="annual">{tx("Annual")}</SelectItem>
             </SelectContent>
           </Select><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="next_date" render={({ field }) => <FormItem><FormLabel>Next expected</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>} />
-          <DialogFooter><Button type="submit" disabled={pending}>{pending ? "Saving..." : "Save"}</Button></DialogFooter>
+          <FormField control={form.control} name="next_date" render={({ field }) => <FormItem><FormLabel>{tx("Next expected")}</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>} />
+          <DialogFooter><Button type="submit" disabled={pending}>{pending ? tx("Saving...") : tx("Save")}</Button></DialogFooter>
         </form></Form>
       </DialogContent>
     </Dialog>

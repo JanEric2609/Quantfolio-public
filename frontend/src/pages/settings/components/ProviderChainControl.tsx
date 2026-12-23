@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { getProviderChain, type ProviderChainEntry } from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { cn } from "../../../lib/utils";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 function parseOrder(value: string): string[] {
   try {
@@ -43,7 +43,7 @@ export function ProviderChainControl({ value, onChange }: { value: string; onCha
   };
 
   if (!order.length) {
-    return <p className="text-sm text-text-muted">{chain.isLoading ? "Loading providers…" : "No providers registered."}</p>;
+    return <p className="text-sm text-text-muted">{chain.isLoading ? tx("Loading providers…") : tx("No providers registered.")}</p>;
   }
 
   return (
@@ -73,13 +73,13 @@ export function ProviderChainControl({ value, onChange }: { value: string; onCha
             <span className="w-5 text-right text-xs tabular-nums text-text-muted">{index + 1}</span>
             <span className="flex-1 font-medium">{name}</span>
             <span className={cn("text-xs", provider?.enabled ? "text-success" : "text-text-muted")}>
-              {provider ? (provider.enabled ? "active" : "no key") : "unknown"}
+              {provider ? (provider.enabled ? "active" : tx("no key")) : "unknown"}
             </span>
-            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={`Move ${name} up`}
+            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={fill(tx("Move {name} up"), { name })}
               disabled={index === 0} onClick={() => move(index, index - 1)}>
               <ArrowUp className="h-3.5 w-3.5" />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={`Move ${name} down`}
+            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={fill(tx("Move {name} down"), { name })}
               disabled={index === order.length - 1} onClick={() => move(index, index + 1)}>
               <ArrowDown className="h-3.5 w-3.5" />
             </Button>

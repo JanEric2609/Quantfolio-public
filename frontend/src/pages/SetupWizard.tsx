@@ -12,6 +12,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { Input } from "../components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { toast } from "sonner";
+import { useTx, fill } from "../lib/pageText";
 
 const steps = [
   { id: 0, label: "Account", description: "Create your account" },
@@ -56,6 +57,7 @@ type AlphaFormValues = z.infer<typeof alphaSchema>;
 type FinnhubFormValues = z.infer<typeof finnhubSchema>;
 
 export function SetupWizard() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: setupStatus } = useQuery({
@@ -101,7 +103,7 @@ export function SetupWizard() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["setup"] });
-      toast.success("Account created");
+      toast.success(tx("Account created"));
       setCurrentStep(1);
     },
     onError: (err) => toast.error(err.message),
@@ -134,7 +136,7 @@ export function SetupWizard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["setup"] });
-      toast.success("Passkey registered");
+      toast.success(tx("Passkey registered"));
       setCurrentStep(2);
     },
     onError: (err) => toast.error(err.message),
@@ -214,7 +216,7 @@ export function SetupWizard() {
       <Card className="w-full max-w-2xl">
         {/* Horizontal Stepper */}
         <CardHeader>
-          <CardTitle>Setup Quantfolio</CardTitle>
+          <CardTitle>{tx("Setup Quantfolio")}</CardTitle>
           <div className="mt-6 flex items-center justify-between flex-wrap gap-2">
             {steps.map((step, idx) => (
               <div key={step.id} className="flex items-center min-w-0 shrink-0 md:flex-1">
@@ -235,9 +237,7 @@ export function SetupWizard() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-sm text-text-secondary">
-            Step {currentStep + 1} of {steps.length}: {steps[currentStep].description}
-          </p>
+          <p className="mt-4 text-sm text-text-secondary">{fill(tx("Step {n} of {n2}: {description}"), { n: currentStep + 1, n2: steps.length, description: steps[currentStep].description })}</p>
         </CardHeader>
 
         <CardContent>
@@ -250,9 +250,9 @@ export function SetupWizard() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel>{tx("Username")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Choose a username" autoComplete="username" {...field} />
+                        <Input placeholder={tx("Choose a username")} autoComplete="username" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -263,9 +263,9 @@ export function SetupWizard() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>{tx("Password")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Choose a strong password" autoComplete="new-password" {...field} />
+                        <Input type="password" placeholder={tx("Choose a strong password")} autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -276,20 +276,20 @@ export function SetupWizard() {
                   name="setup_token"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Setup token</FormLabel>
+                      <FormLabel>{tx("Setup token")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="From the API log or the server's data folder" autoComplete="off" {...field} />
+                        <Input type="password" placeholder={tx("From the API log or the server's data folder")} autoComplete="off" {...field} />
                       </FormControl>
                       <p className="text-xs text-text-muted">
-                        Only whoever runs the server can create the first account. Look for “FIRST-RUN SETUP” in
-                        <code> journalctl -u quantfolio-api</code>, or read <code>setup_token</code> in the data folder.
+                        {tx("Only whoever runs the server can create the first account. Look for “FIRST-RUN SETUP” in")}
+                        <code> journalctl -u quantfolio-api</code>{tx(", or read")}{" "}<code>setup_token</code>{" "}{tx("in the data folder.")}
                       </p>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={register.isPending}>
-                  {register.isPending ? "Creating account..." : "Next"}
+                  {register.isPending ? tx("Creating account...") : tx("Next")}
                 </Button>
               </form>
             </Form>
@@ -299,7 +299,7 @@ export function SetupWizard() {
           {currentStep === 1 && (
             <div className="space-y-4">
               <p className="text-sm text-text-secondary">
-                Passkeys provide passwordless, secure authentication. You can set one up now or skip this step.
+                {tx("Passkeys provide passwordless, secure authentication. You can set one up now or skip this step.")}
               </p>
               <div className="flex gap-3">
                 <Button
@@ -307,7 +307,7 @@ export function SetupWizard() {
                   className="flex-1"
                   onClick={onPasskeySkip}
                 >
-                  Skip for now
+                  {tx("Skip for now")}
                 </Button>
                 <Button
                   className="flex-1"
@@ -315,7 +315,7 @@ export function SetupWizard() {
                   disabled={registerPasskey.isPending}
                 >
                   <KeyRound className="h-4 w-4 mr-2" />
-                  {registerPasskey.isPending ? "Setting up..." : "Register passkey"}
+                  {registerPasskey.isPending ? tx("Setting up...") : tx("Register passkey")}
                 </Button>
               </div>
             </div>
@@ -330,7 +330,7 @@ export function SetupWizard() {
                   name="llm_base_url"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>LLM Base URL</FormLabel>
+                      <FormLabel>{tx("LLM Base URL")}</FormLabel>
                       <FormControl>
                         <Input placeholder="http://127.0.0.1:8080/v1" {...field} />
                       </FormControl>
@@ -343,7 +343,7 @@ export function SetupWizard() {
                   name="llm_model"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Model</FormLabel>
+                      <FormLabel>{tx("Model")}</FormLabel>
                       <FormControl>
                         <Input placeholder="qwen3.5-9b" {...field} />
                       </FormControl>
@@ -352,7 +352,7 @@ export function SetupWizard() {
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={saveSettings.isPending}>
-                  {saveSettings.isPending ? "Saving..." : "Next"}
+                  {saveSettings.isPending ? tx("Saving...") : tx("Next")}
                 </Button>
               </form>
             </Form>
@@ -363,16 +363,16 @@ export function SetupWizard() {
             <Form {...dkbForm}>
               <form onSubmit={dkbForm.handleSubmit(onDkbSubmit)} className="space-y-4">
                 <p className="text-sm text-text-secondary">
-                  Connect to your DKB account for automatic account syncing. This is optional.
+                  {tx("Connect to your DKB account for automatic account syncing. This is optional.")}
                 </p>
                 <FormField
                   control={dkbForm.control}
                   name="dkb_username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel>{tx("Username")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your DKB username" autoComplete="off" {...field} />
+                        <Input placeholder={tx("Your DKB username")} autoComplete="off" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -385,7 +385,7 @@ export function SetupWizard() {
                     <FormItem>
                       <FormLabel>PIN</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Your DKB PIN" autoComplete="off" {...field} />
+                        <Input type="password" placeholder={tx("Your DKB PIN")} autoComplete="off" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -396,16 +396,16 @@ export function SetupWizard() {
                   name="dkb_product_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>FinTS Product ID (optional)</FormLabel>
+                      <FormLabel>{tx("FinTS Product ID (optional)")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your registered FinTS product ID" {...field} />
+                        <Input placeholder={tx("Your registered FinTS product ID")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={saveSettings.isPending}>
-                  {saveSettings.isPending ? "Saving..." : "Next"}
+                  {saveSettings.isPending ? tx("Saving...") : tx("Next")}
                 </Button>
               </form>
             </Form>
@@ -416,23 +416,23 @@ export function SetupWizard() {
             <Form {...alphaForm}>
               <form onSubmit={alphaForm.handleSubmit(onAlphaSubmit)} className="space-y-4">
                 <p className="text-sm text-text-secondary">
-                  Add an Alpha Vantage API key for market data. This is optional.
+                  {tx("Add an Alpha Vantage API key for market data. This is optional.")}
                 </p>
                 <FormField
                   control={alphaForm.control}
                   name="alphavantage_key"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>API Key</FormLabel>
+                      <FormLabel>{tx("API Key")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your Alpha Vantage API key" {...field} />
+                        <Input placeholder={tx("Your Alpha Vantage API key")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={saveSettings.isPending}>
-                  {saveSettings.isPending ? "Saving..." : "Next"}
+                  {saveSettings.isPending ? tx("Saving...") : tx("Next")}
                 </Button>
               </form>
             </Form>
@@ -443,23 +443,23 @@ export function SetupWizard() {
             <Form {...finnhubForm}>
               <form onSubmit={finnhubForm.handleSubmit(onFinnhubSubmit)} className="space-y-4">
                 <p className="text-sm text-text-secondary">
-                  Add a Finnhub API key for financial data. This is optional.
+                  {tx("Add a Finnhub API key for financial data. This is optional.")}
                 </p>
                 <FormField
                   control={finnhubForm.control}
                   name="finnhub_key"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>API Key</FormLabel>
+                      <FormLabel>{tx("API Key")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your Finnhub API key" {...field} />
+                        <Input placeholder={tx("Your Finnhub API key")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={saveSettings.isPending}>
-                  {saveSettings.isPending ? "Saving..." : "Complete"}
+                  {saveSettings.isPending ? tx("Saving...") : tx("Complete")}
                 </Button>
               </form>
             </Form>
@@ -473,12 +473,12 @@ export function SetupWizard() {
                   <Check className="h-8 w-8 text-accent-fg" />
                 </div>
               </div>
-              <h3 className="text-lg font-semibold">Setup complete!</h3>
+              <h3 className="text-lg font-semibold">{tx("Setup complete!")}</h3>
               <p className="text-sm text-text-secondary">
-                Your Quantfolio account is ready. Click below to go to the dashboard.
+                {tx("Your Quantfolio account is ready. Click below to go to the dashboard.")}
               </p>
               <Button onClick={onComplete} className="w-full" size="lg">
-                Go to Dashboard
+                {tx("Go to Dashboard")}
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
             </div>

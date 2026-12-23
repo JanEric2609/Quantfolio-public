@@ -4,6 +4,7 @@ import { formatCurrency, formatDate } from "../../../lib/format";
 import { Badge } from "../../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { useTx, fill } from "../../../lib/pageText";
 
 export interface DividendItem {
   ticker: string;
@@ -27,9 +28,10 @@ export interface DividendCalendar {
 
 /** Twelve months of expected and announced payouts as plain bars (no chart library needed for one series). */
 function MonthlyBars({ monthly }: { monthly: NonNullable<DividendCalendar["monthly"]> }) {
+  const tx = useTx();
   const top = Math.max(1, ...monthly.map((m) => m.announced_eur + m.expected_eur));
   return (
-    <div className="flex h-16 items-end gap-1" role="img" aria-label="Dividends by month, next twelve months" data-testid="dividend-months">
+    <div className="flex h-16 items-end gap-1" role="img" aria-label={tx("Dividends by month, next twelve months")} data-testid="dividend-months">
       {monthly.map((m) => (
         <div key={m.month} className="flex min-w-0 flex-1 flex-col justify-end" title={`${m.month}: ${formatCurrency(m.announced_eur + m.expected_eur, "EUR")}`}>
           <div className="rounded-t-sm bg-border" style={{ height: `${(m.expected_eur / top) * 100}%` }} />
@@ -47,38 +49,35 @@ export function useDividendCalendar() {
 
 /** Dividends your holdings are likely to pay in the next months, and what came in over the last twelve. */
 export function DividendCard() {
+  const tx = useTx();
   const q = useDividendCalendar();
   const d = q.data;
   return (
     <Card data-testid="dividend-calendar">
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">Dividends</CardTitle>
+        <CardTitle className="text-sm font-medium text-text-secondary">{tx("Dividends")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {q.isLoading ? (
           <Skeleton className="h-16 w-full rounded-md" />
         ) : q.isError || !d ? (
-          <p role="alert" className="text-xs text-text-muted">The dividend calendar could not be loaded. Reload to try again.</p>
+          <p role="alert" className="text-xs text-text-muted">{tx("The dividend calendar could not be loaded. Reload to try again.")}</p>
         ) : (
           <>
             <p className="text-sm text-text-primary">
-              Received in the last 12 months: <span className="font-mono tabular-nums">{formatCurrency(d.received_12m_eur, "EUR")}</span>
+              {tx("Received in the last 12 months:")}{" "}<span className="font-mono tabular-nums">{formatCurrency(d.received_12m_eur, "EUR")}</span>
             </p>
             {d.next_12m_total_eur != null && d.next_12m_total_eur > 0 && (
               <p className="text-sm text-text-primary">
-                Expected in the next 12 months: <span className="font-mono tabular-nums">≈ {formatCurrency(d.next_12m_total_eur, "EUR")}</span>
+                {tx("Expected in the next 12 months:")}{" "}<span className="font-mono tabular-nums">≈ {formatCurrency(d.next_12m_total_eur, "EUR")}</span>
               </p>
             )}
             {d.unreadable && d.unreadable.length > 0 && (
-              <p role="status" className="text-xs text-text-muted">
-                Could not read dividends for {d.unreadable.join(", ")}; they are missing below, not zero.
-              </p>
+              <p role="status" className="text-xs text-text-muted">{fill(tx("Could not read dividends for {n}; they are missing below, not zero."), { n: d.unreadable.join(", ") })}</p>
             )}
             {d.monthly && d.monthly.length > 0 && <MonthlyBars monthly={d.monthly} />}
             {d.upcoming.length === 0 ? (
-              <p className="text-xs text-text-muted">
-                Nothing expected in the next {d.horizon_days} days. Accumulating funds pay no dividend out.
-              </p>
+              <p className="text-xs text-text-muted">{fill(tx("Nothing expected in the next {horizon_days} days. Accumulating funds pay no dividend out."), { horizon_days: d.horizon_days })}</p>
             ) : (
               <>
                 <ul className="divide-y divide-border">
@@ -94,10 +93,7 @@ export function DividendCard() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-text-muted">
-                  About {formatCurrency(d.upcoming_total_eur, "EUR")} in the next {d.horizon_days} days. Expected means last year&apos;s
-                  payout carried forward at today&apos;s quantity; a company can cut or move it. Gross, before tax.
-                </p>
+                <p className="text-xs text-text-muted">{fill(tx("About {upcoming_total_eur} in the next {horizon_days} days. Expected means last year's payout carried forward at today's quantity; a company can cut or move it. Gross, before tax."), { upcoming_total_eur: formatCurrency(d.upcoming_total_eur, "EUR"), horizon_days: d.horizon_days })}</p>
               </>
             )}
           </>

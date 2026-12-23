@@ -64,7 +64,7 @@ export function MarketIntelligenceView() {
           <h3 className="text-sm font-semibold text-text-primary">{tx("News Sentiment")}</h3>
           {sentimentData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
-              via {sentimentData.provider}
+              {fill(tx("via {n}"), { n: sentimentData.provider })}
             </span>
           )}
         </div>
@@ -169,7 +169,7 @@ export function MarketIntelligenceView() {
           <h3 className="text-sm font-semibold text-text-primary">{tx("Macro Indicators")}</h3>
           {macroData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
-              via {macroData.provider}
+              {fill(tx("via {n}"), { n: macroData.provider })}
             </span>
           )}
         </div>
@@ -218,7 +218,7 @@ export function MarketIntelligenceView() {
           <h3 className="text-sm font-semibold text-text-primary">{tx("Analyst Estimates")}</h3>
           {analystData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
-              via {analystData.provider}
+              {fill(tx("via {n}"), { n: analystData.provider })}
             </span>
           )}
         </div>

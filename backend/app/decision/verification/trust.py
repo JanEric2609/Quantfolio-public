@@ -65,6 +65,7 @@ from sqlalchemy.orm import Session
 
 from app.decision.verification import daily_tests
 from app.decision.verification.benchmark import passive_core_symbol
+from app.foundation.lang import day as fmt_day, num, tr
 from app.foundation import forecast_verification as fv
 from app.foundation.models.entities import (
     DiscoveryPrediction,
@@ -397,7 +398,7 @@ def _prediction_type(db: Session, user_id: str, key: str, now: datetime, benchma
         data.n_delisted += int(delisted)
     # Label with what the outcomes were actually measured against, not today's setting.
     symbols = ", ".join(sorted(measured_against)) or benchmark
-    data.benchmark_label = f"your passive core ETF ({symbols})"
+    data.benchmark_label = tr(f"your passive core ETF ({symbols})", f"Ihr passiver Kern-ETF ({symbols})")
     data.next_resolution_at = _earliest_future(pending, now)
     return data
 
@@ -421,9 +422,12 @@ def _mandate_type(db: Session, user_id: str, now: datetime) -> _TypeData:
     data = _TypeData(
         key="mandates",
         benchmarked=False,
-        benchmark_label="a coin flip (a stated expectation has no naive benchmark)",
-        note="A hit means the stated expectation held; partial and missed both count as not hit, "
-        "unresolvable decisions are left out.",
+        benchmark_label=tr("a coin flip (a stated expectation has no naive benchmark)",
+                           "ein Münzwurf (eine geäußerte Erwartung hat keinen naiven Vergleich)"),
+        note=tr("A hit means the stated expectation held; partial and missed both count as not hit, "
+                "unresolvable decisions are left out.",
+                "Ein Treffer heißt, die geäußerte Erwartung ist eingetreten; teilweise und verfehlt zählen beide als "
+                "kein Treffer, nicht auflösbare Entscheidungen bleiben außen vor."),
     )
     pending: list[datetime | None] = []
     for row in rows:
@@ -500,7 +504,8 @@ def _calibration_caption(calls: list[Call]) -> str | None:
         return None
     pct = max(usable, key=lambda p: (len(usable[p]), p))
     hits = usable[pct]
-    return f"When we said {pct} %, it happened {sum(hits)} of {len(hits)} times."
+    return tr(f"When we said {pct} %, it happened {sum(hits)} of {len(hits)} times.",
+              f"Wenn wir {pct} % sagten, traf es {sum(hits)} von {len(hits)} Mal ein.")
 
 
 def _interval(pair: tuple[float, float] | None) -> list[float] | None:
@@ -746,7 +751,7 @@ def _primary(tests: dict[str, Any]) -> dict[str, Any]:
 
 
 def _days(n: int) -> str:
-    return f"{n:,} trading day{'' if n == 1 else 's'}"
+    return tr(f"{n:,} trading day{'' if n == 1 else 's'}", f"{n:,} Handelstag{'' if n == 1 else 'e'}".replace(",", "."))
 
 
 def _selection_scope(sel: dict[str, Any]) -> str:
@@ -754,13 +759,15 @@ def _selection_scope(sel: dict[str, Any]) -> str:
     k = int(sel.get("n_fallback_days") or 0)
     if not k:
         if sel.get("series") == "selection_w":
-            return "same run, same sector, the most similar in beta, volatility and momentum"
-        return "same run, same sector"
-    return f"same run; same sector except on {_days(k)}, when other sectors stood in"
+            return tr("same run, same sector, the most similar in beta, volatility and momentum",
+                      "gleicher Lauf, gleicher Sektor, am ähnlichsten bei Beta, Schwankung und Momentum")
+        return tr("same run, same sector", "gleicher Lauf, gleicher Sektor")
+    return tr(f"same run; same sector except on {_days(k)}, when other sectors stood in",
+              f"gleicher Lauf; gleicher Sektor, außer an {_days(k)}, an denen andere Sektoren einsprangen")
 
 
 def _years_text(years: float) -> str:
-    return f"{years:.1f}" if years < 10 else f"{years:.0f}"
+    return num(years, ".1f" if years < 10 else ".0f")
 
 
 #: Shown under the headline while nothing has crossed (plan 2026-10-14, H2).
@@ -770,68 +777,94 @@ SCOPE_NOTE = (
 )
 
 
+SCOPE_NOTE_DE = (
+    "Der Vergleich mit dem MSCI World kann nur einen großen Vorsprung oder Schaden erkennen. Die Frage, die diese "
+    "Seite in ein paar Jahren beantworten kann, ist, ob sich das Nachmachen der Auswahl lohnt."
+)
+
+
 def _grid_phrase(sel: dict[str, Any]) -> str:
     """'a 0.5 % edge per 21 days would take about 6 years to show (0.25 %: > 40 years; 1 %: 2 years)'."""
     points = (sel.get("time_to_know") or {}).get("grid") or []
 
     def years(p: dict[str, Any]) -> str:
         if p.get("beyond_40y") or p.get("q50_years") is None:
-            return "> 40 years"
-        return f"about {_years_text(p['q50_years'])} years"
+            return tr("> 40 years", "> 40 Jahre")
+        return tr(f"about {_years_text(p['q50_years'])} years", f"etwa {_years_text(p['q50_years'])} Jahre")
 
     if not points:
         return ""
     parts = [f"{p['edge_21d'] * 100:g} %: {years(p)}" for p in points]
-    return "Median time to a verdict at an edge per 21 days of " + "; ".join(parts) + "."
+    return tr("Median time to a verdict at an edge per 21 days of ",
+              "Mittlere Zeit bis zu einem Urteil bei einem Vorsprung je 21 Tage von ") + "; ".join(parts) + "."
 
 
 def _headline(tests: dict[str, Any], today: date) -> str:
     """S and U set the headline; F1 speaks only when it crosses (amendment of 2026-10-14, §6)."""
     f1 = _primary(tests)
     if f1["state"] == "skill":
-        return (
+        return tr(
             f"Evidence that Discover's picks beat your ETF: e = {f1['e_skill']:,.0f} over {_days(f1['n_days'])} "
-            "(pre-registered test, 5 % false-discovery rate)."
+            "(pre-registered test, 5 % false-discovery rate).",
+            f"Beleg, dass die Entdecken-Auswahl Ihren ETF schlägt: e = {f1['e_skill']:,.0f} über {_days(f1['n_days'])} "
+            "(vorab festgelegter Test, 5 % Fehlalarmquote).",
         )
     if f1["state"] == "harm":
-        return (
+        return tr(
             f"Evidence of harm: Discover's picks have done worse than simply holding your ETF "
-            f"(e = {f1['e_harm']:,.0f} over {_days(f1['n_days'])})."
+            f"(e = {f1['e_harm']:,.0f} over {_days(f1['n_days'])}).",
+            f"Beleg für Schaden: Die Entdecken-Auswahl lief schlechter als einfach Ihren ETF zu halten "
+            f"(e = {f1['e_harm']:,.0f} über {_days(f1['n_days'])}).",
         )
     # The primary selection design since ADR 0018's amendment of 2026-11-08.
     sel = tests.get("selection_weighted") or tests.get("selection") or {}
     n = int(sel.get("n_days") or 0)
     state = sel.get("state")
     # A verdict before the noise check's last look is provisional (ADR 0018 §11).
-    tail = " Provisional until the noise check at 252 trading days." if sel.get("provisional") else ""
+    tail = tr(" Provisional until the noise check at 252 trading days.",
+              " Vorläufig bis zur Rauschprüfung nach 252 Handelstagen.") if sel.get("provisional") else ""
     if state == "not_valid":
-        day = (sel.get("noise_check") or {}).get("failed_at_day")
-        return (
-            f"No valid verdict: the selection series' daily values persist (noise check failed at day {day}), "
+        failed_day = (sel.get("noise_check") or {}).get("failed_at_day")
+        return tr(
+            f"No valid verdict: the selection series' daily values persist (noise check failed at day {failed_day}), "
             "so its daily tests can raise false alarms. ADR 0018 moves it to one observation per 21 days; "
-            "that test is not built yet, so nothing is shown until it is."
+            "that test is not built yet, so nothing is shown until it is.",
+            f"Kein gültiges Urteil: Die Tageswerte der Auswahlreihe hängen zusammen (Rauschprüfung an Tag {failed_day} "
+            "nicht bestanden), ihre täglichen Tests könnten also Fehlalarm geben. ADR 0018 stellt sie auf eine "
+            "Beobachtung je 21 Tage um; dieser Test ist noch nicht gebaut, bis dahin wird nichts angezeigt.",
         )
     if state == "skill":
-        return (
+        return tr(
             f"Evidence that Discover picks well: its picks beat the stocks it could have picked instead "
-            f"({_selection_scope(sel)}), e = {sel['e_skill']:,.0f} over {_days(n)}.{tail}"
+            f"({_selection_scope(sel)}), e = {sel['e_skill']:,.0f} over {_days(n)}.{tail}",
+            f"Beleg, dass Entdecken gut auswählt: Die Auswahl schlug die Aktien, die es stattdessen hätte wählen "
+            f"können ({_selection_scope(sel)}), e = {sel['e_skill']:,.0f} über {_days(n)}.{tail}",
         )
     if state == "harm":
-        return (
+        return tr(
             f"Evidence of harm: the picks did worse than the stocks Discover could have picked instead "
-            f"(e = {sel['e_harm']:,.0f} over {_days(n)}).{tail}"
+            f"(e = {sel['e_harm']:,.0f} over {_days(n)}).{tail}",
+            f"Beleg für Schaden: Die Auswahl lief schlechter als die Aktien, die Entdecken stattdessen hätte "
+            f"wählen können (e = {sel['e_harm']:,.0f} über {_days(n)}).{tail}",
         )
     if state == "not_worth_following":
-        return (
+        return tr(
             f"Not worth following: the picks' edge over the stocks Discover could have picked is below what "
-            f"pays for trading them (e = {sel['e_futility']:,.0f} over {_days(n)}).{tail}"
+            f"pays for trading them (e = {sel['e_futility']:,.0f} over {_days(n)}).{tail}",
+            f"Nachmachen lohnt nicht: Der Vorsprung der Auswahl gegenüber den anderen möglichen Aktien reicht "
+            f"nicht, um die Handelskosten zu decken (e = {sel['e_futility']:,.0f} über {_days(n)}).{tail}",
         )
     if n == 0:
         start = date.fromisoformat(str(sel.get("start") or f1["start"]))
-        when = f"starts on {start.isoformat()}" if today < start else f"started on {start.isoformat()}"
-        return f"Too early to tell: the pre-registered test {when}; no trading day with open picks recorded yet."
-    lead = "No evidence yet either way" if state == "no_evidence" else "Too early to tell"
-    return f"{lead}: {_days(n)} so far. {SCOPE_NOTE} {_grid_phrase(sel)}".strip()
+        when = (tr(f"starts on {start.isoformat()}", f"beginnt am {fmt_day(start)}") if today < start
+                else tr(f"started on {start.isoformat()}", f"begann am {fmt_day(start)}"))
+        return tr(f"Too early to tell: the pre-registered test {when}; no trading day with open picks recorded yet.",
+                  f"Noch zu früh: Der vorab festgelegte Test {when}; noch kein Handelstag mit offenen Empfehlungen.")
+    lead = (tr("No evidence yet either way", "Noch kein Beleg in die eine oder andere Richtung")
+            if state == "no_evidence" else tr("Too early to tell", "Noch zu früh"))
+    so_far = tr(f"{_days(n)} so far.", f"bisher {_days(n)}.")
+    scope = tr(SCOPE_NOTE, SCOPE_NOTE_DE)
+    return f"{lead}: {so_far} {scope} {_grid_phrase(sel)}".strip()
 
 
 def build_verdict(db: Session, user_id: str, *, now: datetime | None = None) -> dict[str, Any]:
@@ -860,7 +893,8 @@ def build_verdict(db: Session, user_id: str, *, now: datetime | None = None) -> 
             "ci_high": ci[1] if ci else None,
             "n": len(excess),
             "n_calls": len(pooled),
-            "benchmark_label": labels[0] if len(labels) == 1 else f"your passive core ETF ({benchmark})",
+            "benchmark_label": labels[0] if len(labels) == 1
+            else tr(f"your passive core ETF ({benchmark})", f"Ihr passiver Kern-ETF ({benchmark})"),
         }
 
     horizons_all = [c.horizon_days for k in TESTED_KEYS for c in by_type[k].calls if c.horizon_days]

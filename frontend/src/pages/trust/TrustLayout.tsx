@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { Gavel, Lightbulb, ListChecks, Scale, BrainCircuit, FlaskConical } from "lucide-react";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { TabNav } from "../../components/composed/TabNav";
+import { useTx } from "../../lib/pageText";
 
 const tabs = [
   { to: "/trust/verdict", label: "Verdict", icon: Gavel },
@@ -17,13 +18,14 @@ const tabs = [
  * routes, so every one is deep-linkable. Replaces the old Verification page.
  */
 export function TrustLayout() {
+  const tx = useTx();
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Can I trust it?"
-        subtitle="Its own predictions, checked against what happened."
+        title={tx("Can I trust it?")}
+        subtitle={tx("Its own predictions, checked against what happened.")}
       />
-      <TabNav tabs={tabs} ariaLabel="Trust sections" />
+      <TabNav tabs={tabs} ariaLabel={tx("Trust sections")} />
       <Outlet />
     </div>
   );

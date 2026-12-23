@@ -43,7 +43,7 @@ export function AuditPanel() {
       {events.isError ? (
         <p role="alert" className="text-sm text-danger">{tx("Couldn't load the audit log.")}</p>
       ) : events.isPending ? (
-        <p className="text-sm text-text-muted">Loading…</p>
+        <p className="text-sm text-text-muted">{tx("Loading…")}</p>
       ) : (events.data ?? []).length === 0 ? (
         <p className="text-sm text-text-muted">{tx("No events.")}</p>
       ) : (

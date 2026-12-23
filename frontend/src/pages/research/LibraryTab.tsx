@@ -21,11 +21,11 @@ export function LibraryTab() {
   });
 
   const columns: ColumnDef<AnalysisReport>[] = [
-    { accessorKey: "title", header: "Title" },
-    { accessorKey: "ticker", header: "Ticker" },
-    { accessorKey: "horizon", header: "Horizon" },
-    { accessorKey: "source", header: "Source" },
-    { accessorFn: (row) => formatDate(row.created_at), header: "Created" },
+    { accessorKey: "title", header: tx("Title") },
+    { accessorKey: "ticker", header: tx("Ticker") },
+    { accessorKey: "horizon", header: tx("Horizon") },
+    { accessorKey: "source", header: tx("Source") },
+    { accessorFn: (row) => formatDate(row.created_at), header: tx("Created") },
     {
       id: "actions",
       header: "",

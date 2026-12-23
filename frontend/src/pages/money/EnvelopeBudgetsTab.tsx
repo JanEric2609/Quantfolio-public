@@ -8,6 +8,7 @@ import { Progress } from "../../components/ui/progress";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { EnvelopeCoverSuggestion } from "./components/EnvelopeCoverSuggestion";
+import { useTx, fill } from "../../lib/pageText";
 
 export interface EnvelopeStatus {
   category_id: string;
@@ -27,6 +28,7 @@ interface EnvelopesResponse {
 }
 
 export function EnvelopeBudgetsTab() {
+  const tx = useTx();
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
@@ -45,7 +47,7 @@ export function EnvelopeBudgetsTab() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["envelopes", year, month] });
-      toast.success("Envelope budget updated");
+      toast.success(tx("Envelope budget updated"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -57,13 +59,11 @@ export function EnvelopeBudgetsTab() {
   return (
     <div className="space-y-4">
       {!envelopes.isLoading && (
-        <p className="text-sm text-text-secondary">
-          {formatCurrency(totalBudgeted)} of {formatCurrency(moneyToBudget)} budgeted this month.
-        </p>
+        <p className="text-sm text-text-secondary">{fill(tx("{totalBudgeted} of {moneyToBudget} budgeted this month."), { totalBudgeted: formatCurrency(totalBudgeted), moneyToBudget: formatCurrency(moneyToBudget) })}</p>
       )}
-      {envelopes.isLoading && <p className="text-sm text-text-muted">Loading envelopes…</p>}
+      {envelopes.isLoading && <p className="text-sm text-text-muted">{tx("Loading envelopes…")}</p>}
       {rows.length === 0 && !envelopes.isLoading && (
-        <p className="text-sm text-text-muted">No expense categories yet.</p>
+        <p className="text-sm text-text-muted">{tx("No expense categories yet.")}</p>
       )}
       {rows.map((row) => (
         <Card key={`${row.category_id}-${year}-${month}`}>
@@ -91,10 +91,7 @@ export function EnvelopeBudgetsTab() {
             </div>
             {row.goal && (
               <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
-                <span>
-                  {formatCurrency(row.goal.progress)} / {formatCurrency(row.goal.target_amount)} goal by{" "}
-                  {row.goal.target_date}
-                </span>
+                <span>{fill(tx("{progress} / {target_amount} goal by {target_date}"), { progress: formatCurrency(row.goal.progress), target_amount: formatCurrency(row.goal.target_amount), target_date: row.goal.target_date })}</span>
                 {row.goal.required_monthly > 0 && (
                   <Button
                     size="sm"
@@ -103,9 +100,7 @@ export function EnvelopeBudgetsTab() {
                     onClick={() =>
                       setBudget.mutate({ categoryId: row.category_id, amount: row.goal!.required_monthly })
                     }
-                  >
-                    Use suggested {formatCurrency(row.goal.required_monthly)}/mo
-                  </Button>
+                  >{fill(tx("Use suggested {required_monthly}/mo"), { required_monthly: formatCurrency(row.goal.required_monthly) })}</Button>
                 )}
               </div>
             )}
@@ -141,6 +136,7 @@ function BudgetInput({
   initialValue: number;
   onSave: (amount: number) => void;
 }) {
+  const tx = useTx();
   const [value, setValue] = useState(String(initialValue));
   return (
     <form
@@ -152,14 +148,14 @@ function BudgetInput({
       }}
     >
       <Input
-        aria-label={`Budget for ${categoryName}`}
+        aria-label={fill(tx("Budget for {categoryName}"), { categoryName })}
         className="h-7 w-20 text-right"
         inputMode="decimal"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
       <Button type="submit" size="sm" variant="outline" className="h-11 px-2 sm:h-7">
-        Set
+        {tx("Set")}
       </Button>
     </form>
   );

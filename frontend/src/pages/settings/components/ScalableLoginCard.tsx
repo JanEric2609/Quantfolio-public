@@ -12,7 +12,7 @@ import {
   type ScalableLogin,
 } from "../../../lib/api";
 import { formatDateTime } from "../../../lib/format";
-import { useTx } from "../../../lib/pageText";
+import { useTx, trNow, fill } from "../../../lib/pageText";
 
 const SETUP_COMMAND = "bash /opt/quantfolio/infra/scalable/install.sh";
 const SETUP_FIX = { text: "Run the one-time setup on the app server:", command: SETUP_COMMAND, label: "Copy setup command" };
@@ -47,7 +47,7 @@ async function copyText(text: string, done: string) {
     await navigator.clipboard.writeText(text);
     toast.success(done);
   } catch {
-    toast.error("Copy failed; select the text instead");
+    toast.error(trNow("Copy failed; select the text instead"));
   }
 }
 
@@ -86,7 +86,7 @@ function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; o
       ) : (
         <p className="flex items-center gap-2 text-text-secondary">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Waiting for Scalable to show the code…
+          {tx("Waiting for Scalable to show the code…")}
         </p>
       )}
       {login.verification_url ? (
@@ -100,14 +100,13 @@ function WaitingPanel({ login, onCancel, cancelling }: { login: ScalableLogin; o
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       ) : login.verification_host ? (
-        <p className="text-text-secondary">Open the link sc showed on {login.verification_host}.</p>
+        <p className="text-text-secondary">{fill(tx("Open the link sc showed on {verification_host}."), { verification_host: login.verification_host })}</p>
       ) : null}
       <p className="text-xs text-text-secondary">
-        Approve it in the Scalable app (and confirm the second factor on your linked device if asked). The code
-        expires after a few minutes.
+        {tx("Approve it in the Scalable app (and confirm the second factor on your linked device if asked). The code expires after a few minutes.")}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={cancelling}>
-        Cancel
+        {tx("Cancel")}
       </Button>
     </div>
   );
@@ -120,8 +119,8 @@ function ResultPanel({ login }: { login: ScalableLogin }) {
       <div className="space-y-1 rounded-md border border-success/40 bg-success/10 p-3" role="status">
         <p className="text-text-primary">
           {login.read_only_confirmed
-            ? "Logged in. The session is read-only: Quantfolio cannot trade or change anything at Scalable."
-            : login.message ?? "Logged in."}
+            ? tx("Logged in. The session is read-only: Quantfolio cannot trade or change anything at Scalable.")
+            : login.message ?? tx("Logged in.")}
         </p>
         <p className="text-text-secondary">{tx("Press Test to check the connection.")}</p>
       </div>
@@ -132,7 +131,7 @@ function ResultPanel({ login }: { login: ScalableLogin }) {
     const fix = login.error_code && Object.hasOwn(SERVER_FIX, login.error_code) ? SERVER_FIX[login.error_code] : null;
     return (
       <div className={`space-y-2 rounded-md border p-3 ${tone}`} role="alert">
-        <p className="text-text-primary">{login.message ?? "The login did not finish."}</p>
+        <p className="text-text-primary">{login.message ?? tx("The login did not finish.")}</p>
         {fix ? (
           <div className="space-y-1">
             <p className="text-text-secondary">{fix.text}</p>
@@ -143,7 +142,7 @@ function ResultPanel({ login }: { login: ScalableLogin }) {
     );
   }
   if (login.state === "cancelled") {
-    return <p className="text-text-secondary">{login.message ?? "Login cancelled."}</p>;
+    return <p className="text-text-secondary">{login.message ?? tx("Login cancelled.")}</p>;
   }
   return null;
 }
@@ -192,7 +191,7 @@ export function ScalableLoginCard() {
   });
   const pin = useMutation({
     mutationFn: pinScalableBinary,
-    onSuccess: (result) => toast.success(`Pinned sc ${result.sha256.slice(0, 12)}`),
+    onSuccess: (result) => toast.success(fill(tx("Pinned sc {n}"), { n: result.sha256.slice(0, 12) })),
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -220,13 +219,13 @@ export function ScalableLoginCard() {
     <div className="space-y-3 rounded-md border border-border bg-surface-2 p-4 text-sm">
       <div className="flex items-center gap-2 font-medium">
         <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-        Read-only: Quantfolio cannot trade or change anything at Scalable
+        {tx("Read-only: Quantfolio cannot trade or change anything at Scalable")}
       </div>
       {data ? (
         <p className="text-text-secondary">
           {STATE_TEXT[data.state] ?? data.state}
           {data.message && data.state !== "ready" ? ` ${data.message}` : ""}
-          {data.last_success_at ? ` Last successful sync ${formatDateTime(data.last_success_at)}.` : ""}
+          {data.last_success_at ? fill(tx(" Last successful sync {last_success_at}."), { last_success_at: formatDateTime(data.last_success_at) }) : ""}
         </p>
       ) : null}
 
@@ -240,9 +239,9 @@ export function ScalableLoginCard() {
           variant="outline"
           onClick={() => pin.mutate()}
           disabled={pin.isPending}
-          title="Remember the checksum of the installed sc so a swapped binary is refused"
+          title={tx("Remember the checksum of the installed sc so a swapped binary is refused")}
         >
-          {pin.isPending ? "Pinning…" : "Pin installed sc"}
+          {pin.isPending ? tx("Pinning…") : tx("Pin installed sc")}
         </Button>
       </div>
 
@@ -263,14 +262,13 @@ export function ScalableLoginCard() {
       ) : null}
 
       <details className="text-text-secondary" open={startError ? true : undefined}>
-        <summary className="cursor-pointer font-medium hover:text-text-primary">One-time server setup</summary>
+        <summary className="cursor-pointer font-medium hover:text-text-primary">{tx("One-time server setup")}</summary>
         <ol className="mt-2 list-inside list-decimal space-y-2">
-          <li>In the Scalable web app, enable Profile › Security › Agentic Investing › Scalable CLI.</li>
+          <li>{tx("In the Scalable web app, enable Profile › Security › Agentic Investing › Scalable CLI.")}</li>
           <li>
-            On the app LXC, as root, run the setup script. It downloads sc, verifies Scalable's signature and installs
-            the read-only wrapper.
+            {tx("On the app LXC, as root, run the setup script. It downloads sc, verifies Scalable's signature and installs the read-only wrapper.")}
             <div className="mt-1">
-              <CopyableCommand command={SETUP_COMMAND} label="Copy setup command" />
+              <CopyableCommand command={SETUP_COMMAND} label={tx("Copy setup command")} />
             </div>
           </li>
         </ol>

@@ -11,6 +11,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "../../../components/ui/alert-dialog";
+import { useTx, fill } from "../../../lib/pageText";
 
 const eur = (v?: number | null) => formatCurrency(v, "EUR", { digits: 0 });
 const pct = (v?: number | null) => formatPercent(v, { digits: 1, signed: true });
@@ -22,6 +23,7 @@ const pct = (v?: number | null) => formatPercent(v, { digits: 1, signed: true })
  * archives the run (trades, snapshots, scorecards) and starts a new one today.
  */
 export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: string; invalidate?: string[][] }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const perf = useQuery({
     queryKey: ["paper-performance", portfolioId],
@@ -35,17 +37,17 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
     mutationFn: () =>
       api(`/api/paper-portfolio/${portfolioId}/reset`, { method: "POST", body: JSON.stringify({ confirm: true }) }),
     onSuccess: () => {
-      toast.success("Run archived; a new one starts today at market value.");
+      toast.success(tx("Run archived; a new one starts today at market value."));
       for (const key of [["paper-performance", portfolioId], ["paper-archives", portfolioId], ...invalidate]) {
         queryClient.invalidateQueries({ queryKey: key });
       }
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Reset failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tx("Reset failed")),
   });
 
   if (perf.isLoading) return <Skeleton className="h-48 w-full" />;
   if (perf.isError || !perf.data) {
-    return <p className="text-xs text-danger">Could not load this run's performance.</p>;
+    return <p className="text-xs text-danger">{tx("Could not load this run's performance.")}</p>;
   }
   const { summary: s, benchmark: b, series } = perf.data;
   const runs = archives.data ?? [];
@@ -53,31 +55,27 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
   const benchPoints = points.filter((p) => p.benchmark != null);
 
   return (
-    <section className="space-y-3 rounded-md bg-surface p-3 text-xs" aria-label="Paper run against MSCI World EUR">
+    <section className="space-y-3 rounded-md bg-surface p-3 text-xs" aria-label={tx("Paper run against MSCI World EUR")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-text-muted">
-            Since {s.inception_at ? formatDate(s.inception_at) : "inception"} · started at {eur(s.baseline_value)}
-          </p>
+          <p className="text-text-muted">{fill(tx("Since {n} · started at {baseline_value}"), { n: s.inception_at ? formatDate(s.inception_at) : "inception", baseline_value: eur(s.baseline_value) })}</p>
           <p className="text-sm text-text-primary">
-            This run <strong className="tabular-nums">{pct(s.total_return_pct)}</strong>
+            {tx("This run")}{" "}<strong className="tabular-nums">{pct(s.total_return_pct)}</strong>
             {" · "}
             {b.available ? (
               <>
-                same start in MSCI World EUR ({b.symbol}) <strong className="tabular-nums">{pct(b.total_return_pct)}</strong>
+                {tx("same start in MSCI World EUR (")}{b.symbol}) <strong className="tabular-nums">{pct(b.total_return_pct)}</strong>
                 {" · "}
-                <span className={(b.excess_return_pct ?? 0) < 0 ? "text-danger" : "text-success"}>
-                  {pct(b.excess_return_pct)} vs. the index
-                </span>
+                <span className={(b.excess_return_pct ?? 0) < 0 ? "text-danger" : "text-success"}>{fill(tx("{excess_return_pct} vs. the index"), { excess_return_pct: pct(b.excess_return_pct) })}</span>
               </>
             ) : (
-              <span className="text-text-muted">no MSCI World EUR prices for the start date yet</span>
+              <span className="text-text-muted">{tx("no MSCI World EUR prices for the start date yet")}</span>
             )}
           </p>
           {s.benchmark_6040?.available && (
             <p className="text-text-muted" data-testid="paper-mix-6040">
-              Against a plain {s.benchmark_6040.label} mix from the same day: it made{" "}
-              <span className="tabular-nums">{pct(s.benchmark_6040.total_return_pct)}</span>; this run against it:{" "}
+              {tx("Against a plain")}{" "}{s.benchmark_6040.label}{" "}{tx("mix from the same day: it made")}{" "}
+              <span className="tabular-nums">{pct(s.benchmark_6040.total_return_pct)}</span>{tx("; this run against it:")}{" "}
               <span className={(s.benchmark_6040.excess_return_pct ?? 0) < 0 ? "text-danger" : "text-success"}>
                 {pct(s.benchmark_6040.excess_return_pct)}
               </span>
@@ -85,33 +83,30 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
             </p>
           )}
           {(s.stale_quotes?.length ?? 0) > 0 && (
-            <p className="text-warn">
-              No current price for {s.stale_quotes!.join(", ")}: valued at the last known price, not traded until it updates.
-            </p>
+            <p className="text-warn">{fill(tx("No current price for {n}: valued at the last known price, not traded until it updates."), { n: s.stale_quotes!.join(", ") })}</p>
           )}
           <p className="text-text-muted">
-            Dividends credited {eur(s.dividends_eur ?? 0)} (after foreign withholding tax)
-            {runs.length > 0 && ` · ${runs.length} earlier run${runs.length === 1 ? "" : "s"} archived`}
+            {tx("Dividends credited")}{" "}{eur(s.dividends_eur ?? 0)}{" "}{tx("(after foreign withholding tax)")}
+            {runs.length > 0 && fill(tx(" · {n} earlier run{n2} archived"), { n: runs.length, n2: runs.length === 1 ? "" : "s" })}
           </p>
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={reset.isPending}>
               <RotateCcw className="mr-2 h-4 w-4" />
-              {reset.isPending ? "Resetting…" : "Reset run"}
+              {reset.isPending ? tx("Resetting…") : tx("Reset run")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Start a new run today?</AlertDialogTitle>
+              <AlertDialogTitle>{tx("Start a new run today?")}</AlertDialogTitle>
               <AlertDialogDescription>
-                The current run (holdings, trades, snapshots and scorecards) is archived, not deleted. The new run
-                starts from your synced book at today's prices, next to the same amount in MSCI World EUR.
+                {tx("The current run (holdings, trades, snapshots and scorecards) is archived, not deleted. The new run starts from your synced book at today's prices, next to the same amount in MSCI World EUR.")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => reset.mutate()}>Archive and reset</AlertDialogAction>
+              <AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => reset.mutate()}>{tx("Archive and reset")}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -119,7 +114,7 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
 
       {points.length >= 2 ? (
         <LineChart
-          ariaLabel="Paper run value and MSCI World EUR"
+          ariaLabel={tx("Paper run value and MSCI World EUR")}
           className="h-56"
           yFormat={(v) => eur(v)}
           series={[
@@ -130,26 +125,26 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
           ]}
         />
       ) : (
-        <p className="text-text-muted">The chart fills in from the daily snapshots after the first trading days.</p>
+        <p className="text-text-muted">{tx("The chart fills in from the daily snapshots after the first trading days.")}</p>
       )}
 
       <TradeCheckPanel portfolioId={portfolioId} />
 
       {runs.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-text-muted">Earlier runs</summary>
+          <summary className="cursor-pointer text-text-muted">{tx("Earlier runs")}</summary>
           <ul className="mt-1 space-y-0.5">
             {runs.map((r) => (
               <li key={r.id} className="tabular-nums">
                 {r.inception_at ? formatDate(r.inception_at) : "?"} – {r.archived_at ? formatDate(r.archived_at) : "?"}:{" "}
-                {r.last_total_return_pct != null ? pct(r.last_total_return_pct) : "no snapshots"}, {r.trades} trades ({r.reason})
+                {r.last_total_return_pct != null ? pct(r.last_total_return_pct) : tx("no snapshots")}, {r.trades}{" "}{tx("trades (")}{r.reason})
               </li>
             ))}
           </ul>
         </details>
       )}
       <p className="text-text-muted">
-        Paper only. Returns are time-weighted in euros, before tax; dividends count when they are paid.
+        {tx("Paper only. Returns are time-weighted in euros, before tax; dividends count when they are paid.")}
       </p>
     </section>
   );

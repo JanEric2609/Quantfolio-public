@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff, X } from "lucide-react";
 import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
+import { useTx } from "../../../lib/pageText";
 
 export interface MaskedInputProps {
   value: string;
@@ -30,6 +31,7 @@ export function MaskedInput({
   disabled = false,
   id,
 }: MaskedInputProps) {
+  const tx = useTx();
   const [editing, setEditing] = useState(false);
   const [visible, setVisible] = useState(false);
   const inputType = visible ? "text" : type;
@@ -49,7 +51,7 @@ export function MaskedInput({
             disabled={disabled}
             className="h-7 text-xs"
           >
-            Replace
+            {tx("Replace")}
           </Button>
         </div>
       </div>
@@ -76,7 +78,7 @@ export function MaskedInput({
             type="button"
             onClick={() => setVisible((v) => !v)}
             className="p-1 text-text-muted hover:text-text-primary disabled:opacity-50"
-            aria-label={visible ? "Hide value" : "Show value"}
+            aria-label={visible ? tx("Hide value") : tx("Show value")}
             disabled={disabled}
           >
             {visible ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -88,7 +90,7 @@ export function MaskedInput({
               onChange("");
             }}
             className="p-1 text-text-muted hover:text-text-primary disabled:opacity-50"
-            aria-label="Cancel"
+            aria-label={tx("Cancel")}
             disabled={disabled}
           >
             <X size={14} />

@@ -58,7 +58,7 @@ export function ThisMonthPage() {
   }
 
   const data = plan.data;
-  const budget = data.tracking_error_budget ?? { label: "Unknown", tilt_max_pct: 0, satellite_max_pct: 0 };
+  const budget = data.tracking_error_budget ?? { label: tx("Unknown"), tilt_max_pct: 0, satellite_max_pct: 0 };
   const actions = data.actions ?? [];
   const sleeves = data.sleeves ?? [];
   const notes = data.notes ?? [];

@@ -1,6 +1,7 @@
 import { Card } from "../../../../components/ui/card";
 import type { RiskAssessment } from "../../../../lib/api";
 import { formatNumber } from "../../../../lib/format";
+import { useTx, fill } from "../../../../lib/pageText";
 
 const MIN_RETURNS_FOR_RATIOS = 30;
 
@@ -21,53 +22,54 @@ function Tile({ label, value, hint, tone }: { label: string; value: string; hint
 
 /** What the return-based numbers rest on, so a figure is never read without its sample. */
 export function ReturnBasisNote({ risk }: { risk: RiskAssessment }) {
+  const tx = useTx();
   const b = risk.return_basis;
   if (b.n_obs === 0) {
     return (
       <p role="status" className="text-sm text-text-secondary">
-        {b.message ?? "No price history for your holdings yet."} VaR, drawdown and the risk ratios need daily prices.
-        {b.missing_history.length > 0 ? ` Missing: ${b.missing_history.join(", ")}.` : ""}
+        {b.message ?? tx("No price history for your holdings yet.")}{" "}{tx("VaR, drawdown and the risk ratios need daily prices.")}
+        {b.missing_history.length > 0 ? fill(tx(" Missing: {n}."), { n: b.missing_history.join(", ") }) : ""}
       </p>
     );
   }
   return (
     <p className="text-xs text-text-secondary">
-      Based on {b.n_obs} daily returns of your current holdings ({b.start} to {b.end}), weighted by position value. This is
-      price history, not account balances: deposits and purchases do not count as returns.
-      {b.missing_history.length > 0 ? ` Left out for lack of price history: ${b.missing_history.join(", ")}.` : ""}
+      {tx("Based on")}{" "}{b.n_obs}{" "}{tx("daily returns of your current holdings (")}{b.start} to {b.end}{tx("), weighted by position value. This is price history, not account balances: deposits and purchases do not count as returns.")}
+      {b.missing_history.length > 0 ? fill(tx(" Left out for lack of price history: {n}."), { n: b.missing_history.join(", ") }) : ""}
     </p>
   );
 }
 
 /** VaR, drawdown and the risk-adjusted ratios; the ratios wait for 30 daily returns. */
 export function RiskMetrics({ risk }: { risk: RiskAssessment }) {
+  const tx = useTx();
   const n = risk.return_basis.n_obs;
   const hasReturns = n > 0;
   const ratiosReady = !risk.insufficient_history;
-  const ratioHint = ratiosReady ? "annualised, over the same window" : `${n} of ${MIN_RETURNS_FOR_RATIOS} daily returns needed`;
+  const ratioHint = ratiosReady ? tx("annualised, over the same window") : fill(tx("{n} of {total} daily returns needed"), { n, total: MIN_RETURNS_FOR_RATIOS });
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       <Tile
-        label="VaR 95 % (1 day)"
+        label={tx("VaR 95 % (1 day)")}
         value={hasReturns ? pct(risk.var_95) : "—"}
-        hint="loss exceeded on about 1 day in 20"
+        hint={tx("loss exceeded on about 1 day in 20")}
         tone={hasReturns && risk.var_95 > 0.03 ? "warn" : undefined}
       />
-      <Tile label="VaR 99 % (1 day)" value={hasReturns ? pct(risk.var_99) : "—"} hint="loss exceeded on about 1 day in 100" />
+      <Tile label={tx("VaR 99 % (1 day)")} value={hasReturns ? pct(risk.var_99) : "—"} hint={tx("loss exceeded on about 1 day in 100")} />
       <Tile
-        label="Max drawdown"
+        label={tx("Max drawdown")}
         value={hasReturns ? pct(risk.max_drawdown, 1) : "—"}
-        hint="today's holdings over the window above, prices only; the Quant Lab figure uses your real book since tracking began"
+        hint={tx("today's holdings over the window above, prices only; the Quant Lab figure uses your real book since tracking began")}
         tone={hasReturns && risk.max_drawdown < -0.2 ? "bad" : undefined}
       />
       <Tile
-        label="Current drawdown"
+        label={tx("Current drawdown")}
         value={hasReturns ? pct(risk.current_drawdown, 1) : "—"}
-        hint="distance from the window's peak"
+        hint={tx("distance from the window's peak")}
         tone={hasReturns && risk.current_drawdown < -0.1 ? "bad" : undefined}
       />
-      <Tile label="Sharpe" value={ratiosReady ? formatNumber(risk.sharpe_ratio, { digits: 2 }) : "Too early"} hint={ratioHint} tone={ratiosReady ? undefined : "muted"} />
-      <Tile label="Sortino" value={ratiosReady ? formatNumber(risk.sortino_ratio, { digits: 2 }) : "Too early"} hint={ratioHint} tone={ratiosReady ? undefined : "muted"} />
+      <Tile label={tx("Sharpe")} value={ratiosReady ? formatNumber(risk.sharpe_ratio, { digits: 2 }) : "Too early"} hint={ratioHint} tone={ratiosReady ? undefined : "muted"} />
+      <Tile label={tx("Sortino")} value={ratiosReady ? formatNumber(risk.sortino_ratio, { digits: 2 }) : "Too early"} hint={ratioHint} tone={ratiosReady ? undefined : "muted"} />
     </div>
   );
 }

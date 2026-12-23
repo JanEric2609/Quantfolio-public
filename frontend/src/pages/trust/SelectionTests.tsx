@@ -3,6 +3,7 @@ import { Badge } from "../../components/ui/badge";
 import { Card } from "../../components/ui/card";
 import { fmtDay, fmtE, fmtPct, fmtPp, fmtYears } from "./trustFormat";
 import { formatNumber } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 
 const SELECTION_STATE: Record<TrustSelectionTest["state"], { label: string; meaning: string }> = {
   too_early: { label: "Too early", meaning: "Fewer than three months of trading days: read the numbers as noise." },
@@ -69,6 +70,7 @@ export function gridText(t: TrustTimeGrid): string {
 
 /** S and U: Discover's picks against the stocks it could have picked (ADR 0018 amendment of 2026-10-14). */
 export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: TrustFamilyTest }) {
+  const tx = useTx();
   const meta = SELECTION_STATE[sel.state];
   const ci = sel.mean_ci_21d;
   const te = f1?.sd_daily != null ? f1.sd_daily * Math.sqrt(252) : null;
@@ -80,10 +82,10 @@ export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: Trust
         <div className="space-y-0.5">
           <h3 className="text-sm font-semibold text-text-primary">
             {weighted
-              ? "Discover's picks vs the most similar stocks it could have picked"
-              : "Discover's picks vs the stocks it could have picked"}{" "}
+              ? tx("Discover's picks vs the most similar stocks it could have picked")
+              : tx("Discover's picks vs the stocks it could have picked")}{" "}
             <Badge variant={primary ? "outline" : "secondary"} className="ml-1 align-middle text-[10px]">
-              {primary ? "Primary" : "Secondary (earlier design)"}
+              {primary ? tx("Primary::test") : tx("Secondary (earlier design)")}
             </Badge>
           </h3>
           <p className="text-xs text-text-secondary">{sel.question}</p>
@@ -91,67 +93,55 @@ export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: Trust
         </div>
         <Badge variant={sel.state === "harm" || sel.state === "not_worth_following" ? "danger" : "secondary"}>
           {meta.label}
-          {sel.provisional ? " (provisional)" : ""}
+          {sel.provisional ? tx(" (provisional)") : ""}
         </Badge>
       </div>
       <p className="text-xs text-text-secondary">
-        {meta.meaning}
-        {sel.provisional ? " Provisional until the noise check's last look at 252 trading days." : ""}
+        {tx(meta.meaning)}
+        {sel.provisional ? tx(" Provisional until the noise check's last look at 252 trading days.") : ""}
       </p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         <Stat
-          label="Trading days tested"
+          label={tx("Trading days tested")}
           value={formatNumber(sel.n_days, { digits: 0 })}
-          sub={sel.n_days ? `since ${fmtDay(sel.first_day ?? sel.start)}` : `starts ${fmtDay(sel.start)}`}
+          sub={sel.n_days ? fill(tx("since {n}"), { n: fmtDay(sel.first_day ?? sel.start) }) : fill(tx("starts {start}"), { start: fmtDay(sel.start) })}
         />
         <Stat
-          label="Picks minus alternatives"
+          label={tx("Picks minus alternatives")}
           value={sel.mean_21d != null ? `${fmtPp(sel.mean_21d, 2)} / 21 days` : "—"}
-          sub={ci ? `90 % interval ${fmtPp(ci[0], 2)} to ${fmtPp(ci[1], 2)}` : null}
+          sub={ci ? fill(tx("90 % interval {n} to {n2}"), { n: fmtPp(ci[0], 2), n2: fmtPp(ci[1], 2) }) : null}
         />
         <Stat
-          label="Evidence (e-value)"
+          label={tx("Evidence (e-value)")}
           value={`skill ${fmtE(sel.e_skill)} · harm ${fmtE(sel.e_harm)}`}
-          sub={`one verdict needs ${sel.threshold}`}
+          sub={fill(tx("one verdict needs {threshold}"), { threshold: sel.threshold })}
         />
         <Stat
-          label="Too small to follow"
+          label={tx("Too small to follow")}
           value={`e ${fmtE(sel.e_futility)}`}
-          sub={`verdict at ${sel.futility_threshold}; margin ${fmtPp(sel.futility_delta_21d, 1)} / 21 days before costs`}
+          sub={fill(tx("verdict at {futility_threshold}; margin {futility_delta_21d} / 21 days before costs"), { futility_threshold: sel.futility_threshold, futility_delta_21d: fmtPp(sel.futility_delta_21d, 1) })}
         />
       </dl>
       {sel.noise_check ? (
-        <p className="text-[11px] text-text-muted" data-testid="selection-noise">
-          {noiseText(sel.noise_check)} It measures whether the daily values persist (variance ratio over 21 days);
-          above the limit the daily e-values are not valid.
-        </p>
+        <p className="text-[11px] text-text-muted" data-testid="selection-noise">{fill(tx("{noise_check} It measures whether the daily values persist (variance ratio over 21 days); above the limit the daily e-values are not valid."), { noise_check: noiseText(sel.noise_check) })}</p>
       ) : null}
       {sel.robustness ? (
-        <p className="text-[11px] text-text-muted" data-testid="selection-robustness">
-          Stress checks (shown, not part of the rule): on resamples of this series with its mean removed, noise alone
-          reached {sel.threshold} in{" "}
-          {sel.robustness.false_alarm == null ? "—" : `${formatNumber((sel.robustness.false_alarm * 100), { digits: 1 })} %`} of cases;
-          without its 5 best days the evidence is {fmtE(sel.robustness.without_best_days)}; first half{" "}
-          {fmtE(sel.robustness.first_half)}, second half {fmtE(sel.robustness.second_half)}.
-        </p>
+        <p className="text-[11px] text-text-muted" data-testid="selection-robustness">{fill(tx("Stress checks (shown, not part of the rule): on resamples of this series with its mean removed, noise alone reached {threshold} in {n} of cases; without its 5 best days the evidence is {without_best_days}; first half {first_half}, second half {second_half}."), { threshold: sel.threshold, n: sel.robustness.false_alarm == null ? "—" : `${formatNumber((sel.robustness.false_alarm * 100), { digits: 1 })} %`, without_best_days: fmtE(sel.robustness.without_best_days), first_half: fmtE(sel.robustness.first_half), second_half: fmtE(sel.robustness.second_half) })}</p>
       ) : null}
-      <p className="text-sm text-text-primary" data-testid="selection-grid">
-        Median time to a verdict if the picks' true edge per 21 days is {gridText(sel.time_to_know)}.
-      </p>
+      <p className="text-sm text-text-primary" data-testid="selection-grid">{fill(tx("Median time to a verdict if the picks' true edge per 21 days is {time_to_know}."), { time_to_know: gridText(sel.time_to_know) })}</p>
       <p className="text-[11px] text-text-muted">
-        The comparison with MSCI World can only catch a large edge or harm. The question this page can answer in a few
-        years is whether the picks are worth following.{" "}
+        {tx("The comparison with MSCI World can only catch a large edge or harm. The question this page can answer in a few years is whether the picks are worth following.")}{" "}
         {weighted
-          ? "Alternatives are the five scored stocks of the same run and sector most like the pick in beta, volatility and momentum over the year before (the five most similar of any sector when the sector has fewer than three), and quieter picks count more. Both are fixed before the pick is made, so the test stays valid and needs far less time (ADR 0018, amendment of 2026-11-08)"
-          : "Alternatives are the same run's scored stocks in the pick's sector (all of them when the sector has fewer than three"}
-        {sel.n_fallback_days ? `; ${sel.n_fallback_days} days used that fallback` : ""}
+          ? tx("Alternatives are the five scored stocks of the same run and sector most like the pick in beta, volatility and momentum over the year before (the five most similar of any sector when the sector has fewer than three), and quieter picks count more. Both are fixed before the pick is made, so the test stays valid and needs far less time (ADR 0018, amendment of 2026-11-08)")
+          : tx("Alternatives are the same run's scored stocks in the pick's sector (all of them when the sector has fewer than three")}
+        {sel.n_fallback_days ? fill(tx("; {n_fallback_days} days used that fallback"), { n_fallback_days: sel.n_fallback_days }) : ""}
         {weighted ? "." : ")."}
-        {!primary ? " Kept for the record: the primary test above asks the same question with less noise." : ""}
+        {!primary ? tx(" Kept for the record: the primary test above asks the same question with less noise.") : ""}
         {sel.rho1 != null
-          ? ` Day-to-day correlation of the first three months: ${formatNumber(sel.rho1, { digits: 2 })}${sel.rho1_flag ? " (above 0.15: noted, the test stays valid)" : ""}.`
+          ? " " + fill(tx("Day-to-day correlation of the first three months: {rho}{flag}."), { rho: formatNumber(sel.rho1, { digits: 2 }), flag: sel.rho1_flag ? tx(" (above 0.15: noted, the test stays valid)") : "" })
           : ""}
         {te != null
-          ? ` Risk budget: the basket moves ${fmtPct(te, 0)} a year apart from MSCI World (tracking error), mostly from its sector, style and currency tilt. That is reported, not tested.`
+          ? fill(tx(" Risk budget: the basket moves {te} a year apart from MSCI World (tracking error), mostly from its sector, style and currency tilt. That is reported, not tested."), { te: fmtPct(te, 0) })
           : ""}
       </p>
     </Card>
@@ -160,24 +150,20 @@ export function SelectionCard({ sel, f1 }: { sel: TrustSelectionTest; f1?: Trust
 
 /** M: each mandate's futility test; a rejection retires it. */
 export function MandatesCard({ mandates }: { mandates: TrustMandateTest[] }) {
+  const tx = useTx();
   if (!mandates.length) return null;
   return (
     <Card className="space-y-2 p-4" data-testid="mandates">
-      <h3 className="text-sm font-semibold text-text-primary">Are the mandates worth running?</h3>
-      <p className="text-xs text-text-secondary">
-        Each mandate must add at least {fmtPp(mandates[0].delta_21d, 1)} per 21 days over MSCI World after costs. When
-        its test shows it adds less, it is retired: it stops trading and its value is still tracked.
-      </p>
+      <h3 className="text-sm font-semibold text-text-primary">{tx("Are the mandates worth running?")}</h3>
+      <p className="text-xs text-text-secondary">{fill(tx("Each mandate must add at least {delta_21d} per 21 days over MSCI World after costs. When its test shows it adds less, it is retired: it stops trading and its value is still tracked."), { delta_21d: fmtPp(mandates[0].delta_21d, 1) })}</p>
       <ul className="space-y-1 text-sm">
         {mandates.map((m) => (
           <li key={m.series} className="flex flex-wrap justify-between gap-2">
-            <span className="text-text-primary">
-              Mandate {m.mandate}: {MANDATE_STATE[m.state]}
-            </span>
+            <span className="text-text-primary">{fill(tx("Mandate {mandate}: {n}"), { mandate: m.mandate, n: MANDATE_STATE[m.state] })}</span>
             <span className="font-mono text-xs tabular-nums text-text-secondary">
-              {m.n_days} days · {m.mean_21d != null ? `${fmtPp(m.mean_21d, 2)} / 21 d` : "—"} · e {fmtE(m.e_futility)} of{" "}
+              {m.n_days}{" "}{tx("days ·")}{" "}{m.mean_21d != null ? `${fmtPp(m.mean_21d, 2)} / 21 d` : "—"} · e {fmtE(m.e_futility)} of{" "}
               {m.threshold}
-              {m.noise_check?.status === "failed" ? ` · noise check failed at day ${m.noise_check.failed_at_day}` : ""}
+              {m.noise_check?.status === "failed" ? fill(tx(" · noise check failed at day {failed_at_day}"), { failed_at_day: String(m.noise_check.failed_at_day) }) : ""}
             </span>
           </li>
         ))}

@@ -8369,6 +8369,11 @@
             "title": "Language",
             "type": "string"
           },
+          "language_set": {
+            "default": true,
+            "title": "Language Set",
+            "type": "boolean"
+          },
           "onboarded": {
             "title": "Onboarded",
             "type": "boolean"

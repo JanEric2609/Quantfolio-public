@@ -11,7 +11,7 @@ import { useBookPerformance } from "../quantlab/hooks/useBookPerformance";
 import { drawdownSeries, monthlyReturns, periodReturn, sliceSeries, type Period } from "./performanceMath";
 import { token } from "../../lib/theme/tokens";
 import { Table } from "../../components/ui/table";
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "all", label: "Since start" },
@@ -65,7 +65,7 @@ export function PerformanceTab() {
   if (!perf.available) {
     return (
       <Card className="p-4 text-sm text-text-secondary" data-testid="performance-unavailable">
-        {perf.reason ?? "Not enough position history yet."}
+        {perf.reason ?? tx("Not enough position history yet.")}
       </Card>
     );
   }
@@ -103,36 +103,34 @@ export function PerformanceTab() {
           <Stat
             label={tx("Your investments (time-weighted)")}
             value={pct(whole && perf.twr_annualised != null ? perf.twr_annualised : bookReturn)}
-            sub={whole && perf.twr_annualised != null ? "a year, annualised" : `${series[0]?.date ?? ""} – ${perf.end}`}
+            sub={whole && perf.twr_annualised != null ? tx("a year, annualised") : `${series[0]?.date ?? ""} – ${perf.end}`}
             className={tone(bookReturn)}
           />
           <Stat
             label={benchName}
             value={pct(whole && perf.benchmark_annualised != null ? perf.benchmark_annualised : benchReturn)}
-            sub="same days"
+            sub={tx("same days")}
           />
           <Stat
             label={tx("Difference")}
             value={pp(excess)}
-            sub="before taxes, after fees"
+            sub={tx("before taxes, after fees")}
             className={tone(excess)}
           />
           <Stat
             label={tx("Your deposits earned (IRR)")}
             value={whole ? pct(perf.irr_annualised ?? perf.irr_period) : "—"}
-            sub={whole ? (perf.irr_annualised != null ? "a year, timing included" : "over the period, timing included") : "whole period only"}
+            sub={whole ? (perf.irr_annualised != null ? tx("a year, timing included") : tx("over the period, timing included")) : tx("whole period only")}
           />
-          <Stat label={tx("Deepest fall")} value={pct(maxDd)} sub="from a previous high" className={maxDd < 0 ? "text-danger" : ""} />
+          <Stat label={tx("Deepest fall")} value={pct(maxDd)} sub={tx("from a previous high")} className={maxDd < 0 ? "text-danger" : ""} />
         </dl>
-        <p className="mt-3 text-xs text-text-secondary">
-          Net deposits in the period {formatCurrency(flows, "EUR")} · value now {formatCurrency(perf.value_end_eur ?? 0, "EUR")}.
-        </p>
+        <p className="mt-3 text-xs text-text-secondary">{fill(tx("Net deposits in the period {flows} · value now {n}."), { flows: formatCurrency(flows, "EUR"), n: formatCurrency(perf.value_end_eur ?? 0, "EUR") })}</p>
       </Card>
 
       <section className="rounded-md bg-surface p-3">
-        <h2 className="mb-2 text-sm font-semibold text-text-primary">Growth of 1 € invested, against {benchName}</h2>
+        <h2 className="mb-2 text-sm font-semibold text-text-primary">{fill(tx("Growth of 1 € invested, against {benchName}"), { benchName })}</h2>
         <LineChart
-          ariaLabel="Time-weighted unit value of the book against the benchmark"
+          ariaLabel={tx("Time-weighted unit value of the book against the benchmark")}
           className="h-64"
           xType="time"
           series={[
@@ -154,7 +152,7 @@ export function PerformanceTab() {
       <section className="rounded-md bg-surface p-3">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{tx("Fall from the previous high")}</h2>
         <AreaChart
-          ariaLabel="Drawdown of the book's unit value"
+          ariaLabel={tx("Drawdown of the book's unit value")}
           tone="danger"
           className="h-40"
           series={[{ name: "Drawdown", data: dd }]}
@@ -171,7 +169,7 @@ export function PerformanceTab() {
                 <tr className="border-b border-border text-left text-xs text-text-muted">
                   <th className="py-2 pr-3 font-normal">{tx("Month")}</th>
                   <th className="py-2 pr-3 text-right font-normal">{tx("Your book")}</th>
-                  <th className="py-2 pr-3 text-right font-normal">{perf.benchmark ?? "Benchmark"}</th>
+                  <th className="py-2 pr-3 text-right font-normal">{perf.benchmark ?? tx("Benchmark")}</th>
                   <th className="py-2 pr-3 text-right font-normal">{tx("Difference")}</th>
                   <th className="py-2 text-right font-normal">{tx("Net deposits")}</th>
                 </tr>
@@ -203,17 +201,15 @@ export function PerformanceTab() {
       )}
 
       <Link to="/quantlab/overview" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-        Log scale and allocation in Quant Lab
+        {tx("Log scale and allocation in Quant Lab")}
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
       </Link>
 
       <p className="text-[11px] text-text-muted">
-        Securities at every connected broker (DKB, Scalable, Trading 212), in EUR; cash is not included. The
-        time-weighted return removes the effect of deposits and withdrawals, so it compares with {benchName};
-        the IRR is what your own money earned, timing included. Under a year nothing is annualised.
-        {(perf.unpriced?.length ?? 0) > 0 ? ` No price for ${perf.unpriced!.join(", ")}; left out.` : ""}
-        {perf.days_without_full_prices ? ` ${perf.days_without_full_prices} day(s) lacked a full set of prices.` : ""}{" "}
-        Estimate · not financial advice.
+        {tx("Securities at every connected broker (DKB, Scalable, Trading 212), in EUR; cash is not included. The time-weighted return removes the effect of deposits and withdrawals, so it compares with")}{" "}{benchName}{tx("; the IRR is what your own money earned, timing included. Under a year nothing is annualised.")}
+        {(perf.unpriced?.length ?? 0) > 0 ? fill(tx(" No price for {n}; left out."), { n: perf.unpriced!.join(", ") }) : ""}
+        {perf.days_without_full_prices ? fill(tx(" {days_without_full_prices} day(s) lacked a full set of prices."), { days_without_full_prices: perf.days_without_full_prices }) : ""}{" "}
+        {tx("Estimate · not financial advice.")}
       </p>
     </div>
   );

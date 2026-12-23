@@ -40,18 +40,18 @@ export function ExpensesTab() {
       api("/api/budget/expenses", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       refresh();
-      toast.success("Expense added");
+      toast.success(tx("Expense added"));
     },
     onError: (err: Error) => toast.error(err.message),
   });
   const updateExpense = useMutation({
     mutationFn: (data: ExpenseFormData) => api(`/api/budget/expenses/${selected?.id}`, { method: "PUT", body: JSON.stringify(data) }),
-    onSuccess: () => { refresh(); setSelected(null); toast.success("Expense updated"); },
+    onSuccess: () => { refresh(); setSelected(null); toast.success(tx("Expense updated")); },
     onError: (err: Error) => toast.error(err.message),
   });
   const deleteExpense = useMutation({
     mutationFn: () => api(`/api/budget/expenses/${selected?.id}`, { method: "DELETE" }),
-    onSuccess: () => { refresh(); setSelected(null); toast.success("Expense deleted"); },
+    onSuccess: () => { refresh(); setSelected(null); toast.success(tx("Expense deleted")); },
     onError: (err: Error) => toast.error(err.message),
   });
   const refresh = () => {

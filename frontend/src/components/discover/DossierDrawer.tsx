@@ -321,10 +321,10 @@ export function DossierDrawer({ open, onClose, dossier, symbol, concerns, name, 
                 <p data-testid="outcome-band" className="mt-2 text-xs text-text-muted">{dossier.outcome_band.text}</p>
               )}
               {dossier.skill_horizon && (
-                <p data-testid="skill-horizon" className="mt-2 text-xs text-text-muted">{fill(tx("{text} (Tracking error from {basis}{n}.)"), { text: dossier.skill_horizon.text, basis: dossier.skill_horizon.basis, n: dossier.skill_horizon.benchmark ? ` vs ${dossier.skill_horizon.benchmark}` : "" })}</p>
+                <p data-testid="skill-horizon" className="mt-2 text-xs text-text-muted">{fill(tx("{text} (Tracking error from {basis}{n}.)"), { text: dossier.skill_horizon.text, basis: dossier.skill_horizon.basis, n: dossier.skill_horizon.benchmark ? fill(tx(" vs {n}"), { n: dossier.skill_horizon.benchmark }) : "" })}</p>
               )}
               {dossier.lane_rank != null && (
-                <p data-testid="lane-rank" className="mt-1 text-xs text-text-muted">{fill(tx("Ranked only among {n}: ahead of {lane_rank} of them in this run."), { n: dossier.lane === "fund" ? "funds" : "stocks", lane_rank: formatPercent(dossier.lane_rank, { digits: 0 }) })}</p>
+                <p data-testid="lane-rank" className="mt-1 text-xs text-text-muted">{fill(tx("Ranked only among {n}: ahead of {lane_rank} of them in this run."), { n: dossier.lane === "fund" ? tx("funds") : tx("stocks"), lane_rank: formatPercent(dossier.lane_rank, { digits: 0 }) })}</p>
               )}
               <DataQualityNote dossier={dossier} />
             </section>

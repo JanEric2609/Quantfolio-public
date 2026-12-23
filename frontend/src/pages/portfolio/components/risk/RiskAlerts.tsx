@@ -2,6 +2,7 @@ import { AlertTriangle, Info, ShieldCheck, XCircle } from "lucide-react";
 import { Badge } from "../../../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../../components/ui/card";
 import type { RiskAlertItem } from "../../../../lib/api";
+import { useTx, fill } from "../../../../lib/pageText";
 
 const ICON = { critical: XCircle, warning: AlertTriangle, info: Info } as const;
 const TONE = { critical: "text-danger", warning: "text-warn", info: "text-info" } as const;
@@ -22,20 +23,21 @@ function severityKey(s: string): keyof typeof ICON {
 
 /** Drawdown, currency and single-name concentration alerts, critical first. */
 export function RiskAlerts({ alerts }: { alerts: RiskAlertItem[] }) {
+  const tx = useTx();
   const actionable = alerts.filter((a) => a.severity === "critical" || a.severity === "warning").length;
   return (
     <Card>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-sm font-medium text-text-secondary">Risk alerts</CardTitle>
-          {actionable > 0 ? <Badge variant="warning">{actionable} to look at</Badge> : null}
+          <CardTitle className="text-sm font-medium text-text-secondary">{tx("Risk alerts")}</CardTitle>
+          {actionable > 0 ? <Badge variant="warning">{fill(tx("{actionable} to look at"), { actionable })}</Badge> : null}
         </div>
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
           <div className="flex items-center gap-2 py-4 text-sm text-text-secondary" role="status">
             <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
-            No alerts. Drawdown, currency and single-name concentration are inside your thresholds.
+            {tx("No alerts. Drawdown, currency and single-name concentration are inside your thresholds.")}
           </div>
         ) : (
           <ul className="divide-y divide-border">

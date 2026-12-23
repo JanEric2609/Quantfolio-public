@@ -148,7 +148,7 @@ function BankBreakdown({ bank }: { bank: TaxAllowanceBank }) {
         <div className="font-medium text-text-primary">{tx("Booked so far")}</div>
         <Line label={tx("Dividends")} value={eur(bank.booked.dividends_eur)} />
         <Line label={tx("Interest")} value={eur(bank.booked.interest_eur)} />
-        <Line label="Vorabpauschale" value={eur(bank.booked.vorabpauschale_eur)} />
+        <Line label={tx("Vorabpauschale")} value={eur(bank.booked.vorabpauschale_eur)} />
         <Line label={tx("Gains")} value={eur(bank.booked.gains_eur)} />
         <Line label={tx("Losses")} value={eur(bank.booked.losses_eur)} />
       </div>

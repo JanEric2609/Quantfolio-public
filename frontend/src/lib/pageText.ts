@@ -1,6 +1,10 @@
 import { useCallback } from "react";
 import { TEXT as CORE } from "./de/core";
 import { TEXT as CORE2 } from "./de/core2";
+import { TEXT as PAGES } from "./de/pages";
+import { SETTINGS } from "./de/settings";
+import { TEMPLATES } from "./de/templates";
+import { TEXT as ADMIN } from "./de/admin";
 import { useUiStore } from "./store";
 
 /**
@@ -10,6 +14,10 @@ import { useUiStore } from "./store";
 export const DE: Record<string, string> = {
   ...CORE,
   ...CORE2,
+  ...PAGES,
+  ...ADMIN,
+  ...SETTINGS,
+  ...TEMPLATES,
   "Page": "Seite",
   "Connection": "Verbindung",
   "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",
@@ -687,7 +695,7 @@ export const DE: Record<string, string> = {
   " / yr": " / Jahr",
   "Run history": "Verlauf der Läufe",
   "Shortlist & Dossiers": "Auswahlliste & Dossiers",
-  "Run a discovery funnel to generate shortlist candidates and dossiers.": "Starte einen Entdeckungslauf, um Kandidaten und Dossiers zu erzeugen.",
+  "Run a discovery funnel to generate shortlist candidates and dossiers.": "Starten Sie einen Entdeckungslauf, um Kandidaten und Dossiers zu erzeugen.",
   "Discover": "Entdecken",
   "Idea funnel, shortlist, and track record": "Ideentrichter, Auswahlliste und Trefferbilanz",
   "Discover sections": "Bereiche von Entdecken",
@@ -1155,7 +1163,9 @@ export function fill(text: string, values: Record<string, string | number>): str
 }
 
 export function translateText(lang: "en" | "de", en: string): string {
-  return lang === "de" ? (DE[en] ?? en) : en;
+  // "Open::status" is the same English word with another German meaning; the suffix never shows.
+  const plain = en.replace(/::\w+$/, "");
+  return lang === "de" ? (DE[en] ?? DE[plain] ?? plain) : plain;
 }
 
 /** For helper functions outside React; the calling component re-renders through useTx. */

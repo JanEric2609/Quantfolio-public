@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "../../../components/ui/button";
 import { IntegrationCard } from "./IntegrationCard";
 import { createTelegramPairingCode, getTelegramLinkStatus, sendTelegramTestMessage } from "../../../lib/api";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 export function TelegramPairingCard() {
   const tx = useTx();
@@ -33,32 +33,29 @@ export function TelegramPairingCard() {
       description={tx("Link your Telegram chat to receive the daily self-check and crash-guard alerts and to log expenses.")}
     >
       {linked ? (
-        <p className="text-sm text-text-secondary">
-          Linked since {status?.linked_at ? new Date(status.linked_at).toLocaleString() : "—"}. Generate a new code
-          below to re-link a different chat.
-        </p>
+        <p className="text-sm text-text-secondary">{fill(tx("Linked since {n}. Generate a new code below to re-link a different chat."), { n: status?.linked_at ? new Date(status.linked_at).toLocaleString() : "—" })}</p>
       ) : (
         <p className="text-sm text-text-secondary">{tx("Not linked yet: alerts reach only the bell in this app.")}</p>
       )}
 
       {pairingCode && (
         <div className="rounded-md border border-border bg-surface-secondary p-3 text-sm">
-          Send{" "}
+          {tx("Send")}{" "}
           <code className="font-mono">
             /start <span>{pairingCode}</span>
           </code>{" "}
-          to your bot in Telegram within 15 minutes.
+          {tx("to your bot in Telegram within 15 minutes.")}
         </div>
       )}
 
       <div className="flex flex-wrap gap-2">
         {/* Wait for the link status: the code is shown until the link time moves past the one seen here. */}
         <Button onClick={() => generate.mutate()} disabled={generate.isPending || statusLoading}>
-          {generate.isPending ? "Generating…" : "Generate pairing code"}
+          {generate.isPending ? tx("Generating…") : tx("Generate pairing code")}
         </Button>
         {linked && (
           <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending}>
-            {test.isPending ? "Sending…" : "Send test message"}
+            {test.isPending ? tx("Sending…") : tx("Send test message")}
           </Button>
         )}
       </div>

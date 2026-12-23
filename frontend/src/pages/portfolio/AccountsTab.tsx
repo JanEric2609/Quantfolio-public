@@ -11,11 +11,12 @@ import { Card, CardContent } from "../../components/ui/card";
 import { AccountsTable } from "./components/AccountsTable";
 import { api, type DkbDiagnostic, type WealthSummary } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 
 type Account = WealthSummary["accounts"][number];
 
 function DkbDiagnosticsSummary() {
+  const tx = useTx();
   const { data } = useQuery<DkbDiagnostic[]>({
     queryKey: ["dkb-diagnostics"],
     queryFn: () => api<DkbDiagnostic[]>("/api/dkb/diagnostics"),
@@ -27,17 +28,17 @@ function DkbDiagnosticsSummary() {
     passed: {
       color: "border-success/40 bg-success/10 text-success hover:bg-success/20",
       icon: CheckCircle2,
-      label: "DKB: all checks passed",
+      label: tx("DKB: all checks passed"),
     },
     warning: {
       color: "border-warn/40 bg-warn/10 text-warn hover:bg-warn/20",
       icon: AlertTriangle,
-      label: "DKB: warnings",
+      label: tx("DKB: warnings"),
     },
     failed: {
       color: "border-danger/40 bg-danger/10 text-danger hover:bg-danger/20",
       icon: XCircle,
-      label: "DKB: issues found",
+      label: tx("DKB: issues found"),
     },
   }[latest.status];
   const Icon = config.icon;
@@ -46,7 +47,7 @@ function DkbDiagnosticsSummary() {
     <Link
       to="/settings/status#dkb"
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${config.color}`}
-      title={`${latest.summary} — open Control Center → Status → Bank & broker sync for full diagnostics`}
+      title={fill(tx("{summary} — open Control Center → Status → Bank & broker sync for full diagnostics"), { summary: latest.summary })}
     >
       <Icon size={12} aria-hidden="true" />
       <span>{config.label}</span>
@@ -68,7 +69,8 @@ function ConnectionRow({ name, status, children }: { name: string; status?: Reac
 }
 
 function OffBadge() {
-  return <Badge variant="secondary">sync off</Badge>;
+  const tx = useTx();
+  return <Badge variant="secondary">{tx("sync off")}</Badge>;
 }
 
 /** A broker whose sync is off still gets its row, so it is never hidden. */
