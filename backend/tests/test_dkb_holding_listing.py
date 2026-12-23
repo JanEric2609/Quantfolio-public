@@ -71,3 +71,18 @@ def test_a_manual_holding_for_the_same_isin_keeps_its_ticker():
     # the position. Adding a synced row beside it used to fail the whole sync.
     [holding] = db.query(Holding).all()
     assert (holding.source, holding.ticker) == ("manual", "IWDA.L")
+
+
+def test_a_position_nothing_can_type_is_not_stored_as_a_fund():
+    # DKB reports no security type: a plain share with no registry row used to
+    # read "ETF (fund)" and be estimated a Vorabpauschale it does not owe.
+    db = _memory_db()
+    user = _seed(db, [(SAP, "SAP.DE"), (WORLD, "EUNL.DE")])
+    db.query(DkbPosition).filter(DkbPosition.isin == SAP).update({"name": "SAP SE O.N."})
+    db.query(DkbPosition).filter(DkbPosition.isin == WORLD).update({"name": "ISHS CORE MSCI WORLD UCITS ETF"})
+    db.commit()
+
+    sync_dkb_positions_to_holdings(db, user.id)
+
+    types = {h.isin: h.asset_type for h in db.query(Holding)}
+    assert types == {SAP: "other", WORLD: "etf"}

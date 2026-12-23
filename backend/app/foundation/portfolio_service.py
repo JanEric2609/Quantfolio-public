@@ -276,13 +276,14 @@ def sync_dkb_positions_to_holdings(db: Session, user_id: str) -> dict[str, int]:
                 "avg_buy_unknown": False,
                 "avg_buy_price": None,
                 "name": pos.name,
-                "asset_type": _evidenced_type(existing_asset, pos.name) or "etf",
+                "asset_type": _evidenced_type(existing_asset, pos.name) or "other",
                 "broker_asset_type": None,
                 "sources": set(),
             }
         agg = aggregated[pos.isin]
-        # The broker's own security type beats the Asset table and the "etf"
-        # default: a share mirrored as "etf" was estimated a Vorabpauschale.
+        # The broker's own security type beats the Asset table: a share mirrored
+        # as "etf" was estimated a Vorabpauschale. With no evidence at all the
+        # position stays "other", never a fund.
         broker_type = asset_type_for(pos.security_type)
         if broker_type and _broker_type_applies(broker_type, agg["asset_type"]):
             agg["asset_type"] = agg["broker_asset_type"] = broker_type
@@ -319,7 +320,7 @@ def sync_dkb_positions_to_holdings(db: Session, user_id: str) -> dict[str, int]:
                 isin=isin,
                 ticker=None,
                 name=agg["name"],
-                asset_type=agg.get("asset_type", "etf"),
+                asset_type=agg["asset_type"],
                 quantity=agg["quantity"],
                 avg_buy_price=agg["avg_buy_price"],
                 currency="EUR",
