@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { comma, decimal, today } from "./formInput";
 
 describe("formInput", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("reads a decimal comma", () => {
     expect(comma(" 12,5 ")).toBe("12.5");
@@ -12,7 +15,8 @@ describe("formInput", () => {
 
   it("gives the local day just after midnight", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 24, 0, 30));
+    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(-60); // Berlin in winter
+    vi.setSystemTime(Date.UTC(2026, 11, 23, 23, 30));
     expect(today()).toBe("2026-12-24");
   });
 });
