@@ -56,6 +56,7 @@ const TEXT = {
   downIntro: { de: "So tief lag der Weltmarkt (MSCI World) jeweils unter seinem bisherigen Höchststand. Das ist Geschichte, keine Vorhersage.", en: "How far the world market (MSCI World) sat below its earlier high. This is history, not a forecast." },
   downFall: { de: "{year}: Minus {depth}.", en: "{year}: down {depth}." },
   downBack: { de: "Nach {months} Monaten war der alte Höchststand wieder erreicht.", en: "The old high was back after {months} months." },
+  downMoney: { de: "Bei Ihrem Geld heute wären das etwa {amount}.", en: "With your money today that would be about {amount}." },
   downNot: { de: "Der alte Höchststand ist noch nicht wieder erreicht.", en: "The old high has not been reached again yet." },
   fallQ: { de: "Welchen Rückgang könnten Sie aushalten?", en: "Which fall could you sit through?" },
   fallQHelp: { de: "Tippen Sie an, was Sie ruhig aussitzen würden. Die Beträge gelten für Ihr Geld heute.", en: "Tap the fall you could sit through calmly. The amounts are for your money today." },
@@ -171,6 +172,7 @@ const TEXT = {
   // dividends
   nextPayout: { de: "Nächste Auszahlung", en: "Next payout" },
   receivedYear: { de: "Im letzten Jahr erhalten", en: "Received in the last year" },
+  nextYear: { de: "Erwartet in den nächsten 12 Monaten", en: "Expected in the next 12 months" },
   noPayouts: { de: "Keine Auszahlungen in Sicht.", en: "No payouts in sight." },
   estimateNote: { de: "Schätzung, keine Steuerberatung.", en: "An estimate, not tax advice." },
   // watchlist

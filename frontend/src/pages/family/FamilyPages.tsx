@@ -14,6 +14,8 @@ import { SessionList } from "../settings/components/SessionList";
 import { BrokerPicker } from "./BrokerPicker";
 import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
+import { FundFees } from "../../components/portfolio/FundFees";
+import { DataExport } from "../../components/portfolio/DataExport";
 import { costBasis, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
 
@@ -113,7 +115,7 @@ export function FamilyOverview() {
 }
 
 export function FamilyHoldings() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const wealth = useWealth();
   const queryClient = useQueryClient();
   const remove = async (id: string) => {
@@ -144,6 +146,7 @@ export function FamilyHoldings() {
           </CardContent>
         </Card>
       )}
+      <FundFees positions={wealth.data?.positions ?? []} lang={lang} />
       <Card>
         <CardHeader><CardTitle as="h2">{t("add")}</CardTitle></CardHeader>
         <CardContent><HoldingForm /></CardContent>
@@ -161,7 +164,7 @@ export function FamilyDividends() {
   return (
     <>
       <Title>{t("navDividends")}</Title>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary"><GlossaryTooltip k="dividend">{t("nextPayout")}</GlossaryTooltip></CardTitle></CardHeader>
           <CardContent>
@@ -178,6 +181,10 @@ export function FamilyDividends() {
         <Card>
           <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("receivedYear")}</CardTitle></CardHeader>
           <CardContent><p className="text-2xl font-semibold tabular-nums">{formatCurrency(received)}</p></CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("nextYear")}</CardTitle></CardHeader>
+          <CardContent><p className="text-2xl font-semibold tabular-nums">{formatCurrency(data.next_12m_total_eur)}</p></CardContent>
         </Card>
       </div>
       {data.upcoming.length > 0 && (
@@ -300,6 +307,7 @@ export function FamilySettings() {
       </Card>
       <FamilyPasskeys />
       <SessionList />
+      <DataExport lang={lang} />
       <p>
         <Link to="/family/help" className="inline-flex min-h-11 items-center underline">{t("helpTitle")}</Link>
       </p>
