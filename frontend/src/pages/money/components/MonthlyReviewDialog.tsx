@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../../compo
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import { CategoryChips } from "./CategoryChips";
 import type { EnvelopeStatus } from "../EnvelopeBudgetsTab";
+import { useTx, fill } from "../../../lib/pageText";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -46,6 +47,7 @@ export function MonthlyReviewDialog({
   targetYear: number;
   targetMonth: number;
 }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
 
   const review = useQuery({
@@ -74,7 +76,7 @@ export function MonthlyReviewDialog({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["envelopes", targetYear, targetMonth] });
-      toast.success(`${MONTH_NAMES[targetMonth - 1]} target updated`);
+      toast.success(fill(tx("{n} target updated"), { n: MONTH_NAMES[targetMonth - 1] }));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -96,7 +98,7 @@ export function MonthlyReviewDialog({
     onSuccess: () => {
       invalidateReview();
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      toast.success("Expense categorized");
+      toast.success(tx("Expense categorized"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -106,7 +108,7 @@ export function MonthlyReviewDialog({
     onSuccess: () => {
       invalidateReview();
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      toast.success("Duplicate removed");
+      toast.success(tx("Duplicate removed"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -118,24 +120,18 @@ export function MonthlyReviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Review {monthLabel}</DialogTitle>
+          <DialogTitle>{fill(tx("Review {monthLabel}"), { monthLabel })}</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="targets">
           <TabsList>
-            <TabsTrigger value="targets">Targets</TabsTrigger>
-            <TabsTrigger value="recategorize">
-              Recategorize{review.data && review.data.uncategorized_expenses.length > 0 ? ` (${review.data.uncategorized_expenses.length})` : ""}
-            </TabsTrigger>
-            <TabsTrigger value="reconcile">
-              Reconcile{review.data && review.data.potential_duplicates.length > 0 ? ` (${review.data.potential_duplicates.length})` : ""}
-            </TabsTrigger>
-            <TabsTrigger value="sinking">Sinking funds</TabsTrigger>
+            <TabsTrigger value="targets">{tx("Targets")}</TabsTrigger>
+            <TabsTrigger value="recategorize">{fill(tx("Recategorize{n}"), { n: review.data && review.data.uncategorized_expenses.length > 0 ? ` (${review.data.uncategorized_expenses.length})` : "" })}</TabsTrigger>
+            <TabsTrigger value="reconcile">{fill(tx("Reconcile{n}"), { n: review.data && review.data.potential_duplicates.length > 0 ? ` (${review.data.potential_duplicates.length})` : "" })}</TabsTrigger>
+            <TabsTrigger value="sinking">{tx("Sinking funds")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="targets" className="space-y-2 max-h-96 overflow-y-auto">
-            <p className="text-xs text-text-muted">
-              How {monthLabel} went — adjust {MONTH_NAMES[targetMonth - 1]}'s targets below.
-            </p>
+            <p className="text-xs text-text-muted">{fill(tx("How {monthLabel} went — adjust {n}'s targets below."), { monthLabel, n: MONTH_NAMES[targetMonth - 1] })}</p>
             {(priorEnvelopes.data?.envelopes ?? []).map((row) => (
               <TargetRow
                 key={row.category_id}
@@ -144,7 +140,7 @@ export function MonthlyReviewDialog({
               />
             ))}
             {priorEnvelopes.data && priorEnvelopes.data.envelopes.length === 0 && (
-              <p className="text-sm text-text-muted">No envelopes to review.</p>
+              <p className="text-sm text-text-muted">{tx("No envelopes to review.")}</p>
             )}
           </TabsContent>
 
@@ -163,7 +159,7 @@ export function MonthlyReviewDialog({
               </div>
             ))}
             {review.data && review.data.uncategorized_expenses.length === 0 && (
-              <p className="text-sm text-text-muted">Nothing uncategorized this month.</p>
+              <p className="text-sm text-text-muted">{tx("Nothing uncategorized this month.")}</p>
             )}
           </TabsContent>
 
@@ -171,9 +167,7 @@ export function MonthlyReviewDialog({
             {(review.data?.potential_duplicates ?? []).map((pair) => (
               <div key={pair.manual_expense_id} className="space-y-2 rounded-md border border-border p-3 text-sm">
                 <p>
-                  <span className="font-medium">{pair.manual_description}</span> ({pair.manual_date}, manual) looks like the
-                  same transaction as <span className="font-medium">{pair.synced_description}</span> ({pair.synced_date}, DKB
-                  sync) — both {formatCurrency(pair.amount)}.
+                  <span className="font-medium">{pair.manual_description}</span> ({pair.manual_date}{tx(", manual) looks like the same transaction as")}{" "}<span className="font-medium">{pair.synced_description}</span> ({pair.synced_date}{tx(", DKB sync) — both")}{" "}{formatCurrency(pair.amount)}.
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -182,7 +176,7 @@ export function MonthlyReviewDialog({
                     disabled={keepManualDeleteSynced.isPending}
                     onClick={() => keepManualDeleteSynced.mutate(pair.synced_expense_id)}
                   >
-                    Keep manual, remove synced
+                    {tx("Keep manual, remove synced")}
                   </Button>
                   <Button
                     size="sm"
@@ -190,13 +184,13 @@ export function MonthlyReviewDialog({
                     disabled={keepManualDeleteSynced.isPending}
                     onClick={() => keepManualDeleteSynced.mutate(pair.manual_expense_id)}
                   >
-                    Keep synced, remove manual
+                    {tx("Keep synced, remove manual")}
                   </Button>
                 </div>
               </div>
             ))}
             {review.data && review.data.potential_duplicates.length === 0 && (
-              <p className="text-sm text-text-muted">No likely duplicates found.</p>
+              <p className="text-sm text-text-muted">{tx("No likely duplicates found.")}</p>
             )}
           </TabsContent>
 
@@ -210,7 +204,7 @@ export function MonthlyReviewDialog({
               </div>
             ))}
             {review.data && review.data.sinking_funds.length === 0 && (
-              <p className="text-sm text-text-muted">No sinking funds set up yet.</p>
+              <p className="text-sm text-text-muted">{tx("No sinking funds set up yet.")}</p>
             )}
           </TabsContent>
         </Tabs>
@@ -220,6 +214,7 @@ export function MonthlyReviewDialog({
 }
 
 function TargetRow({ row, onSave }: { row: EnvelopeStatus; onSave: (amount: number) => void }) {
+  const tx = useTx();
   const [value, setValue] = useState(String(row.budgeted));
   return (
     <form
@@ -233,20 +228,18 @@ function TargetRow({ row, onSave }: { row: EnvelopeStatus; onSave: (amount: numb
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.color }} />
         <span>{row.category_name}</span>
-        <span className="text-xs text-text-muted">
-          ({formatCurrency(row.spent)} spent of {formatCurrency(row.budgeted)})
-        </span>
+        <span className="text-xs text-text-muted">{fill(tx("({spent} spent of {budgeted})"), { spent: formatCurrency(row.spent), budgeted: formatCurrency(row.budgeted) })}</span>
       </div>
       <div className="flex items-center gap-1">
         <Input
-          aria-label={`Next month's target for ${row.category_name}`}
+          aria-label={fill(tx("Next month's target for {category_name}"), { category_name: row.category_name })}
           className="h-7 w-20 text-right"
           inputMode="decimal"
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
         <Button type="submit" size="sm" variant="outline" className="h-11 px-2 sm:h-7">
-          Set
+          {tx("Set")}
         </Button>
       </div>
     </form>

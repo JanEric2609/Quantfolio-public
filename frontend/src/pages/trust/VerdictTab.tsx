@@ -20,6 +20,7 @@ import { type ChipTone, STATE_META, assumptionLabel, firstResolutionDue, fmtDay,
 import { useTrustVerdict } from "./useTrust";
 import type { TrustState, TrustVerdict } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 
 function BigNumber({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
   return (
@@ -49,6 +50,7 @@ function heroState(data: TrustVerdict): TrustState {
 
 /** Two bars: days gathered of the days a first verdict needs, and evidence against the bar (log scale). */
 function VerdictProgress({ data }: { data: TrustVerdict }) {
+  const tx = useTx();
   const f1 = data.daily_tests?.families.find((f) => f.family === "F1");
   if (!f1 || !data.daily_tests) return null;
   const minDays = data.daily_tests.min_days_for_state;
@@ -56,9 +58,9 @@ function VerdictProgress({ data }: { data: TrustVerdict }) {
   const logPct = (e: number) => Math.min(100, Math.max(0, (Math.log(Math.max(e, 1)) / Math.log(f1.threshold)) * 100));
   return (
     <Card className="grid gap-4 p-4 sm:grid-cols-3" data-testid="trust-progress">
-      <ProgressBar label="Days before a verdict can show" pct={dayPct} text={`${f1.n_days} of ${minDays}`} />
-      <ProgressBar label="Evidence for skill" pct={logPct(f1.e_skill)} text={`${fmtE(f1.e_skill)} of ${f1.threshold}`} tone="bg-green-500" />
-      <ProgressBar label="Evidence of harm" pct={logPct(f1.e_harm)} text={`${fmtE(f1.e_harm)} of ${f1.threshold}`} tone="bg-red-500" />
+      <ProgressBar label={tx("Days before a verdict can show")} pct={dayPct} text={`${f1.n_days} of ${minDays}`} />
+      <ProgressBar label={tx("Evidence for skill")} pct={logPct(f1.e_skill)} text={`${fmtE(f1.e_skill)} of ${f1.threshold}`} tone="bg-green-500" />
+      <ProgressBar label={tx("Evidence of harm")} pct={logPct(f1.e_harm)} text={`${fmtE(f1.e_harm)} of ${f1.threshold}`} tone="bg-red-500" />
     </Card>
   );
 }
@@ -78,8 +80,9 @@ function ProgressBar({ label, pct, text, tone = "bg-accent" }: { label: string; 
 }
 
 function VerdictSkeleton() {
+  const tx = useTx();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading the verdict">
+    <div className="space-y-4" aria-busy="true" aria-label={tx("Loading the verdict")}>
       <Skeleton className="h-20 w-full rounded-md" />
       <div className="grid gap-3 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (
@@ -92,6 +95,7 @@ function VerdictSkeleton() {
 }
 
 function ThreeNumbers({ data }: { data: TrustVerdict }) {
+  const tx = useTx();
   const f1 = data.daily_tests?.families.find((f) => f.family === "F1");
   if (!f1) return null;
   const ci = f1.mean_ci_21d;
@@ -99,38 +103,34 @@ function ThreeNumbers({ data }: { data: TrustVerdict }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <BigNumber
-        label="Trading days in the test"
+        label={tx("Trading days in the test")}
         sub={
           <>
-            {f1.n_days ? `since ${fmtDay(f1.first_day)}` : `starts ${fmtDay(data.daily_tests?.start)}`} · a {assumptionLabel(ttk.assumption_unit, ttk.assumption)} edge would take {timeToKnowText(ttk)} to show
+            {f1.n_days ? fill(tx("since {first_day}"), { first_day: fmtDay(f1.first_day) }) : fill(tx("starts {start}"), { start: fmtDay(data.daily_tests?.start) })} · a {assumptionLabel(ttk.assumption_unit, ttk.assumption)}{" "}{tx("edge would take")}{" "}{timeToKnowText(ttk)}{" "}{tx("to show")}
           </>
         }
       >
         <span data-testid="trust-units">{formatNumber(f1.n_days, { digits: 0 })}</span>
       </BigNumber>
       <BigNumber
-        label="Picks vs your ETF"
+        label={tx("Picks vs your ETF")}
         sub={
           f1.mean_21d != null ? (
             <>
-              {ci ? `90 % interval ${fmtPp(ci[0], 2)} to ${fmtPp(ci[1], 2)}` : "interval needs more days"} · mean active
-              return per 21 trading days
-              {f1.posterior ? ` · chance the edge is positive ${fmtPct(f1.posterior.p_positive)} (not a verdict)` : ""}
+              {ci ? fill(tx("90 % interval {n} to {n2}"), { n: fmtPp(ci[0], 2), n2: fmtPp(ci[1], 2) }) : tx("interval needs more days")}{" "}{tx("· mean active return per 21 trading days")}
+              {f1.posterior ? fill(tx(" · chance the edge is positive {p_positive} (not a verdict)"), { p_positive: fmtPct(f1.posterior.p_positive) }) : ""}
             </>
           ) : (
-            "no trading day with open picks recorded yet"
+            tx("no trading day with open picks recorded yet")
           )
         }
       >
         {f1.mean_21d != null ? fmtPp(f1.mean_21d, 2) : "—"}
       </BigNumber>
       <BigNumber
-        label="Evidence"
+        label={tx("Evidence")}
         sub={
-          <>
-            {STATE_META[data.state].meaning} e-value {fmtE(f1.e_skill)} for skill, {fmtE(f1.e_harm)} for harm; one verdict
-            needs {f1.threshold}.
-          </>
+          <>{fill(tx("{meaning} e-value {e_skill} for skill, {e_harm} for harm; one verdict needs {threshold}."), { meaning: STATE_META[data.state].meaning, e_skill: fmtE(f1.e_skill), e_harm: fmtE(f1.e_harm), threshold: f1.threshold })}</>
         }
       >
         <EvidenceChip type={{ state: f1.state, n: f1.n_days, n_needed: null, benchmarked: true, type: "ideas" }} />
@@ -140,17 +140,18 @@ function ThreeNumbers({ data }: { data: TrustVerdict }) {
 }
 
 function FirstResolutions({ data }: { data: TrustVerdict }) {
+  const tx = useTx();
   const due = data.first_resolution_due ?? firstResolutionDue(data.types);
   return (
     <Card className="flex items-start gap-3 p-4" role="status">
       <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
       <div className="space-y-1 text-sm">
         <p className="font-medium text-text-primary">
-          {due ? `First resolutions due ${fmtDay(due)}.` : "Nothing has been scored yet, and nothing is waiting to be."}
+          {due ? fill(tx("First resolutions due {due}."), { due: fmtDay(due) }) : tx("Nothing has been scored yet, and nothing is waiting to be.")}
         </p>
         <p className="text-text-secondary">
-          Each call is judged after its own horizon against your ETF. Until then there is no score, only progress.
-          {due ? "" : " Run Discover or let the advisor loop trade to start the record."}
+          {tx("Each call is judged after its own horizon against your ETF. Until then there is no score, only progress.")}
+          {due ? "" : tx(" Run Discover or let the advisor loop trade to start the record.")}
         </p>
       </div>
     </Card>
@@ -158,14 +159,15 @@ function FirstResolutions({ data }: { data: TrustVerdict }) {
 }
 
 export function VerdictTab() {
+  const tx = useTx();
   const query = useTrustVerdict();
 
   if (query.isLoading) return <VerdictSkeleton />;
   if (query.isError || !query.data) {
     return (
       <ErrorState
-        title="Couldn't load the verdict"
-        body={query.error instanceof Error ? query.error.message : "The track record could not be read."}
+        title={tx("Couldn't load the verdict")}
+        body={query.error instanceof Error ? query.error.message : tx("The track record could not be read.")}
         onRetry={() => query.refetch()}
       />
     );
@@ -184,16 +186,16 @@ export function VerdictTab() {
               {hero === "skill" ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : hero === "harm" ? <AlertTriangle className="h-5 w-5" aria-hidden="true" /> : <Hourglass className="h-5 w-5" aria-hidden="true" />}
             </span>
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-wide text-text-muted">The verdict</p>
+              <p className="text-xs uppercase tracking-wide text-text-muted">{tx("The verdict")}</p>
               <h2 id="trust-headline" className="max-w-3xl text-lg font-semibold text-text-primary" data-testid="trust-headline">
                 {data.headline}
               </h2>
             </div>
           </div>
           {data.frozen_at_issue ? (
-            <Badge variant="outline" className="gap-1.5" title="Calls are stored when made and never rewritten.">
+            <Badge variant="outline" className="gap-1.5" title={tx("Calls are stored when made and never rewritten.")}>
               <Lock className="h-3 w-3" aria-hidden="true" />
-              Frozen at issue time
+              {tx("Frozen at issue time")}
             </Badge>
           ) : null}
         </Card>
@@ -204,15 +206,15 @@ export function VerdictTab() {
       {data.resolved_calls === 0 ? <FirstResolutions data={data} /> : null}
 
       <Disclosure
-        title="The pre-registered tests"
-        summary="One card per test: days so far, edge vs your ETF, evidence over time"
+        title={tx("The pre-registered tests")}
+        summary={tx("One card per test: days so far, edge vs your ETF, evidence over time")}
         testId="trust-tests-details"
       >
         {data.daily_tests ? <FamilyTests tests={data.daily_tests} /> : null}
         <RankingPanel />
       </Disclosure>
 
-      <Disclosure title="Per rebalance date" summary="Picks of each date as one basket (descriptive)">
+      <Disclosure title={tx("Per rebalance date")} summary={tx("Picks of each date as one basket (descriptive)")}>
         <div className="grid gap-3 lg:grid-cols-2">
           {data.types.map((t) => (
             <TypeSummary key={t.type} type={t} verdict={data} />
@@ -221,7 +223,7 @@ export function VerdictTab() {
         {data.legacy_method_note ? <p className="text-[11px] text-text-muted">{data.legacy_method_note}</p> : null}
       </Disclosure>
 
-      <Disclosure title="Calibration" summary="Do stated probabilities match what happened?">
+      <Disclosure title={tx("Calibration")} summary={tx("Do stated probabilities match what happened?")}>
         {withReliability.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {withReliability.map((t) => (
@@ -229,16 +231,12 @@ export function VerdictTab() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">
-            The reliability plot appears once {data.min_calls_for_reliability ?? "enough"} calls with a stated probability have resolved; fewer dots would be noise.
-          </p>
+          <p className="text-sm text-text-secondary">{fill(tx("The reliability plot appears once {n} calls with a stated probability have resolved; fewer dots would be noise."), { n: data.min_calls_for_reliability ?? "enough" })}</p>
         )}
-        <p className="text-xs text-text-muted">
-          A pick gets a stated probability after {data.min_n_eff_for_probability ?? 100} issue dates have resolved (picks of one date share one market move and count once). Until then Discover shows each pick's rank tier and how often that tier beat your ETF. The advisor's and the mandates' confidence is the model's own, not a probability.
-        </p>
+        <p className="text-xs text-text-muted">{fill(tx("A pick gets a stated probability after {n} issue dates have resolved (picks of one date share one market move and count once). Until then Discover shows each pick's rank tier and how often that tier beat your ETF. The advisor's and the mandates' confidence is the model's own, not a probability."), { n: data.min_n_eff_for_probability ?? 100 })}</p>
       </Disclosure>
 
-      <Disclosure title="Forecast bands, forward-test lab, history and funds" summary="Secondary evidence, each checked before the outcome">
+      <Disclosure title={tx("Forecast bands, forward-test lab, history and funds")} summary={tx("Secondary evidence, each checked before the outcome")}>
         <RiskBandsPanel />
         <PlanBandsPanel />
         <ForwardLabPanel />
@@ -246,7 +244,7 @@ export function VerdictTab() {
         <FundsPanel />
       </Disclosure>
 
-      <Disclosure title="Glossary and method" summary="What the terms mean">
+      <Disclosure title={tx("Glossary and method")} summary={tx("What the terms mean")}>
         <TrustGlossary methodNote={data.method_note} verdict={data} />
       </Disclosure>
     </div>

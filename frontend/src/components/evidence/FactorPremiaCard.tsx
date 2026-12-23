@@ -7,6 +7,7 @@ import { formatDateTime, formatNumber, formatPercent } from "../../lib/format";
 import { getFactorPremia, type FactorEvidenceCard } from "../../lib/api";
 import { Table } from "../ui/table";
 import { EvidenceCard } from "./EvidenceCard";
+import { useTx, fill } from "../../lib/pageText";
 
 function pa(value: number | null): string {
   return formatPercent(value, { digits: 1, signed: true });
@@ -15,6 +16,7 @@ function pa(value: number | null): string {
 const RUN_COMMAND = "cd /opt/quantfolio/backend && set -a && . ../.env && set +a && .venv/bin/python -m app.lab.factor_premia";
 
 function Row({ card }: { card: FactorEvidenceCard }) {
+  const tx = useTx();
   const failed = card.checks.filter((c) => !c.passed).map((c) => c.label);
   return (
     <tr className="border-b border-border align-top last:border-0">
@@ -29,7 +31,7 @@ function Row({ card }: { card: FactorEvidenceCard }) {
         </div>
         <div className="text-xs text-text-muted">{card.citation}</div>
         {!card.passed && failed.length > 0 && (
-          <div className="mt-1 text-xs text-text-secondary">Failed: {failed.join("; ")}</div>
+          <div className="mt-1 text-xs text-text-secondary">{fill(tx("Failed: {n}"), { n: failed.join("; ") })}</div>
         )}
       </td>
       <td className="py-2 pr-3 text-right tabular-nums">{Math.floor(card.months / 12)}</td>
@@ -54,6 +56,7 @@ const REGION_LABEL: Record<string, string> = {
 };
 
 function RegionTable({ cards }: { cards: FactorEvidenceCard[] }) {
+  const tx = useTx();
   const first = cards[0];
   return (
     <div className="space-y-2">
@@ -61,25 +64,25 @@ function RegionTable({ cards }: { cards: FactorEvidenceCard[] }) {
         <Badge variant={first.region === GATING_REGION ? "default" : "secondary"}>
           {REGION_LABEL[first.region] ?? first.region}
         </Badge>
-        <span>{first.region === GATING_REGION ? "Gates the tilt" : "For comparison only"}</span>
+        <span>{first.region === GATING_REGION ? tx("Gates the tilt") : tx("For comparison only")}</span>
         <span>
           · {first.start} to {first.end}
-          {first.computed_at ? ` · computed ${formatDateTime(first.computed_at)}` : ""}
+          {first.computed_at ? fill(tx(" · computed {computed_at}"), { computed_at: formatDateTime(first.computed_at) }) : ""}
         </span>
       </div>
       <div className="overflow-x-auto">
         <Table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-text-secondary">
-              <th className="py-2 pr-3 font-medium">Strategy</th>
-              <th className="py-2 pr-3 text-right font-medium">Years</th>
-              <th className="py-2 pr-3 text-right font-medium">Long-short p.a.</th>
-              <th className="py-2 pr-3 text-right font-medium">After publication</th>
-              <th className="py-2 pr-3 text-right font-medium" title="Long-only over the market, after decay, costs and tax">
-                Expected, net
+              <th className="py-2 pr-3 font-medium">{tx("Strategy")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{tx("Years")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{tx("Long-short p.a.")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{tx("After publication")}</th>
+              <th className="py-2 pr-3 text-right font-medium" title={tx("Long-only over the market, after decay, costs and tax")}>
+                {tx("Expected, net")}
               </th>
-              <th className="py-2 text-right font-medium" title={`Worst 5-year excess at a ${first.tilt_cap_pct} % tilt`}>
-                Worst 5y, book
+              <th className="py-2 text-right font-medium" title={fill(tx("Worst 5-year excess at a {tilt_cap_pct} % tilt"), { tilt_cap_pct: first.tilt_cap_pct })}>
+                {tx("Worst 5y, book")}
               </th>
             </tr>
           </thead>
@@ -91,14 +94,14 @@ function RegionTable({ cards }: { cards: FactorEvidenceCard[] }) {
         </Table>
       </div>
       <details className="text-xs text-text-muted">
-        <summary className="cursor-pointer">Evidence card</summary>
+        <summary className="cursor-pointer">{tx("Evidence card")}</summary>
         <div className="pt-2">
           <EvidenceCard
             window={`${first.start} to ${first.end}, monthly returns`}
             cutoff="No language model: published signals"
             trials={`${cards.length} strategies, fixed in advance`}
             statistic={`${cards.filter((c) => c.passed).length} of ${cards.length} pass every check`}
-            sameMarket="Long-only against the market of the same region, after decay, costs and tax"
+            sameMarket={tx("Long-only against the market of the same region, after decay, costs and tax")}
           />
         </div>
       </details>
@@ -108,6 +111,7 @@ function RegionTable({ cards }: { cards: FactorEvidenceCard[] }) {
 
 /** The evidence that decides whether the monthly plan's factor tilt may receive money. */
 export function FactorPremiaCard() {
+  const tx = useTx();
   const { data, isLoading, error } = useQuery({ queryKey: ["factor-premia"], queryFn: getFactorPremia });
 
   // The API lists each region's latest run, gating region first.
@@ -122,30 +126,26 @@ export function FactorPremiaCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Factor premia: the tilt's evidence</CardTitle>
+        <CardTitle className="text-base">{tx("Factor premia: the tilt's evidence")}</CardTitle>
         <CardDescription>
-          Pre-registered value, momentum, quality-style, low-volatility and size portfolios on the JKP data (top vs bottom third, within
-          country and month). A strategy passes with at least 20 years of data, a Newey-West t ≥ 2, a positive return
-          after its publication year, and a positive long-only return over the market after a 58 % decay haircut, factor
-          ETF costs and German tax. Only a pass on the world markets can unlock the tilt on "This month", because the
-          tilt would be a world factor ETF.
+          {tx("Pre-registered value, momentum, quality-style, low-volatility and size portfolios on the JKP data (top vs bottom third, within country and month). A strategy passes with at least 20 years of data, a Newey-West t ≥ 2, a positive return after its publication year, and a positive long-only return over the market after a 58 % decay haircut, factor ETF costs and German tax. Only a pass on the world markets can unlock the tilt on \"This month\", because the tilt would be a world factor ETF.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : error ? (
-          <p className="text-sm text-danger">{error instanceof Error ? error.message : "Failed to load"}</p>
+          <p className="text-sm text-danger">{error instanceof Error ? error.message : tx("Failed to load")}</p>
         ) : regions.length === 0 ? (
           <div className="space-y-2 text-sm text-text-secondary">
-            <p>The study has not been run yet. On the app LXC:</p>
+            <p>{tx("The study has not been run yet. On the app LXC:")}</p>
             <pre className="overflow-x-auto rounded-md bg-surface-2 p-2 text-xs">{RUN_COMMAND}</pre>
           </div>
         ) : (
           <div className="space-y-5">
             {worldMissing && (
               <div className="space-y-2 text-sm text-text-secondary">
-                <p>No world run yet, so the tilt stays locked. On the app LXC:</p>
+                <p>{tx("No world run yet, so the tilt stays locked. On the app LXC:")}</p>
                 <pre className="overflow-x-auto rounded-md bg-surface-2 p-2 text-xs">{RUN_COMMAND}</pre>
               </div>
             )}

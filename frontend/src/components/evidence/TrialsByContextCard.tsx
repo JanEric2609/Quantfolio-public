@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { formatNumber } from "../../lib/format";
+import { useTx, fill } from "../../lib/pageText";
 /** Every row behind N, by context, on one scale: exact counts and their share of N. */
 export function TrialsByContextCard({
   byContext,
@@ -10,13 +11,14 @@ export function TrialsByContextCard({
   acTrials: number;
   resolved: number;
 }) {
+  const tx = useTx();
   const rows = Object.entries(byContext).map(([ctx, n]) => ({
     key: ctx,
-    label: ctx === "discover_legacy" ? "Discover factor scoring (until 28 Sep 2026)" : ctx,
+    label: ctx === "discover_legacy" ? tx("Discover factor scoring (until 28 Sep 2026)") : ctx,
     n,
   }));
   if (acTrials > 0) {
-    rows.push({ key: "ac_trial_ledger", label: "Discover factor scoring (until 28 Sep 2026)", n: acTrials });
+    rows.push({ key: "ac_trial_ledger", label: tx("Discover factor scoring (until 28 Sep 2026)"), n: acTrials });
   }
   rows.sort((a, b) => b.n - a.n);
   const top = Math.max(...rows.map((r) => r.n), 1);
@@ -24,11 +26,8 @@ export function TrialsByContextCard({
   return (
     <Card data-testid="trials-by-context">
       <CardHeader>
-        <CardTitle className="text-base">Trials by family</CardTitle>
-        <CardDescription>
-          Where search breadth has been spent. The rows add up to N = {formatNumber(resolved, { digits: 0 })}, the total
-          over every family; each gate deflates only by the families it draws from.
-        </CardDescription>
+        <CardTitle className="text-base">{tx("Trials by family")}</CardTitle>
+        <CardDescription>{fill(tx("Where search breadth has been spent. The rows add up to N = {resolved}, the total over every family; each gate deflates only by the families it draws from."), { resolved: formatNumber(resolved, { digits: 0 }) })}</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="space-y-2">

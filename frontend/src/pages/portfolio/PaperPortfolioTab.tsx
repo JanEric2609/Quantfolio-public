@@ -14,8 +14,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Skeleton } from "../../components/ui/skeleton";
 import { Button } from "../../components/ui/button";
 import { PaperRunCard } from "./components/PaperRunCard";
+import { useTx, fill } from "../../lib/pageText";
 
 export function PaperPortfolioTab() {
+  const tx = useTx();
   const summary = useQuery({
     queryKey: ["paper-portfolio"],
     queryFn: () => api<PaperPortfolioSummary>("/api/paper-portfolio/"),
@@ -35,40 +37,40 @@ export function PaperPortfolioTab() {
     () => [
       {
         accessorKey: "ticker",
-        header: "Ticker",
+        header: tx("Ticker"),
         cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span>,
       },
-      { accessorKey: "name", header: "Name" },
+      { accessorKey: "name", header: tx("Name") },
       {
         accessorKey: "asset_type",
-        header: "Asset type",
+        header: tx("Asset type"),
         cell: ({ row }) => <Badge variant="secondary">{row.original.asset_type}</Badge>,
       },
       {
         accessorKey: "quantity",
-        header: "Quantity",
+        header: tx("Quantity"),
         cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(row.original.quantity, { decimals: 4 })}</span>,
       },
       {
         accessorKey: "avg_buy_price",
-        header: "Avg Buy",
+        header: tx("Avg Buy"),
         cell: ({ row }) => formatCurrency(row.original.avg_buy_price, { currency: row.original.currency }),
       },
       {
         accessorKey: "current_price",
-        header: "Current Price",
+        header: tx("Current Price"),
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.current_price != null ? formatCurrency(row.original.current_price, { currency: row.original.currency }) : "—"}
             {row.original.priced === false && (
-              <Badge variant="warning" className="ml-1 text-[10px]" title="No EUR price today: valued at cost">at cost</Badge>
+              <Badge variant="warning" className="ml-1 text-[10px]" title={tx("No EUR price today: valued at cost")}>{tx("at cost")}</Badge>
             )}
           </span>
         ),
       },
       {
         accessorKey: "market_value",
-        header: "Market Value",
+        header: tx("Market Value"),
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
             {row.original.market_value != null ? formatCurrency(row.original.market_value, { currency: row.original.currency }) : "—"}
@@ -77,7 +79,7 @@ export function PaperPortfolioTab() {
       },
       {
         accessorKey: "unrealized_pnl",
-        header: "Unrealized P&L",
+        header: tx("Unrealized P&L"),
         cell: ({ row }) => {
           const pnl = row.original.unrealized_pnl;
           if (pnl == null) return "—";
@@ -88,7 +90,7 @@ export function PaperPortfolioTab() {
       },
       {
         accessorKey: "return_pct",
-        header: "Return %",
+        header: tx("Return %"),
         cell: ({ row }) => {
           const pct = row.original.return_pct;
           if (pct == null) return "—";
@@ -97,55 +99,55 @@ export function PaperPortfolioTab() {
       },
       {
         accessorKey: "weight_pct",
-        header: "Weight %",
+        header: tx("Weight %"),
         cell: ({ row }) => <span className="font-mono tabular-nums">{formatPercent(row.original.weight_pct)}</span>,
       },
     ],
-    []
+    [tx]
   );
 
   const tradesColumns: ColumnDef<PaperTrade>[] = useMemo(
     () => [
       {
         accessorKey: "date",
-        header: "Date",
+        header: tx("Date"),
         cell: ({ row }) => formatDate(row.original.date),
       },
       {
         accessorKey: "ticker",
-        header: "Ticker",
+        header: tx("Ticker"),
         cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span>,
       },
       {
         accessorKey: "side",
-        header: "Side",
+        header: tx("Side"),
         cell: ({ row }) => (
           <Badge variant={row.original.side === "buy" ? "success" : "danger"}>{row.original.side.toUpperCase()}</Badge>
         ),
       },
       {
         accessorKey: "quantity",
-        header: "Quantity",
+        header: tx("Quantity"),
         cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(row.original.quantity, { decimals: 4 })}</span>,
       },
       {
         accessorKey: "price",
-        header: "Price",
+        header: tx("Price"),
         cell: ({ row }) => formatCurrency(row.original.price),
       },
       {
         accessorKey: "value",
-        header: "Value",
+        header: tx("Value"),
         cell: ({ row }) => formatCurrency(row.original.value),
       },
       {
         accessorKey: "fee",
-        header: "Fee",
+        header: tx("Fee"),
         cell: ({ row }) => (row.original.fee != null ? formatCurrency(row.original.fee) : "—"),
       },
       {
         accessorKey: "confidence",
-        header: "Confidence",
+        header: tx("Confidence"),
         cell: ({ row }) =>
           row.original.confidence != null ? (
             <span className="font-mono tabular-nums">{formatPercent(row.original.confidence)}</span>
@@ -155,16 +157,16 @@ export function PaperPortfolioTab() {
       },
       {
         accessorKey: "rationale",
-        header: "Rationale",
+        header: tx("Rationale"),
         cell: ({ row }) => row.original.rationale ?? "—",
       },
     ],
-    []
+    [tx]
   );
 
   const backLink = (
     <Link to="/paper" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary">
-      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Paper books
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />{" "}{tx("Paper books")}
     </Link>
   );
 
@@ -174,8 +176,8 @@ export function PaperPortfolioTab() {
         {backLink}
         <Card>
           <CardContent className="flex items-center justify-between gap-3 pt-6">
-            <div className="text-sm text-danger">Failed to load paper portfolio data.</div>
-            <Button variant="outline" size="sm" onClick={() => { summary.refetch(); holdings.refetch(); trades.refetch(); }}>Retry</Button>
+            <div className="text-sm text-danger">{tx("Failed to load paper portfolio data.")}</div>
+            <Button variant="outline" size="sm" onClick={() => { summary.refetch(); holdings.refetch(); trades.refetch(); }}>{tx("Retry")}</Button>
           </CardContent>
         </Card>
       </div>
@@ -191,24 +193,24 @@ export function PaperPortfolioTab() {
         </div>
       ) : s && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiTile label="Total Value" value={formatCurrency(s.total_value, { currency: s.currency })} />
-          <KpiTile label="Cash Balance" value={formatCurrency(s.cash_balance, { currency: s.currency })} />
-          <KpiTile label="Securities Value" value={formatCurrency(s.securities_value, { currency: s.currency })} />
+          <KpiTile label={tx("Total Value")} value={formatCurrency(s.total_value, { currency: s.currency })} />
+          <KpiTile label={tx("Cash Balance")} value={formatCurrency(s.cash_balance, { currency: s.currency })} />
+          <KpiTile label={tx("Securities Value")} value={formatCurrency(s.securities_value, { currency: s.currency })} />
           <KpiTile
-            label="Total Return"
+            label={tx("Total Return")}
             value={formatPercent(s.total_return_pct, { signed: true })}
             tone={s.total_return_pct < 0 ? "bad" : s.total_return_pct > 0 ? "good" : "neutral"}
           />
           <KpiTile
-            label="Sharpe (annualised)"
+            label={tx("Sharpe (annualised)")}
             value={
               s.history_days != null && !annualisedSample(s.history_days).enough
                 ? TOO_EARLY
                 : s.sharpe != null ? formatNumber(s.sharpe, { decimals: 2 }) : "—"
             }
           />
-          <KpiTile label="Max Drawdown" value={s.max_drawdown != null ? formatPercent(s.max_drawdown) : "—"} {...(s.max_drawdown != null ? { tone: "bad" as const } : {})} />
-          <KpiTile label="Holdings" value={s.holding_count} />
+          <KpiTile label={tx("Max Drawdown")} value={s.max_drawdown != null ? formatPercent(s.max_drawdown) : "—"} {...(s.max_drawdown != null ? { tone: "bad" as const } : {})} />
+          <KpiTile label={tx("Holdings")} value={s.holding_count} />
           <KpiTile label="Trades" value={s.trade_count} />
         </div>
       )}
@@ -221,12 +223,12 @@ export function PaperPortfolioTab() {
       )}
 
       {s?.history_days != null && (
-        <p className="text-xs text-text-secondary">Sharpe: {annualisedSample(s.history_days).note}.</p>
+        <p className="text-xs text-text-secondary">{fill(tx("Sharpe: {note}."), { note: annualisedSample(s.history_days).note })}</p>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Holdings</CardTitle>
+          <CardTitle className="text-base">{tx("Holdings")}</CardTitle>
         </CardHeader>
         <CardContent>
           {holdings.isLoading ? (
@@ -237,7 +239,7 @@ export function PaperPortfolioTab() {
               columns={holdingsColumns}
               enableFilter
               csvFilename="paper-holdings.csv"
-              emptyState="No paper holdings yet. Add a simulated trade to get started."
+              emptyState={tx("No paper holdings yet. Add a simulated trade to get started.")}
             />
           )}
         </CardContent>
@@ -256,7 +258,7 @@ export function PaperPortfolioTab() {
               columns={tradesColumns}
               enableFilter
               csvFilename="paper-trades.csv"
-              emptyState="No trades yet."
+              emptyState={tx("No trades yet.")}
             />
           )}
         </CardContent>

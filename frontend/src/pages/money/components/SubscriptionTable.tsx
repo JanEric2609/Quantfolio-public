@@ -6,6 +6,7 @@ import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
 import { formatCurrency, formatDate } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 export interface SubscriptionRow {
   id: string;
@@ -34,35 +35,36 @@ export function SubscriptionTable({ data, categories = {}, onMarkPaid, onToggleA
   rightSlot?: React.ReactNode;
   loading?: boolean;
 }) {
+  const tx = useTx();
   const columns: ColumnDef<SubscriptionRow>[] = useMemo(() => [
-    { accessorKey: "name", header: "Name" },
-    { accessorKey: "amount", header: "Amount", cell: (c) => {
+    { accessorKey: "name", header: tx("Name") },
+    { accessorKey: "amount", header: tx("Amount"), cell: (c) => {
       const row = c.row.original;
       return formatCurrency(Number(row.amount), { currency: row.currency });
     }},
-    { id: "monthly", header: "Monthly", cell: (c) => formatCurrency(monthlyAmount(c.row.original), { currency: c.row.original.currency }) },
-    { accessorKey: "billing_cycle", header: "Cycle", cell: (c) => <Badge variant="secondary">{c.getValue() as string}</Badge> },
-    { accessorKey: "category_id", header: "Category", cell: (c) => categories[c.getValue() as string] ?? "Uncategorized" },
-    { accessorKey: "next_due_date", header: "Next Due", cell: (c) => formatDate(c.getValue() as string) },
+    { id: "monthly", header: tx("Monthly"), cell: (c) => formatCurrency(monthlyAmount(c.row.original), { currency: c.row.original.currency }) },
+    { accessorKey: "billing_cycle", header: tx("Cycle"), cell: (c) => <Badge variant="secondary">{c.getValue() as string}</Badge> },
+    { accessorKey: "category_id", header: tx("Category"), cell: (c) => categories[c.getValue() as string] ?? "Uncategorized" },
+    { accessorKey: "next_due_date", header: tx("Next Due"), cell: (c) => formatDate(c.getValue() as string) },
     {
       id: "active",
-      header: "Status",
-      cell: (c) => <div className="flex items-center gap-2"><Switch checked={c.row.original.active} onCheckedChange={() => onToggleActive?.(c.row.original)} /><span>{c.row.original.active ? "Active" : "Paused"}</span></div>,
+      header: tx("Status"),
+      cell: (c) => <div className="flex items-center gap-2"><Switch checked={c.row.original.active} onCheckedChange={() => onToggleActive?.(c.row.original)} /><span>{c.row.original.active ? tx("Active") : tx("Paused")}</span></div>,
     },
     {
       id: "actions",
       header: "",
       cell: (c) => (
         <div className="flex gap-1">
-          {onMarkPaid && <Button variant="ghost" size="sm" onClick={() => onMarkPaid(c.row.original.id)}>Paid</Button>}
-          {onDelete && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm">Delete</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete subscription?</AlertDialogTitle><AlertDialogDescription>This removes the subscription schedule.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => onDelete(c.row.original.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
+          {onMarkPaid && <Button variant="ghost" size="sm" onClick={() => onMarkPaid(c.row.original.id)}>{tx("Paid")}</Button>}
+          {onDelete && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm">{tx("Delete")}</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tx("Delete subscription?")}</AlertDialogTitle><AlertDialogDescription>{tx("This removes the subscription schedule.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => onDelete(c.row.original.id)}>{tx("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
         </div>
       ),
     },
-  ], [categories, onMarkPaid, onToggleActive, onDelete]);
+  ], [categories, onMarkPaid, onToggleActive, onDelete, tx]);
 
   if (loading) {
-    return <div className="text-sm text-text-muted py-8 text-center">Loading subscriptions…</div>;
+    return <div className="text-sm text-text-muted py-8 text-center">{tx("Loading subscriptions…")}</div>;
   }
 
   return (
@@ -70,7 +72,7 @@ export function SubscriptionTable({ data, categories = {}, onMarkPaid, onToggleA
       data={data}
       columns={columns}
       enableFilter
-      emptyState={<span className="text-text-muted">No subscriptions.</span>}
+      emptyState={<span className="text-text-muted">{tx("No subscriptions.")}</span>}
       rightSlot={rightSlot}
       csvFilename="subscriptions.csv"
     />

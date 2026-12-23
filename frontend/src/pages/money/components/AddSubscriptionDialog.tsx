@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../../components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { useTx } from "../../../lib/pageText";
 
 const subscriptionSchema = z.object({
   name: z.string().trim().min(1, "Name required"),
@@ -35,6 +36,7 @@ export function AddSubscriptionDialog({ categories, onSave, open, onOpenChange, 
   initialValues?: Partial<SubscriptionFormData>;
   pending?: boolean;
 }) {
+  const tx = useTx();
   const [innerOpen, setInnerOpen] = useState(false);
   const actualOpen = open ?? innerOpen;
   const setOpen = onOpenChange ?? setInnerOpen;
@@ -49,16 +51,16 @@ export function AddSubscriptionDialog({ categories, onSave, open, onOpenChange, 
   return (
     <Dialog open={actualOpen} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Add Subscription</Button>
+        <Button size="sm"><Plus className="h-4 w-4 mr-1" />{" "}{tx("Add Subscription")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Subscription</DialogTitle>
+          <DialogTitle>{tx("Add Subscription")}</DialogTitle>
         </DialogHeader>
         <Form {...form}><form className="grid gap-3" onSubmit={form.handleSubmit(handleSubmit)}>
-          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>Amount</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="currency" render={({ field }) => <FormItem><FormLabel>Currency</FormLabel><Select value={field.value} onValueChange={field.onChange}>
+          <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>{tx("Name")}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>{tx("Amount")}</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="currency" render={({ field }) => <FormItem><FormLabel>{tx("Currency")}</FormLabel><Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="EUR">EUR</SelectItem>
@@ -67,27 +69,27 @@ export function AddSubscriptionDialog({ categories, onSave, open, onOpenChange, 
               <SelectItem value="CHF">CHF</SelectItem>
             </SelectContent>
           </Select><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="billing_cycle" render={({ field }) => <FormItem><FormLabel>Billing cycle</FormLabel><Select value={field.value} onValueChange={field.onChange}>
+          <FormField control={form.control} name="billing_cycle" render={({ field }) => <FormItem><FormLabel>{tx("Billing cycle")}</FormLabel><Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="weekly">Weekly</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-              <SelectItem value="quarterly">Quarterly</SelectItem>
-              <SelectItem value="annual">Annual</SelectItem>
+              <SelectItem value="weekly">{tx("Weekly")}</SelectItem>
+              <SelectItem value="monthly">{tx("Monthly")}</SelectItem>
+              <SelectItem value="quarterly">{tx("Quarterly")}</SelectItem>
+              <SelectItem value="annual">{tx("Annual")}</SelectItem>
             </SelectContent>
           </Select><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="next_due_date" render={({ field }) => <FormItem><FormLabel>Next due</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="category_id" render={({ field }) => <FormItem><FormLabel>Category</FormLabel><Select value={field.value} onValueChange={field.onChange}>
-            <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+          <FormField control={form.control} name="next_due_date" render={({ field }) => <FormItem><FormLabel>{tx("Next due")}</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="category_id" render={({ field }) => <FormItem><FormLabel>{tx("Category")}</FormLabel><Select value={field.value} onValueChange={field.onChange}>
+            <SelectTrigger><SelectValue placeholder={tx("Category")} /></SelectTrigger>
             <SelectContent>
               {categories.map((c) => (
                 <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
               ))}
             </SelectContent>
           </Select><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="payment_method" render={({ field }) => <FormItem><FormLabel>Payment method</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-          <FormField control={form.control} name="notes" render={({ field }) => <FormItem><FormLabel>Notes</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-          <DialogFooter><Button type="submit" disabled={pending}>{pending ? "Saving..." : "Save"}</Button></DialogFooter>
+          <FormField control={form.control} name="payment_method" render={({ field }) => <FormItem><FormLabel>{tx("Payment method")}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={form.control} name="notes" render={({ field }) => <FormItem><FormLabel>{tx("Notes")}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+          <DialogFooter><Button type="submit" disabled={pending}>{pending ? tx("Saving...") : tx("Save")}</Button></DialogFooter>
         </form></Form>
       </DialogContent>
     </Dialog>

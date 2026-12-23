@@ -1,4 +1,5 @@
 import { categoryIcon } from "./categoryIcons";
+import { useTx } from "../../../lib/pageText";
 
 export interface CategoryChipItem {
   id: string;
@@ -12,8 +13,9 @@ export function CategoryChips({ categories, disabled, onSelect }: {
   disabled?: boolean;
   onSelect: (categoryId: string) => void;
 }) {
+  const tx = useTx();
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Categories">
+    <div className="grid grid-cols-3 gap-2" role="group" aria-label={tx("Categories")}>
       {categories.map((category) => {
         const Icon = categoryIcon(category.icon);
         return (

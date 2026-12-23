@@ -8,6 +8,7 @@ import { DataTable } from "../../../components/composed/DataTable";
 import { BrokerBadge, BrokerFilterToggle, brokerOf, matchesBroker, useBrokerFilter } from "../../../components/portfolio/BrokerFilter";
 import { api, type WealthSummary } from "../../../lib/api";
 import { formatCurrency, formatDateTime } from "../../../lib/format";
+import { useTx, trNow } from "../../../lib/pageText";
 
 type Account = WealthSummary["accounts"][number];
 
@@ -29,18 +30,18 @@ export function depotSecuritiesValue(account: Account, accounts: Account[], posi
 
 function buildColumns(accounts: Account[], positions: Position[]): ColumnDef<Account>[] {
   return [
-  { accessorKey: "name", header: "Name" },
+  { accessorKey: "name", header: trNow("Name") },
   {
     accessorKey: "source",
-    header: "Source",
+    header: trNow("Source"),
     cell: ({ row }) =>
       brokerOf(row.original.source) ? <BrokerBadge source={row.original.source} /> : <Badge variant="secondary">{row.original.source}</Badge>,
   },
-  { accessorKey: "institution", header: "Institution", cell: ({ row }) => row.original.institution ?? "-" },
-  { accessorKey: "type", header: "Type" },
+  { accessorKey: "institution", header: trNow("Institution"), cell: ({ row }) => row.original.institution ?? "-" },
+  { accessorKey: "type", header: trNow("Type") },
   {
     accessorKey: "balance",
-    header: "Balance",
+    header: trNow("Balance"),
     cell: ({ row }) => {
       const account = row.original;
       if (account.type === "depot") {
@@ -56,11 +57,12 @@ function buildColumns(accounts: Account[], positions: Position[]): ColumnDef<Acc
       return <span className="font-mono">{formatCurrency(account.balance, { currency: account.currency })}</span>;
     },
   },
-  { accessorKey: "last_synced", header: "Last synced", cell: ({ row }) => formatDateTime(row.original.last_synced) },
+  { accessorKey: "last_synced", header: trNow("Last synced"), cell: ({ row }) => formatDateTime(row.original.last_synced) },
   ];
 }
 
 export function AccountsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
+  const tx = useTx();
   const accounts = useQuery({ queryKey: ["portfolio-accounts"], queryFn: () => api<Account[]>("/api/portfolio/accounts") });
   const wealth = useQuery({ queryKey: ["wealth"], queryFn: () => api<WealthSummary>("/api/portfolio/wealth") });
   const columns = useMemo(
@@ -79,13 +81,13 @@ export function AccountsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
           </div>
         ) : accounts.isError ? (
           <div className="flex items-center justify-between gap-3">
-            <div className="text-sm text-danger">Failed to load accounts.</div>
-            <button onClick={() => accounts.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">Retry</button>
+            <div className="text-sm text-danger">{tx("Failed to load accounts.")}</div>
+            <button onClick={() => accounts.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{tx("Retry")}</button>
           </div>
         ) : (
           <div className="space-y-3">
             <BrokerFilterToggle brokers={brokerFilter.brokers} value={brokerFilter.filter} onChange={brokerFilter.setFilter} />
-            <DataTable data={shown} columns={columns} enableFilter csvFilename="portfolio-accounts.csv" rightSlot={rightSlot} emptyState="No connected accounts yet." />
+            <DataTable data={shown} columns={columns} enableFilter csvFilename="portfolio-accounts.csv" rightSlot={rightSlot} emptyState={tx("No connected accounts yet.")} />
           </div>
         )}
       </CardContent>

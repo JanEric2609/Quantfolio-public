@@ -10,6 +10,7 @@ import type { TrustCall, TrustTypeKey } from "../../lib/api";
 import { fmtDay, fmtPct, fmtPp, outcomeText } from "./trustFormat";
 import { useTrustCalls } from "./useTrust";
 import { Table } from "../../components/ui/table";
+import { useTx, fill } from "../../lib/pageText";
 
 const PAGE_SIZE = 25;
 const FILTERS: { key: TrustTypeKey | null; label: string }[] = [
@@ -28,22 +29,24 @@ function statedText(call: TrustCall): string {
 }
 
 function HitMark({ hit }: { hit: boolean }) {
+  const tx = useTx();
   return hit ? (
     <span className="inline-flex items-center gap-1 text-success">
       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-      Hit
+      {tx("Hit")}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 text-danger">
       <X className="h-3.5 w-3.5" aria-hidden="true" />
-      Miss
+      {tx("Miss")}
     </span>
   );
 }
 
 function CallCards({ calls }: { calls: TrustCall[] }) {
+  const tx = useTx();
   return (
-    <ul className="space-y-2 sm:hidden" aria-label="Resolved calls">
+    <ul className="space-y-2 sm:hidden" aria-label={tx("Resolved calls")}>
       {calls.map((c) => (
         <li key={`${c.type}-${c.id}`}>
           <Card className="space-y-1 p-3 text-sm">
@@ -53,16 +56,16 @@ function CallCards({ calls }: { calls: TrustCall[] }) {
             </div>
             <p className="text-xs text-text-secondary">{c.call}</p>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-              <dt className="text-text-muted">Stated</dt>
+              <dt className="text-text-muted">{tx("Stated")}</dt>
               <dd className="text-right font-mono tabular-nums">{statedText(c)}</dd>
-              <dt className="text-text-muted">Outcome</dt>
+              <dt className="text-text-muted">{tx("Outcome")}</dt>
               <dd className="text-right font-mono tabular-nums">{outcomeText(c)}</dd>
-              <dt className="text-text-muted">Your ETF</dt>
+              <dt className="text-text-muted">{tx("Your ETF")}</dt>
               <dd className="text-right font-mono tabular-nums">{c.benchmark_outcome != null ? fmtPp(c.benchmark_outcome) : "—"}</dd>
-              <dt className="text-text-muted">Excess</dt>
+              <dt className="text-text-muted">{tx("Excess")}</dt>
               <dd className="text-right font-mono tabular-nums">{c.excess != null ? fmtPp(c.excess) : "—"}</dd>
             </dl>
-            <p className="text-[11px] text-text-muted">Resolved {fmtDay(c.resolved_at)}</p>
+            <p className="text-[11px] text-text-muted">{fill(tx("Resolved {resolved_at}"), { resolved_at: fmtDay(c.resolved_at) })}</p>
           </Card>
         </li>
       ))}
@@ -71,19 +74,20 @@ function CallCards({ calls }: { calls: TrustCall[] }) {
 }
 
 function CallsTable({ calls }: { calls: TrustCall[] }) {
+  const tx = useTx();
   return (
     <div className="hidden overflow-x-auto rounded-md border border-border sm:block">
       <Table className="w-full text-sm">
-        <caption className="sr-only">Resolved calls, newest first</caption>
+        <caption className="sr-only">{tx("Resolved calls, newest first")}</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-text-muted">
-            <th scope="col" className="px-3 py-2">Resolved</th>
+            <th scope="col" className="px-3 py-2">{tx("Resolved")}</th>
             <th scope="col" className="px-3 py-2">Call</th>
-            <th scope="col" className="px-3 py-2">Stated</th>
-            <th scope="col" className="px-3 py-2 text-right">Outcome</th>
-            <th scope="col" className="px-3 py-2 text-right">Your ETF</th>
-            <th scope="col" className="px-3 py-2 text-right">Excess</th>
-            <th scope="col" className="px-3 py-2">Result</th>
+            <th scope="col" className="px-3 py-2">{tx("Stated")}</th>
+            <th scope="col" className="px-3 py-2 text-right">{tx("Outcome")}</th>
+            <th scope="col" className="px-3 py-2 text-right">{tx("Your ETF")}</th>
+            <th scope="col" className="px-3 py-2 text-right">{tx("Excess")}</th>
+            <th scope="col" className="px-3 py-2">{tx("Result")}</th>
           </tr>
         </thead>
         <tbody>
@@ -112,13 +116,14 @@ function CallsTable({ calls }: { calls: TrustCall[] }) {
 }
 
 function WorstMisses({ calls }: { calls: TrustCall[] }) {
+  const tx = useTx();
   if (calls.length === 0) return null;
   return (
     <section aria-labelledby="worst-misses" className="space-y-2">
       <h2 id="worst-misses" className="text-sm font-semibold text-text-primary">
-        Worst misses
+        {tx("Worst misses")}
       </h2>
-      <p className="text-xs text-text-secondary">The calls that did worst against simply holding your ETF.</p>
+      <p className="text-xs text-text-secondary">{tx("The calls that did worst against simply holding your ETF.")}</p>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {calls.map((c) => (
           <li key={`${c.type}-${c.id}`}>
@@ -127,9 +132,7 @@ function WorstMisses({ calls }: { calls: TrustCall[] }) {
                 <span className="font-semibold text-text-primary">{c.subject}</span>
                 <span className="font-mono tabular-nums text-danger">{fmtPp(c.excess)}</span>
               </div>
-              <p className="text-xs text-text-secondary">
-                {c.call} · resolved {fmtDay(c.resolved_at)}
-              </p>
+              <p className="text-xs text-text-secondary">{fill(tx("{call} · resolved {resolved_at}"), { call: c.call, resolved_at: fmtDay(c.resolved_at) })}</p>
             </Card>
           </li>
         ))}
@@ -139,6 +142,7 @@ function WorstMisses({ calls }: { calls: TrustCall[] }) {
 }
 
 export function CallsTab() {
+  const tx = useTx();
   const [params, setParams] = useSearchParams();
   const raw = params.get("type");
   const type = (FILTERS.find((f) => f.key === raw)?.key ?? null) as TrustTypeKey | null;
@@ -163,7 +167,7 @@ export function CallsTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Prediction type" className="flex flex-wrap items-center gap-1">
+        <div role="group" aria-label={tx("Prediction type")} className="flex flex-wrap items-center gap-1">
           {FILTERS.map((f) => (
             <Button
               key={f.label}
@@ -177,28 +181,28 @@ export function CallsTab() {
             </Button>
           ))}
         </div>
-        <Badge variant="outline" className="gap-1.5" title="Calls are stored when made and never rewritten.">
+        <Badge variant="outline" className="gap-1.5" title={tx("Calls are stored when made and never rewritten.")}>
           <Lock className="h-3 w-3" aria-hidden="true" />
-          Frozen at issue time
+          {tx("Frozen at issue time")}
         </Badge>
       </div>
 
       {query.isLoading ? (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading resolved calls">
+        <div className="space-y-2" aria-busy="true" aria-label={tx("Loading resolved calls")}>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-12 w-full rounded-md" />
           ))}
         </div>
       ) : query.isError || !data ? (
         <ErrorState
-          title="Couldn't load the resolved calls"
+          title={tx("Couldn't load the resolved calls")}
           body={query.error instanceof Error ? query.error.message : undefined}
           onRetry={() => query.refetch()}
         />
       ) : data.total === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title="No resolved calls yet"
+          title={tx("No resolved calls yet")}
           description={
             "Calls appear here once their horizon has passed and they have been scored against your ETF. " +
             `Discover ideas and advisor trades resolve after ${data?.horizon_days ? `${data.horizon_days} trading days` : "their horizon"}.`
@@ -208,9 +212,7 @@ export function CallsTab() {
         <>
           {page === 0 ? <WorstMisses calls={data.worst_misses} /> : null}
           <section aria-labelledby="all-calls" className="space-y-2">
-            <h2 id="all-calls" className="text-sm font-semibold text-text-primary">
-              Resolved calls ({data.total})
-            </h2>
+            <h2 id="all-calls" className="text-sm font-semibold text-text-primary">{fill(tx("Resolved calls ({total})"), { total: data.total })}</h2>
             <CallCards calls={data.items} />
             <CallsTable calls={data.items} />
             <div className="flex items-center justify-between text-xs text-text-secondary">
@@ -219,7 +221,7 @@ export function CallsTab() {
               </span>
               <div className="flex gap-2">
                 <Button type="button" size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                  Newer
+                  {tx("Newer")}
                 </Button>
                 <Button
                   type="button"
@@ -228,7 +230,7 @@ export function CallsTab() {
                   disabled={data.offset + data.items.length >= data.total}
                   onClick={() => setPage(page + 1)}
                 >
-                  Older
+                  {tx("Older")}
                 </Button>
               </div>
             </div>

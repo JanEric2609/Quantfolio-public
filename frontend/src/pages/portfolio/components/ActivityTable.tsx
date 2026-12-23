@@ -9,6 +9,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { DataTable } from "../../../components/composed/DataTable";
 import { Input } from "../../../components/ui/input";
 import { SourceLabel } from "../../../components/portfolio/BrokerFilter";
+import { useTx } from "../../../lib/pageText";
 
 const _SKELETON_COUNT = 5;
 
@@ -25,6 +26,7 @@ const columns: ColumnDef<PortfolioActivity>[] = [
 ];
 
 export function ActivityTable() {
+  const tx = useTx();
   const activity = useQuery({ queryKey: ["portfolio-activity"], queryFn: () => api<PortfolioActivity[]>("/api/portfolio/activity") });
   const [ticker, setTicker] = useState("");
   const [account, setAccount] = useState("");
@@ -37,19 +39,19 @@ export function ActivityTable() {
   return (
     <Card><CardContent className="space-y-3 pt-6">
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        <Input value={ticker} onChange={(event) => setTicker(event.target.value)} placeholder="Ticker or ISIN filter" />
-        <Input value={account} onChange={(event) => setAccount(event.target.value)} placeholder="Account or source filter" />
-        <Input value={from} onChange={(event) => setFrom(event.target.value)} type="date" aria-label="Activity from date" />
+        <Input value={ticker} onChange={(event) => setTicker(event.target.value)} placeholder={tx("Ticker or ISIN filter")} />
+        <Input value={account} onChange={(event) => setAccount(event.target.value)} placeholder={tx("Account or source filter")} />
+        <Input value={from} onChange={(event) => setFrom(event.target.value)} type="date" aria-label={tx("Activity from date")} />
       </div>
       {activity.isLoading ? (
         <div className="space-y-3">{[...Array(_SKELETON_COUNT)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
       ) : activity.isError ? (
         <div className="flex items-center justify-between gap-3">
-          <div className="text-sm text-danger">Failed to load activity data.</div>
-          <button onClick={() => activity.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">Retry</button>
+          <div className="text-sm text-danger">{tx("Failed to load activity data.")}</div>
+          <button onClick={() => activity.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{tx("Retry")}</button>
         </div>
       ) : (
-        <DataTable data={rows} columns={columns} csvFilename="portfolio-activity.csv" enableFilter emptyState="No activity matches the filters." />
+        <DataTable data={rows} columns={columns} csvFilename="portfolio-activity.csv" enableFilter emptyState={tx("No activity matches the filters.")} />
       )}
     </CardContent></Card>
   );

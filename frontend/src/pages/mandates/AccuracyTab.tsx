@@ -9,6 +9,7 @@ import { formatPercent } from "../../lib/format";
 import { api, type MandateAccuracy } from "../../lib/api";
 import { MANDATES, portfolioOf, type MandatesOutletContext } from "./mandateContext";
 import { Table } from "../../components/ui/table";
+import { useTx, fill } from "../../lib/pageText";
 
 type Row = { label: string; value: (a: MandateAccuracy) => string; tone?: (a: MandateAccuracy) => string };
 
@@ -29,6 +30,7 @@ const ROWS: Row[] = [
 
 /** Both mandates' outcome accuracy in one table. */
 export function AccuracyTab() {
+  const tx = useTx();
   const { portfolios, portfoliosLoading } = useOutletContext<MandatesOutletContext>();
   const cols = MANDATES.map((m) => ({ mandate: m, portfolio: portfolioOf(portfolios, m) }));
   const results = useQueries({
@@ -47,8 +49,8 @@ export function AccuracyTab() {
     return (
       <EmptyState
         icon={Target}
-        title="No scored decisions yet"
-        description="Decisions are scored once their horizon matures — the weekly scoring job sets a hit/miss/partial verdict."
+        title={tx("No scored decisions yet")}
+        description={tx("Decisions are scored once their horizon matures — the weekly scoring job sets a hit/miss/partial verdict.")}
       />
     );
   }
@@ -62,11 +64,9 @@ export function AccuracyTab() {
         <Table className="w-full text-sm" data-testid="mandate-accuracy">
           <thead>
             <tr className="border-b border-border text-left text-xs text-text-muted">
-              <th className="py-2 pl-4 pr-3 font-normal">Decisions</th>
+              <th className="py-2 pl-4 pr-3 font-normal">{tx("Decisions")}</th>
               {cols.map((c) => (
-                <th key={c.mandate} className="py-2 pr-4 text-right font-semibold text-text-primary">
-                  Mandate {c.mandate}
-                </th>
+                <th key={c.mandate} className="py-2 pr-4 text-right font-semibold text-text-primary">{fill(tx("Mandate {mandate}"), { mandate: c.mandate })}</th>
               ))}
             </tr>
           </thead>
@@ -76,7 +76,7 @@ export function AccuracyTab() {
                 <td className="py-2 pl-4 pr-3 text-text-secondary">{row.label}</td>
                 {data.map((d, i) => (
                   <td key={cols[i].mandate} className={`py-2 pr-4 text-right font-mono tabular-nums ${d && row.tone ? row.tone(d) : ""}`}>
-                    {d ? row.value(d) : cols[i].portfolio ? "—" : "not created"}
+                    {d ? row.value(d) : cols[i].portfolio ? "—" : tx("not created")}
                   </td>
                 ))}
               </tr>
@@ -84,8 +84,8 @@ export function AccuracyTab() {
           </tbody>
         </Table>
       </Card>
-      {notes.length > 0 && <p className="text-xs text-text-secondary">Hit rate: {notes.join(" · ")}.</p>}
-      <p className="text-[11px] text-text-muted">Estimate · not financial advice.</p>
+      {notes.length > 0 && <p className="text-xs text-text-secondary">{fill(tx("Hit rate: {n}."), { n: notes.join(" · ") })}</p>}
+      <p className="text-[11px] text-text-muted">{tx("Estimate · not financial advice.")}</p>
     </div>
   );
 }

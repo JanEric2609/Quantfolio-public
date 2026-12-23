@@ -10,10 +10,12 @@ import { HistoricStressCard } from "./components/risk/HistoricStressCard";
 import { AssetTypeCard, ConcentrationCard, CurrencyCard } from "./components/risk/RiskExposure";
 import { ReturnBasisNote, RiskMetrics } from "./components/risk/RiskMetrics";
 import { useRiskAssessment } from "./useRisk";
+import { useTx } from "../../lib/pageText";
 
 function RiskSkeleton() {
+  const tx = useTx();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading risk">
+    <div className="space-y-4" aria-busy="true" aria-label={tx("Loading risk")}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="h-24 w-full rounded-md" />
@@ -31,13 +33,14 @@ function RiskSkeleton() {
  * ETFs. Replaces the risk half of the old Verification page.
  */
 export function RiskTab() {
+  const tx = useTx();
   const risk = useRiskAssessment();
 
   if (risk.isLoading) return <RiskSkeleton />;
   if (risk.isError || !risk.data) {
     return (
       <ErrorState
-        title="Couldn't load the risk view"
+        title={tx("Couldn't load the risk view")}
         body={risk.error instanceof Error ? risk.error.message : undefined}
         onRetry={() => risk.refetch()}
       />
@@ -50,8 +53,8 @@ export function RiskTab() {
     return (
       <EmptyState
         icon={Briefcase}
-        title="No holdings to assess yet"
-        description="Add holdings, or sync your broker, and risk appears here: VaR, drawdown, concentration and currency exposure."
+        title={tx("No holdings to assess yet")}
+        description={tx("Add holdings, or sync your broker, and risk appears here: VaR, drawdown, concentration and currency exposure.")}
       />
     );
   }
@@ -61,10 +64,10 @@ export function RiskTab() {
       <section aria-labelledby="risk-returns" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="risk-returns" className="text-sm font-semibold text-text-primary">
-            Loss and drawdown
+            {tx("Loss and drawdown")}
           </h2>
           <Link to="/quantlab/risk" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-            Advanced risk in Quant Lab
+            {tx("Advanced risk in Quant Lab")}
             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
           </Link>
         </div>

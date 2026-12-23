@@ -16,6 +16,7 @@ import { TabNav } from "../../components/composed/TabNav";
 import { HoldingsNewsTab } from "./components/HoldingsNewsTab";
 import { FeedManager } from "./components/FeedManager";
 import { RefreshCw, Rss } from "lucide-react";
+import { useTx, fill } from "../../lib/pageText";
 
 // Macro is a filter on the scored news, not a tab of its own; the filters sit
 // inside the one tab they apply to.
@@ -27,6 +28,7 @@ const NEWS_TABS = [
 ];
 
 export function NewsPage() {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<NewsItem | null>(null);
@@ -71,16 +73,16 @@ export function NewsPage() {
       const symbols = data?.symbols?.length ?? 0;
       const failed = data?.failed?.length ?? 0;
       if (created > 0) {
-        toast.success(`Refresh complete: ${created} new items from ${symbols} symbols`);
+        toast.success(fill(tx("Refresh complete: {created} new items from {symbols} symbols"), { created, symbols }));
       } else if (failed > 0) {
-        toast.warning(`Refresh complete but no new items. ${failed} symbol(s) had issues.`);
+        toast.warning(fill(tx("Refresh complete but no new items. {failed} symbol(s) had issues."), { failed }));
       } else {
-        toast.info("Refresh complete: no new items found");
+        toast.info(tx("Refresh complete: no new items found"));
       }
     },
     onError: (error) => {
-      toast.error("Refresh failed", {
-        description: error instanceof Error ? error.message : "Unknown error",
+      toast.error(tx("Refresh failed"), {
+        description: error instanceof Error ? error.message : tx("Unknown error"),
       });
     },
   });
@@ -88,12 +90,12 @@ export function NewsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="News"
-        subtitle="Headlines on your holdings and watchlist."
+        title={tx("News")}
+        subtitle={tx("Headlines on your holdings and watchlist.")}
         actions={
           <div className="flex items-center gap-3">
             <Link to="/trust/verdict" className="hidden text-xs text-text-secondary hover:text-accent hover:underline sm:inline">
-              How headlines moved prices
+              {tx("How headlines moved prices")}
             </Link>
             {refreshResult && (
               <div className="hidden sm:flex items-center gap-2 text-xs">
@@ -114,23 +116,23 @@ export function NewsPage() {
             )}
             <Button variant="accent" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
               <RefreshCw className="h-4 w-4 mr-1" />
-              {refresh.isPending ? "Refreshing..." : "Refresh"}
+              {refresh.isPending ? tx("Refreshing...") : tx("Refresh")}
             </Button>
           </div>
         }
       />
       <div className="metric-grid gap-3">
-        <KpiTile label="Recent Items" value={String(news.data?.length ?? 0)} />
-        <KpiTile label="Macro Flags" value={String((news.data ?? []).filter((i) => i.is_macro).length)} tone="warn" />
-        <KpiTile label="My symbols" value={String(status.data?.portfolio_symbols?.length ?? 0)} />
+        <KpiTile label={tx("Recent Items")} value={String(news.data?.length ?? 0)} />
+        <KpiTile label={tx("Macro Flags")} value={String((news.data ?? []).filter((i) => i.is_macro).length)} tone="warn" />
+        <KpiTile label={tx("My symbols")} value={String(status.data?.portfolio_symbols?.length ?? 0)} />
         <KpiTile
-          label="Last Refresh"
+          label={tx("Last Refresh")}
           value={status.data?.latest_fetched_at ? formatDateTime(status.data.latest_fetched_at) : "Never"}
           tone={status.data?.latest_fetched_at ? "good" : "warn"}
         />
       </div>
       <Tabs value={tab}>
-        <TabNav tabs={NEWS_TABS} ariaLabel="News sections" defaultParam="all" className="mb-4" />
+        <TabNav tabs={NEWS_TABS} ariaLabel={tx("News sections")} defaultParam="all" className="mb-4" />
         <TabsContent value="all" className="space-y-4">
           <NewsFilters
             ticker={ticker}
@@ -156,8 +158,8 @@ export function NewsPage() {
             </div>
           ) : news.isError ? (
             <div className="rounded-md bg-destructive/10 p-4 text-sm text-destructive flex items-center justify-between">
-              <span>Failed to load news</span>
-              <Button variant="outline" size="sm" onClick={() => news.refetch()}>Retry</Button>
+              <span>{tx("Failed to load news")}</span>
+              <Button variant="outline" size="sm" onClick={() => news.refetch()}>{tx("Retry")}</Button>
             </div>
           ) : (
             <NewsGrid items={news.data ?? []} onSelect={(item) => setSelected(item)} />
@@ -187,20 +189,19 @@ export function NewsPage() {
 }
 
 function RssFeedTab({ data, isLoading }: { data?: RssFeedResponse; isLoading: boolean }) {
+  const tx = useTx();
   if (isLoading) {
-    return <div className="p-4 text-sm text-text-secondary">Loading RSS feeds...</div>;
+    return <div className="p-4 text-sm text-text-secondary">{tx("Loading RSS feeds...")}</div>;
   }
 
   if (!data) {
-    return <div className="p-4 text-sm text-text-secondary">No RSS data available</div>;
+    return <div className="p-4 text-sm text-text-secondary">{tx("No RSS data available")}</div>;
   }
 
   if (data.errors.length > 0) {
     return (
       <div className="space-y-4">
-        <div className="rounded-md bg-warn/10 p-3 text-sm text-warn">
-          Some feeds had errors: {data.errors.slice(0, 3).join("; ")}
-        </div>
+        <div className="rounded-md bg-warn/10 p-3 text-sm text-warn">{fill(tx("Some feeds had errors: {n}"), { n: data.errors.slice(0, 3).join("; ") })}</div>
         <RssFeedList items={data.items} />
       </div>
     );
@@ -210,8 +211,9 @@ function RssFeedTab({ data, isLoading }: { data?: RssFeedResponse; isLoading: bo
 }
 
 function RssFeedList({ items }: { items: RssFeedResponse["items"] }) {
+  const tx = useTx();
   if (items.length === 0) {
-    return <div className="p-4 text-sm text-text-secondary">No RSS items found</div>;
+    return <div className="p-4 text-sm text-text-secondary">{tx("No RSS items found")}</div>;
   }
 
   return (

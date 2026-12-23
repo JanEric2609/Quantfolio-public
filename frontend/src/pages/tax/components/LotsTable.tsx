@@ -1,4 +1,4 @@
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, type TaxLot } from "../../../lib/api";
@@ -32,9 +32,9 @@ export function LotsTable({ onRowClick }: { onRowClick?: (lot: TaxLot) => void }
     mutationFn: () => api<{ created: number }>("/api/tax/lots/seed-from-activity", { method: "POST" }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["tax", "lots"] });
-      toast.success(`Seeded ${data.created} lots from activity ledger`);
+      toast.success(fill(tx("Seeded {created} lots from activity ledger"), { created: data.created }));
     },
-    onError: (err: Error) => toast.error(`Failed to seed lots: ${err.message}`),
+    onError: (err: Error) => toast.error(fill(tx("Failed to seed lots: {message}"), { message: err.message })),
   });
 
   const items = lots.data?.items ?? [];

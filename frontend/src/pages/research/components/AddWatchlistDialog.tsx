@@ -29,7 +29,7 @@ export function AddWatchlistDialog() {
     mutationFn: (values: WatchlistForm) => api("/api/portfolio/watchlist", { method: "POST", body: JSON.stringify({ ...values, ticker: values.ticker.toUpperCase(), name: values.name || values.ticker.toUpperCase() }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["watchlist"] });
-      toast.success("Watchlist item added");
+      toast.success(tx("Watchlist item added"));
       form.reset();
       setOpen(false);
     },

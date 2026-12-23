@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Form } from "../../../components/ui/form";
 import { HoldingFormFields } from "./HoldingFormFields";
 import { holdingDefaults, holdingSchema, type HoldingFormData } from "./holdingSchema";
+import { useTx } from "../../../lib/pageText";
 
 export function AddHoldingDialog({ initialValues }: { initialValues?: Partial<HoldingFormData> }) {
+  const tx = useTx();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const form = useForm<HoldingFormData>({ resolver: zodResolver(holdingSchema), defaultValues: { ...holdingDefaults, ...initialValues } });
@@ -22,7 +24,7 @@ export function AddHoldingDialog({ initialValues }: { initialValues?: Partial<Ho
       queryClient.invalidateQueries({ queryKey: ["wealth"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-activity"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-snapshots"] });
-      toast.success("Holding added");
+      toast.success(tx("Holding added"));
       form.reset({ ...holdingDefaults, ...initialValues });
       setOpen(false);
     },
@@ -30,12 +32,12 @@ export function AddHoldingDialog({ initialValues }: { initialValues?: Partial<Ho
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button><Plus className="h-4 w-4" />Add holding</Button></DialogTrigger>
+      <DialogTrigger asChild><Button><Plus className="h-4 w-4" />{tx("Add holding")}</Button></DialogTrigger>
       <DialogContent aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Add holding</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tx("Add holding")}</DialogTitle></DialogHeader>
         <Form {...form}><form className="space-y-4" onSubmit={form.handleSubmit((values) => create.mutate(values))}>
           <HoldingFormFields form={form} />
-          <DialogFooter><Button type="submit" disabled={create.isPending}>{create.isPending ? "Adding..." : "Add holding"}</Button></DialogFooter>
+          <DialogFooter><Button type="submit" disabled={create.isPending}>{create.isPending ? tx("Adding...") : tx("Add holding")}</Button></DialogFooter>
         </form></Form>
       </DialogContent>
     </Dialog>

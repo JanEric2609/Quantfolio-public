@@ -1,5 +1,6 @@
 import type { NewsItem } from "../../../lib/api";
 import { NewsCard } from "./NewsCard";
+import { useTx } from "../../../lib/pageText";
 
 interface NewsGridProps {
   items: NewsItem[];
@@ -7,10 +8,11 @@ interface NewsGridProps {
 }
 
 export function NewsGrid({ items, onSelect }: NewsGridProps) {
+  const tx = useTx();
   if (!items.length) {
     return (
       <div className="rounded-md border border-border bg-surface-2 p-8 text-center text-sm text-text-muted">
-        No news items match the current filters.
+        {tx("No news items match the current filters.")}
       </div>
     );
   }

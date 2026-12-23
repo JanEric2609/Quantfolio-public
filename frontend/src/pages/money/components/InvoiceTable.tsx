@@ -6,6 +6,7 @@ import { Button } from "../../../components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
 import { EditInvoiceDialog, type InvoiceFormData } from "./AddInvoiceDialog";
 import { formatCurrency, formatDate } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 export interface InvoiceRow {
   id: string;
@@ -26,23 +27,24 @@ export function InvoiceTable({ data, onMarkPaid, onMarkUnpaid, onDelete, onEdit,
   rightSlot?: React.ReactNode;
   loading?: boolean;
 }) {
+  const tx = useTx();
   const columns: ColumnDef<InvoiceRow>[] = useMemo(() => [
-    { accessorKey: "issuer", header: "Issuer" },
-    { accessorKey: "amount", header: "Amount", cell: (c) => {
+    { accessorKey: "issuer", header: tx("Issuer") },
+    { accessorKey: "amount", header: tx("Amount"), cell: (c) => {
       const row = c.row.original;
       return formatCurrency(Number(row.amount), { currency: row.currency });
     }},
-    { accessorKey: "due_date", header: "Due", cell: (c) => formatDate(c.getValue() as string) },
+    { accessorKey: "due_date", header: tx("Due"), cell: (c) => formatDate(c.getValue() as string) },
     {
       id: "paid",
-      header: "Status",
+      header: tx("Status"),
       cell: (c) => c.row.original.paid
-        ? <Badge variant="success">Paid</Badge>
-        : <Badge variant="warning">Open</Badge>,
+        ? <Badge variant="success">{tx("Paid")}</Badge>
+        : <Badge variant="warning">{tx("Open::status")}</Badge>,
     },
     {
       id: "days_overdue",
-      header: "Overdue",
+      header: tx("Overdue"),
       cell: (c) => {
         const row = c.row.original;
         if (row.paid || !row.due_date) return <span className="text-text-muted">—</span>;
@@ -57,18 +59,18 @@ export function InvoiceTable({ data, onMarkPaid, onMarkUnpaid, onDelete, onEdit,
       cell: (c) => (
         <div className="flex gap-1">
           {c.row.original.paid
-            ? onMarkUnpaid && <Button variant="ghost" size="sm" onClick={() => onMarkUnpaid(c.row.original.id)}>Reopen</Button>
-            : onMarkPaid && <Button variant="ghost" size="sm" onClick={() => onMarkPaid(c.row.original.id)}>Paid</Button>
+            ? onMarkUnpaid && <Button variant="ghost" size="sm" onClick={() => onMarkUnpaid(c.row.original.id)}>{tx("Reopen")}</Button>
+            : onMarkPaid && <Button variant="ghost" size="sm" onClick={() => onMarkPaid(c.row.original.id)}>{tx("Paid")}</Button>
           }
           {onEdit && <EditInvoiceDialog invoice={{ ...c.row.original, due_date: c.row.original.due_date ?? "", notes: c.row.original.notes ?? "" }} onSave={onEdit} />}
-          {onDelete && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm">Delete</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete invoice?</AlertDialogTitle><AlertDialogDescription>This removes the invoice record.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => onDelete(c.row.original.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
+          {onDelete && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm">{tx("Delete")}</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tx("Delete invoice?")}</AlertDialogTitle><AlertDialogDescription>{tx("This removes the invoice record.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => onDelete(c.row.original.id)}>{tx("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
         </div>
       ),
     },
-  ], [onMarkPaid, onMarkUnpaid, onDelete, onEdit]);
+  ], [onMarkPaid, onMarkUnpaid, onDelete, onEdit, tx]);
 
   if (loading) {
-    return <div className="text-sm text-text-muted py-8 text-center">Loading invoices…</div>;
+    return <div className="text-sm text-text-muted py-8 text-center">{tx("Loading invoices…")}</div>;
   }
 
   return (
@@ -76,7 +78,7 @@ export function InvoiceTable({ data, onMarkPaid, onMarkUnpaid, onDelete, onEdit,
       data={data}
       columns={columns}
       enableFilter
-      emptyState={<span className="text-text-muted">No invoices.</span>}
+      emptyState={<span className="text-text-muted">{tx("No invoices.")}</span>}
       rightSlot={rightSlot}
       csvFilename="invoices.csv"
     />

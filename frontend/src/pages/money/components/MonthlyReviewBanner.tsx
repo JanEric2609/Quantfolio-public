@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { MonthlyReviewDialog } from "./MonthlyReviewDialog";
+import { useTx } from "../../../lib/pageText";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -13,6 +14,7 @@ function dismissKey(year: number, month: number) {
 }
 
 export function MonthlyReviewBanner() {
+  const tx = useTx();
   const today = new Date();
   const targetYear = today.getFullYear();
   const targetMonth = today.getMonth() + 1;
@@ -35,14 +37,13 @@ export function MonthlyReviewBanner() {
     <>
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-4 text-sm">
         <span>
-          Review <span className="font-medium">{MONTH_NAMES[reviewMonth - 1]}</span>? Adjust targets, clear up
-          uncategorized spend, and check in on sinking funds.
+          {tx("Review")}{" "}<span className="font-medium">{MONTH_NAMES[reviewMonth - 1]}</span>{tx("? Adjust targets, clear up uncategorized spend, and check in on sinking funds.")}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           <Button size="sm" onClick={() => setDialogOpen(true)}>
-            Review
+            {tx("Review")}
           </Button>
-          <Button size="sm" variant="ghost" className="h-11 w-11 p-0 sm:h-7 sm:w-7" aria-label="Dismiss review prompt" onClick={dismiss}>
+          <Button size="sm" variant="ghost" className="h-11 w-11 p-0 sm:h-7 sm:w-7" aria-label={tx("Dismiss review prompt")} onClick={dismiss}>
             <X className="h-4 w-4" />
           </Button>
         </div>

@@ -54,7 +54,7 @@ export function PasteTab() {
               <Textarea className="min-h-48" value={content} onChange={e => setContent(e.target.value)} placeholder={tx("Paste a TradingAgents Markdown/text report")} />
             </div>
             <Button type="submit" disabled={createReport.isPending}>
-              {createReport.isPending ? "Saving..." : "Save Report"}
+              {createReport.isPending ? tx("Saving...") : tx("Save Report")}
             </Button>
           </form>
         </CardContent>

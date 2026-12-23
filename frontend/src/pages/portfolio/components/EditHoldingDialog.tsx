@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Form } from "../../../components/ui/form";
 import { HoldingFormFields } from "./HoldingFormFields";
 import { holdingSchema, type HoldingFormData } from "./holdingSchema";
+import { useTx } from "../../../lib/pageText";
 
 const valuesFor = (holding: Holding): Partial<HoldingFormData> => ({
   ticker: holding.ticker ?? "",
@@ -22,6 +23,7 @@ const valuesFor = (holding: Holding): Partial<HoldingFormData> => ({
 });
 
 export function EditHoldingDialog({ holding, open, onOpenChange }: { holding: Holding; open: boolean; onOpenChange: (next: boolean) => void }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [current] = useState(holding);
   const form = useForm<HoldingFormData>({ resolver: zodResolver(holdingSchema), defaultValues: valuesFor(current) });
@@ -33,10 +35,10 @@ export function EditHoldingDialog({ holding, open, onOpenChange }: { holding: Ho
       queryClient.invalidateQueries({ queryKey: ["wealth"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-activity"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-snapshots"] });
-      toast.success("Holding updated");
+      toast.success(tx("Holding updated"));
       onOpenChange(false);
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>Edit holding</DialogTitle></DialogHeader><Form {...form}><form className="space-y-4" onSubmit={form.handleSubmit((values) => update.mutate(values))}><HoldingFormFields form={form} /><DialogFooter><Button type="submit" disabled={update.isPending}>Save</Button></DialogFooter></form></Form></DialogContent></Dialog>;
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{tx("Edit holding")}</DialogTitle></DialogHeader><Form {...form}><form className="space-y-4" onSubmit={form.handleSubmit((values) => update.mutate(values))}><HoldingFormFields form={form} /><DialogFooter><Button type="submit" disabled={update.isPending}>{tx("Save")}</Button></DialogFooter></form></Form></DialogContent></Dialog>;
 }

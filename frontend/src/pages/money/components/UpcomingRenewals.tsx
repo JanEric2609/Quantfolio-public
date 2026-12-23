@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Badge } from "../../../components/ui/badge";
 import { formatCurrency, formatDate } from "../../../lib/format";
+import { useTx } from "../../../lib/pageText";
 
 interface RenewalItem {
   id: string;
@@ -11,11 +12,12 @@ interface RenewalItem {
 }
 
 export function UpcomingRenewals({ items }: { items: RenewalItem[] }) {
+  const tx = useTx();
   if (items.length === 0) return null;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm font-medium">Upcoming Renewals</CardTitle>
+        <CardTitle className="text-sm font-medium">{tx("Upcoming Renewals")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {items.map((item) => {
@@ -29,7 +31,7 @@ export function UpcomingRenewals({ items }: { items: RenewalItem[] }) {
               </div>
               <div className="flex items-center gap-2">
                 <span className="tabular-nums">{formatCurrency(Number(item.amount), { currency: item.currency })}</span>
-                {days <= 3 && <Badge variant="danger" className="text-xs">{days <= 0 ? "Overdue" : `${days}d`}</Badge>}
+                {days <= 3 && <Badge variant="danger" className="text-xs">{days <= 0 ? tx("Overdue") : `${days}d`}</Badge>}
                 {days > 3 && days <= 14 && <Badge variant="warning" className="text-xs">{days}d</Badge>}
               </div>
             </div>

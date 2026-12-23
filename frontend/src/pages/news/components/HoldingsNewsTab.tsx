@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type NewsItem, type NewsRefreshResult } from "../../../lib/api";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useTx } from "../../../lib/pageText";
 
 interface Props {
   symbols: string[];
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function HoldingsNewsTab({ symbols, onSelect, refreshResult }: Props) {
+  const tx = useTx();
   const [expanded, setExpanded] = useState(true);
 
   const okCount = refreshResult?.symbols_detail.filter((d) => d.status === "ok").length ?? 0;
@@ -21,7 +23,7 @@ export function HoldingsNewsTab({ symbols, onSelect, refreshResult }: Props) {
     <div className="space-y-6">
       {symbols.length === 0 && (
         <p className="text-muted-foreground text-sm">
-          No portfolio symbols resolved yet. Run a news refresh first.
+          {tx("No portfolio symbols resolved yet. Run a news refresh first.")}
         </p>
       )}
 
@@ -32,7 +34,7 @@ export function HoldingsNewsTab({ symbols, onSelect, refreshResult }: Props) {
             onClick={() => setExpanded((v) => !v)}
           >
             <div className="flex items-center gap-3 text-sm">
-              <span className="font-medium">Refresh Status</span>
+              <span className="font-medium">{tx("Refresh Status")}</span>
               <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-xs text-success">
                 {okCount} succeeded
               </span>
@@ -95,6 +97,7 @@ export function HoldingsNewsTab({ symbols, onSelect, refreshResult }: Props) {
 }
 
 function StatusBadge({ status }: { status: "ok" | "skipped" | "failed" }) {
+  const tx = useTx();
   if (status === "ok") {
     return (
       <span className="inline-flex items-center rounded-full bg-success/10 px-1.5 py-0.5 text-xs text-success">
@@ -105,13 +108,13 @@ function StatusBadge({ status }: { status: "ok" | "skipped" | "failed" }) {
   if (status === "skipped") {
     return (
       <span className="inline-flex items-center rounded-full bg-warn/10 px-1.5 py-0.5 text-xs text-warn">
-        Skipped
+        {tx("Skipped")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center rounded-full bg-danger/10 px-1.5 py-0.5 text-xs text-danger">
-      Failed
+      {tx("Failed")}
     </span>
   );
 }
@@ -125,6 +128,7 @@ function HoldingNewsSection({
   onSelect: (item: NewsItem) => void;
   detail?: { status: "ok" | "skipped" | "failed"; items: number; provider: string; message: string };
 }) {
+  const tx = useTx();
   const { data = [] } = useQuery({
     queryKey: ["news", "ticker", ticker],
     queryFn: () => api<NewsItem[]>(`/api/news?ticker=${encodeURIComponent(ticker)}`),
@@ -149,7 +153,7 @@ function HoldingNewsSection({
       </div>
       {data.length === 0 && hasFailed && (
         <p className="text-xs text-text-muted">
-          {detail?.message || "No news available for this symbol."}
+          {detail?.message || tx("No news available for this symbol.")}
         </p>
       )}
       {data.length > 0 && (

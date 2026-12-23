@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { formatCurrency } from "../../../lib/format";
 import { Metric } from "../../../components/Metric";
+import { useTx } from "../../../lib/pageText";
 
 interface BufferMetric {
   buffer_amount: number;
@@ -10,6 +11,7 @@ interface BufferMetric {
 }
 
 export function BufferMetricCard() {
+  const tx = useTx();
   const buffer = useQuery({
     queryKey: ["budget-buffer"],
     queryFn: () => api<BufferMetric>("/api/budget/buffer"),
@@ -21,7 +23,7 @@ export function BufferMetricCard() {
 
   return (
     <Metric
-      label="Buffer (days of spending ahead)"
+      label={tx("Buffer (days of spending ahead)")}
       value={value}
       tone={tone}
     />

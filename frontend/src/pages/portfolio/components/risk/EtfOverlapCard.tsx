@@ -4,6 +4,7 @@ import { api } from "../../../../lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../../components/ui/card";
 import { Skeleton } from "../../../../components/ui/skeleton";
 import { formatPercent } from "../../../../lib/format";
+import { useTx } from "../../../../lib/pageText";
 
 export interface EtfOverlapPair {
   etf_a: string;
@@ -30,6 +31,7 @@ function shade(overlap: number): string {
 
 /** Every pair of your ETFs as a grid, so the one that duplicates another stands out at a glance. */
 function OverlapHeatmap({ pairs }: { pairs: EtfOverlapPair[] }) {
+  const tx = useTx();
   const names = [...new Set(pairs.flatMap((p) => [p.etf_a, p.etf_b]))];
   if (names.length < 2) return null;
   const by = new Map<string, number>();
@@ -38,7 +40,7 @@ function OverlapHeatmap({ pairs }: { pairs: EtfOverlapPair[] }) {
     by.set(`${p.etf_b}|${p.etf_a}`, p.overlap);
   }
   return (
-    <div className="overflow-x-auto" role="table" aria-label="Overlap between each pair of your ETFs">
+    <div className="overflow-x-auto" role="table" aria-label={tx("Overlap between each pair of your ETFs")}>
       <div role="row" className="flex">
         <div role="columnheader" className="w-24 shrink-0" />
         {names.map((n) => (
@@ -69,6 +71,7 @@ function OverlapHeatmap({ pairs }: { pairs: EtfOverlapPair[] }) {
 
 /** How much of one ETF you already own through another, worst pairs first. */
 export function EtfOverlapCard() {
+  const tx = useTx();
   const q = useQuery({
     queryKey: ["etf", "portfolio-overlap"],
     queryFn: () => api<PortfolioEtfOverlap>("/api/etf/portfolio/overlap"),
@@ -78,15 +81,15 @@ export function EtfOverlapCard() {
   return (
     <Card data-testid="etf-overlap">
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">Overlap between your ETFs</CardTitle>
+        <CardTitle className="text-sm font-medium text-text-secondary">{tx("Overlap between your ETFs")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
         {q.isLoading ? (
           <Skeleton className="h-24 w-full rounded-md" />
         ) : q.isError ? (
-          <p role="alert" className="text-xs text-text-muted">The overlap could not be loaded. Reload to try again.</p>
+          <p role="alert" className="text-xs text-text-muted">{tx("The overlap could not be loaded. Reload to try again.")}</p>
         ) : pairs.length === 0 ? (
-          <p className="text-xs text-text-muted">{q.data?.message ?? "Needs two ETFs with known holdings."}</p>
+          <p className="text-xs text-text-muted">{q.data?.message ?? tx("Needs two ETFs with known holdings.")}</p>
         ) : (
           <>
             <OverlapHeatmap pairs={q.data?.details ?? []} />
@@ -105,12 +108,10 @@ export function EtfOverlapCard() {
             </ul>
             {pairs[0] && pairs[0].overlap >= 0.6 ? (
               <p className="text-xs text-text-secondary">
-                {pairs[0].etf_b} mostly buys what {pairs[0].etf_a} already holds ({formatPercent(pairs[0].overlap, { digits: 0 })}). Before adding to both, check
-                the target in <Link to="/portfolio/drift" className="text-accent hover:underline">Targets and drift</Link>; this month&apos;s money
-                is planned in <Link to="/plan" className="text-accent hover:underline">This month</Link>.
+                {pairs[0].etf_b}{" "}{tx("mostly buys what")}{" "}{pairs[0].etf_a}{" "}{tx("already holds (")}{formatPercent(pairs[0].overlap, { digits: 0 })}{tx("). Before adding to both, check the target in")}{" "}<Link to="/portfolio/drift" className="text-accent hover:underline">{tx("Targets and drift")}</Link>{tx("; this month's money is planned in")}{" "}<Link to="/plan" className="text-accent hover:underline">{tx("This month")}</Link>.
               </p>
             ) : (
-              <p className="text-xs text-text-muted">A high share means the second ETF mostly buys what you already hold.</p>
+              <p className="text-xs text-text-muted">{tx("A high share means the second ETF mostly buys what you already hold.")}</p>
             )}
           </>
         )}

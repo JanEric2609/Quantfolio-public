@@ -52,7 +52,7 @@ export function GenerateTab() {
             </div>
           </div>
           <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-            {generate.isPending ? "Generating..." : "Generate"}
+            {generate.isPending ? tx("Generating...") : tx("Generate")}
           </Button>
         </CardContent>
       </Card>

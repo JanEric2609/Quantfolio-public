@@ -1,6 +1,7 @@
 import { Delete } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { formatCurrency } from "../../../lib/format";
+import { useTx, fill } from "../../../lib/pageText";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"] as const;
 
@@ -16,6 +17,7 @@ export function rawToAmount(raw: string): number {
 const MAX_DIGITS = 9;
 
 export function Numpad({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const tx = useTx();
   const press = (key: string) => {
     if (key === "") return;
     if (key === "back") {
@@ -28,7 +30,7 @@ export function Numpad({ value, onChange }: { value: string; onChange: (next: st
   };
 
   return (
-    <div className="grid grid-cols-3 gap-2" role="group" aria-label="Amount numpad">
+    <div className="grid grid-cols-3 gap-2" role="group" aria-label={tx("Amount numpad")}>
       {KEYS.map((key, i) =>
         key === "" ? (
           <div key={i} />
@@ -39,7 +41,7 @@ export function Numpad({ value, onChange }: { value: string; onChange: (next: st
             variant="outline"
             size="icon"
             className="h-16 w-full text-xl"
-            aria-label={key === "back" ? "Backspace" : `Digit ${key}`}
+            aria-label={key === "back" ? tx("Backspace") : fill(tx("Digit {key}"), { key })}
             onClick={() => press(key)}
           >
             {key === "back" ? <Delete className="h-5 w-5" /> : key}

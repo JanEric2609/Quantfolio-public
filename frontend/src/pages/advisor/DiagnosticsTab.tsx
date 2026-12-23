@@ -11,6 +11,7 @@ import type {
   AdvisorDiagnosticStatus,
   AdvisorDiagnosticsReport,
 } from "../../lib/api";
+import { useTx, fill } from "../../lib/pageText";
 
 const STATUS_ICON: Record<AdvisorDiagnosticStatus, typeof CheckCircle2> = {
   ok: CheckCircle2,
@@ -39,6 +40,7 @@ function StatusIcon({ status }: { status: AdvisorDiagnosticStatus }) {
 }
 
 function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: number }) {
+  const tx = useTx();
   const [open, setOpen] = useState(check.status === "fail");
   const Chevron = open ? ChevronDown : ChevronRight;
 
@@ -61,7 +63,7 @@ function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: numb
           </span>
           <span className="block text-xs text-text-secondary mt-0.5">{check.detail}</span>
           {check.remedy && check.status !== "ok" && (
-            <span className="block text-xs text-text-muted mt-1">Fix: {check.remedy}</span>
+            <span className="block text-xs text-text-muted mt-1">{fill(tx("Fix: {remedy}"), { remedy: check.remedy })}</span>
           )}
         </span>
         <Chevron className="h-4 w-4 shrink-0 text-text-muted mt-0.5" aria-hidden />
@@ -76,6 +78,7 @@ function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: numb
 }
 
 export function DiagnosticsTab() {
+  const tx = useTx();
   const [probeLlm, setProbeLlm] = useState(false);
 
   const query = useQuery({
@@ -85,12 +88,12 @@ export function DiagnosticsTab() {
   });
 
   if (query.isLoading) {
-    return <Card className="p-6 text-sm text-text-muted">Running diagnostics…</Card>;
+    return <Card className="p-6 text-sm text-text-muted">{tx("Running diagnostics…")}</Card>;
   }
   if (query.isError || !query.data) {
     return (
       <Card className="p-6 text-sm text-danger">
-        Diagnostics failed to load: {(query.error as Error)?.message ?? "unknown error"}
+        {tx("Diagnostics failed to load:")}{" "}{(query.error as Error)?.message ?? tx("unknown error")}
       </Card>
     );
   }
@@ -104,13 +107,13 @@ export function DiagnosticsTab() {
           <div className="flex items-start gap-3">
             <StatusIcon status={report.status} />
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">Loop health</h3>
+              <h3 className="text-sm font-semibold text-text-primary">{tx("Loop health")}</h3>
               <p className="text-sm text-text-secondary mt-0.5">{report.summary}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="success">{report.counts.ok} ok</Badge>
                 <Badge variant="warning">{report.counts.warn} warning</Badge>
                 <Badge variant="danger">{report.counts.fail} blocked</Badge>
-                <Badge variant="secondary">{report.counts.skipped} not checked</Badge>
+                <Badge variant="secondary">{fill(tx("{skipped} not checked"), { skipped: report.counts.skipped })}</Badge>
                 <span className="text-text-muted">checked {formatDateTime(report.generated_at)}</span>
               </div>
             </div>
@@ -121,10 +124,10 @@ export function DiagnosticsTab() {
               size="sm"
               onClick={() => setProbeLlm((v) => !v)}
             >
-              {probeLlm ? "LLM probe on" : "Probe LLM"}
+              {probeLlm ? tx("LLM probe on") : tx("Probe LLM")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => query.refetch()} disabled={query.isFetching}>
-              {query.isFetching ? "Checking…" : "Re-run"}
+              {query.isFetching ? tx("Checking…") : tx("Re-run")}
             </Button>
           </div>
         </div>
@@ -132,13 +135,13 @@ export function DiagnosticsTab() {
         {report.blocking.length > 0 && (
           <div className="mt-4 rounded border border-danger/40 bg-danger/5 p-3">
             <h4 className="text-xs font-semibold text-danger mb-1">
-              Fix these in order — each one starves everything below it
+              {tx("Fix these in order — each one starves everything below it")}
             </h4>
             <ol className="list-decimal pl-4 text-xs text-text-secondary space-y-1">
               {report.blocking.map((b) => (
                 <li key={b.key}>
                   <span className="font-medium text-text-primary">{b.label}</span> — {b.detail}
-                  {b.remedy && <span className="block text-text-muted">Fix: {b.remedy}</span>}
+                  {b.remedy && <span className="block text-text-muted">{fill(tx("Fix: {remedy}"), { remedy: b.remedy })}</span>}
                 </li>
               ))}
             </ol>
@@ -150,13 +153,13 @@ export function DiagnosticsTab() {
         {report.pending?.length > 0 && (
           <div className="mt-3 rounded border border-border bg-surface-raised/60 p-3">
             <h4 className="text-xs font-semibold text-text-secondary mb-1">
-              Waiting on data that has not matured yet — nothing to fix here
+              {tx("Waiting on data that has not matured yet — nothing to fix here")}
             </h4>
             <ul className="list-disc pl-4 text-xs text-text-muted space-y-1">
               {report.pending.map((p) => (
                 <li key={p.key}>
                   <span className="font-medium text-text-secondary">{p.label}</span> — {p.detail}
-                  {p.expected_on && <span className="block">Expected: {p.expected_on}</span>}
+                  {p.expected_on && <span className="block">{fill(tx("Expected: {expected_on}"), { expected_on: p.expected_on })}</span>}
                 </li>
               ))}
             </ul>
@@ -165,8 +168,8 @@ export function DiagnosticsTab() {
       </Card>
 
       <Card className="p-6">
-        <h3 className="text-sm font-semibold text-text-primary mb-1">Pipeline stages</h3>
-        <div className="mb-3 flex gap-1" role="img" aria-label="One segment per pipeline stage, in execution order">
+        <h3 className="text-sm font-semibold text-text-primary mb-1">{tx("Pipeline stages")}</h3>
+        <div className="mb-3 flex gap-1" role="img" aria-label={tx("One segment per pipeline stage, in execution order")}>
           {report.checks.map((c) => (
             <span
               key={c.key}
@@ -177,7 +180,7 @@ export function DiagnosticsTab() {
             />
           ))}
         </div>
-        <p className="text-xs text-text-muted mb-2">Execution order, left to right. Open a stage for its raw numbers.</p>
+        <p className="text-xs text-text-muted mb-2">{tx("Execution order, left to right. Open a stage for its raw numbers.")}</p>
         <ul>
           {report.checks.map((check, i) => (
             <CheckRow key={check.key} check={check} index={i} />

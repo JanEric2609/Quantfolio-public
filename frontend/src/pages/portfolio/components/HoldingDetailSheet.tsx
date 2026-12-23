@@ -11,8 +11,10 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../../components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
 import { EditHoldingDialog } from "./EditHoldingDialog";
+import { useTx, fill } from "../../../lib/pageText";
 
 export function HoldingDetailSheet({ holding, onOpenChange }: { holding: Holding | null; onOpenChange: (open: boolean) => void }) {
+  const tx = useTx();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const history = useQuery({
@@ -32,7 +34,7 @@ export function HoldingDetailSheet({ holding, onOpenChange }: { holding: Holding
       queryClient.invalidateQueries({ queryKey: ["wealth"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-activity"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-snapshots"] });
-      toast.success("Holding deleted");
+      toast.success(tx("Holding deleted"));
       onOpenChange(false);
     },
     onError: (error: Error) => toast.error(error.message),
@@ -49,31 +51,31 @@ export function HoldingDetailSheet({ holding, onOpenChange }: { holding: Holding
             </SheetHeader>
             <div className="mt-6 space-y-5">
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <Info label="Quantity" value={formatNumber(Number(holding.quantity), { digits: 4, minDigits: 0 })} />
-                <Info label="Average buy" value={holding.avg_buy_price != null ? formatCurrency(Number(holding.avg_buy_price), { currency: holding.currency }) : <span className="text-text-muted">Unknown</span>} />
+                <Info label={tx("Quantity")} value={formatNumber(Number(holding.quantity), { digits: 4, minDigits: 0 })} />
+                <Info label={tx("Average buy")} value={holding.avg_buy_price != null ? formatCurrency(Number(holding.avg_buy_price), { currency: holding.currency }) : <span className="text-text-muted">{tx("Unknown")}</span>} />
               </div>
               {history.isLoading ? (
                 <Skeleton className="h-56 w-full" />
               ) : history.isError ? (
                 <div className="flex items-center justify-between gap-3 rounded-md border border-danger/30 bg-surface-2 p-4">
-                  <div className="text-sm text-danger">Failed to load price history.</div>
-                  <button onClick={() => history.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">Retry</button>
+                  <div className="text-sm text-danger">{tx("Failed to load price history.")}</div>
+                  <button onClick={() => history.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{tx("Retry")}</button>
                 </div>
               ) : (
-                <LineChart className="h-56" ariaLabel={`${holding.ticker} price over 90 days`} series={[{ name: holding.ticker ?? "Price", data: (history.data ?? []).map((row) => [row.date, row.close]) }]} yFormat={(value) => formatCurrency(value, { currency: holding.currency })} />
+                <LineChart className="h-56" ariaLabel={fill(tx("{ticker} price over 90 days"), { ticker: String(holding.ticker) })} series={[{ name: holding.ticker ?? "Price", data: (history.data ?? []).map((row) => [row.date, row.close]) }]} yFormat={(value) => formatCurrency(value, { currency: holding.currency })} />
               )}
               <section>
-                <h3 className="mb-2 text-sm font-semibold">Recent transactions</h3>
+                <h3 className="mb-2 text-sm font-semibold">{tx("Recent transactions")}</h3>
                 <div className="space-y-2">
                   {holdingTransactions.map((row) => <div key={row.id} className="flex justify-between rounded-md border border-border bg-surface-2 p-2 text-sm"><span>{formatDate(row.date)} {row.type}</span><span className="font-mono">{row.quantity} @ {row.price}</span></div>)}
-                  {!holdingTransactions.length && <div className="text-sm text-text-muted">No transactions logged for this holding.</div>}
+                  {!holdingTransactions.length && <div className="text-sm text-text-muted">{tx("No transactions logged for this holding.")}</div>}
                 </div>
               </section>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button>
+                <Button variant="outline" onClick={() => setEditing(true)}>{tx("Edit")}</Button>
                 <AlertDialog>
-                  <AlertDialogTrigger asChild><Button variant="destructive"><Trash2 className="h-4 w-4" />Delete</Button></AlertDialogTrigger>
-                  <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete holding?</AlertDialogTitle><AlertDialogDescription>This removes the manual holding and its transaction log.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate()}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                  <AlertDialogTrigger asChild><Button variant="destructive"><Trash2 className="h-4 w-4" />{tx("Delete")}</Button></AlertDialogTrigger>
+                  <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tx("Delete holding?")}</AlertDialogTitle><AlertDialogDescription>{tx("This removes the manual holding and its transaction log.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate()}>{tx("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                 </AlertDialog>
               </div>
             </div>

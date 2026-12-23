@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft, RefreshCw, Clock, TrendingUp, Wallet,
@@ -41,10 +41,10 @@ export function PortfolioReportPage() {
   const regenerate = useMutation({
     mutationFn: () => api<PortfolioReportResponse>("/api/research/portfolio-report", { method: "POST" }),
     onSuccess: () => {
-      toast.success("Portfolio report regenerated");
+      toast.success(tx("Portfolio report regenerated"));
       refetch();
     },
-    onError: () => toast.error("Failed to regenerate report"),
+    onError: () => toast.error(tx("Failed to regenerate report")),
   });
 
   const report = reportData?.report;
@@ -92,9 +92,7 @@ export function PortfolioReportPage() {
               <div className="text-2xl font-bold">
                 {formatCurrency(context.portfolio_summary.total_value, context.portfolio_summary.currency)}
               </div>
-              <div className="text-xs text-muted-foreground mt-1">
-                Cash: {formatCurrency(context.portfolio_summary.cash_value, context.portfolio_summary.currency)}
-              </div>
+              <div className="text-xs text-muted-foreground mt-1">{fill(tx("Cash: {cash_value}"), { cash_value: formatCurrency(context.portfolio_summary.cash_value, context.portfolio_summary.currency) })}</div>
             </CardContent>
           </Card>
           <Card>
@@ -115,7 +113,7 @@ export function PortfolioReportPage() {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                 <TrendingUp size={14} />
-                30-Day Cashflow
+                {tx("30-Day Cashflow")}
               </div>
               <div className={`text-2xl font-bold ${context.portfolio_summary.cashflow_30d.net >= 0 ? "text-success" : "text-danger"}`}>
                 {formatCurrency(context.portfolio_summary.cashflow_30d.net, context.portfolio_summary.currency)}
@@ -225,7 +223,7 @@ export function PortfolioReportPage() {
             </div>
           ) : (
             <div className="text-sm text-muted-foreground">
-              No report available. Click "Regenerate" to generate one.
+              {tx("No report available. Click \"Regenerate\" to generate one.")}
             </div>
           )}
         </CardContent>
@@ -237,7 +235,7 @@ export function PortfolioReportPage() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-warn text-sm">
               <AlertTriangle size={14} />
-              Report generation partially failed: {reportData.error}
+              {tx("Report generation partially failed:")}{" "}{reportData.error}
             </div>
           </CardContent>
         </Card>

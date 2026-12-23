@@ -107,16 +107,16 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
     return valued.map((row, i) => ({ ...row, weight: weights[i] }));
   }, [holdings.data, moves.data, quotes.data, wealth.data]);
   const columns: ColumnDef<HoldingRow>[] = [
-    { accessorKey: "ticker", header: "Ticker", cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span> },
-    { accessorKey: "name", header: "Name", cell: ({ row }) => <span className="block max-w-[10rem] truncate" title={`${row.original.name ?? ""} (${row.original.asset_type})`}>{row.original.name}</span> },
-    { id: "heldAt", accessorFn: (row) => row.heldAt.join(" "), header: "Held at", cell: ({ row }) => <span className="inline-flex gap-1">{row.original.heldAt.map((source) => <BrokerBadge key={source} source={source} />)}</span> },
+    { accessorKey: "ticker", header: tx("Ticker"), cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span> },
+    { accessorKey: "name", header: tx("Name"), cell: ({ row }) => <span className="block max-w-[10rem] truncate" title={`${row.original.name ?? ""} (${row.original.asset_type})`}>{row.original.name}</span> },
+    { id: "heldAt", accessorFn: (row) => row.heldAt.join(" "), header: tx("Held at"), cell: ({ row }) => <span className="inline-flex gap-1">{row.original.heldAt.map((source) => <BrokerBadge key={source} source={source} />)}</span> },
     { accessorKey: "isin", header: "ISIN", cell: ({ row }) => <span className="font-mono text-xs text-text-secondary">{row.original.isin ?? "-"}</span> },
-    { accessorKey: "quantity", header: "Quantity", cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(Number(row.original.quantity), { digits: 4, minDigits: 0 })}</span> },
-    { accessorKey: "avg_buy_price", header: "Avg buy", cell: ({ row }) => row.original.avg_buy_price != null ? formatCurrency(Number(row.original.avg_buy_price), { currency: row.original.currency }) : <span className="text-text-muted">Unknown</span> },
-    { accessorKey: "marketValue", header: "Market value", cell: ({ row }) => <span className="inline-flex items-center gap-1 font-mono">{formatCurrency(row.original.marketValue, { currency: row.original.valueCurrency })}{row.original.quoteStale && <Badge variant="warning">stale</Badge>}</span> },
-    { accessorKey: "dayPnlPct", header: "Day P&L %", cell: ({ row }) => row.original.dayPnlPct == null ? "—" : <DeltaText delta={formatSignedDelta(row.original.dayPnlPct, "percent")} /> },
+    { accessorKey: "quantity", header: tx("Quantity"), cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(Number(row.original.quantity), { digits: 4, minDigits: 0 })}</span> },
+    { accessorKey: "avg_buy_price", header: tx("Avg buy"), cell: ({ row }) => row.original.avg_buy_price != null ? formatCurrency(Number(row.original.avg_buy_price), { currency: row.original.currency }) : <span className="text-text-muted">{tx("Unknown")}</span> },
+    { accessorKey: "marketValue", header: tx("Market value"), cell: ({ row }) => <span className="inline-flex items-center gap-1 font-mono">{formatCurrency(row.original.marketValue, { currency: row.original.valueCurrency })}{row.original.quoteStale && <Badge variant="warning">stale</Badge>}</span> },
+    { accessorKey: "dayPnlPct", header: tx("Day P&L %"), cell: ({ row }) => row.original.dayPnlPct == null ? "—" : <DeltaText delta={formatSignedDelta(row.original.dayPnlPct, "percent")} /> },
     { accessorKey: "costPerYear", header: tx("Fund cost / yr"), cell: ({ row }) => row.original.costPerYear == null ? "—" : <span className="font-mono tabular-nums" title={`TER ${row.original.ter_pct} %`}>{formatCurrency(row.original.costPerYear, { currency: row.original.valueCurrency })}</span> },
-    { accessorKey: "weight", header: "Weight %", cell: ({ row }) => formatPercent(row.original.weight) },
+    { accessorKey: "weight", header: tx("Weight %"), cell: ({ row }) => formatPercent(row.original.weight) },
   ];
   // One card per holding below sm: the nine-column table would truncate every cell on a phone.
   const mobileCard = (row: HoldingRow) => (
@@ -136,7 +136,7 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
       </span>
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
         <span className="tabular-nums">
-          {formatNumber(Number(row.quantity), { digits: 4, minDigits: 0 })} × {row.avg_buy_price != null ? formatCurrency(Number(row.avg_buy_price), row.currency) : "avg buy unknown"}
+          {formatNumber(Number(row.quantity), { digits: 4, minDigits: 0 })} × {row.avg_buy_price != null ? formatCurrency(Number(row.avg_buy_price), row.currency) : tx("avg buy unknown")}
         </span>
         <span className="flex items-center gap-2 tabular-nums">
           {row.costPerYear != null && <span title={`TER ${row.ter_pct} %`}>{formatCurrency(row.costPerYear, row.valueCurrency)}{tx(" / yr")}</span>}
@@ -159,7 +159,7 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
             <Button variant="outline" size="sm" onClick={() => holdings.refetch()}>{tx("Retry")}</Button>
           </div>
         ) : (
-          <DataTable data={rows} columns={columns} onRowClick={(row) => setSelected(row)} mobileCard={mobileCard} enableFilter csvFilename="portfolio-holdings.csv" rightSlot={rightSlot} emptyState="No manual holdings yet." />
+          <DataTable data={rows} columns={columns} onRowClick={(row) => setSelected(row)} mobileCard={mobileCard} enableFilter csvFilename="portfolio-holdings.csv" rightSlot={rightSlot} emptyState={tx("No manual holdings yet.")} />
         )}
       </CardContent></Card>
       <HoldingDetailSheet holding={selected} onOpenChange={(open) => !open && setSelected(null)} />

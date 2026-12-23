@@ -4,6 +4,7 @@ import { Card, CardContent } from "../../components/ui/card";
 import { formatCurrency, formatNumber } from "../../lib/format";
 import type { MandateMissingHolding, MandateWeightDiff } from "../../lib/api";
 import { Table } from "../../components/ui/table";
+import { useTx } from "../../lib/pageText";
 
 type Kind = "only_in_mandate" | "only_in_book" | "quantity_differs";
 type Filter = "all" | Kind;
@@ -57,6 +58,7 @@ export function DiffTable({
   onlyInBook: MandateMissingHolding[];
   quantityDiffs: MandateWeightDiff[];
 }) {
+  const tx = useTx();
   const [filter, setFilter] = useState<Filter>("all");
   const rows = useMemo(() => buildRows(onlyInMandate, onlyInBook, quantityDiffs), [onlyInMandate, onlyInBook, quantityDiffs]);
   const shown = filter === "all" ? rows : rows.filter((r) => r.kind === filter);
@@ -64,11 +66,11 @@ export function DiffTable({
     <details className="group rounded-md border border-border bg-surface" data-testid="diff-details">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-text-primary">
         <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" />
-        Differences ({rows.length})
+        {tx("Differences (")}{rows.length})
       </summary>
       <Card className="border-0 shadow-none">
         <CardContent className="p-0">
-          <div className="flex flex-wrap gap-2 px-4 pb-3" role="group" aria-label="Filter differences">
+          <div className="flex flex-wrap gap-2 px-4 pb-3" role="group" aria-label={tx("Filter differences")}>
             {(["all", "only_in_mandate", "only_in_book", "quantity_differs"] as Filter[]).map((f) => (
               <button
                 key={f}
@@ -77,7 +79,7 @@ export function DiffTable({
                 onClick={() => setFilter(f)}
                 className={`rounded-full border px-3 py-1 text-xs ${filter === f ? "border-accent text-accent" : "border-border text-text-muted"}`}
               >
-                {f === "all" ? "All" : KIND_LABEL[f]}
+                {f === "all" ? tx("All") : KIND_LABEL[f]}
               </button>
             ))}
           </div>
@@ -85,11 +87,11 @@ export function DiffTable({
             <Table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-text-muted">
-                  <th className="py-2 pl-4 pr-3">Ticker</th>
-                  <th className="py-2 pr-3">Difference</th>
-                  <th className="py-2 pr-3 text-right">Mandate qty</th>
-                  <th className="py-2 pr-3 text-right">Book qty</th>
-                  <th className="py-2 pr-4 text-right">Gap</th>
+                  <th className="py-2 pl-4 pr-3">{tx("Ticker")}</th>
+                  <th className="py-2 pr-3">{tx("Difference")}</th>
+                  <th className="py-2 pr-3 text-right">{tx("Mandate qty")}</th>
+                  <th className="py-2 pr-3 text-right">{tx("Book qty")}</th>
+                  <th className="py-2 pr-4 text-right">{tx("Gap")}</th>
                 </tr>
               </thead>
               <tbody>

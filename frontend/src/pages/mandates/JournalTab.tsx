@@ -12,6 +12,7 @@ import { api, type MandateDecision, type MandateJournalEntry } from "../../lib/a
 import { MANDATES, portfolioOf, type MandateLetter, type MandatesOutletContext } from "./mandateContext";
 import { Table } from "../../components/ui/table";
 import { ClampText } from "../../components/composed/ClampText";
+import { useTx, fill } from "../../lib/pageText";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "secondary"> = {
   completed: "success",
@@ -42,6 +43,7 @@ function confidenceOf(decision: MandateDecision): number | null {
 type Filter = "all" | MandateLetter;
 
 export function JournalTab() {
+  const tx = useTx();
   const { portfolios, portfoliosLoading } = useOutletContext<MandatesOutletContext>();
   const [filter, setFilter] = useState<Filter>("all");
   const cols = MANDATES.map((m) => ({ mandate: m, portfolio: portfolioOf(portfolios, m) }));
@@ -69,15 +71,15 @@ export function JournalTab() {
     return (
       <EmptyState
         icon={BookOpenText}
-        title="No decisions yet"
-        description="Trigger a review from the Overview tab to record the first journal entry."
+        title={tx("No decisions yet")}
+        description={tx("Trigger a review from the Overview tab to record the first journal entry.")}
       />
     );
   }
 
   return (
     <div className="space-y-3">
-      <div role="group" aria-label="Show mandate" className="flex w-fit items-center gap-1 rounded-md border border-border p-0.5">
+      <div role="group" aria-label={tx("Show mandate")} className="flex w-fit items-center gap-1 rounded-md border border-border p-0.5">
         {(["all", ...MANDATES] as Filter[]).map((f) => (
           <Button
             key={f}
@@ -87,7 +89,7 @@ export function JournalTab() {
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
-            {f === "all" ? `Both (${all.length})` : `Mandate ${f} (${all.filter((e) => e.mandate === f).length})`}
+            {f === "all" ? fill(tx("Both ({n})"), { n: all.length }) : fill(tx("Mandate {f} ({n})"), { f, n: all.filter((e) => e.mandate === f).length })}
           </Button>
         ))}
       </div>
@@ -97,19 +99,20 @@ export function JournalTab() {
 }
 
 function JournalTable({ entries }: { entries: { entry: MandateJournalEntry; mandate: MandateLetter }[] }) {
+  const tx = useTx();
   return (
     <Card className="p-0 overflow-x-auto">
       <Table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-text-muted border-b border-border">
-            <th className="py-2 pl-4 pr-3">Date</th>
-            <th className="py-2 pr-3">Mandate</th>
-            <th className="py-2 pr-3">Source</th>
-            <th className="py-2 pr-3">Action</th>
-            <th className="py-2 pr-3">Ticker</th>
-            <th className="py-2 pr-3 text-right">Confidence</th>
-            <th className="py-2 pr-3">Status</th>
-            <th className="py-2 pr-4">Thesis</th>
+            <th className="py-2 pl-4 pr-3">{tx("Date")}</th>
+            <th className="py-2 pr-3">{tx("Mandate")}</th>
+            <th className="py-2 pr-3">{tx("Source")}</th>
+            <th className="py-2 pr-3">{tx("Action")}</th>
+            <th className="py-2 pr-3">{tx("Ticker")}</th>
+            <th className="py-2 pr-3 text-right">{tx("Confidence")}</th>
+            <th className="py-2 pr-3">{tx("Status")}</th>
+            <th className="py-2 pr-4">{tx("Thesis")}</th>
           </tr>
         </thead>
         <tbody>
@@ -122,8 +125,8 @@ function JournalTable({ entries }: { entries: { entry: MandateJournalEntry; mand
                 <td className="py-2 pr-3 font-semibold">
                   {mandate}
                   {entry.earlier_run ? (
-                    <Badge variant="secondary" className="ml-1 text-[10px] font-normal" title="Made before the last paper reset">
-                      earlier run
+                    <Badge variant="secondary" className="ml-1 text-[10px] font-normal" title={tx("Made before the last paper reset")}>
+                      {tx("earlier run")}
                     </Badge>
                   ) : null}
                 </td>

@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { AlertTriangle, Calculator } from "lucide-react";
@@ -141,7 +141,7 @@ export function Box3Tab() {
             className="text-xs"
             onClick={() => setManualOverride((v) => !v)}
           >
-            {manualOverride ? "Hide" : "Enter amounts manually"}
+            {manualOverride ? tx("Hide") : tx("Enter amounts manually")}
           </Button>
         </div>
         {!manualOverride && (
@@ -200,7 +200,7 @@ export function Box3Tab() {
                 className="flex items-center gap-2"
               >
                 <Calculator size={14} />
-                Apply &amp; recalculate
+                {tx("Apply & recalculate")}
               </Button>
               {overrideParams && (
                 <Button
@@ -222,7 +222,7 @@ export function Box3Tab() {
       )}
       {box3.isError && (
         <div className="rounded border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          {box3.error instanceof Error ? box3.error.message : "Failed to load Box 3 data."}
+          {box3.error instanceof Error ? box3.error.message : tx("Failed to load Box 3 data.")}
         </div>
       )}
 
@@ -234,7 +234,7 @@ export function Box3Tab() {
       {result && (
         <div className="space-y-4">
           {/* Summary KPIs */}
-          <MetricGroup title={`Box 3 wealth overview — ${result.tax_year}`}>
+          <MetricGroup title={fill(tx("Box 3 wealth overview — {tax_year}"), { tax_year: result.tax_year })}>
             <KpiTile
               label={tx("Total wealth")}
               value={formatCurrency(result.wealth.total_eur, "EUR")}
@@ -242,7 +242,7 @@ export function Box3Tab() {
             <KpiTile
               label={
                 result.wealth.is_prorated && result.wealth.days_resident_nl != null
-                  ? `Heffingvrij vermogen (${result.wealth.days_resident_nl}d)`
+                  ? fill(tx("Heffingvrij vermogen ({days_resident_nl}d)"), { days_resident_nl: result.wealth.days_resident_nl })
                   : "Heffingvrij vermogen"
               }
               value={formatCurrency(result.wealth.tax_free_allowance_eur, "EUR")}
@@ -307,7 +307,7 @@ export function Box3Tab() {
                   </tr>
                   <tr className="border-b border-border last:border-b-0">
                     <td className="px-4 py-3 text-text-primary">
-                      Debts (schulden) — deductible
+                      {tx("Debts (schulden) — deductible")}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-text-primary">
                       {formatCurrency(result.wealth.debts_eur, "EUR")}
@@ -381,10 +381,7 @@ export function Box3Tab() {
                   </dd>
                 </div>
                 <div className="flex justify-between py-2">
-                  <dt className="text-text-secondary">
-                    Net fictitious return (blended{" "}
-                    {fmtPct(result.calculation.fictitious_return_rate_pct, 4)})
-                  </dt>
+                  <dt className="text-text-secondary">{fill(tx("Net fictitious return (blended {fictitious_return_rate_pct})"), { fictitious_return_rate_pct: fmtPct(result.calculation.fictitious_return_rate_pct, 4) })}</dt>
                   <dd className="tabular-nums text-text-primary">
                     {formatCurrency(result.calculation.fictitious_return_eur, "EUR")}
                   </dd>
@@ -405,10 +402,7 @@ export function Box3Tab() {
             </CardContent>
           </Card>
 
-          <p className="text-xs text-text-muted">
-            Rates sourced from Belastingdienst published rates for {result.tax_year}.
-            {tx("Final assessment may differ. Always consult a qualified tax adviser.")}
-          </p>
+          <p className="text-xs text-text-muted">{fill(tx("Rates sourced from Belastingdienst published rates for {tax_year}.{n}"), { tax_year: result.tax_year, n: tx("Final assessment may differ. Always consult a qualified tax adviser.") })}</p>
         </div>
       )}
     </div>
