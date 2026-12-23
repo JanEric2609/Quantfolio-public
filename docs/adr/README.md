@@ -34,3 +34,4 @@ One file per decision, numbered in the order they were taken. A decision is supe
 | [0028](0028-event-desk.md) | the event desk (dynamic CFD signals, paper-scored) | Accepted |
 | [0029](0029-algorithmic-trading-section.md) | The algorithmic trading section: evidence first, execution last | Proposed 2026-11-25 |
 | [0030](0030-in-app-updater.md) | In-app updater | Accepted |
+| [0031](0031-explain-only-assistant.md) | Explain-only assistant: fixed explanation cards, no model | Proposed 2026-12-23 |
