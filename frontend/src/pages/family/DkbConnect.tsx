@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useT, type TextKey } from "../../lib/i18n";
@@ -28,7 +29,15 @@ export function DkbConnect() {
   const [note, setNote] = useState<TextKey | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // An update keeps being followed after this card closes (the wizard's "Done", or another page),
+  // so that the figures refresh and the person still hears how it ended.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const save = useMutation({
     mutationFn: () => api<Link>("/api/me/dkb", { method: "PUT", body: JSON.stringify({ username, pin }) }),
@@ -45,9 +54,16 @@ export function DkbConnect() {
     setNote(END[state] ?? "dkbFailed");
     void queryClient.invalidateQueries({ queryKey: ["family-dkb"] });
     if (state === "confirmed") void queryClient.invalidateQueries();
+    if (!mounted.current) {
+      const message = t(END[state] ?? "dkbFailed");
+      if (state === "confirmed" || state === "cached") toast.success(message);
+      else toast.error(message);
+    }
   };
   const poll = (id: string) => {
     timer.current = window.setTimeout(async () => {
+      // Signed out in the meantime: nothing left to follow.
+      if (!window.location.pathname.startsWith("/family") && !mounted.current) return;
       try {
         const s = await api<Sync>(`/api/me/dkb/sync/status?session_id=${encodeURIComponent(id)}`);
         if (END[s.state]) finish(s.state);

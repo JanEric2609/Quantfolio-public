@@ -18,7 +18,7 @@ export function FamilyPasskeys() {
   const { t, lang } = useT();
   const queryClient = useQueryClient();
   const keys = usePasskeys();
-  const add = usePasskeyRegister(`Device ${new Date().toLocaleDateString(lang)}`, { ok: t("pkOk"), fail: t("pkFail") });
+  const add = usePasskeyRegister(`${t("pkDevice")} ${new Date().toLocaleDateString(lang)}`, { ok: t("pkOk"), fail: t("pkFail") });
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/auth/passkey/credentials/${encodeURIComponent(id)}`, { method: "DELETE" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["passkeys"] }),

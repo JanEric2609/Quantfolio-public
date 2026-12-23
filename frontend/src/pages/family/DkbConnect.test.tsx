@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ vi.mock("../../lib/api", () => ({
     }
     if (path === "/api/me/dkb" && init?.method === "DELETE") return { ok: true };
     if (path === "/api/me/dkb/sync") return { session_id: "s1", state: syncState };
+    if (path.startsWith("/api/me/dkb/sync/status")) return { session_id: "s1", state: "confirmed" };
     return {};
   },
 }));
@@ -53,6 +55,18 @@ describe("DkbConnect", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
     expect(await screen.findByText("Die Verbindung und Ihre Zugangsdaten wurden gelöscht.")).toBeTruthy();
   });
+
+  it("follows an update to its end after the card is closed", async () => {
+    link = { connected: true, last_synced: null };
+    syncState = "waiting_for_push";
+    window.history.pushState({}, "", "/family/welcome");
+    const done = vi.spyOn(toast, "success").mockImplementation(() => "1");
+    const user = userEvent.setup();
+    const { unmount } = view();
+    await user.click(await screen.findByRole("button", { name: "Jetzt aktualisieren" }));
+    unmount();
+    await waitFor(() => expect(done).toHaveBeenCalledWith("Fertig. Ihre Daten sind aktuell."), { timeout: 5000 });
+  }, 10000);
 
   it("explains a failed update in plain words", async () => {
     link = { connected: true, last_synced: null };

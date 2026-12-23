@@ -1,3 +1,6 @@
+from datetime import date
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -6,7 +9,7 @@ from app.foundation.core.db import get_db
 from app.foundation.core.security import create_token, hash_password
 from app.foundation.dkb import dkb_sync_service, member_credentials
 from app.foundation.dkb import service as dkb_service
-from app.foundation.models.entities import User, UserDkbCredential
+from app.foundation.models.entities import Expense, User, UserDkbCredential
 from app.foundation.settings import set_secret
 from app.main import app
 from conftest import _memory_db
@@ -175,3 +178,28 @@ def test_blank_login_is_refused_and_cached_session_stays_pollable(env):
     r = mc.post("/api/me/dkb/sync")
     assert r.json()["state"] == "cached"
     assert mc.get("/api/me/dkb/sync/status", params={"session_id": r.json()["session_id"]}).status_code == 200
+
+
+def test_two_people_with_the_same_transaction_both_sync(env):
+    # A joint account: both see the same booking. The expense hash is per person, not global.
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    dad = family.create_family_user(db, "dad", "dad-password-1")
+
+    def snapshot():
+        return {
+            "accounts": [{"type": "giro", "iban": "DE00JOINT", "balance": Decimal("100")}],
+            "transactions": [{"iban": "DE00JOINT", "date": date(2026, 12, 1), "amount": Decimal("-42.10"), "reference": "Markt"}],
+        }
+
+    dkb_sync_service.persist_snapshot(db, mum.id, snapshot())
+    dkb_sync_service.persist_snapshot(db, dad.id, snapshot())
+    dkb_sync_service.persist_snapshot(db, dad.id, snapshot())
+
+    assert [e.user_id for e in db.query(Expense).order_by(Expense.user_id)] == sorted([mum.id, dad.id])
+
+
+def test_a_signed_in_member_can_open_an_invite_for_someone_else():
+    assert family.is_allowed("POST", "/api/auth/invite/check")
+    assert family.is_allowed("POST", "/api/auth/invite/accept")
+    assert not family.is_allowed("POST", "/api/family/invites")

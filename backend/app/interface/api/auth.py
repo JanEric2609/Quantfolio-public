@@ -186,6 +186,7 @@ def passkey_register_options(
     try:
         from webauthn import generate_registration_options
         from webauthn.helpers import options_to_json_dict
+        from webauthn.helpers.structs import AuthenticatorSelectionCriteria, ResidentKeyRequirement
 
         options = generate_registration_options(
             rp_id=webauthn["rp_id"],
@@ -194,6 +195,10 @@ def passkey_register_options(
             user_name=user.username,
             user_display_name=user.username,
             challenge=challenge_bytes,
+            # The sign-in asks for no credential ids, so the device must store a
+            # discoverable passkey; without this, Android may create one it can
+            # never find again.
+            authenticator_selection=AuthenticatorSelectionCriteria(resident_key=ResidentKeyRequirement.REQUIRED),
         )
         result = options_to_json_dict(options)
     except Exception:
@@ -205,7 +210,7 @@ def passkey_register_options(
             "pubKeyCredParams": [{"type": "public-key", "alg": -7}, {"type": "public-key", "alg": -257}],
             "timeout": 60000,
             "attestation": "none",
-            "authenticatorSelection": {"residentKey": "preferred", "userVerification": "preferred"},
+            "authenticatorSelection": {"residentKey": "required", "userVerification": "preferred"},
         }
     result["name"] = payload.name
     return result
