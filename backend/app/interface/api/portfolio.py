@@ -235,6 +235,22 @@ def stress_factors(user: User = Depends(current_user), db: Session = Depends(get
     return book_factor_stress(db, user.id)
 
 
+@router.get("/stress/what-if")
+def stress_what_if(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Today's weights under a hard move in one market, using each link measured on that market's rough days (Portfolio > Risk)."""
+    from app.foundation.what_if import book_what_if
+
+    return book_what_if(db, user.id)
+
+
+@router.get("/outlook")
+def outlook(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The book over 1 to 20 years: range, chance of a deep fall, and the plan under stress (Portfolio > Risk)."""
+    from app.foundation.risk_outlook import book_outlook
+
+    return book_outlook(db, user.id)
+
+
 @router.get("/dividends")
 def dividends(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
     """Announced and expected dividends of the holdings, and what was received in the last 12 months (Portfolio > Activity, Home)."""

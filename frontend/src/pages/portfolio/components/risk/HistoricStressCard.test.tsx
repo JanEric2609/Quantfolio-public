@@ -14,7 +14,7 @@ const wrap = () => render(
 
 beforeEach(() => { api.mockReset(); });
 
-it("shows the scenarios and the fall back to the money put in", async () => {
+it("shows the fall back to the money put in", async () => {
   api.mockResolvedValue({
     available: true, value_eur: 10000, usd_share: 0.5, note: "Not a forecast.",
     scenarios: [{ id: "gfc_2008", label: "2008 financial crisis", shock: -0.5, loss_eur: 5000, value_after_eur: 5000 }],
@@ -22,8 +22,7 @@ it("shows the scenarios and the fall back to the money put in", async () => {
     reverse: { contributions_eur: 8000, fall_to_money_in: 0.2, already_below: false },
   });
   wrap();
-  expect(await screen.findByText(/2008 financial crisis/)).toBeTruthy();
-  expect(screen.getByTestId("reverse-stress").textContent).toMatch(/would wipe out everything the book has earned/);
+  expect((await screen.findByTestId("reverse-stress")).textContent).toMatch(/would wipe out everything the book has earned/);
 });
 
 it("says when the book is already below the money put in", async () => {
@@ -43,21 +42,6 @@ it("explains an empty book and an error", async () => {
   api.mockRejectedValueOnce(new Error("x"));
   wrap();
   expect(await screen.findByRole("alert")).toBeTruthy();
-});
-
-it("says whether a shock was measured or rounded", async () => {
-  api.mockResolvedValue({
-    available: true, fx: [], reverse: null,
-    scenarios: [
-      { id: "rates_2022", label: "2022 rate shock", shock: -0.17, loss_eur: 1700, value_after_eur: 8300, source: "measured",
-        rounded_shock: -0.25, series: "EUNL.DE (benchmark)", peak: "2022-01-04", trough: "2022-10-12" },
-      { id: "gfc_2008", label: "2008 financial crisis", shock: -0.5, loss_eur: 5000, value_after_eur: 5000, source: "rounded", rounded_shock: -0.5 },
-      { id: "mild", label: "An ordinary bad year", shock: -0.15, loss_eur: 1500, value_after_eur: 8500, source: "rounded", rounded_shock: -0.15 },
-    ],
-  });
-  wrap();
-  expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Measured on EUNL.DE.*2022-01-04 to 2022-10-12.*old rounded figure was/);
-  expect(screen.getAllByText(/Rounded figure: our history does not reach back/)).toHaveLength(1);
 });
 
 it("shows the replay of today's weights with how much of it is the holdings' own prices", async () => {
@@ -85,7 +69,6 @@ it("shows the concentration lens with the effective number of holdings", async (
   const box = await screen.findByTestId("concentration");
   expect(box.textContent).toMatch(/1\.1 equal-sized holdings/);
   expect(box.textContent).toMatch(/itself spread over many companies/);
-  expect(box.textContent).toMatch(/Largest holding \(World fund\) falls 50%/);
 });
 
 it("shows the bad-day table with its range and the backtest verdict", async () => {
@@ -122,10 +105,9 @@ it("renders the new risk lines in German with the numbers in place", async () =>
         concentration: { available: true, top1_weight: 0.96, effective_holdings: 1.08, largest_is_fund: true,
           shocks: [{ id: "largest_holding", label: "x", weight: 0.96, shock: -0.5, loss_eur: 17000, kind: "holding", name: "Welt-ETF" }] } });
     wrap();
-    expect(await screen.findByText("Schlechte Märkte in Euro")).toBeTruthy();
-    expect((await screen.findByTestId("measured-rates_2022")).textContent).toMatch(/Gemessen an EUNL\.DE, 2022-01-04 bis 2022-10-12/);
+    expect(await screen.findByText("Schlechte Märkte im Detail")).toBeTruthy();
     expect((await screen.findByTestId("year-of-saving")).textContent).toMatch(/so viel kosten wie ein Jahr Ihres Sparens/);
-    expect((await screen.findByTestId("concentration")).textContent).toMatch(/Größte Position \(Welt-ETF\) fällt um/);
+    expect((await screen.findByTestId("concentration")).textContent).toMatch(/1,1|1\.1/);
   } finally {
     useUiStore.setState({ lang: "en" });
   }

@@ -68,30 +68,43 @@ def _shocks(rng: np.random.Generator, size: tuple[int, int], nu: float) -> np.nd
     return rng.standard_t(nu, size=size) * math.sqrt((nu - 2.0) / nu)
 
 
-def _simulate(p: PlanInputs, drift_shift: float, drift_noise: bool, z: np.ndarray, e: np.ndarray) -> np.ndarray:
-    """Wealth at each month end (paths x months+1), contributions at the start of each month."""
+def growth_paths(p: PlanInputs, drift_shift: float, drift_noise: bool, z: np.ndarray, e: np.ndarray) -> np.ndarray:
+    """Monthly growth factors (paths x months) under the model; no contributions."""
     months = p.years * 12
     sigma_m = p.volatility / math.sqrt(12.0)
     m = math.log1p(p.real_return) + drift_shift
     sigma_mu = p.volatility / math.sqrt(p.calibration_years) if p.calibration_years > 0 else 0.0
     drift = m + (sigma_mu * e if drift_noise else 0.0)  # per path, a year
     log_r = (np.asarray(drift).reshape(-1, 1) / 12.0) + sigma_m * z[:, :months]
-    growth = np.exp(log_r)
-    wealth = np.empty((p.paths, months + 1))
+    return np.exp(log_r)
+
+
+def wealth_from(p: PlanInputs, growth: np.ndarray) -> np.ndarray:
+    """Wealth at each month end (paths x months+1), contributions at the start of each month."""
+    wealth = np.empty((growth.shape[0], growth.shape[1] + 1))
     wealth[:, 0] = p.start_value
-    w = np.full(p.paths, p.start_value, dtype=float)
-    for t in range(months):
+    w = np.full(growth.shape[0], p.start_value, dtype=float)
+    for t in range(growth.shape[1]):
         w = (w + p.monthly_contribution) * growth[:, t]
         wealth[:, t + 1] = w
     return wealth
 
 
+def draws(p: PlanInputs) -> tuple[np.ndarray, np.ndarray]:
+    """The model's random shocks for ``p``: monthly (paths x months) and one drift draw per path."""
+    rng = np.random.default_rng(p.seed)
+    z = _shocks(rng, (p.paths, p.years * 12), p.nu)
+    return z, rng.standard_normal(p.paths)
+
+
+def _simulate(p: PlanInputs, drift_shift: float, drift_noise: bool, z: np.ndarray, e: np.ndarray) -> np.ndarray:
+    return wealth_from(p, growth_paths(p, drift_shift, drift_noise, z, e))
+
+
 def project(p: PlanInputs) -> dict[str, Any]:
     """Fan of real wealth by year, P(goal) with its Monte Carlo SE and drift sensitivity."""
     months = p.years * 12
-    rng = np.random.default_rng(p.seed)
-    z = _shocks(rng, (p.paths, months), p.nu)
-    e = rng.standard_normal(p.paths)
+    z, e = draws(p)
     wealth = _simulate(p, 0.0, True, z, e)
     year_idx = [12 * y for y in range(p.years + 1)]
     fan = []
@@ -159,6 +172,37 @@ def book_volatility(db: Any, user_id: str) -> tuple[float, str]:
             w = np.array([values.get(c, 0.0) / total for c in rets.columns])
             return float(portfolio_stats(w, cov)["volatility"]), f"your book, {len(rets)} days of EUR returns (Ledoit-Wolf)"
     return DEFAULT_VOLATILITY, "long-run MSCI World in EUR (less than a year of history)"
+
+
+def book_plan_inputs(
+    db: Any, user_id: str, *, years: int, goal: float | None = None, contribution: float | None = None,
+    real_return: float | None = None, volatility: float | None = None, start_value: float | None = None,
+    paths: int = 10_000,
+) -> tuple[PlanInputs, str]:
+    """The book's plan inputs (and where the volatility came from); any argument left None comes from the book or settings.
+
+    The one place the projection (Quant Lab > Scenarios) and the Risk tab's outlook read their assumptions.
+    """
+    from app.foundation.live_positions import live_positions
+    from app.foundation.settings import get_public_settings
+
+    settings = get_public_settings(db)
+    if start_value is None:
+        start_value = float(sum((p.value for p in live_positions(db, user_id)), start=0))
+    vol_source = "input"
+    if volatility is None:
+        volatility, vol_source = book_volatility(db, user_id)
+    if goal is None and settings.get("mc_goal_eur"):
+        goal = float(settings["mc_goal_eur"])
+    return PlanInputs(
+        start_value=start_value,
+        monthly_contribution=float(settings.get("monthly_contribution_eur") or 0) if contribution is None else contribution,
+        years=years,
+        real_return=float(settings.get("mc_cma_real_return", DEFAULT_CMA_REAL_RETURN)) if real_return is None else real_return,
+        volatility=volatility,
+        goal=goal,
+        paths=paths,
+    ), vol_source
 
 
 def return_band(real_return: float, volatility: float, *, nu: float = DEFAULT_NU,
