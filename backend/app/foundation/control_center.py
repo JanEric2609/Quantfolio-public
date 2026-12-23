@@ -51,6 +51,11 @@ ALPHACRAFTER_MIN_BASKET = 30
 # Written by infra/scripts/backup-db.sh after every nightly run.
 BACKUP_STATUS_FILE = os.environ.get("QUANTFOLIO_BACKUP_STATUS", "/var/lib/quantfolio-backup/status.json")
 BACKUP_MAX_AGE = timedelta(hours=36)
+# Written monthly by infra/scripts/restore-test.sh, which runs on the Proxmox host.
+RESTORE_TEST_STATUS_FILE = os.environ.get(
+    "QUANTFOLIO_RESTORE_TEST_STATUS", "/var/lib/quantfolio-backup/restore-test.json"
+)
+RESTORE_TEST_MAX_AGE = timedelta(days=40)
 # Business days without a new close before a price counts as stale (a long
 # weekend plus one late provider is three).
 PRICE_STALE_BUSINESS_DAYS = 4
@@ -137,6 +142,7 @@ def attention_items(db: Session, *, today: date | None = None) -> list[dict[str,
     _setting_items(settings, clock, items)
     _tax_table_items(clock, items)
     _backup_items(db, now, items)
+    _restore_test_items(now, items)
     _price_items(db, now, items)
     _cross_check_items(db, now, items)
     _sentiment_items(db, now, items)
@@ -755,6 +761,31 @@ def _backup_items(db: Session, now: datetime, items: list[AttentionItem]) -> Non
         items.append(AttentionItem(
             "backup-stale", "error", "Database backup is out of date",
             f"The last good backup finished {when}. The nightly job has stopped running.",
+            "/settings/status", "View status",
+        ))
+
+
+def _restore_test_items(now: datetime, items: list[AttentionItem]) -> None:
+    """The monthly restore test: failed, or stopped running. Silent until it has run once."""
+    try:
+        with open(RESTORE_TEST_STATUS_FILE, encoding="utf-8") as handle:
+            status = _payload(handle.read())
+    except FileNotFoundError:
+        return
+    except OSError:
+        status = {}
+    finished = _parse_dt(status.get("finished_at"))
+    if status.get("status") != "ok":
+        items.append(AttentionItem(
+            "restore-test-failed", "error", "Last restore test of the backup failed",
+            str(status.get("detail") or "See /var/log/quantfolio-restore-test.log on the Proxmox host."),
+            "/settings/status", "View status",
+        ))
+    elif finished is None or now - finished > RESTORE_TEST_MAX_AGE:
+        when = finished.strftime("%Y-%m-%d") if finished else "an unknown day"
+        items.append(AttentionItem(
+            "restore-test-stale", "warning", "Backup restore test is overdue",
+            f"The last one ran on {when}. It should run on the 1st of each month on the Proxmox host.",
             "/settings/status", "View status",
         ))
 
