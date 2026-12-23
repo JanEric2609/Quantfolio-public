@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../../../lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../../components/ui/card";
 import { Skeleton } from "../../../../components/ui/skeleton";
@@ -49,6 +50,10 @@ export interface BookFactors {
   market?: { book_sensitivity: number; covered_share: number; rows: { fall: number; loss_eur: number; loss_pct: number }[] } | null;
   everything_at_once?: { together_pct: number; measured_pct: number; together_eur: number; measured_eur: number; diversification_worth_pct: number | null } | null;
   backtest?: { days: number; inside_share: number; claimed_share: number; standard_error: number; big_days: number; big_inside: number; big_falls_worse: number } | null;
+  reverse?: {
+    min_windows: number;
+    scenarios: { loss: number; windows: number; rows: { name: string; move: number; loss_eur: number; seen_move: number | null }[] }[];
+  } | null;
 }
 
 const eur = (v: number) => formatCurrency(v, "EUR");
@@ -195,6 +200,7 @@ export function HistoricStressCard() {
                         measured: formatPercent(fx5.everything_at_once.measured_pct), eurm: eur(fx5.everything_at_once.measured_eur) })}
                   </p>
                 ) : null}
+                {fx5.reverse ? <ReverseStress data={fx5.reverse} /> : null}
                 {fx5.note ? <p className="text-[11px] italic text-text-muted">{tx(fx5.note)}</p> : null}
               </div>
             ) : null}
@@ -240,5 +246,42 @@ export function HistoricStressCard() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function ReverseStress({ data }: { data: NonNullable<BookFactors["reverse"]> }) {
+  const tx = useTx();
+  const [loss, setLoss] = useState(0.2);
+  const s = data.scenarios.find((x) => x.loss === loss) ?? data.scenarios[0];
+  if (!s) return null;
+  return (
+    <div data-testid="reverse-stress" className="space-y-1 pt-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs font-medium text-text-secondary">{tx("To lose this much, what would have to happen")}</p>
+        {data.scenarios.map((x) => (
+          <button key={x.loss} type="button" aria-pressed={x.loss === loss} onClick={() => setLoss(x.loss)}
+            className={`rounded-md px-2 py-0.5 text-xs ${x.loss === loss ? "bg-surface-2 font-medium text-text-primary" : "text-text-muted"}`}>
+            {formatPercent(x.loss)}
+          </button>
+        ))}
+      </div>
+      <ul className="divide-y divide-border">
+        {s.rows.slice(0, 6).map((r) => (
+          <li key={r.name} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+            <span className="min-w-0 truncate text-text-primary">{r.name}</span>
+            <span className="shrink-0 font-mono tabular-nums text-danger">
+              {formatPercent(r.move)}
+              {r.seen_move != null ? <span className="text-text-muted"> ({tx("past")} {formatPercent(r.seen_move)})</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-text-muted">
+        {tx("Most likely mix in rough markets, not a forecast.")}{" "}
+        {s.windows >= data.min_windows
+          ? tx("\"Past\" is the average of real months that lost about as much.")
+          : tx("Too few past months lost this much to show what really happened.")}
+      </p>
+    </div>
   );
 }

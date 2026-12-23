@@ -27,6 +27,75 @@ BACKTEST_MIN_DAYS = 250
 BAND_Z = 1.645  # a 90 % band
 BIG_DAY = 0.02
 SE_BLOCK = 10
+#: Reverse stress (L-R4): the falls asked about, the window a fall may take, and what counts as a rough market.
+REVERSE_LOSSES = (0.10, 0.20, 0.30)
+REVERSE_HORIZON = 21
+ROUGH_SHARE = 0.25
+NEIGHBOUR_BAND = 0.25
+MIN_NEIGHBOURS = 5
+
+
+def rough_days(book: np.ndarray, horizon: int = REVERSE_HORIZON, share: float = ROUGH_SHARE) -> np.ndarray:
+    """Which days sit in the most volatile *share* of trailing windows of the book (correlations rise there)."""
+    vol = np.full(len(book), np.nan)
+    for t in range(horizon - 1, len(book)):
+        vol[t] = float(np.std(book[t - horizon + 1:t + 1], ddof=1))
+    return vol >= np.nanquantile(vol, 1.0 - share)
+
+
+def neighbour_windows(holdings: np.ndarray, weights: np.ndarray, loss: float,
+                      horizon: int = REVERSE_HORIZON) -> np.ndarray:
+    """Each holding's return in the separate past windows where the book lost about *loss* (rows are windows).
+
+    Windows that lost within a quarter of the target, taken closest first and never overlapping.
+    """
+    if len(holdings) < horizon:
+        return np.empty((0, holdings.shape[1]))
+    growth = np.cumprod(1.0 + holdings, axis=0)
+    base = np.vstack([np.ones(holdings.shape[1]), growth])
+    moves = base[horizon:] / base[:-horizon] - 1.0
+    lost = -(moves @ weights)
+    near = np.flatnonzero(np.abs(lost - loss) <= NEIGHBOUR_BAND * loss)
+    taken: list[int] = []
+    for i in sorted(near, key=lambda i: abs(lost[i] - loss)):
+        if all(abs(i - j) >= horizon for j in taken):
+            taken.append(int(i))
+    return moves[taken]
+
+
+def reverse_stress(weights: dict[str, float], series: dict[str, dict[str, float]], value_eur: float,
+                   names: dict[str, str] | None = None) -> dict[str, Any] | None:
+    """Start from the loss and ask what each holding most likely did (roadmap L-R4).
+
+    Gaussian form: the conditional mean of the holdings given that the book lost that much, with a covariance from
+    the rough-market days only. The second view averages the real past windows that lost about as much, shown only
+    when there are at least ``MIN_NEIGHBOURS`` separate ones.
+    """
+    keys = [k for k in weights if k in series]
+    days = sorted(set.intersection(*(set(series[k]) for k in keys))) if keys else []
+    if len(days) < MIN_COMMON or value_eur <= 0:
+        return None
+    w = np.array([weights[k] for k in keys])
+    w = w / w.sum()
+    r = np.array([[series[k][d] for k in keys] for d in days])
+    local = r[rough_days(r @ w)]
+    cov = np.atleast_2d(np.cov(local, rowvar=False, ddof=1))
+    var = float(w @ cov @ w)
+    if var <= 0:
+        return None
+    per_unit = cov @ w / var  # each holding's move for a book loss of 1
+    scenarios = []
+    for loss in REVERSE_LOSSES:
+        near = neighbour_windows(r, w, loss)
+        seen = near.mean(axis=0) if len(near) >= MIN_NEIGHBOURS else None
+        rows = [{"name": (names or {}).get(k, k), "move": round(float(-loss * per_unit[i]), 4),
+                 "loss_eur": round(float(loss * per_unit[i] * w[i] * value_eur), 2),
+                 "seen_move": None if seen is None else round(float(seen[i]), 4)}
+                for i, k in enumerate(keys)]
+        rows.sort(key=lambda row: -row["loss_eur"])
+        scenarios.append({"loss": loss, "loss_eur": round(loss * value_eur, 2), "windows": int(len(near)), "rows": rows})
+    return {"horizon_days": REVERSE_HORIZON, "rough_days": int(len(local)), "days": len(days),
+            "min_windows": MIN_NEIGHBOURS, "scenarios": scenarios}
 
 
 def market_sensitivity(asset: dict[str, float], bench: dict[str, float]) -> float | None:
@@ -78,6 +147,7 @@ def scenario_backtest(book: list[float], bench: list[float], window: int = BACKT
 
 def factor_report(
     weights: dict[str, float], series: dict[str, dict[str, float]], bench: dict[str, float], value_eur: float,
+    names: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """The two lenses for ``weights`` (shares of the securities value) on ``series`` (daily returns per holding), pure."""
     wsum = sum(weights.values())
@@ -86,7 +156,8 @@ def factor_report(
     w = {k: v / wsum for k, v in weights.items()}
     betas = {k: market_sensitivity(series[k], bench) for k in w}
     known = {k for k, b in betas.items() if b is not None}
-    out: dict[str, Any] = {"available": True, "market": None, "everything_at_once": None, "backtest": None}
+    out: dict[str, Any] = {"available": True, "market": None, "everything_at_once": None, "backtest": None,
+                           "reverse": reverse_stress(w, series, value_eur, names)}
     shared = sorted(set(bench).intersection(*(set(series[k]) for k in w)))
     out["backtest"] = scenario_backtest([sum(w[k] * series[k][d] for k in w) for d in shared], [bench[d] for d in shared])
     if known:
@@ -120,7 +191,7 @@ def book_factor_stress(db: Session, user_id: str) -> dict[str, Any]:
     inp = book_return_inputs(db, user_id)
     if not inp["ok"]:
         return {**base, "available": False, "reason": inp["reason"]}
-    out = factor_report(inp["weights"], inp["series"], inp["bench"], inp["total"])
+    out = factor_report(inp["weights"], inp["series"], inp["bench"], inp["total"], inp.get("names"))
     own_share = sum(v for k, v in inp["weights"].items() if k in inp["own_keys"])
     return {**base, **out, "own_history_share": round(own_share, 4), "uncovered_share": inp.get("uncovered_share", 0.0),
             "note": "Each holding falls by its own measured sensitivity to the benchmark. 'Everything at once' sets every holding's "
