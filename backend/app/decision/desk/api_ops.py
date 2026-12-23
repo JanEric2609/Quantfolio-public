@@ -145,7 +145,7 @@ def submit_idea(db: Session, user_id: str, text: str) -> dict[str, Any]:
         out.append({
             "product_type": pt, "reason": res.reason, "nonce": res.nonce,
             "position": position_dict(res.position) if res.position else None, "news": res.notes or [],
-            "message": owner_calls.format_proposal(res, outcome.underlying or Underlying("", "", "XETR", False), pt),
+            "message": owner_calls.format_proposal(res, outcome.underlying or Underlying("", "", "XETR", False), pt, db=db),
         })
     return {"proposals": out, "tap_window_s": LIMITS.tap_window_s}
 

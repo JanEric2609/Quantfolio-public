@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.foundation.scalable.cli import ScalableCli
 
-from .. import instrument, service
+from .. import costline, instrument, service
+from ..limits import LIMITS
 from ..underlyings import Underlying, UnderlyingUnknown, resolve_underlying
 
 #: ``1d`` holds to 21:30 on the next trading day: the desk's maximum (``max_holding_trading_days``).
@@ -197,7 +198,9 @@ def reason_text(reason: str | None) -> str:
     return "; ".join(REASON_TEXT.get(c, c.replace("_", " ")) for c in codes)
 
 
-def format_proposal(result: service.ProposalResult, underlying: Underlying, product_type: str = "") -> str:
+def format_proposal(
+    result: service.ProposalResult, underlying: Underlying, product_type: str = "", *, db: Session | None = None,
+) -> str:
     p = result.position
     if p is None or result.nonce is None:
         return f"{underlying.label} {product_type}: no proposal ({reason_text(result.reason)})."
@@ -209,6 +212,11 @@ def format_proposal(result: service.ProposalResult, underlying: Underlying, prod
         f"Fees 2 x 0.99 EUR, spread {float(p.spread_pct or 0) * 100:.2f} %, stop {p.stop_price:.4f}",
         "Paper only: no real order is placed. Tap within 3 minutes.",
     ]
+    if db is not None:
+        line = costline.product_line(db, p.product_type, p.leverage_or_omega, p.spread_pct, 2 * LIMITS.fee_per_order,
+                                     notional, costline.nights(p.created_at, p.max_exit_at))
+        if line:
+            lines.insert(-1, line)
     if result.notes:
         lines.append("News seen: " + " | ".join(result.notes))
     return "\n".join(lines)
