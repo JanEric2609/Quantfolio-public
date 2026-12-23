@@ -49,13 +49,13 @@ DEFAULT_MIN_ICIR = 0.3
 # Factor admission (ADR 0025, plan 2026-11-10 WS2). The flat IC/ICIR bar above
 # admitted any factor clearing it, however many formulas had been tried. A
 # factor now enters the library only when its IC series' deflated ICIR
-# (``deflated_ic_sharpe`` at the miner family's N_eff, the function tuning
+# (``deflated_ic_sharpe`` at the miner family's trial count, the function tuning
 # already uses) is at least ADMIT_DEFLATED, and leaves only below
 # RETIRE_DEFLATED, so a daily re-test does not flip it in and out. The flat
 # thresholds still fill ``FactorCandidate.validation_notes`` for display.
 ADMIT_DEFLATED = 0.95
 RETIRE_DEFLATED = 0.80
-#: IC observations kept on the trial row for the Li-Ji N_eff (about a year).
+#: IC observations kept on the trial row for the Li-Ji effective count, a report only (about a year).
 TRIAL_SERIES_OBS = 252
 
 
@@ -240,7 +240,7 @@ class FactorCandidate:
     ic_series: list[float] = field(default_factory=list)
     # Database id once persisted to FactorsLibrary (None until then).
     id: str | None = None
-    # Deflated ICIR at the miner family's N_eff (ADR 0025); None until judged.
+    # Deflated ICIR at the miner family's trial count (ADR 0025); None until judged.
     deflated_icir: float | None = None
 
 
@@ -470,12 +470,12 @@ def _oriented(series: list[float]) -> list[float]:
     return [sign * float(v) for v in series]
 
 
-def _deflated(oriented: list[float], n_eff: int) -> float:
+def _deflated(oriented: list[float], n_trials: int) -> float:
     """Deflated ICIR; a constant positive IC series (zero spread) is certain."""
     clean = [v for v in oriented if np.isfinite(v)]
     if len(clean) >= 3 and float(np.std(clean)) < 1e-12:
         return 1.0 if float(np.mean(clean)) > 0 else 0.0
-    return float(qm.deflated_ic_sharpe(clean, n_trials=n_eff)) if clean else 0.0
+    return float(qm.deflated_ic_sharpe(clean, n_trials=n_trials)) if clean else 0.0
 
 
 def admit_candidates(
@@ -503,10 +503,11 @@ def admit_candidates(
             config_hash=digest,
         )
     db.commit()
-    n_eff = qm.effective_n_trials(db, (qm.ALPHACRAFTER_MINER_FAMILY,))
+    # L-E8: the nominal count is the bar; the Li-Ji effective count is a report only.
+    n_trials = qm.resolve_n_trials(db, (qm.ALPHACRAFTER_MINER_FAMILY,))
     for candidate in candidates:
         oriented = _oriented(candidate.ic_series)
-        deflated = _deflated(oriented, n_eff)
+        deflated = _deflated(oriented, n_trials)
         candidate.deflated_icir = deflated
         active = db.execute(
             select(FactorsLibrary).where(
@@ -516,7 +517,7 @@ def admit_candidates(
         admitted = admission_decision(deflated, currently_admitted=active is not None)
         candidate.valid = admitted
         candidate.validation_notes = (
-            f"{candidate.validation_notes}; deflated ICIR {deflated:.3f} at N_eff {n_eff}"
+            f"{candidate.validation_notes}; deflated ICIR {deflated:.3f} at {n_trials} trials"
             f" ({'admitted' if admitted else 'not admitted'})"
         )
         if admitted:

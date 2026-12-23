@@ -4485,6 +4485,14 @@ export interface BacktestRun {
     pbo_threshold: number;
     pbo_grid_size: number;
     min_track_record_years: number | null;
+    judged_on?: "daily" | "weekly" | "monthly";
+    observations?: number;
+    window_from?: string;
+    window_to?: string;
+    sharpe_excess?: number | null;
+    sharpe_haircut?: number | null;
+    cost_bps?: number;
+    breakeven_cost_bps?: number | null;
   };
   assumptions?: Record<string, string>;
   estimate?: true;

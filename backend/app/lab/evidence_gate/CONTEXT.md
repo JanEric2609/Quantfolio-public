@@ -16,8 +16,8 @@ Families (one per question a selection could be made in):
   Nichtveranlagungsbescheinigung covers the depot neither sleeve pays tax.
   Shown, never gating, because the ten-year horizon is mostly taxed years.
 
-Per candidate: Deflated Sharpe Ratio against the effective trial count of
-the lab study families (`effective_n_trials(db, LAB_FAMILIES)`, ADR 0025),
+Per candidate: Deflated Sharpe Ratio against the nominal trial count of
+the lab study families (`resolve_n_trials(db, LAB_FAMILIES)`, ADR 0025 amendment 2026-12-23),
 Newey-West t, Sharpe. Per family: CSCV
 PBO over the months every candidate covers, or none when too short to
 measure (fails closed, never shown as a measured 100 %).
@@ -28,7 +28,7 @@ family's PBO is measured and <= 50 % (`spec.py`, fixed before any result).
 The verdict is stored as an `EvidenceGateRun` row. Since ADR 0025 it no
 longer sets the satellite's target (the capital ladder does); the monthly
 plan still shows it. `admission.py` holds the DSR/PBO admission filter for
-backtest-selected candidates (excess returns, family N_eff, observed
+backtest-selected candidates (excess returns, nominal family trial count, observed
 cross-trial Sharpe variance): it decides whether a lab strategy may become a
 future third ladder slot.
 

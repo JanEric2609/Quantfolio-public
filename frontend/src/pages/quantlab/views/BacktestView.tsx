@@ -1,4 +1,5 @@
 import { useTx } from "../../../lib/pageText";
+import { EvidenceCard } from "../../../components/evidence/EvidenceCard";
 import { useMemo, useState } from "react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
 import { LineChart } from "../../../components/charts/LineChart";
@@ -223,6 +224,16 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
             <p className="text-text-secondary">{tx("Nothing to test: this is what the timing rules are measured against.")}</p>
           ) : (
             <>
+              <EvidenceCard
+                window={ev.window_from ? `${ev.window_from} to ${ev.window_to}, ${ev.observations} ${ev.judged_on} returns` : null}
+                cutoff="No language model: a price rule"
+                breakEven={ev.breakeven_cost_bps == null ? null
+                  : `${num(ev.breakeven_cost_bps, 0)} bp a trade (charged ${num(ev.cost_bps, 0)})`}
+                trials={`${ev.n_trials} (${ev.n_trials_effective} distinct searches)`}
+                statistic={ev.sharpe_haircut == null ? null
+                  : `Sharpe of the excess ${num(ev.sharpe_excess)}, ${num(ev.sharpe_haircut)} after the haircut`}
+                sameMarket={`Holding the same asset: ${pct(r.vs_buy_hold?.alpha)} a year against it`}
+              />
               <p>
                 Deflated Sharpe of the excess over holding: <b className="font-mono">{num(ev.dsr)}</b> at {ev.n_trials} trials
                 ({num(ev.dsr_effective)} at {ev.n_trials_effective} distinct searches). Needs {ev.dsr_threshold}.

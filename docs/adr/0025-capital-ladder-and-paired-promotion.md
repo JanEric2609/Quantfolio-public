@@ -288,3 +288,14 @@ Settled in code for WP11 (`foundation/capital_ladder.py: learning_amount_eur`, `
 3. **Identifying the sleeve's real positions.** No pie is needed. `learning_purchases` (migration 0155) holds one row per month, written when the monthly plan snapshot carries a learning line: the pick, the amount, the paper price, the benchmark ETF's price (`passive_core_ticker`) and the Trading 212 quantity of that ISIN at that moment. When a later sync shows the quantity larger, the row is marked filled with the difference (`decision/learning_ledger.py: detect_fills`, run when the page is read); a month with no growth after 45 days is marked skipped. The real fill price is not in the synced positions, so the page shows the implied price (amount / units) until the owner types the real one. Limit: a buy of the same ISIN made for another reason in the same window counts as the sleeve's. `GET /api/graduation/learning-sleeve` returns both results, the count and the fill against the paper price; the Graduation page shows them under the ladder with the sentence "A learning expense you chose. It is not evidence that the picks work." A test fails if any module outside the ledger, its writer, the endpoint and the entity names the table, which keeps the results out of lessons, prompts, training, the trial ledger and `ladder_evidence_daily`.
 
 **Stops** are read from the paper record: owner veto, harm e-value at 10 or more, relative drawdown beyond the band, tuition weight 0, stage 2 or higher (then the ladder funds the candidate), and 12 monthly plans after the day the setting was saved (`app_settings.updated_at`). Nothing here writes to a broker; `ALLOWED_PATHS` is pinned by `tests/test_trading212.py`.
+
+## Amendment 2026-12-23: gates deflate at the nominal trial count (L-E8)
+
+Section 2 used the Li-Ji effective count `N_eff` as the N of every gate. A bar computed that way can be lowered by
+searching near-duplicates, which add trials without adding effective ones (arXiv 2611.14539). From this date the
+evidence gate, the factor admission filter and the backtest admission filter deflate at the **nominal** count
+(`resolve_n_trials` over the same families). The effective count stays on the Evidence page as a report. The change
+only raises bars. Admitted factors are retired at the next miner run if they no longer clear `RETIRE_DEFLATED`.
+
+Not built: the stop rule that ends a family once its bar passes its best result. Stopping a search is a decision for
+the owner, and the nominal count already makes further near-duplicate trials raise the bar.

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../../../lib/api";
+import { EvidenceCard } from "../../../components/evidence/EvidenceCard";
 import { Badge } from "../../../components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { formatDate } from "../../../lib/format";
@@ -9,6 +10,11 @@ interface ModelCard {
   ic: number;
   nw_t: number;
   passed: boolean;
+  nw_lags?: number;
+  t_fixed_b?: number;
+  lags_fixed_b?: number;
+  crit_fixed_b?: number;
+  n_dates?: number;
 }
 interface PooledStatus {
   trained: boolean;
@@ -18,6 +24,8 @@ interface PooledStatus {
   reason?: string | null;
   study?: {
     served_model?: string;
+    first_date?: string;
+    last_date?: string;
     models?: Record<string, ModelCard>;
     baseline_mom_12_1?: ModelCard;
     incremental?: { parent?: string; diff_ic?: number; diff_nw_t?: number };
@@ -58,6 +66,14 @@ export function PooledModelCard() {
               <div><dt className="text-text-muted">Momentum alone</dt><dd>{f(s?.baseline_mom_12_1?.ic)}</dd></div>
               <div><dt className="text-text-muted">Edge t vs {inc?.parent ?? "best feature"} (gate {f(s?.gate?.min_incremental_t, 1)})</dt><dd>{f(inc?.diff_nw_t, 2)}</dd></div>
             </dl>
+            <EvidenceCard
+              window={s?.first_date ? `${s.first_date} to ${s.last_date}, ${served?.n_dates} days out of sample` : null}
+              cutoff="No language model: trained on prices only"
+              statistic={served?.lags_fixed_b
+                ? `t ${f(served.nw_t, 2)} at ${served.nw_lags} lags; ${f(served.t_fixed_b, 2)} at ${served.lags_fixed_b} (needs ${f(served.crit_fixed_b, 2)} for 5 %)`
+                : null}
+              sameMarket={inc?.parent ? `Best single feature (${inc.parent}): edge t ${f(inc.diff_nw_t, 2)}` : null}
+            />
             {d.reason ? <p className="line-clamp-2 text-xs text-text-secondary">{d.reason}</p> : null}
             <p className="text-xs text-text-muted">
               Trained {d.trained_at ? formatDate(d.trained_at) : "—"}. A forward record of the shadow ridge is on{" "}
