@@ -31,6 +31,7 @@ import {
   type LadderState,
   type GraduatedRecommendation,
 } from "../lib/api";
+import { useTx, fill } from "../lib/pageText";
 
 const METRIC_LABELS: Record<string, string> = {
   dsr: "Deflated Sharpe",
@@ -67,6 +68,7 @@ function fmtMetric(key: string, value: number | string | null): string {
  * Displays LLM graduation status and track-record metrics, and enables real-portfolio recommendation generation.
  */
 export function GraduationPage() {
+  const tx = useTx();
   const [status, setStatus] = useState<GraduationStatus | null>(null);
   const [transitions, setTransitions] = useState<GraduationTransition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,7 @@ export function GraduationPage() {
     setError(null);
     getGraduationStatus()
       .then(setStatus)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load graduation status"))
+      .catch((e) => setError(e instanceof Error ? e.message : tx("Failed to load graduation status")))
       .finally(() => setLoading(false));
     getLadderState()
       .then(setLadder)
@@ -97,25 +99,25 @@ export function GraduationPage() {
     try {
       const res = await generateGraduatedRecommendations();
       setRecs(res.recommendations);
-      toast.success(`Generated ${res.recommendations.length} recommendation(s).`);
+      toast.success(fill(tx("Generated {n} recommendation(s)."), { n: res.recommendations.length }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not generate recommendations");
+      toast.error(e instanceof Error ? e.message : tx("Could not generate recommendations"));
     } finally {
       setGenerating(false);
     }
   }
 
   if (loading) {
-    return <div className="p-6 text-text-secondary">Loading graduation status…</div>;
+    return <div className="p-6 text-text-secondary">{tx("Loading graduation status…")}</div>;
   }
   if (error || !status) {
     return (
       <div className="p-6">
         <div className="flex items-center gap-2 text-danger">
-          <AlertTriangle className="h-4 w-4" /> {error ?? "No data"}
+          <AlertTriangle className="h-4 w-4" /> {error ?? tx("No data")}
         </div>
         <Button variant="outline" className="mt-3" onClick={load}>
-          <RefreshCw className="h-4 w-4 mr-2" /> Retry
+          <RefreshCw className="h-4 w-4 mr-2" />{" "}{tx("Retry")}
         </Button>
       </div>
     );
@@ -129,34 +131,32 @@ export function GraduationPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <GraduationCap className="h-5 w-5" /> Capital ladder
+            <GraduationCap className="h-5 w-5" />{" "}{tx("Capital ladder")}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" aria-label="Ladder steps">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" aria-label={tx("Ladder steps")}>
             {["Paper", "Tuition", "10 %", "15 %"].map((step, i) => (
               <span key={step} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className="text-text-muted">→</span>}
                 <span className="rounded-full border border-border px-2.5 py-0.5">{step}</span>
               </span>
             ))}
-            <span className="ml-1 text-text-muted">of your book for stock picks. Advisory only.</span>
+            <span className="ml-1 text-text-muted">{tx("of your book for stock picks. Advisory only.")}</span>
           </div>
-          <Disclosure className="mt-3 max-w-2xl" title="How the ladder works">
+          <Disclosure className="mt-3 max-w-2xl" title={tx("How the ladder works")}>
             <p className="text-xs text-text-secondary">
-              The LLM advisor and the rules control (Mandate B) climb as their paper record against MSCI World
-              builds evidence. Evidence of harm, or a drawdown beyond the band, sends a candidate back to paper.
-              The monthly plan sets the satellite weight from it. Never auto-traded.
+              {tx("The LLM advisor and the rules control (Mandate B) climb as their paper record against MSCI World builds evidence. Evidence of harm, or a drawdown beyond the band, sends a candidate back to paper. The monthly plan sets the satellite weight from it. Never auto-traded.")}
             </p>
           </Disclosure>
         </div>
         <Badge variant={status.graduated ? "default" : "secondary"} className="shrink-0">
-          {status.graduated ? "Earned or above" : "Below Earned"}
+          {status.graduated ? tx("Earned or above") : tx("Below Earned")}
         </Badge>
       </div>
 
       {ladder ? (
         <LadderCards state={ladder} />
       ) : (
-        <Card className="p-5 text-sm text-text-muted">Capital ladder unavailable.</Card>
+        <Card className="p-5 text-sm text-text-muted">{tx("Capital ladder unavailable.")}</Card>
       )}
 
       <LearningSleeveCard />
@@ -167,10 +167,10 @@ export function GraduationPage() {
           <CardContent className="pt-4 flex items-start gap-3">
             <ShieldCheck className="h-5 w-5 text-accent shrink-0 mt-0.5" />
             <div className="text-sm">
-              <span className="font-medium">Passive core in effect: </span>
+              <span className="font-medium">{tx("Passive core in effect:")}{" "}</span>
               {status.passive_core.message}{" "}
               <Link to="/evidence" className="text-accent underline">
-                See evidence
+                {tx("See evidence")}
               </Link>
               .
             </div>
@@ -182,34 +182,30 @@ export function GraduationPage() {
       {status.state && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Graduation switch</CardTitle>
+            <CardTitle className="text-base">{tx("Graduation switch")}</CardTitle>
             <CardDescription>
               {status.state.graduated
-                ? `Graduated since ${formatDateTime(status.state.since)} — the `
-                : "Off — the "}
+                ? fill(tx("Graduated since {since} — the "), { since: formatDateTime(status.state.since) })
+                : tx("Off — the ")}
               <Link to="/advisor/divergence" className="text-accent underline">
-                what-would-change diff
+                {tx("what-would-change diff")}
               </Link>{" "}
               {status.state.graduated
-                ? "is shown for research only: the LLM loop stays paper-only, and only the This month plan sets weights for your real book."
-                : "renders as a read-only preview; no recommendations are surfaced."}
+                ? tx("is shown for research only: the LLM loop stays paper-only, and only the This month plan sets weights for your real book.")
+                : tx("renders as a read-only preview; no recommendations are surfaced.")}
             </CardDescription>
           </CardHeader>
           {(status.state.last_transition_at || transitions.length > 0) && (
             <CardContent className="space-y-2">
               {status.state.last_reason && (
-                <p className="text-xs text-text-secondary">
-                  Last transition{" "}
-                  {status.state.last_transition_at
+                <p className="text-xs text-text-secondary">{fill(tx("Last transition {n}: {last_reason}"), { n: status.state.last_transition_at
                     ? formatDateTime(status.state.last_transition_at)
-                    : "—"}
-                  : {status.state.last_reason}
-                </p>
+                    : "—", last_reason: status.state.last_reason })}</p>
               )}
               {transitions.length > 0 && (
                 <div>
                   <div className="text-[11px] uppercase tracking-wide text-text-secondary mb-1">
-                    History
+                    {tx("History")}
                   </div>
                   <ul className="space-y-1">
                     {transitions.map((t) => (
@@ -234,8 +230,8 @@ export function GraduationPage() {
       )}
 
       <Disclosure
-        title="Old graduation criteria and track-record metrics"
-        summary={`Display only since the capital ladder replaced them. ${pct}% met.`}
+        title={tx("Old graduation criteria and track-record metrics")}
+        summary={fill(tx("Display only since the capital ladder replaced them. {pct}% met."), { pct })}
       >
         <div className="space-y-4">
           <Progress value={pct} />
@@ -272,12 +268,12 @@ export function GraduationPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Sparkles className="h-4 w-4" /> Real-portfolio recommendations
+            <Sparkles className="h-4 w-4" />{" "}{tx("Real-portfolio recommendations")}
           </CardTitle>
           <CardDescription>
             {status.recommendations_unlocked
-              ? "Unlocked. Recommendations appear on the Dossiers page for manual action."
-              : "Locked until a candidate reaches Earned on the capital ladder."}
+              ? tx("Unlocked. Recommendations appear on the Dossiers page for manual action.")
+              : tx("Locked until a candidate reaches Earned on the capital ladder.")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -287,7 +283,7 @@ export function GraduationPage() {
             ) : (
               <Lock className="h-4 w-4 mr-2" />
             )}
-            {generating ? "Generating…" : "Generate recommendations"}
+            {generating ? tx("Generating…") : tx("Generate recommendations")}
           </Button>
 
           {recs && recs.length > 0 && (
@@ -306,7 +302,7 @@ export function GraduationPage() {
           )}
 
           <p className="text-[11px] text-text-secondary mt-4">
-            Estimate · not tax advice · not financial advice. Broker statements are the source of truth.
+            {tx("Estimate · not tax advice · not financial advice. Broker statements are the source of truth.")}
           </p>
         </CardContent>
       </Card>

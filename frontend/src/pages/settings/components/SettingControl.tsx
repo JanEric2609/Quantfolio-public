@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { cn } from "../../../lib/utils";
 import { UNIT_SUFFIX, formatValue, toDraft, type DraftValue } from "../lib/values";
 import { ProviderChainControl } from "./ProviderChainControl";
+import { useTx, fill } from "../../../lib/pageText";
 
 export function SettingControl({
   entry,
@@ -20,6 +21,7 @@ export function SettingControl({
   invalid?: boolean;
   describedBy?: string;
 }) {
+  const tx = useTx();
   const id = `setting-${entry.key}`;
   const common = { id, "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
 
@@ -33,7 +35,7 @@ export function SettingControl({
       // select; every real option is non-empty, so "" is never a user choice.
       <Select value={String(value ?? "")} onValueChange={(next) => next && onChange(next)}>
         <SelectTrigger {...common} className="w-full text-left sm:w-80">
-          <SelectValue placeholder={`Default: ${formatValue(entry, entry.default)}`} />
+          <SelectValue placeholder={fill(tx("Default: {entry}"), { entry: formatValue(entry, entry.default) })} />
         </SelectTrigger>
         <SelectContent>
           {(entry.options ?? []).map((option) => (

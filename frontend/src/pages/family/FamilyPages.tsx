@@ -18,6 +18,7 @@ import { FundFees } from "../../components/portfolio/FundFees";
 import { DataExport } from "../../components/portfolio/DataExport";
 import { costBasis, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
+import { useTx } from "../../lib/pageText";
 
 function Loading() {
   const { t } = useT();
@@ -270,6 +271,7 @@ export function FamilyLearn() {
 }
 
 export function FamilySettings() {
+  const tx = useTx();
   const { t, lang } = useT();
   const { data } = useMe();
   const save = useSavePreferences();
@@ -287,7 +289,7 @@ export function FamilySettings() {
         <CardContent className="flex gap-3">
           {(["de", "en"] as const).map((l) => (
             <Button key={l} variant={lang === l ? "default" : "outline"} onClick={() => void apply({ language: l })}>
-              {l === "de" ? "Deutsch" : "English"}
+              {l === "de" ? tx("Deutsch") : tx("English")}
             </Button>
           ))}
         </CardContent>

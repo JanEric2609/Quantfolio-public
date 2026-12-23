@@ -123,7 +123,7 @@ function CatalogPage({ page }: { page: SettingsPageMeta }) {
         <div role="status" className="flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
           <span>
-            Saved, waiting for a worker restart: {pendingHere.map((key) => catalog[key].label).join(", ")}.{" "}
+            {tx("Saved, waiting for a worker restart:")}{" "}{pendingHere.map((key) => catalog[key].label).join(", ")}.{" "}
             <Link to="/settings/status#jobs" className="text-accent hover:underline">
               {tx("Status")}
             </Link>
@@ -204,24 +204,24 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
   if (page.group === "tax") {
     return (
       <Note icon={Info}>
-        Estimates only — not tax advice. Your broker statements are the source of truth. The{" "}
+        {tx("Estimates only — not tax advice. Your broker statements are the source of truth. The")}{" "}
         <Link to="/tax" className="text-accent hover:underline">
           {tx("Tax Cockpit")}
         </Link>{" "}
-        uses these inputs.
+        {tx("uses these inputs.")}
       </Note>
     );
   }
   if (page.group === "banking" && dkbConnected) {
     return (
       <Note icon={Info}>
-        Sync history and FinTS diagnostics are on{" "}
+        {tx("Sync history and FinTS diagnostics are on")}{" "}
         <Link to="/settings/status#dkb" className="text-accent hover:underline">
           {tx("Status › Bank & broker sync")}
         </Link>
-        . Start a sync from{" "}
+        {tx(". Start a sync from")}{" "}
         <Link to="/portfolio/accounts" className="text-accent hover:underline">
-          Portfolio › Accounts
+          {tx("Portfolio › Accounts")}
         </Link>
         .
       </Note>
@@ -233,7 +233,7 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
         <div className="text-sm">
           <p className="font-medium">{tx("First time connecting DKB?")}</p>
           <p className="text-text-secondary">
-            The guided setup stores your credentials and runs the FinTS self-test. Sync history and diagnostics are on{" "}
+            {tx("The guided setup stores your credentials and runs the FinTS self-test. Sync history and diagnostics are on")}{" "}
             <Link to="/settings/status#dkb" className="text-accent hover:underline">
               {tx("Status")}
             </Link>
@@ -251,8 +251,7 @@ function PageIntro({ page, dkbConnected }: { page: SettingsPageMeta; dkbConnecte
         <SessionList />
         <DataExport />
         <Note icon={LockKeyhole}>
-          API keys and bank credentials are encrypted at rest with the server's ENCRYPTION_KEY and are never sent back to the
-          browser.
+          {tx("API keys and bank credentials are encrypted at rest with the server's ENCRYPTION_KEY and are never sent back to the browser.")}
         </Note>
       </div>
     );

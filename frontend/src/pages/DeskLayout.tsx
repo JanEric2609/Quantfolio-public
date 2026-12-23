@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { Gauge, Activity, Radio } from "lucide-react";
 import { PageHeader } from "../components/composed/PageHeader";
 import { TabNav } from "../components/composed/TabNav";
+import { useTx } from "../lib/pageText";
 
 // One desk, three views: the paper knock-outs and warrants, the index CFD board, and the event-desk signals.
 const DESK_TABS = [
@@ -11,10 +12,11 @@ const DESK_TABS = [
 ];
 
 export function DeskLayout() {
+  const tx = useTx();
   return (
     <div className="space-y-6">
-      <PageHeader title="Derivatives desk" subtitle="The knock-out and warrant desk, the index CFD board and the event-desk signals: all paper, all manual." />
-      <TabNav tabs={DESK_TABS} ariaLabel="Desk sections" />
+      <PageHeader title={tx("Derivatives desk")} subtitle={tx("The knock-out and warrant desk, the index CFD board and the event-desk signals: all paper, all manual.")} />
+      <TabNav tabs={DESK_TABS} ariaLabel={tx("Desk sections")} />
       <Outlet />
     </div>
   );

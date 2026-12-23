@@ -8,11 +8,13 @@ import { translate, type Lang } from "../lib/i18n";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { useTx } from "../lib/pageText";
 
 type InviteCheck = { valid: boolean; language: Lang };
 
 /** Public page behind an invite link: the invited person picks username and password, nothing else. */
 export function InvitePage() {
+  const tx = useTx();
   // The token travels after "#", which browsers never send to a server, so it stays out of access logs.
   // "/invite/<token>" still works for links sent before.
   const { token: pathToken } = useParams();
@@ -49,7 +51,7 @@ export function InvitePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-4">
-      <div className="flex justify-end gap-2" role="group" aria-label="Language">
+      <div className="flex justify-end gap-2" role="group" aria-label={tx("Language")}>
         {(["de", "en"] as const).map((l) => (
           <Button key={l} size="sm" variant={active === l ? "default" : "outline"} onClick={() => setLang(l)}>
             {l.toUpperCase()}

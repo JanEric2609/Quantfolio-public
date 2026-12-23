@@ -104,11 +104,11 @@ export function LoginPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       queryClient.invalidateQueries({ queryKey: ["auth-status"] });
-      toast.success("Account created. Welcome!");
+      toast.success(tx("Account created. Welcome!"));
       navigate("/", { replace: true });
     },
     onError: (err) => {
-      toast.error(err.message || "Registration failed");
+      toast.error(err.message || tx("Registration failed"));
     },
   });
 
@@ -184,12 +184,12 @@ export function LoginPage() {
         body: JSON.stringify(data),
       }),
     onSuccess: (data) => {
-      toast.success("Token minted. Now set your new password.");
+      toast.success(tx("Token minted. Now set your new password."));
       resetForm.setValue("reset_token", data.reset_token);
       setTokenMinted(true);
     },
     onError: (err) => {
-      toast.error(err.message || "Password reset request failed");
+      toast.error(err.message || tx("Password reset request failed"));
     },
   });
 
@@ -200,14 +200,14 @@ export function LoginPage() {
         body: JSON.stringify({ username: data.username, reset_token: data.reset_token, new_password: data.new_password }),
       }),
     onSuccess: () => {
-      toast.success("Password reset. Sign in with the new password.");
+      toast.success(tx("Password reset. Sign in with the new password."));
       loginForm.setValue("username", resetForm.getValues("username"));
       resetForm.reset();
       setResetOpen(false);
       setTokenMinted(false);
     },
     onError: (err) => {
-      toast.error(err.message || "Password reset failed");
+      toast.error(err.message || tx("Password reset failed"));
     },
   });
 
@@ -232,7 +232,7 @@ export function LoginPage() {
           </button>
           <CardTitle as="h1" className="text-2xl font-display">Quantfolio</CardTitle>
           {initialized === false && (
-            <CardDescription>Create your account to get started.</CardDescription>
+            <CardDescription>{tx("Create your account to get started.")}</CardDescription>
           )}
         </CardHeader>
 
@@ -249,9 +249,9 @@ export function LoginPage() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel>{tx("Username")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Choose a username" autoFocus autoComplete="username" {...field} />
+                        <Input placeholder={tx("Choose a username")} autoFocus autoComplete="username" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -262,9 +262,9 @@ export function LoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>{tx("Password")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="At least 8 characters" autoComplete="new-password" {...field} />
+                        <Input type="password" placeholder={tx("At least 8 characters")} autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -275,9 +275,9 @@ export function LoginPage() {
                   name="confirm"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Confirm password</FormLabel>
+                      <FormLabel>{tx("Confirm password")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Repeat password" autoComplete="new-password" {...field} />
+                        <Input type="password" placeholder={tx("Repeat password")} autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -288,20 +288,20 @@ export function LoginPage() {
                   name="setup_token"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Setup token</FormLabel>
+                      <FormLabel>{tx("Setup token")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="From the API log or the server's data folder" autoComplete="off" {...field} />
+                        <Input type="password" placeholder={tx("From the API log or the server's data folder")} autoComplete="off" {...field} />
                       </FormControl>
                       <p className="text-xs text-text-muted">
-                        Only whoever runs the server can create the first account. Look for “FIRST-RUN SETUP” in
-                        <code> journalctl -u quantfolio-api</code>, or read <code>setup_token</code> in the data folder.
+                        {tx("Only whoever runs the server can create the first account. Look for “FIRST-RUN SETUP” in")}
+                        <code> journalctl -u quantfolio-api</code>{tx(", or read")}{" "}<code>setup_token</code>{" "}{tx("in the data folder.")}
                       </p>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={register.isPending}>
-                  {register.isPending ? "Creating account..." : "Create account"}
+                  {register.isPending ? tx("Creating account...") : tx("Create account")}
                 </Button>
               </form>
             </Form>
@@ -397,8 +397,7 @@ export function LoginPage() {
             <DialogTitle>{tx("Reset password")}</DialogTitle>
             <p className="text-sm font-medium">{tx("Were you invited? Ask the person who invited you to set a new password for you.")}</p>
             <DialogDescription>
-              Enter your server&apos;s <code>PASSWORD_RESET_TOKEN</code> to get a
-              single-use reset token, then set a new password.
+              {tx("Enter your server's")}{" "}<code>PASSWORD_RESET_TOKEN</code>{" "}{tx("to get a single-use reset token, then set a new password.")}
             </DialogDescription>
           </DialogHeader>
           <Form {...resetForm}>
@@ -409,9 +408,9 @@ export function LoginPage() {
                   name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Username</FormLabel>
+                      <FormLabel>{tx("Username")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Your username" autoComplete="username" {...field} />
+                        <Input placeholder={tx("Your username")} autoComplete="username" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -422,9 +421,9 @@ export function LoginPage() {
                   name="reset_token"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Owner token</FormLabel>
+                      <FormLabel>{tx("Owner token")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Value of PASSWORD_RESET_TOKEN" autoComplete="one-time-code" {...field} />
+                        <Input type="password" placeholder={tx("Value of PASSWORD_RESET_TOKEN")} autoComplete="one-time-code" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -438,7 +437,7 @@ export function LoginPage() {
                     passwordResetRequest.mutate({ username: d.username, owner_token: d.reset_token })
                   )}
                 >
-                  {passwordResetRequest.isPending ? "Requesting..." : "Request reset token"}
+                  {passwordResetRequest.isPending ? tx("Requesting...") : tx("Request reset token")}
                 </Button>
               </div>
             ) : (
@@ -448,9 +447,9 @@ export function LoginPage() {
                   name="new_password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>New password</FormLabel>
+                      <FormLabel>{tx("New password")}</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="At least 8 characters" autoComplete="new-password" {...field} />
+                        <Input type="password" placeholder={tx("At least 8 characters")} autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -462,7 +461,7 @@ export function LoginPage() {
                   disabled={passwordReset.isPending}
                   onClick={resetForm.handleSubmit((d) => passwordReset.mutate(d))}
                 >
-                  {passwordReset.isPending ? "Resetting..." : "Set new password"}
+                  {passwordReset.isPending ? tx("Resetting...") : tx("Set new password")}
                 </Button>
               </div>
             )}

@@ -9,6 +9,7 @@ import { cn } from "../../../lib/utils";
 import { connectionStatus, STATE_DOT, type ConnectionState } from "../lib/connections";
 import { ATTENTION_KEY, SETTINGS_KEY } from "../lib/schema";
 import { ConnectionDrawer } from "./ConnectionDrawer";
+import { useTx, fill } from "../../../lib/pageText";
 
 const ACTION: Record<ConnectionState, string> = {
   working: "Configure",
@@ -29,6 +30,7 @@ export function ConnectionList({
   catalog: Record<string, SettingsCatalogEntry>;
   values: SettingsPayload | undefined;
 }) {
+  const tx = useTx();
   const [params, setParams] = useSearchParams();
   const openConnection = connections.find((connection) => connection.id === params.get("connection"));
 
@@ -60,8 +62,8 @@ export function ConnectionList({
     },
     onSuccess: (failed) => {
       queryClient.invalidateQueries({ queryKey: ATTENTION_KEY });
-      if (failed) toast.warning(`${failed} of ${testable.length} connections failed their test`);
-      else toast.success(`All ${testable.length} connections work`);
+      if (failed) toast.warning(fill(tx("{failed} of {n} connections failed their test"), { failed, n: testable.length }));
+      else toast.success(fill(tx("All {n} connections work"), { n: testable.length }));
     },
   });
 
@@ -69,12 +71,12 @@ export function ConnectionList({
     <>
       <div className="flex min-h-8 items-center justify-between gap-2">
         <h3 id={headingId} className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          {connections.length === 1 ? "Connection" : "Connections"}
+          {connections.length === 1 ? tx("Connection") : tx("Connections")}
         </h3>
         {testable.length > 1 ? (
           <Button type="button" variant="ghost" size="sm" disabled={testAll.isPending} onClick={() => testAll.mutate()}>
             {testAll.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <PlugZap className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
-            Test all ({testable.length})
+            {tx("Test all (")}{testable.length})
           </Button>
         ) : null}
       </div>

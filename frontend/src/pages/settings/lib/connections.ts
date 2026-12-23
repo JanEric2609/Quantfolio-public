@@ -1,4 +1,5 @@
 import type { ConnectionTestResult, SettingsCatalogEntry, SettingsConnection, SettingsPayload } from "../../../lib/api";
+import { trNow } from "../../../lib/pageText";
 
 export type ConnectionState = "working" | "failing" | "untested" | "missing" | "off";
 
@@ -22,7 +23,7 @@ export function connectionStatus(
   const lastTest = values?.integrations?.[connection.id]?.last_test ?? null;
 
   if (connection.enabled_key && !settings[connection.enabled_key]) {
-    return { state: "off", label: "Turned off", lastTest };
+    return { state: "off", label: trNow("Turned off"), lastTest };
   }
 
   const hasCredential = connection.secret ? !!values?.integrations?.[connection.secret]?.configured : false;
@@ -37,13 +38,13 @@ export function connectionStatus(
     });
   const configured = connection.secret && !connection.secret_optional ? hasCredential : textSettingsFilled;
 
-  if (!configured) return { state: "missing", label: "Not set up", lastTest };
+  if (!configured) return { state: "missing", label: trNow("Not set up"), lastTest };
   if (lastTest) {
     return lastTest.ok
-      ? { state: "working", label: "Working", lastTest }
-      : { state: "failing", label: "Test failed", lastTest };
+      ? { state: "working", label: trNow("Working"), lastTest }
+      : { state: "failing", label: trNow("Test failed"), lastTest };
   }
-  return { state: "untested", label: connection.testable ? "Set up · not tested" : "Set up", lastTest };
+  return { state: "untested", label: connection.testable ? trNow("Set up · not tested") : trNow("Set up"), lastTest };
 }
 
 export const STATE_DOT: Record<ConnectionState, string> = {

@@ -9,9 +9,11 @@ import { DkbConnect } from "./DkbConnect";
 import { LevelPicker } from "./LevelPicker";
 import { BrokerPicker } from "./BrokerPicker";
 import { SectionPicker } from "./SectionPicker";
+import { useTx } from "../../lib/pageText";
 
 /** First sign-in: language, what to show, first investment. Every step can be skipped. */
 export function FamilyWizard() {
+  const tx = useTx();
   const { data } = useMe();
   const save = useSavePreferences();
   const navigate = useNavigate();
@@ -43,7 +45,7 @@ export function FamilyWizard() {
             <div className="flex gap-3">
               {(["de", "en"] as const).map((l) => (
                 <Button key={l} size="lg" variant={lang === l ? "default" : "outline"} onClick={() => setLang(l)}>
-                  {l === "de" ? "Deutsch" : "English"}
+                  {l === "de" ? tx("Deutsch") : tx("English")}
                 </Button>
               ))}
             </div>

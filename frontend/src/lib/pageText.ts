@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { TEXT as CORE } from "./de/core";
 import { TEXT as CORE2 } from "./de/core2";
 import { TEXT as PAGES } from "./de/pages";
+import { TEXT as ADMIN } from "./de/admin";
 import { useUiStore } from "./store";
 
 /**
@@ -12,6 +13,7 @@ export const DE: Record<string, string> = {
   ...CORE,
   ...CORE2,
   ...PAGES,
+  ...ADMIN,
   "Page": "Seite",
   "Connection": "Verbindung",
   "{n} item needs attention": "{n} Punkt braucht Aufmerksamkeit",

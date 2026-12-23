@@ -1,4 +1,4 @@
-import { useTx } from "../../lib/pageText";
+import { useTx, fill } from "../../lib/pageText";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { MaintenancePanel } from "./components/MaintenancePanel";
@@ -158,10 +158,10 @@ function SelfCheckSection() {
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn("h-2 w-2 rounded-full", result.problems.length ? "bg-danger" : "bg-success")} aria-hidden="true" />
             <span className="font-medium">
-              {result.problems.length ? `${result.problems.length} problem${result.problems.length === 1 ? "" : "s"}` : "All fine"}
+              {result.problems.length ? fill(tx("{n} problem{n2}"), { n: result.problems.length, n2: result.problems.length === 1 ? "" : "s" }) : tx("All fine")}
             </span>
             <span className="text-text-muted">
-              · ran {ago(result.ran_at)} · {result.notified ? "sent to Telegram" : "no message sent"}
+              {tx("· ran")}{" "}{ago(result.ran_at)} · {result.notified ? tx("sent to Telegram") : tx("no message sent")}
             </span>
           </div>
           {result.problems.length ? (
@@ -385,11 +385,8 @@ function JobsSection() {
             />
             {worker ? (
               <span>
-                <span className="font-medium">{worker.alive ? "Worker running" : "Worker not responding"}</span>
-                <span className="text-text-muted">
-                  {" "}
-                  · started {ago(worker.started_at)} · last heartbeat {ago(worker.beat_at)}
-                </span>
+                <span className="font-medium">{worker.alive ? tx("Worker running") : tx("Worker not responding")}</span>
+                <span className="text-text-muted">{" "}{fill(tx("· started {started_at} · last heartbeat {beat_at}"), { started_at: ago(worker.started_at), beat_at: ago(worker.beat_at) })}</span>
               </span>
             ) : (
               <span className="text-text-secondary">
@@ -411,7 +408,7 @@ function JobsSection() {
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary">
                 <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />
-                {schedule.data.retired.length} retired job{schedule.data.retired.length === 1 ? "" : "s"} (history only, no longer scheduled)
+                {schedule.data.retired.length}{" "}{tx("retired job")}{schedule.data.retired.length === 1 ? "" : "s"}{" "}{tx("(history only, no longer scheduled)")}
               </summary>
               <div className="mt-3">
                 <JobsTable jobs={schedule.data.retired} retired />
@@ -437,7 +434,7 @@ function ProvidersSection() {
       queryClient.invalidateQueries({ queryKey: ["provider-health"] });
       (data.available ? toast.success : toast.warning)(`${data.provider}: ${data.message}`);
     },
-    onError: (error: Error) => toast.error(`Test failed: ${error.message}`),
+    onError: (error: Error) => toast.error(fill(tx("Test failed: {message}"), { message: error.message })),
   });
 
   const providers = useMemo(() => {
@@ -452,7 +449,7 @@ function ProvidersSection() {
     <Section
       id="providers"
       title={tx("Data providers")}
-      description={`Latest probe per provider and capability. Results older than ${OLD_RESULT_DAYS} days are shown faded — they describe a probe nobody re-ran.`}
+      description={fill(tx("Latest probe per provider and capability. Results older than {OLD_RESULT_DAYS} days are shown faded — they describe a probe nobody re-ran."), { OLD_RESULT_DAYS })}
     >
       {health.isLoading ? <Skeleton className="h-32 w-full" /> : null}
       {health.isError ? <p className="text-sm text-danger">{tx("Could not load provider health.")}</p> : null}
@@ -524,16 +521,13 @@ function AiSection() {
           <li key={label} className="flex items-center gap-3 px-4 py-2.5 text-sm">
             <span className={cn("h-2 w-2 rounded-full", ok ? "bg-success" : "bg-text-muted/50")} aria-hidden="true" />
             <span className="flex-1">{label}</span>
-            <span className="text-xs text-text-muted">{health.isLoading ? "checking…" : ok ? "reachable" : "not reachable / not configured"}</span>
+            <span className="text-xs text-text-muted">{health.isLoading ? tx("checking…") : ok ? "reachable" : tx("not reachable / not configured")}</span>
           </li>
         ))}
       </ul>
-      {health.data?.last_check ? <p className="text-xs text-text-muted">Checked {ago(health.data.last_check)}</p> : null}
+      {health.data?.last_check ? <p className="text-xs text-text-muted">{fill(tx("Checked {last_check}"), { last_check: ago(health.data.last_check) })}</p> : null}
       {queue.data && routing.data ? (
-        <p className="text-xs text-text-muted" data-testid="llm-queue">
-          Queue: {queue.data.pending_interactive + queue.data.pending_batch_research + queue.data.pending_routine} waiting, {queue.data.in_flight} running.
-          Routing: chat {routing.data.interactive}, research {routing.data.batch_research}, routine {routing.data.routine}.
-        </p>
+        <p className="text-xs text-text-muted" data-testid="llm-queue">{fill(tx("Queue: {n} waiting, {in_flight} running. Routing: chat {interactive}, research {batch_research}, routine {routine}."), { n: queue.data.pending_interactive + queue.data.pending_batch_research + queue.data.pending_routine, in_flight: queue.data.in_flight, interactive: routing.data.interactive, batch_research: routing.data.batch_research, routine: routing.data.routine })}</p>
       ) : null}
     </Section>
   );

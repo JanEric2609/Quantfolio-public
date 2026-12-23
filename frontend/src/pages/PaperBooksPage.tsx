@@ -25,6 +25,7 @@ function statValue(stat: NonNullable<BookCardDto["stat"]>): ReactNode {
 
 /** Every paper book looks the same: a name, a status word, one number, one line, one link. */
 function BookCard({ book }: { book: BookCardDto | null }) {
+  const tx = useTx();
   if (!book) return <Card className="h-32 animate-pulse p-4" aria-busy="true" />;
   return (
     <Card className="flex flex-col justify-between gap-3 p-4" data-testid="paper-book">
@@ -42,7 +43,7 @@ function BookCard({ book }: { book: BookCardDto | null }) {
         {book.line && <p className="text-xs text-text-secondary">{book.line}</p>}
       </div>
       <Link to={book.to} className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
-        Open <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        {tx("Open")}{" "}<ArrowRight className="h-3 w-3" aria-hidden="true" />
       </Link>
     </Card>
   );

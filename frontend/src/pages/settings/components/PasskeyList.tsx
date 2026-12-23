@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
 import { usePasskeyRegister } from "./usePasskeyRegister";
 import { toast } from "sonner";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 export type PasskeyCredential = {
   id: string;
@@ -31,9 +31,9 @@ export function PasskeyList() {
       api(`/api/auth/passkey/credentials/${encodeURIComponent(id)}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["passkeys"] });
-      toast.success("Passkey removed");
+      toast.success(tx("Passkey removed"));
     },
-    onError: (err: any) => toast.error(`Passkey removal failed: ${err.message ?? err}`),
+    onError: (err: any) => toast.error(fill(tx("Passkey removal failed: {n}"), { n: String(err.message ?? err) })),
   });
 
   return (
@@ -44,7 +44,7 @@ export function PasskeyList() {
           Passkeys
         </CardTitle>
         <Button variant="outline" size="sm" onClick={() => addPasskey.mutate()} disabled={addPasskey.isPending}>
-          {addPasskey.isPending ? "Registering…" : "Add passkey"}
+          {addPasskey.isPending ? tx("Registering…") : tx("Add passkey")}
         </Button>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -67,31 +67,29 @@ export function PasskeyList() {
               <div>
                 <div className="font-medium">{key.name}</div>
                 <div className="text-xs text-text-muted">
-                  Registered {new Date(key.created_at).toLocaleDateString()}
-                  {key.last_used ? ` / used ${new Date(key.last_used).toLocaleDateString()}` : ""}
+                  {tx("Registered")}{" "}{new Date(key.created_at).toLocaleDateString()}
+                  {key.last_used ? fill(tx(" / used {n}"), { n: new Date(key.last_used).toLocaleDateString() }) : ""}
                 </div>
               </div>
             </div>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-7 text-xs text-danger hover:text-danger">
-                  <Trash2 size={12} className="mr-1" /> Delete
+                  <Trash2 size={12} className="mr-1" />{" "}{tx("Delete")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent className="bg-surface border-border">
                 <AlertDialogHeader>
                   <AlertDialogTitle>{tx("Delete passkey?")}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will permanently remove "{key.name}". This action cannot be undone.
-                  </AlertDialogDescription>
+                  <AlertDialogDescription>{fill(tx("This will permanently remove \"{name}\". This action cannot be undone."), { name: key.name })}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => deletePasskey.mutate(key.id)}
                     className="bg-danger hover:bg-danger/80"
                   >
-                    Delete
+                    {tx("Delete")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

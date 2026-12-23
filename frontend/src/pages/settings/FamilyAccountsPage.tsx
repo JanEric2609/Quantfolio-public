@@ -20,10 +20,11 @@ import {
 const CARD = "space-y-3 rounded-lg border border-border bg-surface p-4";
 
 function LanguageSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const tx = useTx();
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm">
-      <option value="de">Deutsch</option>
-      <option value="en">English</option>
+      <option value="de">{tx("Deutsch")}</option>
+      <option value="en">{tx("English")}</option>
     </select>
   );
 }

@@ -3,6 +3,7 @@ import { FlaskConical } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { TabNav } from "../../components/composed/TabNav";
 import { STRATEGY_LAB_TABS, activeStrategyLabTab } from "./strategyLabTabs";
+import { useTx } from "../../lib/pageText";
 
 const TABS = STRATEGY_LAB_TABS.map(({ to, label }) => ({ to, label }));
 
@@ -12,6 +13,7 @@ const TABS = STRATEGY_LAB_TABS.map(({ to, label }) => ({ to, label }));
  * real money. A pathless layout route: every tab keeps its own URL.
  */
 export function StrategyLabLayout() {
+  const tx = useTx();
   const location = useLocation();
   const active = activeStrategyLabTab(location.pathname);
 
@@ -20,17 +22,17 @@ export function StrategyLabLayout() {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
           <FlaskConical className="h-4 w-4 text-accent" />
-          <span className="font-medium text-text-primary">Strategy lab</span>
+          <span className="font-medium text-text-primary">{tx("Strategy lab")}</span>
           <span>
-            Research. What to do with real money is on{" "}
-            <Link to="/plan" className="text-accent underline-offset-2 hover:underline">This month</Link>.
+            {tx("Research. What to do with real money is on")}{" "}
+            <Link to="/plan" className="text-accent underline-offset-2 hover:underline">{tx("This month")}</Link>.
           </span>
         </div>
-        <TabNav tabs={TABS} ariaLabel="Strategy lab sections" />
+        <TabNav tabs={TABS} ariaLabel={tx("Strategy lab sections")} />
         {active && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
             <Badge variant={active.moves_money ? "default" : "outline"} className="gap-1">
-              {active.moves_money ? "Can change your plan" : "Paper only"}
+              {active.moves_money ? tx("Can change your plan") : tx("Paper only")}
             </Badge>
             <span>{active.consequence}</span>
           </div>

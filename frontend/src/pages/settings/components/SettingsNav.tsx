@@ -95,7 +95,7 @@ export function SettingsNav() {
   const byPath = useMemo(() => attentionByPath(attention.data?.items), [attention.data]);
 
   return (
-    <nav aria-label="Control Center" className="space-y-3">
+    <nav aria-label={tx("Control Center")} className="space-y-3">
       <div className="relative">
         <label htmlFor="settings-search" className="sr-only">
           {tx("Search settings")}
@@ -132,7 +132,7 @@ export function SettingsNav() {
         </ul>
       ) : (
         <div className="space-y-4">
-          <NavItem page={{ path: "", label: "Overview" }} end items={attention.data?.items.filter((item) => !item.href.startsWith("/settings/"))} />
+          <NavItem page={{ path: "", label: tx("Overview") }} end items={attention.data?.items.filter((item) => !item.href.startsWith("/settings/"))} />
           {AREAS.map((area) => {
             const pages = (model?.pages ?? []).filter((page) => page.area === area.id);
             if (!pages.length) return null;

@@ -18,6 +18,7 @@ import {
   type TrialLedgerEntryDto,
 } from "../lib/api";
 import { formatNumber } from "../lib/format";
+import { useTx, fill } from "../lib/pageText";
 
 /**
  * Evidence dashboard (ADR 0015): the global trial ledger and n_trials
@@ -33,6 +34,7 @@ const GATE_LABELS: Record<string, string> = {
 };
 
 export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}) {
+  const tx = useTx();
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const [summary, setSummary] = useState<NTrialsSummaryResponse | null>(null);
   const [entries, setEntries] = useState<TrialLedgerEntryDto[]>([]);
@@ -54,7 +56,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
         setSummary(s ? { ...s, by_context: s.by_context ?? {} } : null);
         setEntries(Array.isArray(e) ? e : []);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load evidence"))
+      .catch((e) => setError(e instanceof Error ? e.message : tx("Failed to load evidence")))
       .finally(() => setLoading(false));
   }
 
@@ -74,20 +76,20 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
     a.href = url;
     a.download = `trial-ledger-${new Date().toISOString()}.csv`;
     a.click();
-    toast.success(`Exported ${entries.length} row(s).`);
+    toast.success(fill(tx("Exported {n} row(s)."), { n: entries.length }));
   }
 
   if (loading && !summary) {
-    return <div className="p-6 text-text-secondary">Loading evidence…</div>;
+    return <div className="p-6 text-text-secondary">{tx("Loading evidence…")}</div>;
   }
   if (error || !summary) {
     return (
       <div className="p-6">
         <div className="flex items-center gap-2 text-danger">
-          <AlertTriangle className="h-4 w-4" /> {error ?? "No data"}
+          <AlertTriangle className="h-4 w-4" /> {error ?? tx("No data")}
         </div>
         <Button variant="outline" className="mt-3" onClick={load}>
-          <RefreshCw className="h-4 w-4 mr-2" /> Retry
+          <RefreshCw className="h-4 w-4 mr-2" />{" "}{tx("Retry")}
         </Button>
       </div>
     );
@@ -101,10 +103,10 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
     <div className="p-6 space-y-6 max-w-4xl">
       <div>
         <Heading className="text-xl font-semibold flex items-center gap-2">
-          <FlaskConical className="h-5 w-5" /> Evidence
+          <FlaskConical className="h-5 w-5" />{" "}{tx("Evidence")}
         </Heading>
         <p className="text-sm text-text-secondary mt-1 max-w-2xl">
-          The checks a strategy must pass before it gets any of your money. Every extra idea tried makes the bar higher.
+          {tx("The checks a strategy must pass before it gets any of your money. Every extra idea tried makes the bar higher.")}
         </p>
       </div>
 
@@ -113,56 +115,53 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-text-secondary">All trials, every search</CardTitle>
+            <CardTitle className="text-sm text-text-secondary">{tx("All trials, every search")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold">{summary.resolved}</div>
             <p className="mt-1 text-xs text-text-muted">
-              Over every family. Each gate counts only its own (below).
+              {tx("Over every family. Each gate counts only its own (below).")}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-text-secondary flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" /> Independent searches
+              <ShieldCheck className="h-3.5 w-3.5" />{" "}{tx("Independent searches")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold">{summary.effective ?? "—"}</div>
             <p className="mt-1 text-xs text-text-muted">
-              Configurations of one run count once.
+              {tx("Configurations of one run count once.")}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-text-secondary">Sharpe luck alone reaches</CardTitle>
+            <CardTitle className="text-sm text-text-secondary">{tx("Sharpe luck alone reaches")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold">
               {hurdleAt(summary.resolved) != null ? formatNumber(hurdleAt(summary.resolved), { digits: 2 }) : "—"}
             </div>
-            <p className="mt-1 text-xs text-text-muted">
-              Best of {summary.resolved} skill-less strategies over {years} years. For scale: no gate's own bar.
-            </p>
+            <p className="mt-1 text-xs text-text-muted">{fill(tx("Best of {resolved} skill-less strategies over {years} years. For scale: no gate's own bar."), { resolved: summary.resolved, years })}</p>
           </CardContent>
         </Card>
       </div>
 
-      <Disclosure title="Factor premia and ingredient attribution" summary="Documented premia tested against the literature">
+      <Disclosure title={tx("Factor premia and ingredient attribution")} summary={tx("Documented premia tested against the literature")}>
         <FactorPremiaCard />
         <IngredientAttributionCard />
       </Disclosure>
 
-      <Disclosure title="Trials behind each gate and the rising bar" summary="How many ideas each gate had to be deflated by">
+      <Disclosure title={tx("Trials behind each gate and the rising bar")} summary={tx("How many ideas each gate had to be deflated by")}>
       {(summary.gates ?? []).length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Trials behind each gate</CardTitle>
+            <CardTitle className="text-base">{tx("Trials behind each gate")}</CardTitle>
             <CardDescription>
-              A gate deflates only by the trials its candidate was picked from, each counted in full.
-              The effective number (correlated trials count less) is shown for information.
+              {tx("A gate deflates only by the trials its candidate was picked from, each counted in full. The effective number (correlated trials count less) is shown for information.")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -176,7 +175,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
                   <span className="tabular-nums">
                     N = {g.n_trials}
                     {g.n_effective !== g.n_trials && (
-                      <span className="text-text-muted"> (effective {g.n_effective})</span>
+                      <span className="text-text-muted">{" "}{fill(tx("(effective {n_effective})"), { n_effective: g.n_effective })}</span>
                     )}
                   </span>
                   {g.stopped && <span className="basis-full text-xs text-text-secondary">{g.stopped}</span>}
@@ -190,21 +189,17 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
       {curve.length > 1 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">How the bar rises with the number of trials</CardTitle>
-            <CardDescription>
-              Expected best Sharpe of N strategies with no skill, {years} years of daily returns (False Strategy
-              Theorem, Bailey and López de Prado 2014). A strategy below the line at the ledger&apos;s N is
-              indistinguishable from the luckiest of N coin flips.
-            </CardDescription>
+            <CardTitle className="text-base">{tx("How the bar rises with the number of trials")}</CardTitle>
+            <CardDescription>{fill(tx("Expected best Sharpe of N strategies with no skill, {years} years of daily returns (False Strategy Theorem, Bailey and López de Prado 2014). A strategy below the line at the ledger's N is indistinguishable from the luckiest of N coin flips."), { years })}</CardDescription>
           </CardHeader>
           <CardContent>
             <LineChart
-              ariaLabel="Sharpe hurdle against the number of trials"
+              ariaLabel={tx("Sharpe hurdle against the number of trials")}
               className="h-64"
               xType="category"
               series={[{ name: "Sharpe hurdle", data: curve.map((p) => [String(p.n_trials), p.sharpe_hurdle]) }]}
-              xName="Number of trials (N)"
-              yName="Yearly Sharpe hurdle"
+              xName={tx("Number of trials (N)")}
+              yName={tx("Yearly Sharpe hurdle")}
               yFormat={(v) => formatNumber(v, { digits: 2 })}
             />
           </CardContent>
@@ -221,20 +216,20 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
 
       </Disclosure>
 
-      <Disclosure title="Trial ledger" summary="Most recent 100 entries, exportable">
+      <Disclosure title={tx("Trial ledger")} summary={tx("Most recent 100 entries, exportable")}>
       <Card>
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-base">Trial ledger</CardTitle>
-              <CardDescription>Most recent 100 entries. Idempotent per (context, trial key).</CardDescription>
+              <CardTitle className="text-base">{tx("Trial ledger")}</CardTitle>
+              <CardDescription>{tx("Most recent 100 entries. Idempotent per (context, trial key).")}</CardDescription>
             </div>
             <Button size="sm" variant="outline" onClick={exportCSV}>
-              <Download className="h-4 w-4 mr-2" /> Export CSV
+              <Download className="h-4 w-4 mr-2" />{" "}{tx("Export CSV")}
             </Button>
           </div>
           <Input
-            placeholder="Filter by context (e.g. alphacrafter_tuning)"
+            placeholder={tx("Filter by context (e.g. alphacrafter_tuning)")}
             value={context}
             onChange={(e) => setContext(e.target.value)}
             className="mt-3"
@@ -242,7 +237,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
         </CardHeader>
         <CardContent>
           {entries.length === 0 ? (
-            <p className="text-sm text-text-secondary">No ledger entries yet.</p>
+            <p className="text-sm text-text-secondary">{tx("No ledger entries yet.")}</p>
           ) : (
             <div className="space-y-2">
               {entries.map((e) => (

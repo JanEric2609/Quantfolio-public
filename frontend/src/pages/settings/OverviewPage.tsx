@@ -39,7 +39,7 @@ export function OverviewPage() {
           <Skeleton className="h-24 w-full" />
         ) : attention.isError ? (
           <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-            {tx("Could not load the attention list:")} {attention.error instanceof Error ? attention.error.message : "unknown error"}
+            {tx("Could not load the attention list:")} {attention.error instanceof Error ? attention.error.message : tx("unknown error")}
           </p>
         ) : problems.length ? (
           <AttentionList items={problems} />

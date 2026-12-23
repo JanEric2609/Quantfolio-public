@@ -69,7 +69,7 @@ export function DataCoveragePanel() {
         <div className="rounded bg-surface-2 p-3">
           <div className="grid gap-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-text-muted">Symbol:</span>
+              <span className="text-text-muted">{tx("Symbol:")}</span>
               <span className="font-mono font-medium">{coverage.data.symbol}</span>
             </div>
             <div className="flex justify-between">
