@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from app.foundation.lang import tr
 from app.foundation.auth import current_user
 from app.foundation.models.entities import User
 from app.foundation.tax_calc.jurisdictions.de.allowances import KEST_RATE, SOLI_RATE
@@ -96,9 +97,11 @@ def sale_tax(
     taxable = apply_teilfreistellung(max(gain, Decimal("0")), tf)
     kest = (taxable * KEST_RATE).quantize(Decimal("0.01"))
     soli = (kest * SOLI_RATE).quantize(Decimal("0.01"))
-    note = (
+    note = tr(
         "Before your saver's allowance (Sparer-Pauschbetrag) and any church tax. "
-        "Your broker's statement is the source of truth."
+        "Your broker's statement is the source of truth.",
+        "Ohne Sparer-Pauschbetrag und ohne Kirchensteuer gerechnet. "
+        "Maßgeblich ist die Abrechnung Ihres Brokers.",
     )
     out: dict[str, Any] = dict(
         proceeds_eur=proceeds_eur,

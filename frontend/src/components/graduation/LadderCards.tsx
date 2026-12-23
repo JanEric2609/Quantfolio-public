@@ -34,7 +34,7 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
             <CardTitle className="text-base">{SLOT_LABELS[c.slot] ?? c.slot}</CardTitle>
             <CardDescription>{fill(tx("Epoch {epoch} since {born_at} · {days_of_evidence} trading days of paired returns"), { epoch: c.epoch, born_at: formatDate(c.born_at), days_of_evidence: c.days_of_evidence })}</CardDescription>
           </div>
-          <Badge variant={c.stage >= 2 ? "default" : "secondary"}>{fill(tx("Stage {stage}: {stage_name} · {weight_pct} %"), { stage: c.stage, stage_name: c.stage_name, weight_pct: formatNumber(c.weight_pct, { digits: 1 }) })}</Badge>
+          <Badge variant={c.stage >= 2 ? "default" : "secondary"}>{fill(tx("Stage {stage}: {stage_name} · {weight_pct} %"), { stage: c.stage, stage_name: tx(c.stage_name), weight_pct: formatNumber(c.weight_pct, { digits: 1 }) })}</Badge>
         </div>
         <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label={tx("Ladder stages")}>
           {STAGES.map((name, i) => (

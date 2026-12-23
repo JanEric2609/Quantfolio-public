@@ -58,7 +58,7 @@ function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: numb
           <span className="flex items-center gap-2">
             <span className="text-sm font-medium text-text-primary">{check.label}</span>
             <span className={`text-[10px] uppercase tracking-wide ${STATUS_CLASS[check.status]}`}>
-              {STATUS_LABEL[check.status]}
+              {tx(STATUS_LABEL[check.status])}
             </span>
           </span>
           <span className="block text-xs text-text-secondary mt-0.5">{check.detail}</span>
@@ -110,11 +110,11 @@ export function DiagnosticsTab() {
               <h3 className="text-sm font-semibold text-text-primary">{tx("Loop health")}</h3>
               <p className="text-sm text-text-secondary mt-0.5">{report.summary}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <Badge variant="success">{report.counts.ok} ok</Badge>
-                <Badge variant="warning">{report.counts.warn} warning</Badge>
-                <Badge variant="danger">{report.counts.fail} blocked</Badge>
+                <Badge variant="success">{fill(tx("{n} ok"), { n: report.counts.ok })}</Badge>
+                <Badge variant="warning">{fill(tx("{n} warning"), { n: report.counts.warn })}</Badge>
+                <Badge variant="danger">{fill(tx("{n} blocked"), { n: report.counts.fail })}</Badge>
                 <Badge variant="secondary">{fill(tx("{skipped} not checked"), { skipped: report.counts.skipped })}</Badge>
-                <span className="text-text-muted">checked {formatDateTime(report.generated_at)}</span>
+                <span className="text-text-muted">{fill(tx("checked {when}"), { when: formatDateTime(report.generated_at) })}</span>
               </div>
             </div>
           </div>
@@ -173,7 +173,7 @@ export function DiagnosticsTab() {
           {report.checks.map((c) => (
             <span
               key={c.key}
-              title={`${c.label}: ${STATUS_LABEL[c.status]}`}
+              title={`${c.label}: ${tx(STATUS_LABEL[c.status])}`}
               className={`h-2 flex-1 rounded-full ${
                 c.status === "ok" ? "bg-success" : c.status === "warn" ? "bg-warn" : c.status === "fail" ? "bg-danger" : "bg-border"
               }`}
