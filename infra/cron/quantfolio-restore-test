@@ -1,0 +1,4 @@
+# Monthly restore test on the PROXMOX HOST (not the app LXC): see infra/runbooks/backup-restore.md.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 5 1 * * root flock -n /run/quantfolio-restore-test.lock /usr/local/lib/quantfolio/restore-test.sh >> /var/log/quantfolio-restore-test.log 2>&1

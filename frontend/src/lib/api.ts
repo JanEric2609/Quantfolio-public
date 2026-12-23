@@ -3961,6 +3961,8 @@ export interface NTrialsGateCount {
   families: string[];
   n_trials: number;
   n_effective: number;
+  /** Set once this search has stopped proposing new ideas (L-E8). */
+  stopped?: string;
 }
 
 export interface NTrialsSummaryResponse {

@@ -56,6 +56,26 @@ the newer dump format, and TimescaleDB has to be created in the dump's version
 (recorded in `<dump>.timescaledb`; for older dumps the live database's version,
 or pass `TS_VERSION=x.y.z`).
 
+### The same check, every month, by itself
+
+Install once on the Proxmox host (and again when either script changes):
+
+```bash
+install -d -m 0755 /usr/local/lib/quantfolio
+pct pull 111 /opt/quantfolio/infra/scripts/restore-db.sh /usr/local/lib/quantfolio/restore-db.sh
+pct pull 111 /opt/quantfolio/infra/scripts/restore-test.sh /usr/local/lib/quantfolio/restore-test.sh
+chmod 0755 /usr/local/lib/quantfolio/restore-test.sh
+pct pull 111 /opt/quantfolio/infra/cron/quantfolio-restore-test /etc/cron.d/quantfolio-restore-test
+chmod 0644 /etc/cron.d/quantfolio-restore-test
+/usr/local/lib/quantfolio/restore-test.sh    # first run now, about 10 minutes
+```
+
+On the 1st of each month at 05:00 it restores the newest dump into
+`quantfolio_restore_test`, compares the row counts and drops the copy. A failed
+run, or none for 40 days, appears in the attention list and the daily Telegram
+self-check. The log is `/var/log/quantfolio-restore-test.log`. The database
+server needs free space for one copy of the database.
+
 ## Restore the live database
 
 Only after data loss or a failed migration that cannot be rolled forward. The

@@ -118,7 +118,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
           <CardContent>
             <div className="text-2xl font-semibold">{summary.resolved}</div>
             <p className="mt-1 text-xs text-text-muted">
-              Over every family; no gate uses this total.
+              Over every family. Each gate counts only its own (below).
             </p>
           </CardContent>
         </Card>
@@ -137,14 +137,14 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-text-secondary">Sharpe needed to beat luck</CardTitle>
+            <CardTitle className="text-sm text-text-secondary">Sharpe luck alone reaches</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold">
               {hurdleAt(summary.resolved) != null ? formatNumber(hurdleAt(summary.resolved), { digits: 2 }) : "—"}
             </div>
             <p className="mt-1 text-xs text-text-muted">
-              What the luckiest of {summary.resolved} skill-less strategies reaches over {years} years.
+              Best of {summary.resolved} skill-less strategies over {years} years. For scale: no gate's own bar.
             </p>
           </CardContent>
         </Card>
@@ -179,6 +179,7 @@ export function EvidencePage({ headingLevel = 1 }: { headingLevel?: 1 | 2 } = {}
                       <span className="text-text-muted"> (effective {g.n_effective})</span>
                     )}
                   </span>
+                  {g.stopped && <span className="basis-full text-xs text-text-secondary">{g.stopped}</span>}
                 </li>
               ))}
             </ul>

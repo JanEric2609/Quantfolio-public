@@ -1,6 +1,7 @@
 import type { TrustAci, TrustTypeVerdict, TrustVerdict } from "../../lib/api";
 import { Card } from "../../components/ui/card";
 import { EvidenceChip } from "./EvidenceChip";
+import { EvidenceCard } from "../../components/evidence/EvidenceCard";
 import { STATE_META, cadenceText, fmtDay, fmtNeeded, fmtInterval, fmtPct, fmtPp } from "./trustFormat";
 import { formatNumber } from "../../lib/format";
 
@@ -104,6 +105,23 @@ export function TypeSummary({
         <p className="text-xs text-text-muted">Next resolution {fmtDay(type.next_resolution_at)}.</p>
       ) : null}
       {type.note ? <p className="text-xs text-text-muted">{type.note}</p> : null}
+      {hasCalls ? (
+        <details className="text-xs text-text-muted">
+          <summary className="cursor-pointer">Evidence card</summary>
+          <div className="pt-2">
+            <EvidenceCard
+              window={`${type.n} rebalance dates, ${type.n_calls ?? type.n} calls, stored before the outcome`}
+              trials={type.n_tests ? `${type.n_tests} tests counted together` : null}
+              statistic={
+                type.benchmarked
+                  ? `skill ${formatNumber(type.e_skill, { digits: 1 })}${verdict?.ebh_threshold != null ? `, needs ${verdict.ebh_threshold}` : ""}`
+                  : null
+              }
+              sameMarket={type.benchmarked ? `${type.benchmark_label}: ${fmtPp(type.mean_excess)} per date` : null}
+            />
+          </div>
+        </details>
+      ) : null}
     </Card>
   );
 }

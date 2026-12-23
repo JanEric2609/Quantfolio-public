@@ -16,7 +16,7 @@ so a root -> jobs edge would close a module-level import cycle. Consumers
 
 from app.lab.alphacrafter import orchestrator
 from app.lab.alphacrafter.dossier import build_dossier, compute_conviction
-from app.lab.alphacrafter.miner import run_miner
+from app.lab.alphacrafter.miner import run_miner, search_stopped
 from app.lab.alphacrafter.orchestrator import (
     reap_stale_job_runs,
     run_daily_alphacrafter,
@@ -31,6 +31,7 @@ __all__ = [
     "reap_stale_job_runs",
     "run_daily_alphacrafter",
     "run_miner",
+    "search_stopped",
     "run_screener",
     "run_trader",
 ]

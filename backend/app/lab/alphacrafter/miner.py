@@ -25,7 +25,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.foundation.models.entities import FactorsLibrary
+from app.foundation.models.entities import FactorsLibrary, TrialLedgerEntry
 from app.foundation import quant_factors
 from app.foundation import quant_metrics as qm
 from app.lab.alphacrafter import factor_dsl
@@ -151,7 +151,11 @@ class MinerAgent:
             factor_states.append(fs)
 
         # 2. LLM factor proposals (best-effort, fail-open, non-blocking)
-        if propose_llm:
+        stopped = search_stopped(db) if propose_llm else None
+        if stopped:
+            logger.info("Miner: %s", stopped)
+            llm_status = "stopped"
+        elif propose_llm:
             try:
                 # The LLM router keeps a queue per event loop, so this thread's
                 # own loop is served directly.
@@ -167,6 +171,7 @@ class MinerAgent:
                 extras = []
                 llm_status = "failed"
 
+        if propose_llm and not stopped:
             extra_candidates = [
                 evaluate_candidate(
                     panel,
@@ -478,6 +483,15 @@ def _deflated(oriented: list[float], n_trials: int) -> float:
     return float(qm.deflated_ic_sharpe(clean, n_trials=n_trials)) if clean else 0.0
 
 
+def _icir_of(oriented: list[float]) -> dict[str, float]:
+    """``icir`` and ``n_obs`` of the whole series, which admission is judged on; {} if undefined."""
+    clean = np.asarray(oriented, dtype=float)
+    clean = clean[np.isfinite(clean)]
+    if len(clean) < 3 or float(clean.std(ddof=1)) <= 0.0:
+        return {}
+    return {"icir": float(clean.mean()) / float(clean.std(ddof=1)), "n_obs": len(clean)}
+
+
 def admit_candidates(
     db: Session, candidates: list[FactorCandidate], horizon: int
 ) -> list[FactorCandidate]:
@@ -499,7 +513,12 @@ def admit_candidates(
             db,
             qm.ALPHACRAFTER_MINER_FAMILY,
             digest,
-            {"name": candidate.name, "horizon": horizon, "series": oriented[-TRIAL_SERIES_OBS:]},
+            {
+                "name": candidate.name,
+                "horizon": horizon,
+                "series": oriented[-TRIAL_SERIES_OBS:],
+                **_icir_of(oriented),
+            },
             config_hash=digest,
         )
     db.commit()
@@ -530,6 +549,42 @@ def admit_candidates(
                 candidate.name, deflated, RETIRE_DEFLATED,
             )
     return candidates
+
+
+def search_stopped(db: Session) -> str | None:
+    """L-E8: the miner family stops when its bar passes its best result.
+
+    Stopped means no factor is admitted and no recorded trial's ICIR reaches
+    the best ICIR expected from N skill-less trials. Then no new formula is
+    proposed; the fixed factors are still re-scored (they are not new trials).
+    Returns the reason, or None while the search stays open.
+    """
+    admitted = db.execute(select(FactorsLibrary.id).where(FactorsLibrary.retired_at.is_(None))).first()
+    if admitted is not None:
+        return None
+    n_trials = qm.resolve_n_trials(db, (qm.ALPHACRAFTER_MINER_FAMILY,))
+    metadata = db.execute(
+        select(TrialLedgerEntry.metadata_json).where(TrialLedgerEntry.context == qm.ALPHACRAFTER_MINER_FAMILY)
+    ).scalars()
+    closest: tuple[float, float] | None = None  # (ICIR, bar) of the trial nearest its bar
+    for meta in metadata:
+        meta = meta or {}
+        # Trials recorded before 23 Dec 2026 only keep the last 252 values of the series.
+        stats = meta if "icir" in meta else _icir_of(meta.get("series") or [])
+        if not stats:
+            continue
+        best = float(stats["icir"])
+        bar = qm.expected_max_sharpe(n_trials, 1.0 / (int(stats["n_obs"]) - 1))
+        if best >= bar:
+            return None
+        if closest is None or best - bar > closest[0] - closest[1]:
+            closest = (best, bar)
+    if closest is None:
+        return None
+    return (
+        f"Search stopped: after {n_trials} ideas, luck alone would reach {closest[1]:.2f};"
+        f" the best one reached {closest[0]:.2f}."
+    )
 
 
 def persist_candidate(db: Session, candidate: FactorCandidate) -> str:
@@ -650,9 +705,12 @@ async def run_miner(
         candidates.append(candidate)
     admit_candidates(db, candidates, horizon)
 
-    # 2. LLM extra proposals (best-effort, fail-open)
-    merged_extra = list(extra_factors or [])
-    if propose_llm:
+    # 2. LLM extra proposals (best-effort, fail-open), until the family stops (L-E8)
+    stopped = search_stopped(db)
+    if stopped:
+        logger.info("Miner: %s", stopped)
+    merged_extra = [] if stopped else list(extra_factors or [])
+    if propose_llm and not stopped:
         try:
             llm_extras = await asyncio.wait_for(
                 _llm_extra_factors(db, panel, regime_label, settings),
