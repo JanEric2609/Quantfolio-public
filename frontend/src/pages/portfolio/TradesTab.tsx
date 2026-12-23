@@ -10,13 +10,14 @@ import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { comma, decimal, today } from "../../lib/formInput";
 import { api, type Holding, type PortfolioTransaction } from "../../lib/api";
 
 /** Log a buy or sell by hand against one of your holdings (POST /api/portfolio/transactions). */
 function AddTradeDialog({ holdings }: { holdings: Holding[] }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState({ holding_id: "", type: "buy", date: new Date().toISOString().slice(0, 10), quantity: "", price: "", fees: "0", notes: "" });
+  const [v, setV] = useState({ holding_id: "", type: "buy", date: today(), quantity: "", price: "", fees: "0", notes: "" });
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const create = useMutation({
     mutationFn: () =>
@@ -26,9 +27,9 @@ function AddTradeDialog({ holdings }: { holdings: Holding[] }) {
           holding_id: v.holding_id,
           type: v.type,
           date: v.date,
-          quantity: v.quantity,
-          price: v.price,
-          fees: v.fees || "0",
+          quantity: comma(v.quantity),
+          price: comma(v.price),
+          fees: comma(v.fees || "0"),
           notes: v.notes.trim() || undefined,
         }),
       }),
@@ -40,7 +41,7 @@ function AddTradeDialog({ holdings }: { holdings: Holding[] }) {
     },
     onError: (err: Error) => toast.error(`Failed to log trade: ${err.message}`),
   });
-  const valid = v.holding_id !== "" && Number(v.quantity) > 0 && Number(v.price) >= 0 && v.price !== "";
+  const valid = v.holding_id !== "" && decimal(v.quantity) > 0 && decimal(v.price) >= 0 && v.price !== "" && decimal(v.fees || "0") >= 0;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (valid) create.mutate();
