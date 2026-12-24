@@ -84,7 +84,7 @@ export function FamilyDownturn() {
     <Card>
       <CardHeader><CardTitle as="h2">{t("downTitle")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-text-secondary">{t("downIntro")}</p>
+        <p className="text-text-secondary">{t("downIntro")} {t("downSince").replace("{year}", points[0].date.slice(0, 4))}</p>
         <Chart values={drawdowns(points)} label={t("downTitle")} />
         <ul className="space-y-2 text-base">
           {falls.map((f) => (

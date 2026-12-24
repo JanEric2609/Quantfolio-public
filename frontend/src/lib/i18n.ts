@@ -55,6 +55,7 @@ const TEXT = {
   riskNeedsData: { de: "Dafür braucht es Wertpapiere in Ihren Anlagen.", en: "This needs securities among your investments." },
   downTitle: { de: "Der Markt ist schon oft gefallen", en: "The market has fallen before" },
   downIntro: { de: "So tief lag der Weltmarkt (MSCI World) jeweils unter seinem bisherigen Höchststand. Das ist Geschichte, keine Vorhersage.", en: "How far the world market (MSCI World) sat below its earlier high. This is history, not a forecast." },
+  downSince: { de: "Die Kurse beginnen {year}. Frühere Abstürze sind hier nicht zu sehen.", en: "The prices start in {year}. Earlier falls are not shown here." },
   downFall: { de: "{year}: Minus {depth}.", en: "{year}: down {depth}." },
   downBack: { de: "Nach {months} Monaten war der alte Höchststand wieder erreicht.", en: "The old high was back after {months} months." },
   downMoney: { de: "Bei Ihrem Geld heute wären das etwa {amount}.", en: "With your money today that would be about {amount}." },
