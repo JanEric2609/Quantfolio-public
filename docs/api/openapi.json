@@ -2734,6 +2734,11 @@
             "title": "Decoupled",
             "type": "boolean"
           },
+          "depot_unread": {
+            "default": false,
+            "title": "Depot Unread",
+            "type": "boolean"
+          },
           "logs": {
             "items": {
               "additionalProperties": true,

@@ -16,7 +16,19 @@ from app.foundation.auth import current_user
 from app.foundation.core.db import get_db
 from app.foundation.dkb import dkb_sync_service
 from app.foundation.dkb import member_credentials
-from app.foundation.models.entities import DkbAccount, DkbSyncLog, Expense, Holding, Portfolio, User
+from app.foundation.models.entities import (
+    ActivityLedgerEntry,
+    BookPositionSnapshot,
+    ConnectedAccount,
+    DkbAccount,
+    DkbSyncLog,
+    Expense,
+    Holding,
+    Portfolio,
+    TaxLedgerEvent,
+    User,
+)
+from app.foundation.portfolio_service import invalidate_wealth_cache
 from app.foundation.schemas import DkbSyncResponse
 
 router = APIRouter(prefix="/api/me/dkb", tags=["family"])
@@ -51,9 +63,11 @@ class Ok(BaseModel):
 
 
 def forget_synced_data(db: Session, user_id: str) -> None:
-    """Drop this member's DKB accounts (positions and transactions cascade), the
-    expenses and holdings that came from the sync, and the sync logs. Anything
-    entered by hand stays."""
+    """Drop everything the sync stored for this member: DKB accounts (positions and
+    transactions cascade) and their copies in the wealth ledger (balance, IBAN,
+    bookings, position history, dividend events), the expenses and holdings that
+    came from the sync, and the sync logs. Anything entered by hand stays, and so
+    do the daily totals of the value history."""
     db.query(Holding).filter(
         Holding.portfolio_id.in_(db.query(Portfolio.id).filter(Portfolio.user_id == user_id)),
         Holding.source == "dkb_sync",
@@ -62,9 +76,18 @@ def forget_synced_data(db: Session, user_id: str) -> None:
         synchronize_session=False
     )
     db.query(DkbSyncLog).filter(DkbSyncLog.user_id == user_id).delete(synchronize_session=False)
+    # The copies the wealth ledger keeps: left behind, the old balance stayed in the total.
+    for model, source in (
+        (ActivityLedgerEntry, "dkb"),
+        (ConnectedAccount, "dkb"),
+        (BookPositionSnapshot, "dkb"),
+        (TaxLedgerEvent, "dkb_sync"),
+    ):
+        db.query(model).filter(model.user_id == user_id, model.source == source).delete(synchronize_session=False)
     for account in db.query(DkbAccount).filter(DkbAccount.user_id == user_id).all():
         db.delete(account)
     db.commit()
+    invalidate_wealth_cache(user_id)
 
 
 def _status(db: Session, user: User) -> DkbLinkOut:
@@ -110,6 +133,7 @@ def _response(session) -> DkbSyncResponse:
         updated_at=session.updated_at,
         provider=session.provider,
         logs=[],  # wire logs stay out of a member's screen
+        depot_unread=session.depot_unread,
     )
 
 

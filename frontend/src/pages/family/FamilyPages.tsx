@@ -16,7 +16,7 @@ import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
 import { FundFees } from "../../components/portfolio/FundFees";
 import { DataExport } from "../../components/portfolio/DataExport";
-import { costBasis, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
+import { costBasis, isSynced, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
 import { useTx } from "../../lib/pageText";
 
@@ -119,11 +119,18 @@ export function FamilyHoldings() {
   const { t, lang } = useT();
   const wealth = useWealth();
   const queryClient = useQueryClient();
+  const [failed, setFailed] = useState(false);
   const remove = async (id: string) => {
-    await api(`/api/portfolio/holdings/${id}`, { method: "DELETE" });
+    setFailed(false);
+    try {
+      await api(`/api/portfolio/holdings/${id}`, { method: "DELETE" });
+    } catch {
+      setFailed(true);
+    }
     await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
     await queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
   };
+  const fromBank = new Set((wealth.data?.positions ?? []).filter(isSynced).map((p) => p.isin).filter(Boolean));
   return (
     <>
       <Title>{t("navHoldings")}</Title>
@@ -136,17 +143,23 @@ export function FamilyHoldings() {
               <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{p.name ?? p.symbol}</p>
-                  <p className="text-sm text-text-secondary">{t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}</p>
+                  <p className="text-sm text-text-secondary">
+                    {t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}
+                    {isSynced(p) && p.broker ? ` · ${p.broker}` : ""}
+                  </p>
+                  {!isSynced(p) && p.isin && fromBank.has(p.isin) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="tabular-nums">{formatCurrency(p.current_value)}</span>
-                  <Button variant="ghost" size="sm" onClick={() => void remove(p.id)}>{t("remove")}</Button>
+                  {/* What the bank reports can only change at the bank. */}
+                  {!isSynced(p) && <Button variant="ghost" size="sm" onClick={() => void remove(p.id)}>{t("remove")}</Button>}
                 </div>
               </div>
             ))}
           </CardContent>
         </Card>
       )}
+      {failed && <p role="alert" className="text-sm text-danger">{t("failed")}</p>}
       <FundFees positions={wealth.data?.positions ?? []} lang={lang} />
       <Card>
         <CardHeader><CardTitle as="h2">{t("add")}</CardTitle></CardHeader>

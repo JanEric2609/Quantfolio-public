@@ -250,3 +250,34 @@ def test_passkey_options_are_rate_limited():
 
     assert statuses[:20] == [200] * 20
     assert 429 in statuses[20:]
+
+
+# -- how the name was typed ---------------------------------------------------
+
+
+@pytest.mark.parametrize("typed", ["Mama", "mama", "MAMA", " Mama "])
+def test_sign_in_ignores_capitals_and_outer_spaces(typed):
+    db = _memory_db()
+    user = _make_user(db, "Mama", "Correct1!")
+    assert authenticate_password(db, typed, "Correct1!", "203.0.113.9").id == user.id
+
+
+def test_two_names_that_differ_only_in_capitals_need_the_exact_spelling():
+    db = _memory_db()
+    upper, lower = _make_user(db, "Mama", "Upper-pass-1"), _make_user(db, "mama", "Lower-pass-1")
+    assert authenticate_password(db, "Mama", "Upper-pass-1", "203.0.113.9").id == upper.id
+    assert authenticate_password(db, "mama", "Lower-pass-1", "203.0.113.9").id == lower.id
+    with pytest.raises(HTTPException):
+        authenticate_password(db, "MAMA", "Upper-pass-1", "203.0.113.9")
+
+
+def test_every_spelling_shares_one_lockout_budget():
+    db = _memory_db()
+    _make_user(db, "owner", "Correct1!")
+    for typed in ["owner", "Owner", "OWNER", " owner", "oWner", "owNer", "ownEr", "owneR", "OWner", "owNEr"][:LOGIN_MAX_ATTEMPTS]:
+        with pytest.raises(HTTPException) as exc:
+            authenticate_password(db, typed, "wrong", "203.0.113.9")
+        assert exc.value.status_code == 401
+    with pytest.raises(HTTPException) as blocked:
+        authenticate_password(db, "OwNeR", "Correct1!", "203.0.113.9")
+    assert blocked.value.status_code == 429

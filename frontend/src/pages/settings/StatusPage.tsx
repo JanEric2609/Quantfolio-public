@@ -283,7 +283,7 @@ function AlertsSection() {
       {d ? (
         <div className="space-y-2 rounded-lg border border-border bg-surface p-4 text-sm" data-testid="alert-budget">
           <p>
-            <span className={cn("font-mono tabular-nums", d.over_budget && "text-warning")}>{d.total}</span> {fill(tx("of {n} allowed"), { n: d.budget })}
+            <span className={cn("font-mono tabular-nums", d.over_budget && "text-warn")}>{d.total}</span> {fill(tx("of {n} allowed"), { n: d.budget })}
             {Object.keys(d.by_source).length > 0 ? (
               <span className="text-text-muted"> ({Object.entries(d.by_source).map(([k, v]) => `${k} ${v}`).join(", ")})</span>
             ) : null}

@@ -6,13 +6,14 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { translate } from "../../lib/i18n";
 import { costBasis, currentMix, investedAmount, shareByType } from "./familyData";
 import { FamilyShell } from "./FamilyShell";
-import { FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
+import { FamilyHoldings, FamilyOverview, FamilyLearn, FamilySettings } from "./FamilyPages";
 import { FamilyWizard } from "./FamilyWizard";
 import { FamilyAccountsPage } from "../settings/FamilyAccountsPage";
 import { useUiStore } from "../../lib/store";
 
 type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; knowledge_level?: string; onboarded: boolean } };
 let me: Me;
+let positions: unknown[];
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 
 vi.mock("../../lib/pwa", () => ({ clearApiCache: async () => {} }));
@@ -25,7 +26,7 @@ vi.mock("../../lib/api", () => ({
       return me.preferences;
     }
     if (path === "/api/portfolio/wealth")
-      return { total_value: 1500, positions: [{ id: "h1", name: "World ETF", symbol: "IWDA.AS", quantity: 10, current_value: 1500, asset_type: "etf" }] };
+      return { total_value: 1500, positions };
     if (path === "/api/portfolio/holdings") return [{ id: "h1", name: "World ETF", ticker: "IWDA.AS", asset_type: "etf", quantity: "10", avg_buy_price: "100" }];
     if (path === "/api/family/invites") return [];
     if (path === "/api/family/users") return init?.method === "POST" ? {} : [{ id: "u1", username: "mum", language: "de", onboarded: false }];
@@ -44,6 +45,7 @@ function page(path: string) {
           { index: true, element: <FamilyOverview /> },
           { path: "welcome", element: <FamilyWizard /> },
           { path: "learn", element: <FamilyLearn /> },
+          { path: "holdings", element: <FamilyHoldings /> },
           { path: "settings", element: <FamilySettings /> },
         ],
       },
@@ -62,6 +64,7 @@ function page(path: string) {
 
 beforeEach(() => {
   calls.length = 0;
+  positions = [{ id: "h1", name: "World ETF", symbol: "IWDA.AS", quantity: 10, current_value: 1500, asset_type: "etf" }];
   me = { username: "mum", role: "family", preferences: { language: "de", ui_mode: "simple", sections: ["overview", "learn"], onboarded: true } };
 });
 
@@ -172,6 +175,16 @@ describe("family interface", () => {
   it("learn page explains in plain words", async () => {
     page("/family/learn");
     expect(await screen.findByText("Was ist ein ETF?")).toBeInTheDocument();
+  });
+
+  it("offers to remove only what was entered by hand, and points out a double entry", async () => {
+    const etf = { name: "World ETF", symbol: "IWDA.AS", isin: "IE00B4L5Y983", quantity: 10, current_value: 1500, asset_type: "etf" };
+    positions = [{ ...etf, id: "bank", source: "dkb", broker: "DKB" }, { ...etf, id: "hand", source: "manual" }];
+    const user = userEvent.setup();
+    page("/family/holdings");
+    expect(await screen.findByText(/zählt sie doppelt/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Entfernen" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "DELETE")?.path).toBe("/api/portfolio/holdings/hand"));
   });
 });
 

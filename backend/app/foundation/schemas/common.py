@@ -161,6 +161,7 @@ class DkbSyncResponse(BaseModel):
     updated_at: datetime | None = None
     provider: str = "fints"
     logs: list[dict[str, Any]] = Field(default_factory=list)
+    depot_unread: bool = False
 
 
 class DkbProviderStatus(BaseModel):
