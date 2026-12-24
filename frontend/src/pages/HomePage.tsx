@@ -346,7 +346,7 @@ function TodayBrief() {
   else if (plan.data && !plan.data.no_change) next = { text: planHeadline(plan.data, lang), to: "/plan" };
   else if (unnoted > 0) next = { text: fill(tx(unnoted === 1 ? "{n} recent trade without a note: write the why" : "{n} recent trades without a note: write the why"), { n: unnoted }), to: "/portfolio/activity" };
   // Problems are listed once, under "Needs you", so this never says "nothing to do" above them.
-  const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading;
+  const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading && !dividends.isLoading && !journal.isLoading;
   const idle = settled && problems.length === 0;
   const dividend = nextDividend && nextDividend.amount_eur !== null;
   if (!move && !next && !dividend && avoided < 1 && (!idle || !perf.data)) return null;

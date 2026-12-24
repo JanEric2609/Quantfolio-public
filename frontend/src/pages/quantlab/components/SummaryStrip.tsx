@@ -47,7 +47,7 @@ export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
               fontFamily: metric.mono !== false ? '"JetBrains Mono", ui-monospace, monospace' : undefined,
               fontVariantNumeric: "tabular-nums",
               fontWeight: 600,
-              fontSize: 24,
+              fontSize: "clamp(18px, 5.6vw, 24px)",
               lineHeight: 1.1,
               color: "rgb(var(--c-text-primary))",
             }}
