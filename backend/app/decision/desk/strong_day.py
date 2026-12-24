@@ -33,6 +33,7 @@ from app.foundation.providers.alpaca_provider import DataUnavailable
 
 from . import calendar as cal
 from . import cfd_instruments as ci
+from . import event_sizing, news
 from .event_sources import Candidate
 
 logger = logging.getLogger(__name__)
@@ -129,4 +130,59 @@ def prepare(db: Session, provider: Any, cli: Any, now: datetime, errors: list[st
             evidence={"move": round(move, 4), "sigmas": round(sigmas, 2), "sigma": round(reading["sigma"], 5),
                       "held": round(reading["held"], 4)},
             level=level))
+    return out
+
+
+#: Session closes already read, by (symbol, New York date). A past session's close does not change.
+_CLOSES: dict[tuple[str, date], Decimal] = {}
+
+
+def _session_close(provider: Any, symbol: str, day: date) -> Decimal | None:
+    if (symbol, day) not in _CLOSES:
+        start = datetime.combine(day, T_OPEN, tzinfo=NY).astimezone(UTC)
+        end = datetime.combine(day, time(16, 0), tzinfo=NY).astimezone(UTC)
+        try:
+            bars = provider.get_intraday_bars(symbol, "30Min", start, end)
+            close = _sessions(bars).get(day, {}).get(T_LAST)
+        except (DataUnavailable, ValueError, KeyError, TypeError, ArithmeticError, httpx.HTTPError) as exc:
+            logger.info("desk strong day baseline read failed: %s", type(exc).__name__)
+            return None
+        if close is None:
+            return None
+        _CLOSES[(symbol, day)] = Decimal(str(close))
+    return _CLOSES[(symbol, day)]
+
+
+def plain_baseline(db: Session, now: datetime) -> dict[str, Any]:
+    """The plain "follow the first 1.5 hours" rule on the days the cell traded, beside the cell's own result.
+
+    Same days, entry price, size, spread and FX fee; the direction is the first 1.5 hours' move by construction
+    (the cell only enters a move that held). The one difference: no stop and no trailing stop, out at the close.
+    So it measures what the cell's exits add. A measurement only; a trade whose close cannot be read is left out."""
+    rows = db.query(DeskPosition).filter(DeskPosition.cell == CELL, DeskPosition.status == "closed",
+                                         DeskPosition.net_eur.isnot(None)).all()
+    out: dict[str, Any] = {"n": 0, "n_closed": len(rows), "rule_mean_eur": None, "plain_mean_eur": None}
+    provider = news.alpaca_for(db) if rows else None
+    if provider is None:
+        return out
+    today = now.astimezone(NY).date()
+    rule: list[Decimal] = []
+    plain: list[Decimal] = []
+    for p in rows:
+        inst = ci.for_symbol(db, p.underlying_isin)
+        entry, qty = Decimal(p.entry_price or 0), Decimal(p.quantity or 0)
+        if inst is None or not inst.underlying.alpaca_symbol or entry <= 0 or p.entry_at is None:
+            continue
+        day = (p.entry_at if p.entry_at.tzinfo else p.entry_at.replace(tzinfo=UTC)).astimezone(NY).date()
+        if day > today or (day == today and now.astimezone(NY).time() < time(16, 0)):
+            continue
+        close = _session_close(provider, inst.underlying.alpaca_symbol, day)
+        if close is None:
+            continue
+        gross = (close / entry - 1) * (1 if p.direction == "long" else -1) * entry * qty
+        fx_fee = abs(gross) * event_sizing.FX_FEE if inst.usd else Decimal(0)
+        plain.append(gross - Decimal(p.spread_pct or 0) * entry * qty - fx_fee)
+        rule.append(Decimal(p.net_eur))
+    if plain:
+        out.update(n=len(plain), rule_mean_eur=float(sum(rule) / len(rule)), plain_mean_eur=float(sum(plain) / len(plain)))
     return out

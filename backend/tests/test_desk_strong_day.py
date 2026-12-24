@@ -163,3 +163,53 @@ def test_matches_the_replay_script_on_the_same_bars():
         assert bool(live) == bool(fired)
         if live:
             assert fired[0][1] == live["sign"]
+
+
+
+
+def _closed(db, *, direction="long", entry_at=NOW, net="1.00", pid="c1"):
+    db.add(DeskPosition(
+        id=pid, user_id="u", mode="paper", cell="strong_day:cfd", signal="strong_day", product_type="cfd",
+        isin=ci.by_key("SPX").underlying.isin, underlying_isin=ci.by_key("SPX").underlying.isin, direction=direction,
+        status="closed", entry_price=Decimal("100"), quantity=Decimal("10"), spread_pct=Decimal("0.001"),
+        entry_at=entry_at, net_eur=Decimal(net)))
+    db.commit()
+
+
+class _CloseProvider:
+    def __init__(self, close):
+        self.close, self.calls = close, 0
+
+    def get_intraday_bars(self, symbol, timeframe, start, end):
+        self.calls += 1
+        day = start.astimezone(NY).date()
+        return [] if self.close is None else [{"t": datetime(day.year, day.month, day.day, 15, 30, tzinfo=NY), "c": self.close}]
+
+
+def test_plain_baseline_holds_the_same_entry_to_the_close_with_the_same_costs(monkeypatch):
+    db = _memory_db()
+    _closed(db)
+    provider = _CloseProvider(101.0)
+    monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: provider)
+    strong_day._CLOSES.clear()
+    later = NOW + timedelta(days=1)
+
+    out = strong_day.plain_baseline(db, later)
+    again = strong_day.plain_baseline(db, later)
+
+    # +1 % on 1000 = 10 gross, less 1.00 spread and 0.05 FX fee.
+    assert out == again == {"n": 1, "n_closed": 1, "rule_mean_eur": 1.0, "plain_mean_eur": 8.95}
+    assert provider.calls == 1
+
+
+def test_plain_baseline_waits_for_the_close_and_skips_what_it_cannot_read(monkeypatch):
+    db = _memory_db()
+    assert strong_day.plain_baseline(db, NOW)["n_closed"] == 0
+    _closed(db)
+    strong_day._CLOSES.clear()
+    monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: _CloseProvider(101.0))
+    assert strong_day.plain_baseline(db, NOW)["n"] == 0  # the session is still open
+    monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: _CloseProvider(None))
+    assert strong_day.plain_baseline(db, NOW + timedelta(days=1))["n"] == 0
+    monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: None)
+    assert strong_day.plain_baseline(db, NOW + timedelta(days=1))["n"] == 0

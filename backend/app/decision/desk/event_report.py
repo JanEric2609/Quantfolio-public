@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.foundation.models.entities import DeskCfdJournal, DeskPosition
 from app.foundation.settings import get_setting_row
 
-from . import bankroll, cfd, cfd_journal, event_messages, pair_shadow, prereg, prereg_events, scoring, scoring_events
+from . import bankroll, cfd, cfd_journal, event_messages, pair_shadow, prereg, prereg_events, scoring, scoring_events, strong_day
 from . import calendar as cal
 from .cell_names import cell_name
 from .event_limits import EVENT_LIMITS
@@ -98,6 +98,7 @@ def signals_overview(db: Session, user_id: str, now: datetime | None = None) -> 
                      "open_real": bankroll.real_results(db, user_id, now).open_real},
         "owner_call": next((c for c in cells if c["cell"] == "owner_call:cfd"), None),
         "pair_shadow": pair_shadow.report(db),
+        "strong_day_baseline": strong_day.plain_baseline(db, now),
         "limits": EVENT_LIMITS.as_json(),
     }
 
