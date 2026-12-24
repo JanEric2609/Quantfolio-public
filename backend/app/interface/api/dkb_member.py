@@ -107,8 +107,13 @@ def link_status(user: User = Depends(member), db: Session = Depends(get_db)) -> 
 
 @router.put("", response_model=DkbLinkOut)
 def save_login(payload: DkbLoginIn, user: User = Depends(member), db: Session = Depends(get_db)) -> DkbLinkOut:
-    dkb_sync_service.cancel(user.id)
-    member_credentials.save(db, user.id, payload.username, payload.pin)
+    """Save or replace the login. Another bank customer's login starts empty; a new PIN keeps the figures."""
+    with dkb_sync_service.member_data_lock:  # a sync just storing its figures finishes first
+        dkb_sync_service.cancel(user.id)
+        previous = member_credentials.load(db, user.id)
+        if previous is not None and previous[1]["username"] != payload.username:
+            forget_synced_data(db, user.id)
+        member_credentials.save(db, user.id, payload.username, payload.pin)
     return _status(db, user)
 
 

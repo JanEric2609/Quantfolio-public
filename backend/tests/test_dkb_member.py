@@ -353,3 +353,33 @@ def test_a_second_tap_joins_the_running_update(env):
     assert first == second and len(_FakeAdapter.made) == 1
     mc.put("/api/me/dkb", json={"username": "m2", "pin": "2222"})  # a new login starts its own
     assert mc.post("/api/me/dkb/sync").json()["session_id"] != first
+
+
+def test_another_login_drops_the_old_figures_and_a_new_pin_keeps_them(env, offline):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot())
+
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "2222"})  # the PIN changed, the bank customer did not
+    assert mc.get("/api/portfolio/wealth").json()["total_value"] == 2100
+    assert mc.post("/api/me/dkb/sync").json()["state"] == "cached"
+
+    mc.put("/api/me/dkb", json={"username": "other", "pin": "3333"})
+    assert mc.get("/api/portfolio/wealth").json()["total_value"] == 0
+    assert mc.post("/api/me/dkb/sync").json()["state"] == "pending_tan"  # not "already updated today"
+
+
+def test_an_old_logins_answer_never_reaches_the_new_login(monkeypatch):
+    """The old sync was set up just before the login changed, so nobody could mark it as cancelled."""
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+
+    def bank(*_):
+        member_credentials.save(db, mum.id, "m2", "2222")
+        return _snapshot(system_id="old-system")
+
+    _, session, stored = _run(monkeypatch, db, mum, bank)
+    assert (session.state, stored) == ("failed", [])
+    assert "fints_system_id" not in member_credentials.load(db, mum.id)[1]

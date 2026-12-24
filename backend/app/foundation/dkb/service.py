@@ -83,6 +83,10 @@ class DkbSyncService:
             self._evict_stale()
             return self._sessions.get(session_id)
 
+    def _remember(self, session: SyncSession) -> None:
+        with self._lock:
+            self._sessions[session.session_id] = session
+
     def trigger(
         self, db: Session, user_id: str, force: bool = False,
         use_test_product_id: bool = False,
@@ -97,7 +101,7 @@ class DkbSyncService:
         cached = False if force else self._cached_today(db, user_id)
         if cached:
             session = self._session("cached", "DKB data was already synced today.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -112,7 +116,7 @@ class DkbSyncService:
                 provider,
                 user_id,
             )
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -120,7 +124,7 @@ class DkbSyncService:
         username = meta.get("username")
         if not username:
             session = self._session("failed", "DKB username is missing.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -136,7 +140,7 @@ class DkbSyncService:
 
         if provider != "fints":
             session = self._session("failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -150,7 +154,7 @@ class DkbSyncService:
                 "created_at": now_utc().isoformat(),
             })
 
-        self._sessions[session.session_id] = session
+        self._remember(session)
         adapter = DkbFinTSAdapter(
             _safe_fints_url(public.get("dkb_fints_url") or get_settings().dkb_fints_url),
             public.get("dkb_blz") or get_settings().dkb_blz,
@@ -186,9 +190,11 @@ class DkbSyncService:
         found = self.get(session_id)
         return found if found is not None and found.user_id == user_id else None
 
-    def _dropped(self, db: Session, session_id: str, user_id: str) -> bool:
+    def _dropped(self, db: Session, session_id: str, user_id: str, username: str | None) -> bool:
+        """Whether the member's login was removed or replaced since this sync was set up with ``username``."""
         current = self._sessions.get(session_id)
-        return (current is not None and current.cancelled) or not member_credentials.has(db, user_id)
+        login = member_credentials.load(db, user_id)
+        return (current is not None and current.cancelled) or login is None or login[1]["username"] != username
 
     def _running(self, user_id: str) -> SyncSession | None:
         """This user's sync that is still waiting for the bank or the approval, if there is one."""
@@ -249,20 +255,18 @@ class DkbSyncService:
                 system_id = snapshot.pop("system_id", None)
                 meta_key = getattr(adapter, "system_id_meta_key", "fints_system_id")
                 if system_id and adapter.system_id != system_id:
-                    persist_db = db or SessionLocal()
-                    try:
+                    with nullcontext(db) if db is not None else SessionLocal() as persist_db:
                         member_id = getattr(adapter, "member_user_id", None)
                         if member_id:
-                            member_credentials.set_system_id(persist_db, member_id, meta_key, system_id)
+                            with self.member_data_lock:
+                                if not self._dropped(persist_db, session_id, user_id, adapter.username):
+                                    member_credentials.set_system_id(persist_db, member_id, meta_key, system_id)
                         else:
                             update_secret_meta(persist_db, "dkb", {meta_key: system_id})
-                    finally:
-                        if db is None:
-                            persist_db.close()
 
                 member = bool(getattr(adapter, "member_user_id", None))
                 with SessionLocal() as persist_db, self.member_data_lock if member else nullcontext():
-                    if member and self._dropped(persist_db, session_id, user_id):
+                    if member and self._dropped(persist_db, session_id, user_id, adapter.username):
                         # Removed while the bank was answering: what was deleted must not come back.
                         self._update(session_id, "failed", "The DKB connection was removed during the update.")
                         return
@@ -329,7 +333,7 @@ class DkbSyncService:
                 self._append_log(session_id, f"FinTS exchange:\n{exchange}")
             member = bool(getattr(adapter, "member_user_id", None))
             with SessionLocal() as persist_db, self.member_data_lock if member else nullcontext():
-                if not (member and self._dropped(persist_db, session_id, user_id)):
+                if not (member and self._dropped(persist_db, session_id, user_id, adapter.username)):
                     self._persist_session_logs(persist_db, user_id, session_id)
 
     def _update(self, session_id: str, state: SyncState | Literal["warning"], message: str, **extra: Any) -> None:
