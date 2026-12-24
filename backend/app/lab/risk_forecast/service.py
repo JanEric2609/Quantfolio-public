@@ -112,11 +112,12 @@ def paper_targets(db: Session, closes: _Closes) -> list[Target]:
 
 
 def book_targets(db: Session, closes: _Closes) -> list[Target]:
-    from app.foundation.live_positions import combined_positions, synced_cash
+    from app.foundation.live_positions import synced_cash
+    from app.foundation.whole_book import whole_book
 
     out = []
     for (user_id,) in db.query(User.id).all():
-        positions = combined_positions(db, user_id, include_unreconciled=True)
+        positions = whole_book(db, user_id)
         cash = synced_cash(db, user_id)[0]
         if not positions and float(cash) <= 0:
             continue
