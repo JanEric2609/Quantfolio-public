@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { today } from "../../../lib/formInput";
 import { useTx } from "../../../lib/pageText";
 
 export interface InvoiceFormData {
@@ -21,12 +22,12 @@ export function AddInvoiceDialog({ onSave }: {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<InvoiceFormData>({
     issuer: "", amount: "", currency: "EUR",
-    due_date: new Date().toISOString().slice(0, 10), notes: "",
+    due_date: today(), notes: "",
   });
 
   const handleSubmit = () => {
     onSave(form);
-    setForm({ issuer: "", amount: "", currency: "EUR", due_date: new Date().toISOString().slice(0, 10), notes: "" });
+    setForm({ issuer: "", amount: "", currency: "EUR", due_date: today(), notes: "" });
     setOpen(false);
   };
 

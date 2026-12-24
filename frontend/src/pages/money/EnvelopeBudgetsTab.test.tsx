@@ -112,14 +112,14 @@ describe("EnvelopeBudgetsTab", () => {
     expect(screen.getByText("50,00 € spent")).toBeInTheDocument();
   });
 
-  it("submits an updated budget amount via PUT", async () => {
+  it.each([["250", 250], ["12,50", 12.5]])("submits a typed budget of %s via PUT", async (typed, amount) => {
     const user = userEvent.setup();
     renderWithClient();
 
     await screen.findByText("Groceries");
     const input = screen.getByLabelText("Budget for Groceries");
     await user.clear(input);
-    await user.type(input, "250");
+    await user.type(input, typed);
     await user.click(screen.getByRole("button", { name: "Set" }));
 
     await waitFor(() => {
@@ -132,7 +132,7 @@ describe("EnvelopeBudgetsTab", () => {
       ([path, init]) => path === "/api/budget/envelopes/cat-groceries" && (init as RequestInit)?.method === "PUT"
     );
     const body = JSON.parse((call?.[1] as RequestInit).body as string);
-    expect(body.budgeted_amount).toBe(250);
+    expect(body.budgeted_amount).toBe(amount);
   });
 
   it("resets a dismissed cover suggestion when the displayed month changes", async () => {

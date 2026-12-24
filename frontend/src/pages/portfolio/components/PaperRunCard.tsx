@@ -87,7 +87,7 @@ export function PaperRunCard({ portfolioId, invalidate = [] }: { portfolioId: st
           )}
           <p className="text-text-muted">
             {tx("Dividends credited")}{" "}{eur(s.dividends_eur ?? 0)}{" "}{tx("(after foreign withholding tax)")}
-            {runs.length > 0 && fill(tx(" · {n} earlier run{n2} archived"), { n: runs.length, n2: runs.length === 1 ? "" : "s" })}
+            {runs.length > 0 && fill(tx(runs.length === 1 ? " · {n} earlier run archived" : " · {n} earlier runs archived"), { n: runs.length })}
           </p>
         </div>
         <AlertDialog>

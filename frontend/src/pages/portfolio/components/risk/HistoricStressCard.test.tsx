@@ -35,9 +35,9 @@ it("says when the book is already below the money put in", async () => {
 });
 
 it("explains an empty book and an error", async () => {
-  api.mockResolvedValueOnce({ available: false, reason: "No synced positions yet." });
+  api.mockResolvedValueOnce({ available: false, reason: "No securities yet." });
   const { unmount } = wrap();
-  expect(await screen.findByText("No synced positions yet.")).toBeTruthy();
+  expect(await screen.findByText("No securities yet.")).toBeTruthy();
   unmount();
   api.mockRejectedValueOnce(new Error("x"));
   wrap();

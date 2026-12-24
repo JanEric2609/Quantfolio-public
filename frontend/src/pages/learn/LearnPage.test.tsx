@@ -10,8 +10,8 @@ vi.mock("../../lib/api", () => ({
   getMonthlyPlan: () => Promise.resolve({
     book_eur: 36000, has_holdings: true, contribution_eur: 1000,
     sleeves: [
-      { key: "core", label: "Core", current_pct: 80, target_pct: 100, unlocked: true },
-      { key: "tilt", label: "Factor tilt", current_pct: 0, target_pct: 0, unlocked: false },
+      { key: "core", label: "Core", current_pct: 80, current_eur: 28800, target_pct: 100, unlocked: true },
+      { key: "tilt", label: "Factor tilt", current_pct: 0, current_eur: 0, target_pct: 0, unlocked: false },
     ],
   }),
   getCrashGuard: () => Promise.reject(new Error("offline")),

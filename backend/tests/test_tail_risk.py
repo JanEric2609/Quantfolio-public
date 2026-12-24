@@ -62,7 +62,7 @@ def test_book_tail_risk_builds_a_series_from_weights_with_a_stand_in(monkeypatch
     from sqlalchemy.orm import sessionmaker
     from sqlalchemy.pool import StaticPool
 
-    from app.foundation import eur_prices, live_positions
+    from app.foundation import eur_prices, whole_book
     from app.foundation.core.db import Base
 
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -72,17 +72,16 @@ def test_book_tail_risk_builds_a_series_from_weights_with_a_stand_in(monkeypatch
     from datetime import date, timedelta
     d0 = date(2020, 1, 1)
     rets = {(d0 + timedelta(days=i)).isoformat(): r for i, r in enumerate(rs)}
-    pos = [SimpleNamespace(isin="I1", ticker="OWN", value=Decimal("600"), security_type="FUND", key="I1"),
-           SimpleNamespace(isin="I2", ticker="NEW", value=Decimal("400"), security_type="FUND", key="I2")]
-    monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: pos)
-    monkeypatch.setattr(live_positions, "asset_type_for", lambda t: "etf")
+    pos = [SimpleNamespace(isin="I1", ticker="OWN", value=Decimal("600"), kind="etf", key="I1"),
+           SimpleNamespace(isin="I2", ticker="NEW", value=Decimal("400"), kind="etf", key="I2")]
+    monkeypatch.setattr(whole_book, "whole_book", lambda *a, **k: pos)
     monkeypatch.setattr(eur_prices, "benchmark_ticker", lambda db: "BENCH")
     monkeypatch.setattr(eur_prices, "returns_by_date", lambda closes: closes)  # the fake closes below are already returns
     monkeypatch.setattr(eur_prices, "eur_closes", lambda db, sym, days=0, **k: {} if sym == "NEW" else rets)
     out = tr.book_tail_risk(db, "u1")
     assert out["available"] and out["estimate"] is True and out["not_tax_advice"] is True
     assert out["own_history_share"] == 0.6 and out["days"] == 900 and out["uncovered_share"] == 0.0  # NEW has no history: it follows the stand-in index
-    monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: [])
+    monkeypatch.setattr(whole_book, "whole_book", lambda *a, **k: [])
     assert tr.book_tail_risk(db, "u1")["available"] is False
 
 
@@ -95,7 +94,7 @@ def test_a_holding_with_no_history_and_no_stand_in_is_reported_as_uncovered(monk
     from sqlalchemy.orm import sessionmaker
     from sqlalchemy.pool import StaticPool
 
-    from app.foundation import eur_prices, live_positions
+    from app.foundation import eur_prices, whole_book
     from app.foundation.core.db import Base
 
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -103,10 +102,9 @@ def test_a_holding_with_no_history_and_no_stand_in_is_reported_as_uncovered(monk
     db = sessionmaker(bind=engine)()
     d0 = date(2020, 1, 1)
     rets = {(d0 + timedelta(days=i)).isoformat(): r for i, r in enumerate(_normal(900))}
-    pos = [SimpleNamespace(isin="I1", ticker="OWN", value=Decimal("750"), security_type="FUND", key="I1"),
-           SimpleNamespace(isin="I2", ticker="NEW", value=Decimal("250"), security_type="FUND", key="I2")]
-    monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: pos)
-    monkeypatch.setattr(live_positions, "asset_type_for", lambda t: "etf")
+    pos = [SimpleNamespace(isin="I1", ticker="OWN", value=Decimal("750"), kind="etf", key="I1"),
+           SimpleNamespace(isin="I2", ticker="NEW", value=Decimal("250"), kind="etf", key="I2")]
+    monkeypatch.setattr(whole_book, "whole_book", lambda *a, **k: pos)
     monkeypatch.setattr(eur_prices, "benchmark_ticker", lambda db: "BENCH")
     monkeypatch.setattr(eur_prices, "returns_by_date", lambda closes: closes)
     # the benchmark and the stand-in have no history, so NEW cannot be followed at all

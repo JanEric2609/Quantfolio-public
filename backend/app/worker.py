@@ -1148,11 +1148,12 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
 
     The 00:00 UTC run cannot see the European closes of the day that just ended (ingested the next morning), so it
     valued those holdings at the day before: the 10 Dec 2026 snapshots ran EUR 15 to 130 off. This overwrites only
-    yesterday's rows, each at that day's own close. Never raises: the midnight rows stand if it fails.
+    yesterday's rows, each at that day's own close and with that day's own holdings and cash: today's 10:00 trades are
+    booked by now. Never raises: the midnight rows stand if it fails.
     """
     from sqlalchemy.exc import SQLAlchemyError
 
-    from app.decision.paper_portfolio import snapshot_paper_portfolio
+    from app.decision.paper_portfolio import inception_date, snapshot_paper_portfolio
     from app.foundation.core.db import SessionLocal
     from app.foundation.models.entities import PaperPortfolio
     from app.foundation.models.entities._core import now_utc
@@ -1162,7 +1163,8 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
     try:
         yesterday = now_utc().date() - timedelta(days=1)
         try:
-            pids = [pid for (pid,) in db.query(PaperPortfolio.id).all()]
+            # A book started or reset today held nothing of its own yesterday.
+            pids = [p.id for p in db.query(PaperPortfolio).all() if inception_date(p) <= yesterday]
         except SQLAlchemyError as exc:  # no paper tables (a test database) or the database is down: nothing to do
             logger.warning("paper snapshot refresh: could not list the books: %s", exc)
             db.rollback()
@@ -1182,6 +1184,27 @@ def refresh_yesterdays_paper_snapshots() -> dict[str, int]:
     return {"refreshed": done, "failed": failed}
 
 
+def restate_paper_splits() -> dict[str, Any]:
+    """Book new stock splits in the paper books (:mod:`app.decision.paper_splits`), before the day's first trades.
+
+    Hourly with the bar catch-up: a split counts from the first run after its series was re-pulled. Never raises.
+    """
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.decision.paper_splits import apply_splits_everywhere
+    from app.foundation.core.db import SessionLocal
+
+    db = SessionLocal()
+    try:
+        return apply_splits_everywhere(db)
+    except (SQLAlchemyError, ValueError, ArithmeticError, LookupError, TypeError, OSError) as exc:
+        logger.warning("paper splits not checked: %s", exc)
+        db.rollback()
+        return {"asked": 0, "applied": [], "failed": True}
+    finally:
+        db.close()
+
+
 def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
     """Register the morning catch-up of bar series behind their exchange (check-in 2026-11-19).
 
@@ -1199,6 +1222,7 @@ def register_bar_catch_up_job(scheduler: Any | None = None) -> str:
             report["quarantine"] = retry_split_quarantines(db)
         finally:
             db.close()
+        report["paper_splits"] = restate_paper_splits()
         tried, left = int(report.get("tried") or 0), int(report.get("still_lagging") or 0)
         caught = int(report.get("caught_up") or 0)
         # Series the provider sent without a close (report["no_close"]) are its gap, not ours: they are not in

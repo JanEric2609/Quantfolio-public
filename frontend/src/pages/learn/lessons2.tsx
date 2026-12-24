@@ -192,8 +192,8 @@ export function EProcessLesson(p: StationProps) {
       id="eproc" title={tx("8. The ladder's e-process as a betting game")}
       misconception={tx("you must fix the sample size before you may look.")}
       idea={tx("Start with 1 euro and bet a fixed share of it each day that your excess return is positive. If there is no edge the wealth drifts down; if there is one it compounds. Reaching 20 euros is a rare event under no edge (1 in 20 at most), so you may look every day.")}
-      formula={tx("Eₜ = Eₜ₋₁ · (1 + λ · yₜ),   yₜ = clip(xₜ / σₜ)")}
-      tex={tx(String.raw`E_t = E_{t-1}\,(1 + \lambda\, y_t), \qquad y_t = \operatorname{clip}(x_t / \sigma_t)`)}
+      formula={tx("Eₜ = Eₜ₋₁ · (1 + λ · yₜ),   yₜ = clip(xₜ / σₜ, ±3) / 3")}
+      tex={tx(String.raw`E_t = E_{t-1}\,(1 + \lambda\, y_t), \qquad y_t = \tfrac{1}{3}\operatorname{clip}(x_t / \sigma_t,\, \pm 3)`)}
       symbols={[["Eₜ", tx("your wealth after day t")], ["λ", tx("share of wealth bet, between 0 and 1")], ["xₜ", tx("excess return on day t")], ["σₜ", tx("volatility estimated from earlier days only")]]}
       sourceName="e_processes"
       quiz={{
@@ -208,7 +208,7 @@ export function EProcessLesson(p: StationProps) {
           <Guess id="lesson-eproc" {...p} min={0} max={20} step={1} unit={tx(" € after betting")} label={tx("Start with 1 €: where does betting on your excess return end up?")} />
           {guess != null ? (
             <div className="space-y-2 text-sm text-text-primary" role="status">
-              <p>{rich(tx("1 € became {value} over {days} days at λ = {lambda}. The ladder's bar is 20 €. You guessed {guess} €."), { value: <strong>{formatCurrency(last, "EUR", { digits: 2 })}</strong>, days, lambda: formatNumber(lambda, { digits: 1 }), guess })}</p>
+              <p>{rich(tx("1 € became {value} over {days} days at λ = {lambda}. The ladder's bar starts at 10 € for the 10 % stage and 40 € for the next. You guessed {guess} €."), { value: <strong>{formatCurrency(last, "EUR", { digits: 2 })}</strong>, days, lambda: formatNumber(lambda, { digits: 1 }), guess })}</p>
               <label className="block text-xs text-text-secondary">
                 {fill(tx("Share bet λ: {lambda}"), { lambda: formatNumber(lambda, { digits: 1 }) })}
                 <input type="range" min={0.1} max={0.9} step={0.1} value={lambda} onChange={(e) => setLambda(Number(e.target.value))} className={SLIDER} aria-label={tx("Share of wealth bet")} />

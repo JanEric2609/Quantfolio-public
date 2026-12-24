@@ -6,12 +6,12 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.foundation.live_positions import combined_positions
+from app.foundation.whole_book import whole_book
 
 
 def position_share(db: Session, user_id: str, *, ticker: str | None = None, isin: str | None = None) -> dict[str, Any]:
     """``held`` with its EUR value and share of the securities, or ``held: False`` when the book does not hold it."""
-    positions = [p for p in combined_positions(db, user_id, include_unreconciled=True) if p.value > 0]
+    positions = whole_book(db, user_id)
     total = sum((p.value for p in positions), Decimal(0))
     t, i = (ticker or "").strip().upper(), (isin or "").strip().upper()
     for p in positions:

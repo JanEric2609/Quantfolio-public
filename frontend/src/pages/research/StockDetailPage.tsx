@@ -189,6 +189,7 @@ export function StockDetailPage() {
       else if (r.error) toast.error(r.summary || tx("The report could not be written."));
       ctx.refetch();
     },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   // Risk profile

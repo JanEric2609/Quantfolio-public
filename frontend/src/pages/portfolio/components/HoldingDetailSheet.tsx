@@ -10,6 +10,7 @@ import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../../components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../../../components/ui/alert-dialog";
+import { useQuotes } from "../../../hooks/useQuotes";
 import { EditHoldingDialog } from "./EditHoldingDialog";
 import { useTx, fill } from "../../../lib/pageText";
 
@@ -22,6 +23,9 @@ export function HoldingDetailSheet({ holding, onOpenChange }: { holding: Holding
     queryFn: () => api<MarketHistoryPoint[]>(`/api/market/history/${holding?.ticker}?days=90`),
     enabled: Boolean(holding?.ticker),
   });
+  // The chart shows the exchange's own closes, which are in its currency (dollars, pence), not in the depot's.
+  const quotes = useQuotes([holding?.ticker]);
+  const unit = Object.values(quotes.data ?? {})[0]?.currency;
   const transactions = useQuery({
     queryKey: ["portfolio-transactions"],
     queryFn: () => api<PortfolioTransaction[]>("/api/portfolio/transactions"),
@@ -62,7 +66,7 @@ export function HoldingDetailSheet({ holding, onOpenChange }: { holding: Holding
                   <button onClick={() => history.refetch()} className="rounded-md bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/20">{tx("Retry")}</button>
                 </div>
               ) : (
-                <LineChart className="h-56" ariaLabel={fill(tx("{ticker} price over 90 days"), { ticker: String(holding.ticker) })} series={[{ name: holding.ticker ?? "Price", data: (history.data ?? []).map((row) => [row.date, row.close]) }]} yFormat={(value) => formatCurrency(value, { currency: holding.currency })} />
+                <LineChart className="h-56" ariaLabel={fill(tx("{ticker} price over 90 days"), { ticker: String(holding.ticker) })} series={[{ name: holding.ticker ?? "Price", data: (history.data ?? []).map((row) => [row.date, row.close]) }]} yFormat={(value) => (unit ? formatCurrency(value, { currency: unit }) : formatNumber(value))} />
               )}
               <section>
                 <h3 className="mb-2 text-sm font-semibold">{tx("Recent transactions")}</h3>

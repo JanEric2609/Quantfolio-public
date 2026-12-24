@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.foundation.xray import UNCLASSIFIED
+
 HOLDING_SHOCK = -0.50
 GROUP_SHOCK = -0.30
-_SKIP = {"Other", "Unclassified", "unclassified"}
+_SKIP = {"Other", UNCLASSIFIED}
 
 
 def _top_group(view: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -52,12 +54,10 @@ def concentration_from(
 
 def book_concentration(db: Any, user_id: str, xray: dict[str, Any]) -> dict[str, Any]:
     """Gather the positions and call :func:`concentration_from` with the X-ray's country and sector views."""
-    from app.foundation.live_positions import asset_type_for, combined_positions
+    from app.foundation.whole_book import whole_book
 
-    holdings: list[tuple[str, bool, float]] = []
-    for p in combined_positions(db, user_id, include_unreconciled=True):
-        if p.value <= 0 or asset_type_for(p.security_type) == "derivative":
-            continue
-        kind = asset_type_for(p.security_type)
-        holdings.append((p.name or p.ticker or p.isin, kind in ("etf", "fund"), float(p.value)))
+    holdings = [
+        (p.name or p.ticker or p.isin, p.is_fund, float(p.value))
+        for p in whole_book(db, user_id) if p.kind != "derivative"
+    ]
     return concentration_from(holdings, float(xray.get("securities_value") or 0), xray.get("country_view"), xray.get("sector_view"))

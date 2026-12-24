@@ -70,20 +70,19 @@ def test_a_series_starting_after_the_window_is_not_own_history():
 
 
 def test_book_replay_gathers_weights_and_skips_derivatives(monkeypatch):
-    from app.foundation import eur_prices, live_positions
+    from app.foundation import eur_prices, whole_book
 
     pos = [
-        SimpleNamespace(isin="I1", ticker="AAA", value=Decimal("800"), security_type="FUND", key="I1"),
-        SimpleNamespace(isin="I2", ticker="WAR", value=Decimal("200"), security_type="WARRANT", key="I2"),
+        SimpleNamespace(isin="I1", ticker="AAA", value=Decimal("800"), kind="etf", key="I1"),
+        SimpleNamespace(isin="I2", ticker="WAR", value=Decimal("200"), kind="derivative", key="I2"),
     ]
-    monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: pos)
-    monkeypatch.setattr(live_positions, "asset_type_for", lambda t: "derivative" if t == "WARRANT" else "etf")
+    monkeypatch.setattr(whole_book, "whole_book", lambda *a, **k: pos)
     monkeypatch.setattr(eur_prices, "benchmark_ticker", lambda db: "EUNL.DE")
     monkeypatch.setattr(eur_prices, "eur_closes", lambda db, sym, days=0, **k: {})
     out = br.book_replay(_memory_db(), "u1")
     assert out["estimate"] is True and out["not_tax_advice"] is True
     assert out["available"] is False and len(out["episodes"]) == 4  # no prices anywhere: honest "unavailable"
-    monkeypatch.setattr(live_positions, "combined_positions", lambda *a, **k: [])
+    monkeypatch.setattr(whole_book, "whole_book", lambda *a, **k: [])
     assert br.book_replay(_memory_db(), "u1")["available"] is False
 
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useState } from "react";
 import { api } from "../../../lib/api";
 import { formatDate, formatNumber } from "../../../lib/format";
@@ -31,6 +32,7 @@ export function AdmittedFactors() {
       setConfirmId(null);
       return queryClient.invalidateQueries({ queryKey: ["alphacrafter", "factors"] });
     },
+    onError: (e: Error) => toast.error(e.message),
   });
   const check = useMutation({ mutationFn: () => api<DiagnosticsResult>("/api/alphacrafter/diagnostics", { method: "POST" }) });
   const q = useQuery({

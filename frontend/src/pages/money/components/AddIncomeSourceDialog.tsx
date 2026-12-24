@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../../components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { today } from "../../../lib/formInput";
 import { useTx } from "../../../lib/pageText";
 
 const incomeSourceSchema = z.object({
@@ -35,8 +36,8 @@ export function AddIncomeSourceDialog({ onSave, open, onOpenChange, initialValue
   const [innerOpen, setInnerOpen] = useState(false);
   const actualOpen = open ?? innerOpen;
   const setOpen = onOpenChange ?? setInnerOpen;
-  const form = useForm<IncomeSourceFormData>({ resolver: zodResolver(incomeSourceSchema), defaultValues: { ...defaults, next_date: new Date().toISOString().slice(0, 10), ...initialValues } });
-  useEffect(() => { if (actualOpen) form.reset({ ...defaults, next_date: new Date().toISOString().slice(0, 10), ...initialValues }); }, [actualOpen, form, initialValues]);
+  const form = useForm<IncomeSourceFormData>({ resolver: zodResolver(incomeSourceSchema), defaultValues: { ...defaults, next_date: today(), ...initialValues } });
+  useEffect(() => { if (actualOpen) form.reset({ ...defaults, next_date: today(), ...initialValues }); }, [actualOpen, form, initialValues]);
   const handleSubmit = (values: IncomeSourceFormData) => {
     onSave(values);
     form.reset();

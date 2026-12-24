@@ -181,6 +181,12 @@ def _decisions_by_account(db: Session, user_id: str) -> dict[str, dict[str, str]
     return {a.id: reconcile_decisions(a) for a in accounts}
 
 
+def kept_beside_manual(db: Session, user_id: str) -> set[str]:
+    """ISINs the owner said to count twice: the broker's position and the one typed in by hand are different shares."""
+    return {isin for decisions in _decisions_by_account(db, user_id).values()
+            for isin, decision in decisions.items() if decision == "keep_both"}
+
+
 def live_positions(db: Session, user_id: str, *, include_unreconciled: bool = False) -> list[LivePosition]:
     """All synced positions of *user_id*, DKB first, then other brokers."""
     out: list[LivePosition] = []

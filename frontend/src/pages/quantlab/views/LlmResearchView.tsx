@@ -9,8 +9,8 @@ import { useTx, fill } from "../../../lib/pageText";
 export function LlmResearchView() {
   const tx = useTx();
   const [focus, setFocus] = useState("general");
-  const { data: proposals, refetch: fetchProposals, isFetching: proposing } = useLlmPropose(3);
-  const { data: analysis, refetch: fetchAnalysis, isFetching: analyzing } = useLlmAnalyze(focus);
+  const { data: proposals, refetch: fetchProposals, isFetching: proposing, error: proposeError } = useLlmPropose(3);
+  const { data: analysis, refetch: fetchAnalysis, isFetching: analyzing, error: analyzeError } = useLlmAnalyze(focus);
   const { data: syncStatus } = useObsidianSyncStatus();
 
   const syncing = syncStatus?.enabled ?? false;
@@ -71,6 +71,7 @@ export function LlmResearchView() {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground/60">
+            {!proposing && proposeError ? <span role="alert" className="block text-danger">{fill(tx("Failed: {message}"), { message: proposeError.message })}</span> : null}
             {proposing ? tx("Generating factor proposals via Financial CoT...") : tx("Click 'Propose Factors' to generate LLM-backed factor hypotheses.")}
           </p>
         )}
@@ -137,6 +138,7 @@ export function LlmResearchView() {
           </div>
         ) : (
           <p className="text-xs text-muted-foreground/60">
+            {!analyzing && analyzeError ? <span role="alert" className="block text-danger">{fill(tx("Failed: {message}"), { message: analyzeError.message })}</span> : null}
             {analyzing ? tx("Running Financial CoT analysis...") : tx("Select a focus and click 'Analyze' for LLM market analysis.")}
           </p>
         )}

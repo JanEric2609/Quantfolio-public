@@ -6,12 +6,13 @@ import { api, type TaxSettings } from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Table } from "../../../components/ui/table";
+import { decimal } from "../../../lib/formInput";
 
 type Tri = "unknown" | "yes" | "no";
 const toTri = (v: boolean | null | undefined): Tri => (v == null ? "unknown" : v ? "yes" : "no");
 const fromTri = (v: Tri): boolean | null => (v === "unknown" ? null : v === "yes");
 const num = (v: string): number | null => {
-  const n = Number.parseFloat(v.replace(",", "."));
+  const n = decimal(v);
   return v.trim() === "" || !Number.isFinite(n) ? null : n;
 };
 
@@ -22,6 +23,18 @@ const BANKS = [
 ] as const;
 
 const fieldClass = "rounded border border-border bg-surface px-2 py-1 text-sm";
+
+/** An amount that keeps what was typed, so "801,50" does not lose its comma on the way (and become 80150). */
+function EuroField({ value, onValue, ...rest }: { value: number | null | undefined; onValue: (v: number | null) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  const [text, setText] = useState("");
+  const shown = (num(text) ?? 0) === (value ?? 0) ? text : String(value);
+  const type = (raw: string) => {
+    const typed = raw.replace(/[^\d.,]/g, "");
+    setText(typed);
+    onValue(num(typed));
+  };
+  return <input {...rest} inputMode="decimal" value={shown} onChange={(e) => type(e.target.value)} />;
+}
 
 /**
  * One place for what each bank knows about you: an NV certificate copy or a
@@ -133,12 +146,11 @@ export function TaxStatusCard() {
                       </td>
                     )}
                     <td className="py-1.5 pr-3">
-                      <input
-                        inputMode="decimal"
+                      <EuroField
                         className={`${fieldClass} w-28`}
-                        value={draft[fsaKey] ?? ""}
+                        value={draft[fsaKey]}
                         placeholder={tx("none")}
-                        onChange={(e) => set({ [fsaKey]: num(e.target.value) })}
+                        onValue={(v) => set({ [fsaKey]: v })}
                         aria-label={fill(tx("Freistellungsauftrag at {label}"), { label: b.label })}
                       />
                     </td>
@@ -149,12 +161,11 @@ export function TaxStatusCard() {
                 <td className="py-1.5 pr-3">{tx("Other banks")}</td>
                 {nv && <td className="py-1.5 pr-3 text-text-muted">—</td>}
                 <td className="py-1.5 pr-3">
-                  <input
-                    inputMode="decimal"
+                  <EuroField
                     className={`${fieldClass} w-28`}
-                    value={draft.freistellungsauftrag_other_banks_eur ?? ""}
+                    value={draft.freistellungsauftrag_other_banks_eur}
                     placeholder={tx("none")}
-                    onChange={(e) => set({ freistellungsauftrag_other_banks_eur: num(e.target.value) })}
+                    onValue={(v) => set({ freistellungsauftrag_other_banks_eur: v })}
                     aria-label={tx("Freistellungsaufträge at other banks")}
                   />
                 </td>
@@ -177,12 +188,11 @@ export function TaxStatusCard() {
           <legend className="mb-1 font-medium text-text-primary">{tx("Your situation")}</legend>
           <label className="flex flex-col gap-1">
             <span className="text-text-secondary">{tx("Other income this year (€, after Werbungskosten)")}</span>
-            <input
-              inputMode="decimal"
+            <EuroField
               className={fieldClass}
-              value={draft.tax_other_income_eur ?? ""}
+              value={draft.tax_other_income_eur}
               placeholder="0"
-              onChange={(e) => set({ tax_other_income_eur: num(e.target.value) ?? 0 })}
+              onValue={(v) => set({ tax_other_income_eur: v ?? 0 })}
               aria-label={tx("Other income this year")}
             />
           </label>

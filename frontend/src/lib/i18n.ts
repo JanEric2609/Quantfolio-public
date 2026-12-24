@@ -289,6 +289,7 @@ const TEXT = {
     en: "Tip: set up a second device so you are never locked out.",
   },
   pkRemove: { de: "Entfernen", en: "Remove" },
+  pkRemoveFail: { de: "Das Entfernen hat nicht geklappt. Bitte versuchen Sie es noch einmal.", en: "Removing it did not work. Please try again." },
 } as const;
 
 export type TextKey = keyof typeof TEXT;

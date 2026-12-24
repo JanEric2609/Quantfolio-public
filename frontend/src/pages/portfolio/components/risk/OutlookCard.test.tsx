@@ -45,9 +45,9 @@ it("shows the deeper fall instead when no goal is set", async () => {
 });
 
 it("explains an empty book and an error", async () => {
-  api.mockResolvedValue({ available: false, reason: "No synced securities yet." });
+  api.mockResolvedValue({ available: false, reason: "No securities yet." });
   const { unmount } = wrap();
-  expect(await screen.findByText("No synced securities yet.")).toBeTruthy();
+  expect(await screen.findByText("No securities yet.")).toBeTruthy();
   unmount();
   api.mockRejectedValue(new Error("x"));
   wrap();
