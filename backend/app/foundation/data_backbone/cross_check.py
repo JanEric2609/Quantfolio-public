@@ -13,11 +13,17 @@ on different bases. ``x_t = ln(stored_t / reference_t)`` is flat when they
 agree; a jump that persists is a break, one that reverts is a spike. A
 persistent jump is matched against the known error patterns.
 
+A day the reference has and the stored series lacks is a finding of its own
+(``missing_session``): on 2026-12-18 and 12-21 Yahoo sent no close for
+hundreds of European series, and comparing common days only cannot see that.
+
 Who is asked, within free limits (research note F, 2026-11-09):
 
 * US listings: Alpaca, all of them, in a few multi-symbol calls.
-* Everything else: EODHD's 20 free calls a day, rotating through the
-  non-US series (18 a night) so each is seen about once a month.
+* Everything else: EODHD, 14 of its 20 free calls a night (the rest are for
+  the gap fill, ``bar_catch_up``). The benchmark goes first, then what is
+  held (every night while that fits, else in turn), then the other non-US
+  series rotate through what is left.
 * Tie-break for a US error: Tiingo (50 an hour), at most ``MAX_TIE_BREAKS``.
 
 What is done: a row in ``price_cross_checks`` per symbol checked. An
@@ -35,6 +41,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -57,7 +64,7 @@ MIN_STEP = 0.0015
 MAX_DIVIDEND_STEP = 0.08
 SPLIT_RATIOS = (1.5, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50)
 SPLIT_TOL = 0.04
-EODHD_PER_NIGHT = 18
+EODHD_PER_NIGHT = 14
 #: This many identical closes in a row is a series that stopped moving
 #: (LWLD.PA sat at 5.526 from 2026-08-19 to 2026-11-30 and still looked fresh).
 FLAT_SESSIONS = 5
@@ -85,6 +92,22 @@ def _classify_step(step: float) -> str:
     return "level_break"
 
 
+def missing_days(stored: dict[str, float], reference: dict[str, float]) -> list[str]:
+    """Days the reference has and the stored series lacks.
+
+    A hole between stored days counts at once. Days after the newest stored
+    one count from two on: the latest close is often just not in yet.
+    """
+    have = [d for d, v in stored.items() if v > 0]
+    if not have:
+        return []
+    first, last = min(have), max(have)
+    absent = sorted(d for d, v in reference.items() if v > 0 and d > first and stored.get(d, 0) <= 0)
+    inside = [d for d in absent if d < last]
+    after = [d for d in absent if d > last]
+    return inside + (after if len(after) >= 2 else [])
+
+
 def compare(
     stored: dict[str, float], reference: dict[str, float], *, tol: float, repulled_on: str | None = None,
 ) -> Comparison:
@@ -103,6 +126,10 @@ def compare(
     dx = [b - a for a, b in zip(x, x[1:])]
     max_diff = max(abs(v) for v in dx)
     result = Comparison("ok", n_days=len(days), max_return_diff=round(max_diff, 6))
+    missing = missing_days(stored, reference)
+    if missing:
+        result.verdict, result.pattern = "warn", "missing_session"
+        result.detail = {"missing": missing[-10:]}
 
     # Stale: the stored close did not move while the reference did.
     stale_run = best_run = 0
@@ -115,7 +142,7 @@ def compare(
             stale_run = 0
     if best_run >= 2:
         result.verdict, result.pattern = "warn", "stale"
-        result.detail = {"stale_sessions": best_run}
+        result.detail = {**result.detail, "stale_sessions": best_run}
         return result
 
     worst: tuple[str, float, str] | None = None  # (pattern, step, day)
@@ -140,9 +167,11 @@ def compare(
         pattern, step, day = worst
         result.pattern = pattern
         result.verdict = "error" if pattern in ERROR_PATTERNS else "warn"
-        result.detail = {"day": day, "step_log": round(step, 6), "factor": round(math.exp(step), 4)}
+        result.detail = {**result.detail, "day": day, "step_log": round(step, 6), "factor": round(math.exp(step), 4)}
         if pattern == "dividend_mismatch" and repulled_on is not None and day > repulled_on:
             result.verdict = "ok"
+            if missing:
+                result.verdict, result.pattern = "warn", "missing_session"
             result.detail["note"] = "ex-date after the last full re-pull; the weekly re-pull restates it"
     return result
 
@@ -227,6 +256,48 @@ def rotation(symbols: list[str], today: date, per_night: int = EODHD_PER_NIGHT) 
     return [symbols[(start + i) % n] for i in range(min(per_night, n))]
 
 
+def benchmarks(db: Session) -> list[str]:
+    """The benchmark and the passive core: what every excess return is measured against."""
+    from app.foundation.eur_prices import benchmark_ticker
+    from app.foundation.settings import get_public_settings
+
+    core = str(get_public_settings(db).get("passive_core_ticker") or "").strip().upper()
+    return list(dict.fromkeys(s for s in (benchmark_ticker(db), core) if s))
+
+
+def held_symbols(db: Session, user_ids: list[str] | None = None) -> set[str]:
+    """Tickers held in a synced depot or entered by hand (all users when *user_ids* is None)."""
+    from app.foundation.live_positions import live_tickers
+    from app.foundation.models.entities import Holding, Portfolio
+
+    query = db.query(Holding.ticker).join(Portfolio, Holding.portfolio_id == Portfolio.id)
+    if user_ids is not None:
+        query = query.filter(Portfolio.user_id.in_(user_ids))
+    out = {t for (t,) in query.all() if t}
+    for user_id in [None] if user_ids is None else user_ids:
+        out |= live_tickers(db, user_id)
+    return {t.strip().upper() for t in out}
+
+
+def due_tonight(
+    symbols: list[str], first: list[str], held: set[str], today: date, per_night: int = EODHD_PER_NIGHT,
+) -> list[str]:
+    """Tonight's EODHD calls: the benchmarks, then held series, then the rotation through the rest."""
+    due = [s for s in first if s in symbols][:per_night]
+    mine = sorted(s for s in symbols if s in held and s not in due)
+    room = per_night - len(due)
+    due += mine if len(mine) <= room else rotation(mine, today, room)
+    rest = [s for s in symbols if s not in due and s not in held]
+    return due + rotation(rest, today, per_night - len(due))
+
+
+def _without_non_sessions(symbol: str, reference: dict[str, float]) -> dict[str, float]:
+    """Drop reference rows dated on an exchange holiday or weekend: not a session the store could miss."""
+    from app.foundation.data_backbone.bar_guard import is_session
+
+    return {d: v for d, v in reference.items() if is_session(symbol, pd.Timestamp(d))}  # pyright: ignore[reportArgumentType]  # d is an ISO day, never NaT
+
+
 def _record(db: Session, symbol: str, today: date, reference: str, cmp: Comparison, action: str = "none") -> None:
     row = (
         db.query(PriceCrossCheck)
@@ -309,10 +380,10 @@ def run_cross_check(db: Session, *, today: date | None = None, registry: Any = N
         stats[cmp.verdict] += 1
 
     # Everything else: EODHD's free calls, rotating.
-    due = rotation(other, today)
+    due = due_tonight(other, benchmarks(db), held_symbols(db), today)
     stats["other_due"] = len(due)
     for sym in due:
-        ref = _history_closes(registry, sym, "eod", start)
+        ref = _without_non_sessions(sym, _history_closes(registry, sym, "eod", start))
         cmp = (
             compare(stored_closes(db, sym, start), ref, tol=TOL_OTHER, repulled_on=repulled.get(sym))
             if ref else Comparison("no_reference")

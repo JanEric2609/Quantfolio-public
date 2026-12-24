@@ -572,7 +572,7 @@ _reg(CatalogEntry("fred", "market_data", "FRED API key",
     doc_url="https://fred.stlouisfed.org/docs/api/api_key.html", input_type="password", sensitive=True,
     connection="fred"))
 _reg(CatalogEntry("eod", "market_data", "EODHD API key",
-    "End-of-day prices for 60+ exchanges. Free tier: 20 calls a day.",
+    "Second source for stored prices: the nightly check and missing closes. Free tier: 20 calls a day.",
     doc_url="https://eodhd.com/register", input_type="password", sensitive=True, connection="eod"))
 _reg(CatalogEntry("massive", "market_data", "Massive (Polygon.io) API key",
     "Aggregated market data from Massive.com, the renamed Polygon.io.",
