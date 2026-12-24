@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 HORIZON_DAYS = 120
 CHART_DAYS = 365
 READ_BUDGET_S = 25.0  # all provider reads of one request together; the rest are reported as unreadable
+READ_WORKERS = 6  # provider reads at a time; more risks Yahoo throttling the whole app
 _CACHE_TTL_S = 6 * 3600
 _cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 
@@ -37,20 +39,47 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-def _history(db: Session, ticker: str, start: date, deadline: float) -> list[dict[str, Any]] | None:
-    """The ticker's dividend history, or None when it could not be read (never cached: a blip must not hide payers)."""
-    hit = _cache.get(ticker)
-    if hit and time.monotonic() - hit[0] < _CACHE_TTL_S:
-        return hit[1]
-    if time.monotonic() > deadline:
-        return None
+def _histories(db: Session, tickers: list[str], start: date) -> dict[str, list[dict[str, Any]] | None]:
+    """Each ticker's dividend history, or None when it could not be read (never cached: a blip must not hide payers).
+
+    Read side by side, :data:`READ_WORKERS` at a time: one after the other, a book of 25 positions kept Home waiting
+    for 25 provider calls. All reads together get :data:`READ_BUDGET_S`; what has not answered by then is reported
+    as unreadable.
+    """
+    now = time.monotonic()
+    out: dict[str, list[dict[str, Any]] | None] = {}
+    missing: list[str] = []
+    for ticker in tickers:
+        hit = _cache.get(ticker)
+        if hit and now - hit[0] < _CACHE_TTL_S:
+            out[ticker] = hit[1]
+        else:
+            out[ticker] = None
+            missing.append(ticker)
+    if not missing:
+        return out
+    # Built here: the worker threads must not touch the request's database session.
+    registry = market.build_provider_registry(db)
+
+    def read(ticker: str) -> list[dict[str, Any]]:
+        rows = market.dividend_history(db, ticker, start, strict=True, registry=registry)
+        _cache[ticker] = (time.monotonic(), rows)  # kept even when it answers after the budget is spent
+        return rows
+
+    pool = ThreadPoolExecutor(max_workers=READ_WORKERS, thread_name_prefix="dividends")
     try:
-        rows = market.dividend_history(db, ticker, start, strict=True)
-    except Exception as exc:  # noqa: BLE001 - one provider miss must not hide the other positions
-        logger.warning("dividend calendar: history for %s failed: %s", ticker, exc)
-        return None
-    _cache[ticker] = (time.monotonic(), rows)
-    return rows
+        futures = {pool.submit(read, ticker): ticker for ticker in missing}
+        done, late = wait(futures, timeout=READ_BUDGET_S)
+        for future in done:
+            try:
+                out[futures[future]] = future.result()
+            except Exception as exc:  # noqa: BLE001 - one provider miss must not hide the other positions
+                logger.warning("dividend calendar: history for %s failed: %s", futures[future], exc)
+        if late:
+            logger.warning("dividend calendar: %d histories not read within %.0f s", len(late), READ_BUDGET_S)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return out
 
 
 def _day(value: Any) -> date | None:
@@ -127,11 +156,12 @@ def _held(db: Session, user_id: str) -> list[_Held]:
 
 def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -> dict[str, Any]:
     today = today or date.today()
-    deadline = time.monotonic() + READ_BUDGET_S
     items: list[dict[str, Any]] = []
     unreadable: list[str] = []
-    for p in _held(db, user_id):
-        history = _history(db, p.ticker, today - timedelta(days=400), deadline)
+    held = _held(db, user_id)
+    histories = _histories(db, [p.ticker for p in held], today - timedelta(days=400))
+    for p in held:
+        history = histories[p.ticker]
         if history is None:
             unreadable.append(p.ticker)
             continue

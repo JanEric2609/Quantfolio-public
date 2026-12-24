@@ -1,6 +1,7 @@
 """F3 dividend calendar, F4 trade journal, and the position-share chip (roadmap 2026-12-09)."""
 from __future__ import annotations
 
+import threading
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -225,3 +226,39 @@ def test_a_hand_entry_with_isin_only_takes_the_synced_listing(monkeypatch):
     monkeypatch.setattr(dc, "combined_positions", lambda *_a: [])  # the twin is waiting for review
     held = dc._held(db, user.id)
     assert [(h.ticker, h.quantity) for h in held] == [("SAP.DE", Decimal("5"))]
+
+
+def test_histories_are_read_side_by_side_and_keep_each_position_apart(monkeypatch):
+    """The reads overlap (a barrier that only opens when two are inside it) and no answer lands on another ticker."""
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230"), ("US0378331005", "AAPL", "4", "190")])
+    dc.clear_cache()
+    barrier = threading.Barrier(2, timeout=5)
+
+    def read(_db, ticker, _start, **_k):
+        barrier.wait()
+        return [{"ex_date": "2025-12-20", "amount": 2.0 if ticker == "SAP.DE" else 1.0}]
+
+    monkeypatch.setattr(dc.market, "dividend_history", read)
+    monkeypatch.setattr(dc, "eur_price", lambda _db, _symbol, price, on=None, **_: price)
+    out = dc.dividend_calendar(db, user.id, today=TODAY)
+    assert out["unreadable"] == []
+    assert {i["ticker"]: i["amount_eur"] for i in out["upcoming"]} == {"SAP.DE": 20.0, "AAPL": 4.0}
+
+
+def test_a_provider_that_does_not_answer_in_time_is_unreadable_and_not_waited_for(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+    release = threading.Event()
+
+    def stuck(_db, _ticker, _start, **_k):
+        release.wait(5)
+        return []
+
+    monkeypatch.setattr(dc.market, "dividend_history", stuck)
+    monkeypatch.setattr(dc, "READ_BUDGET_S", 0.05)
+    try:
+        assert dc.dividend_calendar(db, user.id, today=TODAY)["unreadable"] == ["SAP.DE"]
+    finally:
+        release.set()
