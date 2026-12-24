@@ -27,6 +27,8 @@ export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend
   // A phone is too narrow for ring and legend side by side: the legend goes underneath.
   const stacked = useIsPhone() && showLegend;
   const data = groupSlices(slices, maxSlices);
+  // Stacked: a fixed ring band plus one 22 px legend row per slice, so no entry hides behind a pager.
+  const legendTop = 196;
   const total = data.reduce((sum, s) => sum + s.value, 0) || 1;
   const pct = (v: number) => `${formatNumber((v / total) * 100, { digits: v / total < 0.01 ? 1 : 0 })} %`;
   const byName = new Map(data.map((s) => [s.name, s.value]));
@@ -36,15 +38,15 @@ export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend
       return `${name}: ${pct(value)}`;
     } },
     legend: showLegend ? {
-      type: "scroll" as const,
+      type: stacked ? ("plain" as const) : ("scroll" as const),
       orient: "vertical" as const,
-      ...(stacked ? { left: "center", top: "64%", bottom: 0 } : { right: 0, top: "middle", width: "45%" }),
+      ...(stacked ? { left: "center", top: legendTop, itemGap: 8 } : { right: 0, top: "middle", width: "45%" }),
       formatter: (name: string) => `${name}  ${pct(byName.get(name) ?? 0)}`,
     } : { show: false },
     series: [{
       type: "pie" as const,
-      center: stacked ? ["50%", "31%"] : [showLegend ? "28%" : "50%", "50%"],
-      radius: stacked ? [`${innerRadius * 0.75}%`, "58%"] : [`${innerRadius}%`, "75%"],
+      center: stacked ? ["50%", 96] : [showLegend ? "28%" : "50%", "50%"],
+      radius: stacked ? [Math.round((84 * innerRadius) / 75), 84] : [`${innerRadius}%`, "75%"],
       avoidLabelOverlap: true,
       itemStyle: { borderRadius: 4 },
       label: { show: false },
@@ -52,5 +54,7 @@ export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend
       data: data.map((s) => ({ name: s.name, value: s.value })),
     }],
   };
-  return <EChart option={option} {...rest} />;
+  if (!stacked) return <EChart option={option} {...rest} />;
+  // The caller's fixed-height class would cut the legend off again.
+  return <EChart option={option} {...rest} className={undefined} height={`${legendTop + data.length * 22 + 4}px`} />;
 }
