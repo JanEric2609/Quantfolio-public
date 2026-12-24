@@ -4,6 +4,7 @@ import { formatCurrency, formatNumber } from "../../lib/format";
 import { getLearningSleeve, setLearningFillPrice, type LearningSleeve } from "../../lib/api";
 import { Table } from "../ui/table";
 import { useTx, fill } from "../../lib/pageText";
+import { decimal } from "../../lib/formInput";
 
 /** The learning sleeve: what you bought, the same amounts in the world ETF, and the fills against paper prices. */
 export function LearningSleeveCard() {
@@ -15,7 +16,7 @@ export function LearningSleeveCard() {
   }, []);
   if (!data || data.count_planned === 0) return null;
   const save = (id: string) => {
-    const v = Number(prices[id]?.replace(",", "."));
+    const v = decimal(prices[id] ?? "");
     if (Number.isFinite(v) && v > 0) setLearningFillPrice(id, v).then(setData).catch(() => undefined);
   };
   return (

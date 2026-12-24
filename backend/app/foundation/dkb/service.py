@@ -51,6 +51,7 @@ logger = logging.getLogger(__name__)
 _RUNNING_STATES = ("pending_tan", "waiting_for_push")
 # Longer than the approval wait plus the reads after it; a sync silent for this long is dead.
 _RUNNING_MAX_SECONDS = 300
+_LINK_REMOVED = "The DKB connection was removed during the update."
 
 
 class DkbSyncService:
@@ -83,9 +84,14 @@ class DkbSyncService:
             self._evict_stale()
             return self._sessions.get(session_id)
 
-    def _remember(self, session: SyncSession) -> None:
+    def _remember(self, session: SyncSession, join: bool = False) -> SyncSession:
+        """Keep ``session``. With ``join``, return this user's running sync instead when there is one: looking
+        and starting are one step, so two taps at the same moment send one approval to the phone."""
         with self._lock:
-            self._sessions[session.session_id] = session
+            running = self._running(session.user_id) if join else None
+            if running is None:
+                self._sessions[session.session_id] = session
+            return running or session
 
     def trigger(
         self, db: Session, user_id: str, force: bool = False,
@@ -93,7 +99,7 @@ class DkbSyncService:
     ) -> SyncSession:
         with self._lock:
             self._evict_stale()
-        running = None if use_test_product_id else self._running(user_id)
+            running = None if use_test_product_id else self._running(user_id)
         if running is not None:  # a second tap must not send a second approval to the phone
             return running
         public = get_public_settings(db)
@@ -154,7 +160,6 @@ class DkbSyncService:
                 "created_at": now_utc().isoformat(),
             })
 
-        self._remember(session)
         adapter = DkbFinTSAdapter(
             _safe_fints_url(public.get("dkb_fints_url") or get_settings().dkb_fints_url),
             public.get("dkb_blz") or get_settings().dkb_blz,
@@ -171,6 +176,9 @@ class DkbSyncService:
             adapter.system_id_meta_key = "fints_system_id_test"
         adapter.member_user_id = user_id if member else None
         adapter.debug_fints_logging = bool(public.get("dkb_debug_fints_logging", False))
+        kept = self._remember(session, join=not use_test_product_id)
+        if kept is not session:
+            return kept
         # Do not hand the request-scoped session to the daemon thread.
         thread = threading.Thread(
             target=self._run_sync,
@@ -196,16 +204,16 @@ class DkbSyncService:
         login = member_credentials.load(db, user_id)
         return (current is not None and current.cancelled) or login is None or login[1]["username"] != username
 
-    def _running(self, user_id: str) -> SyncSession | None:
-        """This user's sync that is still waiting for the bank or the approval, if there is one."""
+    def _running(self, user_id: str | None) -> SyncSession | None:
+        """This user's sync that is still waiting for the bank or the approval, if there is one. Call it
+        with ``_lock`` held."""
         since = datetime.now(UTC) - timedelta(seconds=_RUNNING_MAX_SECONDS)
-        with self._lock:
-            return next(
-                (s for s in self._sessions.values()
-                 if s.user_id == user_id and s.state in _RUNNING_STATES and s.updated_at >= since
-                 and not s.cancelled),
-                None,
-            )
+        return next(
+            (s for s in self._sessions.values()
+             if s.user_id == user_id and s.state in _RUNNING_STATES and s.updated_at >= since
+             and not s.cancelled),
+            None,
+        )
 
     def cancel(self, user_id: str) -> None:
         """The user's login was removed or replaced: whatever a running sync still brings is dropped."""
@@ -268,15 +276,17 @@ class DkbSyncService:
                 with SessionLocal() as persist_db, self.member_data_lock if member else nullcontext():
                     if member and self._dropped(persist_db, session_id, user_id, adapter.username):
                         # Removed while the bank was answering: what was deleted must not come back.
-                        self._update(session_id, "failed", "The DKB connection was removed during the update.")
+                        self._update(session_id, "failed", _LINK_REMOVED)
                         return
                     self.persist_snapshot(persist_db, user_id, snapshot)
                 # An account whose balance could not be read is missing from the snapshot altogether.
                 unread = bool(snapshot.get("holdings_failed_ibans")) or any(e["op"] == "get_balance" for e in errors)
                 with self._lock:
-                    (self._incomplete.add if unread else self._incomplete.discard)(user_id)
-                    if unread and session_id in self._sessions:
-                        self._sessions[session_id].depot_unread = True
+                    current = self._sessions.get(session_id)
+                    if current is None or not current.cancelled:
+                        (self._incomplete.add if unread else self._incomplete.discard)(user_id)
+                    if unread and current is not None:
+                        current.depot_unread = True
 
                 for err in errors:
                     self._update(
@@ -340,6 +350,8 @@ class DkbSyncService:
         with self._lock:
             current = self._sessions.get(session_id)
             if current:
+                if current.cancelled and state == "confirmed":  # removed after the figures were stored
+                    state, message = "failed", _LINK_REMOVED
                 # "warning": one account could not be read and the sync goes on. A note in the log, not a state
                 # of its own: the status answer knows no "warning" and failed on it.
                 if state != "warning":

@@ -11,6 +11,7 @@ import type { NewMoneyPlan } from "../../../lib/api";
 import { Table } from "../../../components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "../../../components/ui/toggle-group";
 import { Disclosure } from "../../../components/composed/Disclosure";
+import { decimal } from "../../../lib/formInput";
 
 const pct = (v?: number | null, digits = 1) => formatPercent(v, { digits });
 const eur = (v?: number | null) => (v == null ? "-" : formatCurrency(v, "EUR", { digits: 0 }));
@@ -35,7 +36,7 @@ export function AllocatorView() {
   const [amountText, setAmountText] = useState("");
   const [newIsin, setNewIsin] = useState("");
   const [picked, setPicked] = useState<string>("");
-  const amountNum = Number.parseFloat(amountText.replace(",", "."));
+  const amountNum = decimal(amountText);
   const amount = amountText.trim() !== "" && Number.isFinite(amountNum) && amountNum >= 0 ? amountNum : undefined;
   const alloc = useQuantAllocator({ amount, maxWeight: cap });
   const save = useSaveAllocatorUniverse();

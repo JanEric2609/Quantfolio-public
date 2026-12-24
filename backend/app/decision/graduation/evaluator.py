@@ -35,7 +35,8 @@ from app.foundation.models.entities import (
 )
 from app.foundation import quant_metrics as qm
 
-_PERIODS_PER_YEAR = 252
+# Paper books are recorded every day, weekends included (ADR 0003, decision 4), as in the scorecards and the paper metrics.
+_PERIODS_PER_YEAR = qm.CALENDAR_DAYS_PER_YEAR
 _MOVED_TO_LAB = (
     "Moved to the lab (ADR 0025): it screens backtest-selected strategies before they may become "
     "ladder candidates. A forward paper record is judged by the capital ladder's e-processes."
@@ -434,8 +435,8 @@ def evaluate_graduation(
     psr = (
         qm.probabilistic_sharpe_ratio(champion_returns) if n_returns >= 3 else 0.0
     )
-    sharpe = qm.sharpe_ratio(champion_returns) if n_returns >= 3 else 0.0
-    sortino = qm.sortino_ratio(champion_returns) if n_returns >= 3 else 0.0
+    sharpe = qm.sharpe_ratio(champion_returns, periods_per_year=_PERIODS_PER_YEAR) if n_returns >= 3 else 0.0
+    sortino = qm.sortino_ratio(champion_returns, periods_per_year=_PERIODS_PER_YEAR) if n_returns >= 3 else 0.0
     metrics.update(
         {
             "dsr": None,
@@ -462,8 +463,8 @@ def evaluate_graduation(
     # 3. Out-of-sample consistency (walk-forward halves) -------------------
     if n_returns >= 6:
         mid = n_returns // 2
-        first_sr = qm.sharpe_ratio(champion_returns[:mid])
-        second_sr = qm.sharpe_ratio(champion_returns[mid:])
+        first_sr = qm.sharpe_ratio(champion_returns[:mid], periods_per_year=_PERIODS_PER_YEAR)
+        second_sr = qm.sharpe_ratio(champion_returns[mid:], periods_per_year=_PERIODS_PER_YEAR)
         positive_halves = int(first_sr > 0) + int(second_sr > 0)
         consistency_pass = positive_halves == 2
         consistency_progress = positive_halves / 2.0

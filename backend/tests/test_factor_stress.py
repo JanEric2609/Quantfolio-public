@@ -65,5 +65,5 @@ def test_gatherer_marks_estimate_and_handles_an_empty_book(monkeypatch):
         "ok": True, "total": 5000.0, "weights": {"A": 1.0}, "series": {"A": b}, "own_keys": {"A"}, "bench": b})
     out = fs.book_factor_stress(db, "u1")
     assert out["available"] and out["estimate"] is True and out["not_tax_advice"] is True and out["own_history_share"] == 1.0
-    monkeypatch.setattr(tail_risk, "book_return_inputs", lambda *_: {"ok": False, "reason": "No synced securities yet."})
+    monkeypatch.setattr(tail_risk, "book_return_inputs", lambda *_: {"ok": False, "reason": "No securities yet."})
     assert fs.book_factor_stress(db, "u1")["available"] is False

@@ -55,6 +55,22 @@ describe("TaxStatusCard", () => {
     expect(screen.getByText(/more than the 1.000 € allowance/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
+
+  it("keeps a comma while an amount is typed, and saves the cents as cents", async () => {
+    settings = { freistellungsauftrag_dkb_eur: 100 };
+    calls.length = 0;
+    renderCard();
+    const dkb = (await screen.findByLabelText("Freistellungsauftrag at DKB")) as HTMLInputElement;
+    expect(dkb.value).toBe("100");
+    for (const typed of ["801", "801,", "801,5", "801,50"]) {
+      fireEvent.change(dkb, { target: { value: typed } });
+      expect(dkb.value).toBe(typed);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.init?.method === "PUT")!;
+    expect(JSON.parse(String(put.init!.body)).freistellungsauftrag_dkb_eur).toBe(801.5);
+  });
 });
 
 describe("TaxKpiStrip", () => {

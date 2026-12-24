@@ -78,16 +78,17 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
     xray = book_xray(db, user_id)
     base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
     if not xray.get("available"):
-        return {**base, "available": False, "reason": "No synced positions yet."}
+        return {**base, "available": False, "reason": "No securities yet."}
     perf = compute_book_performance(db, user_id)
     # Money in since tracking began: the first snapshot's value (what the book already held) plus every later flow.
+    # The record holds only what a bank or broker reports: with holdings typed in by hand it is not this book's.
+    recorded = bool(perf.get("available")) and not xray.get("by_hand_value")
     contributions = (
-        float(perf.get("value_start_eur") or 0.0) + float(perf.get("net_contributions_eur") or 0.0)
-        if perf.get("available") else None
+        float(perf.get("value_start_eur") or 0.0) + float(perf.get("net_contributions_eur") or 0.0) if recorded else None
     )
     from app.foundation.stress_episodes import measured_episodes
 
-    span = int(perf.get("days") or 0) if perf.get("available") else 0
+    span = int(perf.get("days") or 0) if recorded else 0
     saving = float(perf.get("net_contributions_eur") or 0.0) / span * 365.0 if span >= MIN_SAVING_DAYS else None
     out = stress_from(float(xray["securities_value"]), _usd_share(xray), contributions, measured_episodes(db), saving)
     from app.foundation.concentration_stress import book_concentration

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualisedReturn, annualisedVolatility, arithmeticAnnual, dailyReturns, ols } from "./lessonMath";
+import { annualisedReturn, annualisedVolatility, arithmeticAnnual, dailyReturns, ols, splitContribution, tradingDays } from "./lessonMath";
 import { isDue, recordAnswer } from "./quizSchedule";
 
 describe("lesson maths", () => {
@@ -84,5 +84,43 @@ describe("lesson maths (WP14 second set)", () => {
     const f = bootstrapFan(Array.from({ length: 200 }, () => 0.0004 + 0.01 * (g() - 0.5)), 252);
     expect(f.p5).toBeLessThan(f.p50);
     expect(f.p50).toBeLessThan(f.p95);
+  });
+});
+
+describe("the days a lesson counts", () => {
+  it("leaves out Saturday and Sunday, whose snapshots carry Friday's prices", () => {
+    const days = ["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map((date) => ({ date }));
+    expect(tradingDays(days).map((d) => d.date)).toEqual(["2026-12-18", "2026-12-21"]);
+  });
+});
+
+describe("the monthly plan's split", () => {
+  it("fills what is below target first, as the plan itself does", () => {
+    // 100 after the deposit, targets 90/10: the tilt is 6 short and the core 4, so the 10 go 4 and 6, not 9 and 1.
+    const [core, tilt] = splitContribution([{ current: 86, targetPct: 90 }, { current: 4, targetPct: 10 }], 10);
+    expect(core).toBeCloseTo(4);
+    expect(tilt).toBeCloseTo(6);
+  });
+  it("sends nothing to a part without a target, and follows the targets once the gaps are closed", () => {
+    expect(splitContribution([{ current: 100, targetPct: 100 }, { current: 20, targetPct: 0 }], 50)).toEqual([50, 0]);
+    expect(splitContribution([{ current: 0, targetPct: 100 }], 0)).toEqual([0]);
+  });
+});
+
+describe("the betting game", () => {
+  it("clips at three sigma, like the ladder", () => {
+    const calm = Array.from({ length: 20 }, () => 0.01);
+    expect(eProcess([...calm, 1], 0.3).at(-1)).toBeCloseTo(1.3);
+    expect(eProcess([...calm, 0.01], 0.3).at(-1)).toBeCloseTo(1.1);
+  });
+});
+
+describe("quiz answers of several lessons on one page", () => {
+  it("keeps the first lesson's answer when the second one is given", () => {
+    window.localStorage.clear();
+    const opened = {};
+    recordAnswer(opened, "returns", true, 1);
+    recordAnswer(opened, "vol", false, 2);
+    expect(Object.keys(JSON.parse(window.localStorage.getItem("quantfolio:learn:quiz") ?? "{}"))).toEqual(["returns", "vol"]);
   });
 });

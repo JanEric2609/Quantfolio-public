@@ -737,6 +737,20 @@ def test_metrics_contains_expected_keys():
         assert key in result.metrics, f"Missing metrics key: {key}"
 
 
+def test_sharpe_is_annualised_over_calendar_days_like_the_scorecards():
+    """Paper books are recorded every day, so 252 periods a year understated the shown Sharpe by a sixth."""
+    from app.foundation import quant_metrics as qm
+
+    db = _memory_db()
+    user = _user(db)
+    book = _ai_portfolio(db, user.id)
+    rates = [0.004, -0.002, 0.003, -0.001] * 10
+    _seed_variant_returns(db, book.id, rates, 0.04)
+
+    shown = evaluate_graduation(db, user.id).metrics["sharpe"]
+    assert shown == pytest.approx(qm.sharpe_ratio(rates[1:], periods_per_year=365), abs=0.01)
+
+
 def test_multiple_ai_portfolios_champion_is_the_longer_record():
     """With two AI portfolios and no champion strategy, the longer record is shown
     (selecting by Deflated Sharpe moved to the lab with the DSR, ADR 0025)."""

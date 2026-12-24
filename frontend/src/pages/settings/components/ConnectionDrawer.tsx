@@ -65,20 +65,23 @@ export function ConnectionDrawer({
   }, [connection.id, values]);
 
   const [secret, setSecret] = useState("");
+  // Only what was typed here: the settings refetch when the window regains focus, for example after copying a
+  // key from another tab, and that must not empty the fields.
   const [meta, setMeta] = useState<Record<string, string>>({});
+  const metaValue = (key: string) => meta[key] ?? prefilled[key] ?? "";
   const [credentialError, setCredentialError] = useState<string>();
 
   useEffect(() => {
     if (!open) return;
     setSecret("");
-    setMeta(prefilled);
+    setMeta({});
     setCredentialError(undefined);
-  }, [open, prefilled]);
+  }, [open]);
 
   const metaChanges = Object.fromEntries(
     connection.meta_fields
-      .filter((field) => (meta[field.key] ?? "") !== (prefilled[field.key] ?? ""))
-      .map((field) => [field.key, meta[field.key] ?? ""]),
+      .filter((field) => metaValue(field.key) !== (prefilled[field.key] ?? ""))
+      .map((field) => [field.key, metaValue(field.key)]),
   );
   const dirty = form.dirtyKeys.size > 0 || secret !== "" || Object.keys(metaChanges).length > 0;
 
@@ -106,8 +109,13 @@ export function ConnectionDrawer({
       integrations[connection.secret] = { ...(secret ? { secret } : {}), ...metaChanges };
     }
     if (!Object.keys(settings).length && !Object.keys(integrations).length) return true;
-    await save.mutateAsync({ settings, integrations });
+    try {
+      await save.mutateAsync({ settings, integrations });
+    } catch {
+      return false; // useSaveSettings has already said why
+    }
     setSecret("");
+    setMeta({});
     return true;
   };
 
@@ -169,7 +177,7 @@ export function ConnectionDrawer({
               {field.sensitive ? (
                 <MaskedInput
                   id={`meta-${connection.id}-${field.key}`}
-                  value={meta[field.key] ?? ""}
+                  value={metaValue(field.key)}
                   onChange={(value) => setMeta((current) => ({ ...current, [field.key]: value }))}
                   configured={credentialStored}
                   placeholder={field.placeholder ?? fill(tx("Enter {n}"), { n: field.label.toLowerCase() })}
@@ -178,7 +186,7 @@ export function ConnectionDrawer({
               ) : (
                 <Input
                   id={`meta-${connection.id}-${field.key}`}
-                  value={meta[field.key] ?? ""}
+                  value={metaValue(field.key)}
                   onChange={(event) => setMeta((current) => ({ ...current, [field.key]: event.target.value }))}
                   placeholder={field.placeholder ?? undefined}
                   autoComplete="off"
@@ -224,7 +232,7 @@ export function ConnectionDrawer({
               {field.sensitive ? (
                 <MaskedInput
                   id={`meta-${connection.id}-${field.key}`}
-                  value={meta[field.key] ?? ""}
+                  value={metaValue(field.key)}
                   onChange={(value) => setMeta((current) => ({ ...current, [field.key]: value }))}
                   configured={credentialStored}
                   placeholder={field.placeholder ?? fill(tx("Enter {n}"), { n: field.label.toLowerCase() })}
@@ -233,7 +241,7 @@ export function ConnectionDrawer({
               ) : (
                 <Input
                   id={`meta-${connection.id}-${field.key}`}
-                  value={meta[field.key] ?? ""}
+                  value={metaValue(field.key)}
                   onChange={(event) => setMeta((current) => ({ ...current, [field.key]: event.target.value }))}
                   placeholder={field.placeholder ?? undefined}
                   autoComplete="off"

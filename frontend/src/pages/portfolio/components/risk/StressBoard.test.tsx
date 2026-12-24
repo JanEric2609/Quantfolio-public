@@ -69,9 +69,9 @@ it("shows only the worst eight until asked", async () => {
 });
 
 it("says why when there is nothing to stress, and when loading fails", async () => {
-  api.mockResolvedValue({ available: false, reason: "No synced positions yet." });
+  api.mockResolvedValue({ available: false, reason: "No securities yet." });
   const { unmount } = wrap();
-  expect(await screen.findByText("No synced positions yet.")).toBeTruthy();
+  expect(await screen.findByText("No securities yet.")).toBeTruthy();
   unmount();
   api.mockRejectedValue(new Error("x"));
   wrap();

@@ -3,7 +3,7 @@ import { formatPercentPoints } from "../../lib/format";
 import { useBookPerformance } from "../quantlab/hooks/useBookPerformance";
 import { Guess, type StationProps } from "./stations";
 import { Lesson } from "./Lesson";
-import { annualisedReturn, annualisedVolatility, arithmeticAnnual, dailyReturns, ols } from "./lessonMath";
+import { annualisedReturn, annualisedVolatility, arithmeticAnnual, dailyReturns, ols, tradingDays } from "./lessonMath";
 import { APP_LOCALE, formatNumber } from "../../lib/format";
 import { fill, useTx } from "../../lib/pageText";
 import { rich } from "./rich";
@@ -14,7 +14,7 @@ export const pct = (v: number, digits = 1) => formatPercentPoints(v * 100, { dig
 export function useOwnSeries() {
   const perf = useBookPerformance();
   return useMemo(() => {
-    const series = perf.data?.available ? perf.data.series : [];
+    const series = tradingDays(perf.data?.available ? perf.data.series : []);
     const book: number[] = [];
     const bench: number[] = [];
     for (let i = 1; i < series.length; i++) {

@@ -19,15 +19,15 @@ export function AddExpenseDialog({ categories, onSave, pending }: {
 }) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
-  const form = useForm<ExpenseFormData>({ resolver: zodResolver(expenseSchema), defaultValues: expenseDefaults });
+  const form = useForm<ExpenseFormData>({ resolver: zodResolver(expenseSchema), defaultValues: expenseDefaults() });
   const handleSubmit = (values: ExpenseFormData) => {
     onSave(values);
-    form.reset(expenseDefaults);
+    form.reset(expenseDefaults());
     setOpen(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => { if (next) form.reset(expenseDefaults()); setOpen(next); }}>
       <DialogTrigger asChild>
         <Button size="sm"><Plus className="h-4 w-4 mr-1" />{" "}{tx("Add Expense")}</Button>
       </DialogTrigger>

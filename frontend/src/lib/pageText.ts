@@ -416,7 +416,7 @@ export const DE: Record<string, string> = {
   "Simulated from {ret} real return a year, {vol} yearly swing and {monthly} a month going in; the 2008-like fall is {crash}. Falls are read at month ends. An estimate, not a forecast.": "Simuliert mit {ret} realer Rendite pro Jahr, {vol} jährlicher Schwankung und {monthly} Sparrate pro Monat; der Rückgang wie 2008 beträgt {crash}. Rückgänge werden zum Monatsende gemessen. Eine Schätzung, keine Vorhersage.",
   "Change the assumptions": "Annahmen ändern",
   "Needs synced securities.": "Benötigt synchronisierte Wertpapiere.",
-  "No synced positions yet.": "Noch keine synchronisierten Positionen.",
+  "No securities yet.": "Noch keine Wertpapiere.",
   "2008 financial crisis": "Finanzkrise 2008",
   "Covid crash, Feb to Mar 2020": "Corona-Crash, Februar bis März 2020",
   "2022 rate shock": "Zinsschock 2022",

@@ -31,9 +31,12 @@ export function isDue(record: QuizRecord | undefined, now: number): boolean {
 }
 
 export function recordAnswer(state: QuizState, id: string, correct: boolean, now: number): QuizState {
-  const prev = state[id];
+  // Every lesson on the page holds its own copy, read when the page opened: start from what is stored now,
+  // or this answer would erase the ones given in the other lessons since.
+  const all = { ...state, ...loadQuiz() };
+  const prev = all[id];
   const next: QuizState = {
-    ...state,
+    ...all,
     [id]: prev
       ? { ...prev, reviews: prev.reviews + 1, lastCorrect: correct }
       : { firstAt: now, reviews: 0, lastCorrect: correct },
