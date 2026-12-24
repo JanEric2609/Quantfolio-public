@@ -58,7 +58,7 @@ export interface BookFactors {
 
 const eur = (v: number) => formatCurrency(v, "EUR");
 
-/** Known bad markets in euros, a dollar move, and the fall back to the money put in. */
+/** The detail behind the stress board: tail days, reverse stress, replays and the fall back to the money put in. */
 export function HistoricStressCard() {
   const tx = useTx();
   /** Translate a sentence with ``{name}`` slots: the template is looked up, then the values are put in. */
@@ -74,9 +74,11 @@ export function HistoricStressCard() {
   const rows = replay.data?.available ? (replay.data.episodes ?? []).filter((e) => e.available) : [];
   return (
     <Card data-testid="historic-stress">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium text-text-secondary">{tx("Bad markets in euros")}</CardTitle>
-      </CardHeader>
+      <details open={false}>
+        <summary className="cursor-pointer px-6 py-4 text-sm font-medium text-text-secondary">
+          {tx("Bad markets in detail")}
+          <span className="block text-[11px] font-normal">{tx("Bad days, what a fall costs, what would have to happen, past episodes")}</span>
+        </summary>
       <CardContent className="space-y-3">
         {q.isLoading ? (
           <Skeleton className="h-32 w-full rounded-md" />
@@ -86,33 +88,6 @@ export function HistoricStressCard() {
           <p className="text-xs text-text-muted">{d?.reason ? tx(d.reason) : tx("Needs synced securities.")}</p>
         ) : (
           <>
-            <ul className="divide-y divide-border">
-              {d.scenarios?.map((s) => (
-                <li key={s.id} className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0">
-                  <span className="min-w-0 text-text-primary">
-                    {tx(s.label)} <span className="text-text-muted">({formatPercent(s.shock)})</span>
-                    {s.source === "measured" ? (
-                      <span className="block text-[11px] text-text-muted" data-testid={`measured-${s.id}`}>
-                        {f("Measured on {series}, {peak} to {trough}", { series: s.series ?? "", peak: s.peak ?? "", trough: s.trough ?? "" })}
-                        {s.rounded_shock != null && Math.abs(s.rounded_shock - s.shock) >= 0.01
-                          ? f("; the old rounded figure was {pct}", { pct: formatPercent(s.rounded_shock) }) : ""}
-                      </span>
-                    ) : s.id !== "mild" ? (
-                      <span className="block text-[11px] text-text-muted">{tx("Rounded figure: our history does not reach back this far")}</span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 font-mono tabular-nums text-danger">-{eur(s.loss_eur)}</span>
-                </li>
-              ))}
-              {d.fx?.map((f_) => (
-                <li key={f_.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate text-text-primary">{tx(f_.label)}</span>
-                  <span className={`shrink-0 font-mono tabular-nums ${f_.change_eur < 0 ? "text-danger" : "text-success"}`}>
-                    {f_.change_eur > 0 ? "+" : ""}{eur(f_.change_eur)}
-                  </span>
-                </li>
-              ))}
-            </ul>
             {d.reverse ? (
               <p className="text-sm text-text-primary" data-testid="reverse-stress">
                 {d.reverse.already_below
@@ -211,14 +186,6 @@ export function HistoricStressCard() {
                   {f("The biggest holding is {pct} of the book; the book behaves like {n} equal-sized holdings", { pct: formatPercent(d.concentration.top1_weight ?? 0), n: (d.concentration.effective_holdings ?? 0).toFixed(1) })}
                   {d.concentration.largest_is_fund ? tx(" (the biggest is a fund, so it is itself spread over many companies)") : ""}.
                 </p>
-                <ul className="divide-y divide-border">
-                  {d.concentration.shocks?.map((c) => (
-                    <li key={c.id} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                      <span className="min-w-0 truncate text-text-primary">{c.kind && c.name ? f(c.kind === "holding" ? "Largest holding ({name}) falls {pct}" : c.kind === "country" ? "Largest country ({name}) falls {pct}" : "Largest sector ({name}) falls {pct}", { name: c.name, pct: formatPercent(Math.abs(c.shock)) }) : c.label} <span className="text-text-muted">({f("{pct} of the book", { pct: formatPercent(c.weight) })})</span></span>
-                      <span className="shrink-0 font-mono tabular-nums text-danger">-{eur(c.loss_eur)}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             ) : null}
             {rows.length > 0 ? (
@@ -245,6 +212,7 @@ export function HistoricStressCard() {
           </>
         )}
       </CardContent>
+      </details>
     </Card>
   );
 }

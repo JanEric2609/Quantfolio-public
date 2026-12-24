@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from app.interface.api.quant._common import (
     _portfolio_returns_series,
-    book_volatility,
 )
 from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
@@ -443,37 +442,18 @@ def portfolio_projection(
     user: User = Depends(current_user),
 ) -> dict[str, Any]:
     """Monte Carlo projection of the book in real EUR (foundation/wealth_planner.py)."""
-    from app.foundation.live_positions import live_positions
     from app.foundation.settings import get_public_settings
     from app.foundation.wealth_planner import (
         DEFAULT_CMA_AS_OF,
-        DEFAULT_CMA_REAL_RETURN,
         DEFAULT_CMA_SOURCE,
-        PlanInputs,
+        book_plan_inputs,
         project,
     )
 
     settings = get_public_settings(db)
-    start = (
-        float(sum((p.value for p in live_positions(db, user.id)), start=0))
-        if start_value_eur is None else start_value_eur
-    )
-    vol_source = "input"
-    if volatility is None:
-        volatility, vol_source = book_volatility(db, user.id)
-    goal = goal_eur if goal_eur is not None else (float(settings["mc_goal_eur"]) if settings.get("mc_goal_eur") else None)
-    inputs = PlanInputs(
-        start_value=start,
-        monthly_contribution=(
-            float(settings.get("monthly_contribution_eur") or 0) if contribution_eur is None else contribution_eur
-        ),
-        years=years,
-        real_return=(
-            float(settings.get("mc_cma_real_return", DEFAULT_CMA_REAL_RETURN)) if real_return is None else real_return
-        ),
-        volatility=volatility,
-        goal=goal,
-        paths=paths,
+    inputs, vol_source = book_plan_inputs(
+        db, user.id, years=years, goal=goal_eur, contribution=contribution_eur, real_return=real_return,
+        volatility=volatility, start_value=start_value_eur, paths=paths,
     )
     result = project(inputs)
     result["assumptions"] = {

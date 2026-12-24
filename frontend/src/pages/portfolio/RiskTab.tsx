@@ -7,6 +7,8 @@ import { RiskAlerts } from "./components/risk/RiskAlerts";
 import { EtfOverlapCard } from "./components/risk/EtfOverlapCard";
 import { XrayCard } from "./components/risk/XrayCard";
 import { HistoricStressCard } from "./components/risk/HistoricStressCard";
+import { OutlookCard } from "./components/risk/OutlookCard";
+import { StressBoard } from "./components/risk/StressBoard";
 import { AssetTypeCard, ConcentrationCard, CurrencyCard } from "./components/risk/RiskExposure";
 import { ReturnBasisNote, RiskMetrics } from "./components/risk/RiskMetrics";
 import { useRiskAssessment } from "./useRisk";
@@ -77,14 +79,18 @@ export function RiskTab() {
 
       <RiskAlerts alerts={data.alerts} />
 
+      <StressBoard />
+
+      <OutlookCard />
+
+      <HistoricStressCard />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <ConcentrationCard risk={data} />
         <CurrencyCard risk={data} />
       </div>
 
       <AssetTypeCard risk={data} />
-
-      <HistoricStressCard />
 
       <XrayCard />
 

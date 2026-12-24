@@ -27464,6 +27464,30 @@
         ]
       }
     },
+    "/api/portfolio/outlook": {
+      "get": {
+        "description": "The book over 1 to 20 years: range, chance of a deep fall, and the plan under stress (Portfolio > Risk).",
+        "operationId": "outlook_api_portfolio_outlook_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Outlook Api Portfolio Outlook Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Outlook",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
     "/api/portfolio/position-share": {
       "get": {
         "description": "Whether the real book holds an instrument, and its share of the securities (the chip on an asset page).",
@@ -27674,6 +27698,30 @@
           }
         },
         "summary": "Stress Tail",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/api/portfolio/stress/what-if": {
+      "get": {
+        "description": "Today's weights under a hard move in one market, using each link measured on that market's rough days (Portfolio > Risk).",
+        "operationId": "stress_what_if_api_portfolio_stress_what_if_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Stress What If Api Portfolio Stress What If Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stress What If",
         "tags": [
           "portfolio"
         ]

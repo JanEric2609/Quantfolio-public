@@ -129,10 +129,3 @@ def _sentiment_label(article: dict[str, Any]) -> str:
         or article.get("sentiment_label")
         or ""
     ).lower()
-
-
-def book_volatility(db, user_id: str) -> tuple[float, str]:
-    """Annual volatility of the book at today's weights and where it came from (``wealth_planner.book_volatility``)."""
-    from app.foundation.wealth_planner import book_volatility as _book_volatility
-
-    return _book_volatility(db, user_id)
