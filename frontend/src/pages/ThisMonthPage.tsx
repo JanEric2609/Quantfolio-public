@@ -67,12 +67,13 @@ export function ThisMonthPage() {
   const optional = actions.filter((a) => a.kind === "one_off");
   const where = buysByBroker(required, data.broker_label ?? "your broker");
   const etf = data.etf_suggestions;
+  const ladder = data.evidence?.satellite.ladder;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={tx("This month")}
-        subtitle={`${formatMonth(data.month, { locale: lang === "de" ? "de-DE" : "en-GB" })} · ${fill(tx("{amount} to invest"), { amount: formatCurrency(data.contribution_eur, "EUR") })}`}
+        subtitle={formatMonth(data.month, { locale: lang === "de" ? "de-DE" : "en-GB" })}
         icon={<CalendarCheck className="h-6 w-6" />}
         actions={
           <Button asChild variant="outline" size="sm">
@@ -95,7 +96,8 @@ export function ThisMonthPage() {
             {formatCurrency(data.contribution_eur, "EUR")}
           </div>
           <CardTitle as="h2" className="text-lg font-medium leading-snug text-text-secondary">{lang === "de" ? (data.headline_de ?? data.headline) : data.headline}</CardTitle>
-          {where.length > 0 && (
+          {/* With one broker and one line, the line below already says where. */}
+          {(where.length > 1 || required.length > 1) && (
             <p className="text-sm text-text-secondary" data-testid="month-where">
               {where.map(([broker, eur], i) => (
                 <span key={broker}>
@@ -138,7 +140,7 @@ export function ThisMonthPage() {
       </Card>
 
       {data.holdings_synced_at && Date.now() - new Date(data.holdings_synced_at).getTime() > 3 * 86_400_000 && (
-        <p className="flex items-center gap-2 text-sm text-warning" data-testid="month-stale">
+        <p className="flex items-center gap-2 text-sm text-warn" data-testid="month-stale">
           <AlertTriangle className="h-4 w-4" /> {fill(tx("Holdings last synced {when}. Sync before you act."), { when: formatDateTime(data.holdings_synced_at) })}
         </p>
       )}
@@ -168,18 +170,21 @@ export function ThisMonthPage() {
         </Card>
       )}
 
+      {/* The sleeve row already says why stock picks are at 0 %; this line adds the ladder stage once there is one. */}
+      {(ladder ?? sleeves.length === 0) && (
       <p className="text-sm text-text-secondary" data-testid="month-picks-row">
         <span className="font-medium text-text-primary">{tx("Stock picks:")}</span>{" "}
-        {data.evidence?.satellite.ladder
+        {ladder
           ? fill(tx("{weight} % (stage {stage}, {name})"), {
-              weight: formatNumber(data.evidence.satellite.ladder.weight_pct, { digits: 1 }),
-              stage: data.evidence.satellite.ladder.stage,
-              name: tx(data.evidence.satellite.ladder.stage_name),
+              weight: formatNumber(ladder.weight_pct, { digits: 1 }),
+              stage: ladder.stage,
+              name: tx(ladder.stage_name),
             })
           : tx("0 % (needs: a candidate past the paper stage)")}
         {" · "}
         <Link to="/evidence" className="tap-target text-accent underline underline-offset-2">{tx("Evidence")}</Link>
       </p>
+      )}
 
       {/* Everything else, collapsed. */}
       <section className="space-y-3" aria-labelledby="month-more">

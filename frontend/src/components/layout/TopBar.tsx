@@ -35,7 +35,8 @@ export function TopBar() {
       <p
         className={cn(
           "min-w-0 truncate font-display text-sm font-semibold text-text-primary lg:text-[1rem]",
-          !noPageHeader && "max-sm:hidden lg:hidden",
+          // On a narrow phone the buttons leave room for one letter only, and the h1 sits right below.
+          !noPageHeader && "sr-only sm:not-sr-only sm:truncate lg:hidden",
         )}
         data-testid="topbar-title"
       >

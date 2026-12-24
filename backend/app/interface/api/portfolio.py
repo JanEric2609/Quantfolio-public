@@ -21,7 +21,14 @@ from app.foundation.schemas import HoldingIn, HoldingOut, TransactionIn, Transac
 from app.foundation.schemas.common import TargetAllocationItem
 from app.foundation.auth import current_user
 from app.foundation.asset_class import TARGET_BUCKET
-from app.foundation.portfolio_service import allocation_by_asset_class, dkb_availability, main_portfolio, ter_by_isin, wealth_summary
+from app.foundation.portfolio_service import (
+    allocation_by_asset_class,
+    dkb_availability,
+    invalidate_wealth_cache,
+    main_portfolio,
+    ter_by_isin,
+    wealth_summary,
+)
 from app.interface.api.params import DaysQuery, ROWS_BOUND
 
 logger = logging.getLogger(__name__)
@@ -156,6 +163,7 @@ def create_holding(payload: HoldingIn, user: User = Depends(current_user), db: S
     db.add(holding)
     db.commit()
     db.refresh(holding)
+    invalidate_wealth_cache(user.id)
     return HoldingOut.model_validate(holding)
 
 
@@ -176,6 +184,7 @@ def update_holding(
     holding.dkb_available = dkb_availability(payload.isin)
     db.commit()
     db.refresh(holding)
+    invalidate_wealth_cache(user.id)
     return HoldingOut.model_validate(holding)
 
 
@@ -187,6 +196,7 @@ def delete_holding(holding_id: str, user: User = Depends(current_user), db: Sess
         raise HTTPException(status_code=404, detail="Holding not found")
     db.delete(holding)
     db.commit()
+    invalidate_wealth_cache(user.id)
     return {"message": "Holding deleted"}
 
 

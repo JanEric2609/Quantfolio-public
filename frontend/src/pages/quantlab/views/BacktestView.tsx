@@ -38,6 +38,12 @@ const inputCls = "mt-1 w-full rounded border border-line bg-bg px-2 py-1";
  * holding for all trials so far (DSR) and checks the rule's parameter grid
  * for overfitting (PBO).
  */
+// The rules' parameter names as the API spells them, in words.
+const PARAM_LABELS: Record<string, string> = {
+  window: "Window (days)", fast: "Fast average (days)", slow: "Slow average (days)", lookback: "Look-back (days)",
+  period: "RSI period (days)", width: "Band width (σ)", oversold: "Buy below RSI", overbought: "Sell above RSI",
+};
+
 export function BacktestView() {
   const tx = useTx();
   const strategies = useBacktestStrategies();
@@ -91,7 +97,7 @@ export function BacktestView() {
           </label>
           {Object.entries(params).map(([k, v]) => (
             <label key={k} className="block">
-              <span className="text-text-muted">{k}</span>
+              <span className="text-text-muted">{tx(PARAM_LABELS[k] ?? k)}</span>
               <input inputMode="decimal" value={v} onChange={(e) => setParams({ ...params, [k]: e.target.value })} className={`${inputCls} w-20`} />
             </label>
           ))}

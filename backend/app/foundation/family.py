@@ -13,6 +13,7 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.foundation import auth_sessions
@@ -68,6 +69,8 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET", "POST"), _P + r"/watchlist$"),
         (("DELETE",), _P + r"/watchlist/[^/]+$"),
         (("GET",), r"^/api/market/(quote|history)/[^/]+$"),
+        # A crash in the family pages reaches the owner's error list like any other (write only).
+        (("POST",), r"^/api/errors/client$"),
     )
 )
 
@@ -171,7 +174,8 @@ def create_family_user(db: Session, username: str, password: str, language: str 
     username = username.strip()
     if len(username) < 2:
         raise HTTPException(status_code=422, detail="Username is too short")
-    if db.query(User).filter(User.username == username).first() is not None:
+    # Sign-in ignores capitals, so "Mama" and "mama" cannot be two people.
+    if db.query(User).filter(func.lower(User.username) == username.lower()).first() is not None:
         raise HTTPException(status_code=409, detail="Username already taken")
     user = User(username=username, password_hash=hash_password(password), role=FAMILY_ROLE)
     db.add(user)

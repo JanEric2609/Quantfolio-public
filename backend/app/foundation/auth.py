@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -52,8 +52,13 @@ class LoginTracker:
         self._attempts: dict[str, list[datetime]] = {}
 
     @staticmethod
-    def _pair_key(username: str, ip: str | None) -> str:
-        return f"{username}\x00{ip or _UNKNOWN_CLIENT}"
+    def _name_key(username: str) -> str:
+        # Sign-in ignores capitals and outer spaces (``find_user``), so every spelling shares one budget.
+        return username.strip().lower()
+
+    @classmethod
+    def _pair_key(cls, username: str, ip: str | None) -> str:
+        return f"{cls._name_key(username)}\x00{ip or _UNKNOWN_CLIENT}"
 
     def _prune(self, key: str) -> list[datetime]:
         now = datetime.now(UTC)
@@ -75,14 +80,14 @@ class LoginTracker:
     def record_failure(self, username: str, ip: str | None = None) -> None:
         self._sweep()
         now = datetime.now(UTC)
-        for key in (username, self._pair_key(username, ip)):
+        for key in (self._name_key(username), self._pair_key(username, ip)):
             self._prune(key)
             self._attempts.setdefault(key, []).append(now)
 
     def is_blocked(self, username: str, ip: str | None = None) -> bool:
         if len(self._prune(self._pair_key(username, ip))) >= LOGIN_MAX_ATTEMPTS:
             return True
-        return len(self._prune(username)) >= LOGIN_USERNAME_MAX_ATTEMPTS
+        return len(self._prune(self._name_key(username))) >= LOGIN_USERNAME_MAX_ATTEMPTS
 
     def clear(self, username: str, ip: str | None = None) -> None:
         """Forget failures after a success.
@@ -94,8 +99,8 @@ class LoginTracker:
         if ip is not None:
             self._attempts.pop(self._pair_key(username, ip), None)
             return
-        self._attempts.pop(username, None)
-        prefix = f"{username}\x00"
+        self._attempts.pop(self._name_key(username), None)
+        prefix = f"{self._name_key(username)}\x00"
         for key in [k for k in self._attempts if k.startswith(prefix)]:
             self._attempts.pop(key, None)
 
@@ -213,13 +218,27 @@ _DUMMY_PASSWORD_HASH = (
 )
 
 
+def find_user(db: Session, username: str) -> User | None:
+    """The account behind a typed name: the exact spelling first, else the one that differs only in capitals.
+
+    Phone keyboards capitalise the first letter and add a space after a suggestion. Two accounts that differ only
+    in capitals (possible before new names were checked for it) still need their exact spelling.
+    """
+    name = username.strip()
+    exact = db.query(User).filter(User.username == name).one_or_none()
+    if exact is not None:
+        return exact
+    similar = db.query(User).filter(func.lower(User.username) == name.lower()).limit(2).all()
+    return similar[0] if len(similar) == 1 else None
+
+
 def authenticate_password(db: Session, username: str, password: str, client_ip: str | None = None) -> User:
     if login_tracker.is_blocked(username, client_ip):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many login attempts. Try again later.",
         )
-    user = db.query(User).filter(User.username == username).one_or_none()
+    user = find_user(db, username)
     if user is None:
         # Burn the same PBKDF2 time as a real check, so response time does not
         # tell an attacker which usernames exist.

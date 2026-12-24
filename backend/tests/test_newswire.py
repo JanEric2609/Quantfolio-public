@@ -10,6 +10,10 @@ def test_actor_only_mentions_are_not_the_holding():
     assert not _mentions("Jefferies Upgrades Groupe ADP to 'Buy'", "ADP", "Automatic Data Processing")
     assert not _mentions("Barclays Maintains Overweight on Tesco", "BARC", "Barclays PLC")
     assert not _mentions("Morgan Stanley Reiterates 'Buy' Rating on Nvidia", "MS", "Morgan Stanley")
+    assert not _mentions("Morgan Stanley Maintains Market Outperform on Uber", "MS", "Morgan Stanley")
+    assert not _mentions("Raymond James Maintains Strong Buy on Nvidia", "RJF", "Raymond James Financial")
+    assert not _mentions("Evercore ISI Group Maintains In-Line on Intel", "EVR", "Evercore Inc")
+    assert not _mentions("Morgan Stanley Maintains Sector Outperform on Shopify", "MS", "Morgan Stanley")
     assert _mentions("Barclays Maintains Positive Outlook For The Year", "BARC", "Barclays PLC")
     assert _mentions("Goldman Sachs Adjusts Price Target on Johnson & Johnson", "JNJ", "Johnson & Johnson")
     assert _mentions("Nvidia Raises Full-Year Revenue Guidance", "NVDA", "NVIDIA Corp")
@@ -272,3 +276,12 @@ def test_idle_transaction_timeout_option(monkeypatch):
     assert _session_options() == {}
     monkeypatch.setenv("DB_IDLE_TX_TIMEOUT_S", "30m")  # not a number: the default applies, the app still starts
     assert _session_options() == {"options": "-c idle_in_transaction_session_timeout=1800000"}
+
+
+def test_wordier_broker_ratings_count_as_analyst_items():
+    from app.decision.desk.newswire import rule_event
+
+    for headline in ("RBC Capital Maintains Sector Perform on Apple", "Raymond James Reiterates Strong Buy on Nvidia",
+                     "Evercore ISI Group Maintains In-Line on Intel"):
+        assert rule_event(headline) == "analyst", headline
+    assert rule_event("Apple keeps its supply chain in line with demand") is None

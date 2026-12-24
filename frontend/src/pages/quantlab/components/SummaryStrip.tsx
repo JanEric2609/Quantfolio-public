@@ -21,7 +21,7 @@ interface SummaryStripProps {
 export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
   return (
     // Equal columns, top aligned, so labels and values sit on the same line across the row.
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] overflow-hidden border-b border-line">
+    <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] overflow-hidden border-b border-line">
       {metrics.map((metric) => (
         <div key={metric.label} className="-mb-px flex flex-col border-b border-r border-line px-4 py-4">
           <span
@@ -47,7 +47,7 @@ export function SummaryStrip({ metrics, sparkline }: SummaryStripProps) {
               fontFamily: metric.mono !== false ? '"JetBrains Mono", ui-monospace, monospace' : undefined,
               fontVariantNumeric: "tabular-nums",
               fontWeight: 600,
-              fontSize: 24,
+              fontSize: "clamp(18px, 5.6vw, 24px)",
               lineHeight: 1.1,
               color: "rgb(var(--c-text-primary))",
             }}

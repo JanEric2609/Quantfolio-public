@@ -142,15 +142,9 @@ describe("HomePage", () => {
     const today = await screen.findByRole("region", { name: "Today" });
     expect(await within(today).findByText("+1,00 %")).toBeInTheDocument();
     expect(within(today).getByText(/MSCI World \+0,50 %, you ahead by 0,50 points/)).toBeInTheDocument();
-    expect(within(today).getByRole("link", { name: /Fix: DKB sync is failing/ })).toHaveAttribute("href", "/settings/bank");
-  });
-
-  it("names the biggest exposures and links to the X-ray", async () => {
-    renderHome();
-
-    const today = await screen.findByRole("region", { name: "Today" });
-    const link = await within(today).findByRole("link", { name: /Biggest exposures: USD 63 %, Information Technology 24 %/ });
-    expect(link).toHaveAttribute("href", "/portfolio/risk");
+    // The problem is listed once, under "Needs you".
+    expect(await screen.findByRole("link", { name: /Open bank settings/ })).toHaveAttribute("href", "/settings/bank");
+    expect(within(today).queryByText(/DKB sync is failing/)).not.toBeInTheDocument();
   });
 
   it("names the next dividend and links to the calendar", async () => {

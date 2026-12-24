@@ -82,7 +82,7 @@ export function InvitePage() {
               <p className="text-text-secondary">{t("invText")}</p>
               <label className="block space-y-1 text-sm">
                 {t("invUsername")}
-                <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
+                <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} />
               </label>
               <label className="block space-y-1 text-sm">
                 {t("invPassword")}

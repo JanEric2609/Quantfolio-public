@@ -237,11 +237,8 @@ def _tilt_evidence(db: Session, cfg: dict[str, Any]) -> tuple[bool, str, bool]:
     cards = latest_factor_evidence_cards(db, TILT_EVIDENCE_REGION)
     if not cards:
         return False, (
-            tr(f"No factor tilt has been tested on {TILT_EVIDENCE_REGION} data yet. Run the "
-               "factor-premia study on the JKP data (python -m app.lab.factor_premia) to grade "
-               "value, momentum and the rest.",
-               "Noch kein Faktor-Anteil wurde auf Weltdaten geprüft. Dafür die Faktorprämien-Studie auf den "
-               "JKP-Daten starten (python -m app.lab.factor_premia).")
+            tr(f"No factor tilt has been tested on {TILT_EVIDENCE_REGION} data yet, so it gets no money.",
+               "Noch kein Faktor-Anteil wurde auf Weltdaten geprüft, daher bekommt er kein Geld.")
         ), False
     passing = sorted(
         (c for c in cards if c.get("passed")),

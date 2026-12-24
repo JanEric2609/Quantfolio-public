@@ -41,7 +41,7 @@ export function FanChart({ steps, bands, labels, xName, yName, yFormat, lines = 
       },
     },
     legend: { data: ["5-95 %", "25-75 %", "Median", ...lines.map((l) => l.name)], top: 0 },
-    grid: { left: 64, right: 24, top: 36, bottom: xName ? 48 : 32 },
+    grid: { containLabel: true, left: yName ? 40 : 8, right: 24, top: 56, bottom: xName ? 48 : 32 },
     xAxis: { type: "category" as const, data: xData, name: xName, nameLocation: "middle", nameGap: 28 },
     yAxis: { type: "value" as const, name: yName, nameLocation: "middle", nameGap: 52, axisLabel: { formatter: yFormat } },
     series: [

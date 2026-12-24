@@ -218,6 +218,20 @@ def snapshot_book_positions(db: Session, user_id: str) -> dict[str, Any]:
 
 
 def sync_dkb_positions_to_holdings(db: Session, user_id: str) -> dict[str, int]:
+    """Mirror the synced broker positions into holdings (:func:`_mirror_positions`).
+
+    This runs on read endpoints, and a first load of Home calls several at once:
+    two of them inserting the same ISIN hit ``uq_holdings_portfolio_isin``. The
+    loser rolls back and runs again, now updating the winner's rows.
+    """
+    try:
+        return _mirror_positions(db, user_id)
+    except IntegrityError:
+        db.rollback()
+        return _mirror_positions(db, user_id)
+
+
+def _mirror_positions(db: Session, user_id: str) -> dict[str, int]:
     """Create or update Holding records from every synced broker position.
 
     Bridges DKB (``dkb_positions``) and the other brokers (``broker_positions``)
