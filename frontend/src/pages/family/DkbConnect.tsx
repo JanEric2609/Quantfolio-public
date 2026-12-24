@@ -31,6 +31,7 @@ export function DkbConnect() {
   const [pin, setPin] = useState("");
   const [note, setNote] = useState<TextKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   // An update keeps being followed after this card closes (the wizard's "Done", or another page),
   // so that the figures refresh and the person still hears how it ended.
@@ -92,6 +93,7 @@ export function DkbConnect() {
     }
   };
   const remove = async () => {
+    setAsked(false);
     window.clearTimeout(timer.current);
     await api("/api/me/dkb", { method: "DELETE" });
     setBusy(false);
@@ -114,8 +116,17 @@ export function DkbConnect() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Button className="min-h-11" disabled={busy} onClick={() => void update()}>{t("dkbUpdate")}</Button>
-              <Button className="min-h-11" variant="outline" onClick={() => void remove()}>{t("dkbRemove")}</Button>
+              {!asked && <Button className="min-h-11" variant="outline" onClick={() => setAsked(true)}>{t("dkbRemove")}</Button>}
             </div>
+            {asked && (
+              <div role="group" aria-label={t("dkbRemove")} className="space-y-2">
+                <p>{t("dkbRemoveAsk")}</p>
+                <div className="flex flex-wrap gap-3">
+                  <Button className="min-h-11" variant="outline" onClick={() => setAsked(false)}>{t("cancel")}</Button>
+                  <Button className="min-h-11" variant="destructive" onClick={() => void remove()}>{t("removeYes")}</Button>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <form

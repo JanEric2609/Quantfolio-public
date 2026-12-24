@@ -29,6 +29,7 @@ from app.foundation.dkb.utils import (
     _capture_dkb_logs,
     _coerce_int,
     _sanitize_fints_error,
+    dkb_transaction_hash,
 )
 
 logger = logging.getLogger(__name__)
@@ -161,6 +162,15 @@ def _parse_statement(statement: Any, iban: str | None) -> dict[str, Any]:
         "currency": tx_currency,
         "reference": reference,
     }
+
+def _number_repeats(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Number the bookings of one statement that look the same (date, amount, text), so none is taken for a copy."""
+    seen: dict[str, int] = {}
+    for row in rows:
+        key = dkb_transaction_hash(row["date"], row["amount"], row["reference"])
+        row["nth"] = seen[key] = seen.get(key, 0) + 1
+    return rows
+
 
 # python-fints reads the acquisition price of a depot position from one MT535
 # clause, ':70E::HOLD//<n>STK|2<int>,<frac>+<CCY>'. Several German banks send
@@ -448,8 +458,9 @@ class DkbFinTSAdapter:
                                     active_client.get_transactions(account, start, datetime.now(UTC).date()),
                                     state_callback,
                                 )
-                                for statement in (statements or []):
-                                    transactions.append(_parse_statement(statement, iban))
+                                transactions.extend(_number_repeats(
+                                    [_parse_statement(statement, iban) for statement in (statements or [])]
+                                ))
                                 elapsed_ms = (time.monotonic() - t0) * 1000
                                 tx_count = len(list(statements or []))
                                 logger.info(

@@ -41,6 +41,7 @@ from app.foundation.dkb.models import (
 )
 from app.foundation.dkb.utils import (
     _ascii_safe,
+    _db_text,
     _safe_fints_url,
     _sanitize_fints_error,
     dkb_transaction_hash,
@@ -451,7 +452,7 @@ class DkbSyncService:
             if amount == Decimal("0"):
                 logger.info("DKB persist: skipping transaction with zero amount (ref=%s)", tx.get("reference"))
                 continue
-            dedupe_hash = dkb_transaction_hash(tx["date"], amount, tx["reference"])
+            dedupe_hash = dkb_transaction_hash(tx["date"], amount, tx["reference"], tx.get("nth", 1))
             batch_key = (str(account.id), dedupe_hash)
             if batch_key in seen_tx_hashes:
                 continue
@@ -479,7 +480,7 @@ class DkbSyncService:
                     date=tx["date"],
                     amount=amount,
                     currency=tx.get("currency", "EUR"),
-                    reference=_ascii_safe(tx["reference"]),
+                    reference=_db_text(tx["reference"]),
                     source="dkb",
                     dedupe_hash=dedupe_hash,
                 )
@@ -505,7 +506,7 @@ class DkbSyncService:
                             date=tx["date"],
                             amount=amount,
                             currency=tx.get("currency", "EUR"),
-                            description=_ascii_safe(tx["reference"][:250]),
+                            description=_db_text(tx["reference"][:250]),
                             source="dkb_auto",
                             dkb_dedupe_hash=dedupe_hash,
                         )
@@ -563,7 +564,7 @@ class DkbSyncService:
                 else:
                     agg["avg_buy_weighted_sum"] += Decimal(str(avg_buy_raw)) * qty
                 agg["current_price"] = price if price else agg["current_price"]
-                agg["name"] = _ascii_safe(str(position.get("name", "")) or position["isin"])
+                agg["name"] = _db_text(str(position.get("name", "")) or position["isin"])
                 agg["isin"] = position["isin"]
                 agg["account_id"] = account.id
 

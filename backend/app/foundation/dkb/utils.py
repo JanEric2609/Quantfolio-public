@@ -44,15 +44,24 @@ def _ascii_safe(text: str | None, placeholder: str = "--") -> str:
     return result.encode("ascii", errors="replace").decode("ascii")
 
 
+def _db_text(text: str) -> str:
+    """Bank text as it is stored: umlauts stay, only what a database text column cannot hold is replaced."""
+    return text.replace("\x00", "").encode("utf-8", errors="replace").decode("utf-8")
+
+
 # ---------------------------------------------------------------------------
 # Transaction hashing (deduplication)
 # ---------------------------------------------------------------------------
 
-def dkb_transaction_hash(tx_date: date, amount: Decimal, reference: str) -> str:
+def dkb_transaction_hash(tx_date: date, amount: Decimal, reference: str, nth: int = 1) -> str:
+    """``nth`` numbers bookings that share date, amount and text within one account's statement: two coffees at the
+    same place on one day are two bookings. The first keeps the hash it always had."""
     canonical = (
         f"{tx_date.isoformat()}|{Decimal(amount).quantize(Decimal('0.01'))}|"
         f"{' '.join(reference.split()).lower()}"
     )
+    if nth > 1:
+        canonical += f"|#{nth}"
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 

@@ -29,6 +29,7 @@ from typing import Any
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
+from app.foundation.family import FAMILY_ROLE
 from app.foundation.models.entities import (
     BrokerPosition,
     ConnectedAccount,
@@ -36,6 +37,7 @@ from app.foundation.models.entities import (
     DkbPosition,
     Holding,
     Portfolio,
+    User,
 )
 logger = logging.getLogger(__name__)
 
@@ -182,9 +184,37 @@ def _decisions_by_account(db: Session, user_id: str) -> dict[str, dict[str, str]
 
 
 def kept_beside_manual(db: Session, user_id: str) -> set[str]:
-    """ISINs the owner said to count twice: the broker's position and the one typed in by hand are different shares."""
-    return {isin for decisions in _decisions_by_account(db, user_id).values()
-            for isin, decision in decisions.items() if decision == "keep_both"}
+    """ISINs the owner said to count twice: the broker's position and the one typed in by hand are different shares.
+
+    Every broker depot that reports the ISIN must have said so: one that was never asked may well hold the very shares
+    that were typed in.
+    """
+    decided = _decisions_by_account(db, user_id)
+    answers: dict[str, list[bool]] = {}
+    for p in broker_positions(db, user_id):
+        isin = p.isin.upper()
+        answers.setdefault(isin, []).append(decided.get(p.connected_account_id, {}).get(isin) == "keep_both")
+    return {isin for isin, said in answers.items() if all(said)}
+
+
+def split_bank_twins(db: Session, user_id: str, holdings: list[Holding]) -> tuple[list[Holding], list[Holding]]:
+    """(counted, twins) of the hand-entered *holdings*. For a family member, a twin is the same investment DKB
+    reports, so the totals count the bank's figure only: members bank at DKB alone, while the owner also types in
+    what is held elsewhere and keeps both. DKB has no "keep both" question (the other brokers do, and until it is answered
+    their position is held back and the typed one stands for it, so it stays counted)."""
+    bank = [p for p in live_positions(db, user_id) if p.source == "dkb" and p.value > 0]
+    user = db.get(User, user_id) if bank and holdings else None
+    if user is None or user.role != FAMILY_ROLE:
+        return holdings, []
+    names = {name for p in bank for name in (p.isin, (p.ticker or "").upper()) if name}
+    stands_for_broker = {p.isin.upper() for p in pending_reconciliation(db, user_id)}
+    stands_for_broker |= kept_beside_manual(db, user_id)
+    counted: list[Holding] = []
+    twins: list[Holding] = []
+    for h in holdings:
+        name = (h.isin or h.ticker or "").upper()
+        (twins if name in names and name not in stands_for_broker else counted).append(h)
+    return counted, twins
 
 
 def live_positions(db: Session, user_id: str, *, include_unreconciled: bool = False) -> list[LivePosition]:

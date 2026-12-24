@@ -32,6 +32,7 @@ from app.foundation.live_positions import (
     is_synced_holding,
     live_positions,
     manual_holdings_filter,
+    split_bank_twins,
 )
 from app.foundation.portfolio.name_resolver import _is_real_name
 from app.foundation.portfolio_utils import holding_market_value
@@ -138,6 +139,7 @@ def snapshot_book_positions(db: Session, user_id: str) -> dict[str, Any]:
         Holding.portfolio_id == portfolio.id,
         manual_holdings_filter(),
     ).all() if portfolio else []
+    manual_holdings, _ = split_bank_twins(db, user_id, manual_holdings)
 
     manual_value = sum((Decimal(str(holding_market_value(db, h))) for h in manual_holdings), Decimal("0"))
 
@@ -577,6 +579,7 @@ def _mirror_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
         Holding.portfolio_id == portfolio.id,
         manual_holdings_filter(),
     ).all()
+    manual_holdings, _ = split_bank_twins(db, user_id, manual_holdings)
     # Value manual holdings at market (latest cached price, FX-adjusted) rather
     # than cost basis; holding_market_value falls back to cost when no price exists.
     manual_value = sum((Decimal(str(holding_market_value(db, holding))) for holding in manual_holdings), Decimal("0"))
@@ -735,6 +738,7 @@ def wealth_summary(db: Session, user_id: str) -> dict:
     synced_asset_types = {
         h.isin: h.asset_type for h in holdings if h.source in SYNCED_HOLDING_SOURCES and h.isin and h.asset_type
     }
+    manual_holdings, bank_twins = split_bank_twins(db, user_id, manual_holdings)
     manual_value = sum((Decimal(str(holding_market_value(db, h))) for h in manual_holdings), Decimal("0"))
     accounts = db.query(ConnectedAccount).filter(ConnectedAccount.user_id == user_id).order_by(ConnectedAccount.source, ConnectedAccount.name).all()
     cash_value = sum((Decimal(account.balance) for account in accounts if account.account_type != "depot"), Decimal("0"))
@@ -764,22 +768,23 @@ def wealth_summary(db: Session, user_id: str) -> dict:
                 "last_synced": position.last_synced,
             }
         )
-    for holding in manual_holdings:
-        value = Decimal(str(holding_market_value(db, holding)))
-        positions.append(
-            {
-                "id": holding.id,
-                "source": holding.source,
-                "isin": holding.isin,
-                "symbol": holding.ticker,
-                "name": holding.name,
-                "asset_type": holding.asset_type,
-                "asset_class": asset_class_of(holding.asset_type, holding.name, holding.isin),
-                "quantity": float(holding.quantity),
-                "current_value": float(value),
-                "currency": holding.currency,
-            }
-        )
+    def _typed_in(holding: Holding) -> dict[str, Any]:
+        return {
+            "id": holding.id,
+            "source": holding.source,
+            "isin": holding.isin,
+            "symbol": holding.ticker,
+            "name": holding.name,
+            "asset_type": holding.asset_type,
+            "asset_class": asset_class_of(holding.asset_type, holding.name, holding.isin),
+            "quantity": float(holding.quantity),
+            "current_value": float(holding_market_value(db, holding)),
+            "currency": holding.currency,
+        }
+
+    positions.extend(_typed_in(h) for h in manual_holdings)
+    # Typed in and reported by DKB as well: listed so it can be removed, part of no total.
+    uncounted = [_typed_in(h) for h in bank_twins]
 
     ters = ter_by_isin(db, [p["isin"] for p in positions if p["isin"]])
     for p in positions:
@@ -861,6 +866,7 @@ def wealth_summary(db: Session, user_id: str) -> dict:
             for account in accounts
         ],
         "positions": positions,
+        "uncounted_positions": uncounted,
         "cashflow_30d": {"income": float(income), "outflow": float(outflow), "net": float(income - outflow)},
         "last_snapshot": latest_snapshot.date.isoformat() if latest_snapshot else None,
         "generated_at": datetime.now(UTC).isoformat(),

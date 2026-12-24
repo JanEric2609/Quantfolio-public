@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { formatCurrency, formatDate, formatNumber, formatPercent } from "../../lib/format";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
@@ -39,11 +39,13 @@ export function FamilyOverview() {
   const usesDkb = (me?.preferences.brokers ?? []).includes("dkb");
   const wealth = useWealth();
   const holdings = useFamilyHoldings();
+  const dkb = useQuery({ queryKey: ["family-dkb"], queryFn: () => api<{ connected: boolean }>("/api/me/dkb"), enabled: usesDkb });
+  const dkbReady = dkb.data?.connected === true;
   if (wealth.isLoading || holdings.isLoading) return <Loading />;
   if (wealth.isError || !wealth.data) return <p role="alert">{t("failed")}</p>;
   const total = wealth.data.total_value;
   const cash = wealth.data.cash_value ?? 0;
-  const invested = costBasis(wealth.data.positions ?? [], holdings.data ?? []);
+  const invested = costBasis(wealth.data.positions ?? [], holdings.data ?? [], wealth.data.uncounted_positions);
   const gain = invested === null ? null : (wealth.data.security_value ?? total) - invested;
   const empty = (wealth.data.positions ?? []).length === 0 && cash <= 0;
   return (
@@ -52,11 +54,11 @@ export function FamilyOverview() {
       {empty ? (
         <Card>
           <CardContent className="space-y-4 p-6">
-            <p>{t("emptyHoldings")}</p>
+            <p>{t(usesDkb && dkbReady ? "emptyDkbReady" : "emptyHoldings")}</p>
             <div className="flex flex-wrap gap-3">
               {usesDkb && (
                 <Button asChild className="min-h-11">
-                  <Link to="/family/settings">{t("dkbTitle")}</Link>
+                  <Link to="/family/settings">{t(dkbReady ? "dkbUpdate" : "dkbTitle")}</Link>
                 </Button>
               )}
               <Button asChild className="min-h-11" variant={usesDkb ? "outline" : "default"}>
@@ -120,7 +122,9 @@ export function FamilyHoldings() {
   const wealth = useWealth();
   const queryClient = useQueryClient();
   const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const remove = async (id: string) => {
+    setAsked(null);
     setFailed(false);
     try {
       await api(`/api/portfolio/holdings/${id}`, { method: "DELETE" });
@@ -130,30 +134,38 @@ export function FamilyHoldings() {
     await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
     await queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
   };
-  const fromBank = new Set((wealth.data?.positions ?? []).filter(isSynced).map((p) => p.isin).filter(Boolean));
+  const rows = [...(wealth.data?.positions ?? []), ...(wealth.data?.uncounted_positions ?? [])];
+  const twins = new Set((wealth.data?.uncounted_positions ?? []).map((p) => p.id));
   return (
     <>
       <Title>{t("navHoldings")}</Title>
-      {wealth.isLoading ? <Loading /> : (wealth.data?.positions ?? []).length === 0 ? (
+      {wealth.isLoading ? <Loading /> : rows.length === 0 ? (
         <p className="text-text-secondary">{t("emptyHoldings")}</p>
       ) : (
         <Card>
           <CardContent className="divide-y divide-border p-0">
-            {wealth.data?.positions.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.name ?? p.symbol}</p>
+            {rows.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="break-words font-medium">{p.name ?? p.symbol}</p>
                   <p className="text-sm text-text-secondary">
                     {t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}
                     {isSynced(p) && p.broker ? ` · ${p.broker}` : ""}
                   </p>
-                  {!isSynced(p) && p.isin && fromBank.has(p.isin) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
+                  {twins.has(p.id) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="ml-auto flex items-center gap-3">
                   <span className="tabular-nums">{formatCurrency(p.current_value)}</span>
                   {/* What the bank reports can only change at the bank. */}
-                  {!isSynced(p) && <Button variant="ghost" size="sm" onClick={() => void remove(p.id)}>{t("remove")}</Button>}
+                  {!isSynced(p) && asked !== p.id && <Button variant="ghost" className="min-h-11" onClick={() => setAsked(p.id)}>{t("remove")}</Button>}
                 </div>
+                {asked === p.id && (
+                  <div role="group" aria-label={t("removeAsk")} className="flex w-full flex-wrap items-center justify-end gap-3">
+                    <span>{t("removeAsk")}</span>
+                    <Button variant="outline" className="min-h-11" onClick={() => setAsked(null)}>{t("cancel")}</Button>
+                    <Button variant="destructive" className="min-h-11" onClick={() => void remove(p.id)}>{t("removeYes")}</Button>
+                  </div>
+                )}
               </div>
             ))}
           </CardContent>

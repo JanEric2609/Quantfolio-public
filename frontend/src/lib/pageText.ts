@@ -184,6 +184,7 @@ export const DE: Record<string, string> = {
   "Signed in with passkey": "Mit Passkey angemeldet",
   "Passkey sign in failed": "Anmeldung mit Passkey fehlgeschlagen",
   "Passkey sign-in was cancelled. Try again, or sign in with your password.": "Die Anmeldung wurde abgebrochen. Versuchen Sie es erneut oder melden Sie sich mit Passwort an.",
+  "Fingerprint or face sign-in did not work here. Please sign in with your password.": "Die Anmeldung mit Fingerabdruck oder Gesicht hat hier nicht geklappt. Bitte melden Sie sich mit Ihrem Passwort an.",
   "Signing in...": "Anmeldung läuft …",
   "Continue with passkey": "Mit Fingerabdruck oder Gesicht anmelden",
   "Password sign-in": "Mit Passwort anmelden",

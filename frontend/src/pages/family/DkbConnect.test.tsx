@@ -57,6 +57,9 @@ describe("DkbConnect", () => {
     await user.click(await screen.findByRole("button", { name: "Jetzt aktualisieren" }));
     expect(await screen.findByText("Fertig. Ihre Daten sind aktuell.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Verbindung entfernen" }));
+    // The login is only deleted after the second tap.
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Ja, entfernen" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
     expect(await screen.findByText("Die Verbindung und Ihre Zugangsdaten wurden gelöscht.")).toBeTruthy();
   });
