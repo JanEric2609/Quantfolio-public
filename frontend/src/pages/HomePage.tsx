@@ -24,7 +24,6 @@ import { formatCurrency, formatDate, formatMonth, formatSignedDelta } from "../l
 import { timeAgo } from "../lib/relativeTime";
 import { useAttention } from "./settings/lib/schema";
 import { useBookPerformance } from "./quantlab/hooks/useBookPerformance";
-import type { BookXray } from "./portfolio/components/risk/XrayCard";
 import { useDividendCalendar } from "./portfolio/components/DividendCard";
 import { useTradeJournal } from "./portfolio/components/TradeJournalCard";
 import { SpotlightCard } from "./home/SpotlightCard";
@@ -325,16 +324,6 @@ function dayMove(series: Array<{ unit_value: number; benchmark: number | null }>
   return { book, bench };
 }
 
-/** The largest currency and sector in the X-ray, as one short phrase; empty when the X-ray has nothing classified. */
-function topExposure(x: BookXray | undefined, tx: (en: string) => string): string | null {
-  if (!x?.available) return null;
-  const top = (v: BookXray["currency_view"]) => v?.rows.find((r) => r.name !== "Not classified" && r.name !== "Other");
-  const cur = top(x.currency_view);
-  const sec = top(x.sector_view);
-  const parts = [cur && `${tx(cur.name)} ${Math.round(cur.weight * 100)} %`, sec && `${tx(sec.name)} ${Math.round(sec.weight * 100)} %`].filter(Boolean);
-  return parts.length ? parts.join(", ") : null;
-}
-
 /** The two-second answer: how the book did since the last close against MSCI World, and the one thing to do next. */
 function TodayBrief() {
   const tx = useTx();
@@ -343,8 +332,6 @@ function TodayBrief() {
   const attention = useAttention();
   const pending = usePendingRecommendations();
   const plan = useQuery({ queryKey: ["plan", "month"], queryFn: getMonthlyPlan });
-  const xray = useQuery({ queryKey: ["portfolio", "xray"], queryFn: () => api<BookXray>("/api/portfolio/xray"), staleTime: 3600_000 });
-  const exposure = topExposure(xray.data, tx);
   const dividends = useDividendCalendar();
   const journal = useTradeJournal();
   const nextDividend = dividends.data?.next ?? null;
@@ -355,12 +342,14 @@ function TodayBrief() {
   const waiting = pending.data?.total ?? 0;
 
   let next: { text: string; to: string } | null = null;
-  if (problems.length > 0) next = { text: `${tx("Fix")}: ${problems[0].title}`, to: problems[0].href || "/settings" };
-  else if (waiting > 0) next = { text: fill(tx(waiting === 1 ? "{n} recommendation to decide" : "{n} recommendations to decide"), { n: waiting }), to: "/decide" };
+  if (waiting > 0) next = { text: fill(tx(waiting === 1 ? "{n} recommendation to decide" : "{n} recommendations to decide"), { n: waiting }), to: "/decide" };
   else if (plan.data && !plan.data.no_change) next = { text: planHeadline(plan.data, lang), to: "/plan" };
   else if (unnoted > 0) next = { text: fill(tx(unnoted === 1 ? "{n} recent trade without a note: write the why" : "{n} recent trades without a note: write the why"), { n: unnoted }), to: "/portfolio/activity" };
+  // Problems are listed once, under "Needs you", so this never says "nothing to do" above them.
   const settled = !attention.isLoading && !pending.isLoading && !plan.isLoading;
-  if (!move && !next && !settled) return null;
+  const idle = settled && problems.length === 0;
+  const dividend = nextDividend && nextDividend.amount_eur !== null;
+  if (!move && !next && !dividend && avoided < 1 && (!idle || !perf.data)) return null;
 
   return (
     <section aria-label={tx("Today")} className="flex flex-col gap-3 rounded-2xl bg-surface p-5 md:flex-row md:items-center md:justify-between">
@@ -383,14 +372,14 @@ function TodayBrief() {
         )}
       </div>
       <div className="min-w-0 md:text-right">
-        <div className="text-sm text-text-secondary">{tx("Next")}</div>
+        {(next || idle) && <div className="text-sm text-text-secondary">{tx("Next")}</div>}
         {next ? (
           <Link to={next.to} className="inline-flex items-center gap-1 text-base font-medium text-accent hover:underline">
             {next.text} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        ) : (
+        ) : idle ? (
           <div className="text-base font-medium text-text-primary">{tx("Nothing to do today.")}</div>
-        )}
+        ) : null}
         {avoided >= 1 && (
           <div className="text-xs text-text-secondary">{fill(tx("This month's money avoids selling {amount}."), { amount: formatCurrency(avoided, "EUR") })}</div>
         )}
@@ -401,11 +390,6 @@ function TodayBrief() {
               amount: formatCurrency(nextDividend.amount_eur, "EUR"),
               date: formatDate(nextDividend.ex_date),
             })}
-          </Link>
-        )}
-        {exposure && (
-          <Link to="/portfolio/risk" className="block py-1 text-xs text-text-secondary hover:text-accent hover:underline">
-            {tx("Biggest exposures")}: {exposure}
           </Link>
         )}
       </div>

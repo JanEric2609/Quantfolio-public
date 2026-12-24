@@ -97,7 +97,7 @@ export function RegimeSignalsView() {
   const metrics: MetricItem[] = [
     {
       label: tx("Market state"),
-      value: label.toUpperCase(),
+      value: tx(label.charAt(0).toUpperCase() + label.slice(1)).toUpperCase(),
       mono: false,
       hint: data.available ? tx("statistical jump model") : (data.reason ?? tx("not classified yet")),
     },
@@ -107,7 +107,7 @@ export function RegimeSignalsView() {
       mono: false,
       hint: data.as_of ? fill(tx("data to {as_of}"), { as_of: data.as_of }) : undefined,
     },
-    { label: tx("Crisis"), value: data.crisis ? "YES" : "NO", mono: false },
+    { label: tx("Crisis"), value: tx(data.crisis ? "Yes" : "No").toUpperCase(), mono: false },
   ];
   if (data.vix != null)
     metrics.push({ label: "VIX", value: formatNumber(data.vix, { digits: 1 }), metricKey: "vix", metricValue: data.vix });
@@ -116,12 +116,12 @@ export function RegimeSignalsView() {
   // bear or crisis (decision/discover/regime_gate.py); no optimiser, plan or
   // backtest reads it.
   const descriptions: Record<string, string> = {
-    bull: "Bull: the jump model reads rising prices with calm volatility. Discover runs as usual.",
-    bear: "Bear: falling prices with high volatility. Discover pauses new picks until the state changes.",
-    sideways: "Sideways: no clear direction. Discover runs as usual.",
-    unknown: "Unknown: the jump model has no recent classification. Nothing is guessed; Discover runs as usual.",
+    bull: tx("Bull: the jump model reads rising prices with calm volatility. Discover runs as usual."),
+    bear: tx("Bear: falling prices with high volatility. Discover pauses new picks until the state changes."),
+    sideways: tx("Sideways: no clear direction. Discover runs as usual."),
+    unknown: tx("Unknown: the jump model has no recent classification. Nothing is guessed; Discover runs as usual."),
   };
-  const crisisNote = data.crisis ? " VIX is above 30, so Discover pauses new picks." : "";
+  const crisisNote = data.crisis ? ` ${tx("VIX is above 30, so Discover pauses new picks.")}` : "";
 
   return (
     <div className="space-y-0">

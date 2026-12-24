@@ -23,13 +23,13 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
         const meta = SEVERITY[item.severity];
         const Icon = meta.icon;
         return (
-          <li key={item.id} className="flex items-start gap-3 px-4 py-3">
+          <li key={item.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 sm:flex-nowrap">
             <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", meta.className)} aria-label={tx(meta.label)} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-text-primary">{item.title}</p>
               <p className="text-sm text-text-secondary">{item.detail}</p>
             </div>
-            <Link to={item.href} className="tap-target inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
+            <Link to={item.href} className="tap-target ml-7 inline-flex w-full shrink-0 items-center sm:ml-0 sm:w-auto gap-1 text-sm font-medium text-accent hover:underline">
               {item.action} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </li>
