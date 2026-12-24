@@ -41,7 +41,7 @@ function StatusIcon({ status }: { status: AdvisorDiagnosticStatus }) {
 
 function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: number }) {
   const tx = useTx();
-  const [open, setOpen] = useState(check.status === "fail");
+  const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
@@ -65,6 +65,7 @@ function CheckRow({ check, index }: { check: AdvisorDiagnosticCheck; index: numb
           {check.remedy && check.status !== "ok" && (
             <span className="block text-xs text-text-muted mt-1">{fill(tx("Fix: {remedy}"), { remedy: check.remedy })}</span>
           )}
+          <span className="block text-xs text-accent mt-1">{open ? tx("Hide raw data") : tx("Show raw data")}</span>
         </span>
         <Chevron className="h-4 w-4 shrink-0 text-text-muted mt-0.5" aria-hidden />
       </button>
@@ -180,7 +181,7 @@ export function DiagnosticsTab() {
             />
           ))}
         </div>
-        <p className="text-xs text-text-muted mb-2">{tx("Execution order, left to right. Open a stage for its raw numbers.")}</p>
+        <p className="text-xs text-text-muted mb-2">{tx("Execution order, left to right.")}</p>
         <ul>
           {report.checks.map((check, i) => (
             <CheckRow key={check.key} check={check} index={i} />

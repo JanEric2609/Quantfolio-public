@@ -55,6 +55,10 @@ export function EnvelopeBudgetsTab() {
   const rows = envelopes.data?.envelopes ?? [];
   const moneyToBudget = envelopes.data?.money_to_budget ?? 0;
   const totalBudgeted = rows.reduce((sum, row) => sum + row.budgeted, 0);
+  // Categories with no money, no spending and no goal share one compact card.
+  const isUnused = (row: EnvelopeStatus) => !row.budgeted && !row.spent && !row.overspent && !row.goal;
+  const active = rows.filter((row) => !isUnused(row));
+  const unused = rows.filter(isUnused);
 
   return (
     <div className="space-y-4">
@@ -65,7 +69,7 @@ export function EnvelopeBudgetsTab() {
       {rows.length === 0 && !envelopes.isLoading && (
         <p className="text-sm text-text-muted">{tx("No expense categories yet.")}</p>
       )}
-      {rows.map((row) => (
+      {active.map((row) => (
         <Card key={`${row.category_id}-${year}-${month}`}>
           <CardContent className="pt-6 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -124,6 +128,28 @@ export function EnvelopeBudgetsTab() {
           </CardContent>
         </Card>
       ))}
+      {unused.length > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <h2 className="mb-2 text-sm font-medium text-text-secondary">{tx("Not budgeted yet")}</h2>
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {unused.map((row) => (
+                <li key={`${row.category_id}-${year}-${month}`} className="flex min-h-11 items-center justify-between gap-2 border-b border-border/60 py-1">
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+                    <span className="truncate">{row.category_name}</span>
+                  </span>
+                  <BudgetInput
+                    categoryName={row.category_name}
+                    initialValue={row.budgeted}
+                    onSave={(amount) => setBudget.mutate({ categoryId: row.category_id, amount })}
+                  />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
