@@ -183,12 +183,12 @@ def book_plan_inputs(
 
     The one place the projection (Quant Lab > Scenarios) and the Risk tab's outlook read their assumptions.
     """
-    from app.foundation.live_positions import live_positions
     from app.foundation.settings import get_public_settings
+    from app.foundation.whole_book import whole_book
 
     settings = get_public_settings(db)
     if start_value is None:
-        start_value = float(sum((p.value for p in live_positions(db, user_id)), start=0))
+        start_value = float(sum((p.value for p in whole_book(db, user_id)), start=0))
     vol_source = "input"
     if volatility is None:
         volatility, vol_source = book_volatility(db, user_id)

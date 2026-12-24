@@ -141,14 +141,14 @@ def build_goal_portfolio(db: Session, user_id: str, goal_id: str) -> dict[str, A
         from app.foundation.instrument_taxonomy import classify_instrument
         from app.foundation.settings import get_risk_free_rate
 
-        from app.foundation.live_positions import CombinedPosition, combined_positions
-        # Synced positions (DKB and Scalable, one row per instrument) carry
+        from app.foundation.whole_book import BookLine, whole_book
+        # The whole book (synced and typed-in, one row per instrument) carries
         # the real instrument name and a current market value, so both
         # instrument_types and previous_weights (turnover control) can be
         # built directly from the real book — unlike PaperHolding, no
         # separate name-lookup helper is needed here.
-        by_ticker: dict[str, CombinedPosition] = {
-            h.ticker: h for h in combined_positions(db, user_id) if h.ticker
+        by_ticker: dict[str, BookLine] = {
+            h.ticker: h for h in whole_book(db, user_id) if h.ticker and h.kind != "derivative"
         }
         tickers = list(by_ticker.keys())
         if len(tickers) >= 2:

@@ -476,7 +476,7 @@ def portfolio_projection_long_history(
     user: User = Depends(current_user),
 ) -> dict[str, Any]:
     """The same plan drawn from 150 years of euro-area history instead of one model (plan 2026-10-14, D6)."""
-    from app.foundation.live_positions import combined_positions, live_positions
+    from app.foundation.whole_book import whole_book
     from app.foundation.settings import get_public_settings
     from app.lab.long_history import load_histories, project_plan
     from app.lab.plan_bands import book_mix
@@ -490,14 +490,15 @@ def portfolio_projection_long_history(
             "not_tax_advice": True,
         }
     settings = get_public_settings(db)
+    book = whole_book(db, user.id)
     start = (
-        float(sum((p.value for p in live_positions(db, user.id)), start=0))
+        float(sum((p.value for p in book), start=0))
         if start_value_eur is None else start_value_eur
     )
     goal = goal_eur if goal_eur is not None else (float(settings["mc_goal_eur"]) if settings.get("mc_goal_eur") else None)
     monthly = float(settings.get("monthly_contribution_eur") or 0) if contribution_eur is None else contribution_eur
-    # The same inventory as the start value: reconciled positions only.
-    mix = book_mix(combined_positions(db, user.id))
+    # The same inventory as the start value: synced and typed-in.
+    mix = book_mix(book)
     result = project_plan(history[0], history[1], start_value=start, monthly_contribution=monthly, years=years,
                           mix=mix, goal=goal)
     result["available"] = True
