@@ -2,6 +2,7 @@ import { useTx } from "../../lib/pageText";
 import { formatDate } from "../../lib/format";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api, type AnalysisReport } from "../../lib/api";
 import { DataTable } from "../../components/composed/DataTable";
 import { ReportReader } from "./components/ReportReader";
@@ -18,6 +19,7 @@ export function LibraryTab() {
   const analyse = useMutation({
     mutationFn: (id: string) => api<any>(`/api/ai/reports/${id}/analyse`, { method: "POST" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recommendations"] }),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const columns: ColumnDef<AnalysisReport>[] = [

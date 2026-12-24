@@ -73,13 +73,16 @@ export function PerformanceTab() {
   const series = sliceSeries(perf.series, period);
   const bookReturn = periodReturn(series.map((p) => p.unit_value));
   const benchReturn = periodReturn(series.map((p) => p.benchmark));
-  const excess = bookReturn != null && benchReturn != null ? bookReturn - benchReturn : null;
+  const whole = period === "all";
+  // What the tiles show: a year's rate once there is a year of history, else the period's return.
+  const bookShown = whole && perf.twr_annualised != null ? perf.twr_annualised : bookReturn;
+  const benchShown = whole && perf.benchmark_annualised != null ? perf.benchmark_annualised : benchReturn;
+  const excess = bookShown != null && benchShown != null ? bookShown - benchShown : null;
   const dd = drawdownSeries(series);
   const maxDd = dd.reduce((m, [, v]) => Math.min(m, v), 0);
   const flows = series.slice(1).reduce((sum, p) => sum + p.net_flow, 0);
   const months = monthlyReturns(series);
   const benchName = `${perf.benchmark ?? "MSCI World"} (EUR)`;
-  const whole = period === "all";
 
   return (
     <div className="space-y-4">
@@ -102,13 +105,13 @@ export function PerformanceTab() {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5" data-testid="performance-stats">
           <Stat
             label={tx("Your investments (time-weighted)")}
-            value={pct(whole && perf.twr_annualised != null ? perf.twr_annualised : bookReturn)}
+            value={pct(bookShown)}
             sub={whole && perf.twr_annualised != null ? tx("a year, annualised") : `${series[0]?.date ?? ""} – ${perf.end}`}
             className={tone(bookReturn)}
           />
           <Stat
             label={benchName}
-            value={pct(whole && perf.benchmark_annualised != null ? perf.benchmark_annualised : benchReturn)}
+            value={pct(benchShown)}
             sub={tx("same days")}
           />
           <Stat

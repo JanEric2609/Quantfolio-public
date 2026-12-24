@@ -12,6 +12,7 @@ import {
 import { calcPosition, countdown } from "../lib/cfdCalc";
 import { stacked } from "../lib/stackedTable";
 import { useTx, fill } from "../lib/pageText";
+import { comma, decimal } from "../lib/formInput";
 
 const POLL_MS = 60_000;
 const STALE_S = 600;
@@ -100,10 +101,10 @@ function Calculator({ board, facts, readings, paper }: {
   const [level, setLevel] = useState("");
   const idx = board?.indices.find((i) => i.key === key);
   const usd = idx?.currency === "USD" || key === "SPX" || key === "NDX";
-  const stopValue = stop !== "" ? Number(stop) : num(idx?.sigma_points) ?? Number.NaN;
-  const levelValue = level !== "" ? Number(level) : num(idx?.index_level_est) ?? Number.NaN;
+  const stopValue = stop !== "" ? decimal(stop) : num(idx?.sigma_points) ?? Number.NaN;
+  const levelValue = level !== "" ? decimal(level) : num(idx?.index_level_est) ?? Number.NaN;
   const result = useMemo(() => calcPosition({
-    direction, riskEur: Number(risk), stopPoints: stopValue, level: levelValue,
+    direction, riskEur: decimal(risk), stopPoints: stopValue, level: levelValue,
     eurPerPoint: usd ? (num(idx?.eur_per_unit) ?? Number.NaN) : 1,
     spreadBp: Number(facts.spread_bp[key] ?? 0), currency: usd ? "USD" : "EUR",
   }, {
@@ -170,7 +171,7 @@ function JournalTable({ rows, onChanged }: { rows: CfdJournalRow[]; onChanged: (
     const v = inputs[row.position_id] ?? { level: "", quantity: "" };
     setBusy(row.position_id);
     try {
-      await postCfdJournal(row.position_id, { action, level: v.level || null, quantity: action === "entered" ? v.quantity || null : null });
+      await postCfdJournal(row.position_id, { action, level: comma(v.level) || null, quantity: action === "entered" ? comma(v.quantity) || null : null });
       toast.success(fill(tx("Noted: {action}."), { action }));
       onChanged();
     } catch (e) {

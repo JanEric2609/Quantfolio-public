@@ -9,6 +9,7 @@ import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { EnvelopeCoverSuggestion } from "./components/EnvelopeCoverSuggestion";
 import { useTx, fill } from "../../lib/pageText";
+import { decimal } from "../../lib/formInput";
 
 export interface EnvelopeStatus {
   category_id: string;
@@ -164,13 +165,13 @@ function BudgetInput({
   onSave: (amount: number) => void;
 }) {
   const tx = useTx();
-  const [value, setValue] = useState(String(initialValue));
+  const [value, setValue] = useState(String(Math.round(initialValue * 100) / 100));
   return (
     <form
       className="flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
-        const amount = Number(value);
+        const amount = decimal(value);
         if (!Number.isNaN(amount) && amount >= 0) onSave(amount);
       }}
     >

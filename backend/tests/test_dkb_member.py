@@ -383,3 +383,36 @@ def test_an_old_logins_answer_never_reaches_the_new_login(monkeypatch):
     _, session, stored = _run(monkeypatch, db, mum, bank)
     assert (session.state, stored) == ("failed", [])
     assert "fints_system_id" not in member_credentials.load(db, mum.id)[1]
+
+
+def test_two_taps_at_the_same_moment_send_one_approval(env, monkeypatch):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    member_credentials.save(db, mum.id, "m", "1111")
+    service = dkb_service.DkbSyncService()
+    started: list[str] = []
+    monkeypatch.setattr(service, "_run_sync", lambda session_id, *_: started.append(session_id))
+    sessions = []
+
+    def second_tap(*_):  # lands after the first tap saw nothing running, and before it started
+        monkeypatch.setattr(service, "_cached_today", lambda *_: False)
+        sessions.append(service.trigger(db, mum.id))
+        return False
+
+    monkeypatch.setattr(service, "_cached_today", second_tap)
+    sessions.append(service.trigger(db, mum.id))
+    assert sessions[0] is sessions[1] and started == [sessions[0].session_id]
+
+
+def test_an_update_whose_link_is_removed_at_the_end_does_not_say_done(monkeypatch):
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+
+    def bank(service, _session, _callback):
+        stored = service.persist_snapshot
+        # Removed right after the figures were stored, and before the update says it is done.
+        monkeypatch.setattr(service, "persist_snapshot", lambda *a: (stored(*a), service.cancel(mum.id)))
+        return _snapshot(holdings_failed_ibans=["DEPOT"])
+
+    service, session, _ = _run(monkeypatch, db, mum, bank)
+    assert (session.state, service._incomplete) == ("failed", set())

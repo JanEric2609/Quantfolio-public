@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { Button } from "../../components/ui/button";
@@ -22,6 +23,7 @@ export function FamilyPasskeys() {
   const remove = useMutation({
     mutationFn: (id: string) => api(`/api/auth/passkey/credentials/${encodeURIComponent(id)}`, { method: "DELETE" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["passkeys"] }),
+    onError: () => toast.error(t("pkRemoveFail")),
   });
   if (!passkeysSupported()) return null;
   const list = keys.data ?? [];

@@ -175,7 +175,7 @@ def test_concentration_names_the_biggest_holding_country_and_sector():
     out = concentration_from(
         [("World fund", True, 9000.0), ("Stock A", False, 600.0), ("Stock B", False, 400.0)], 10_000.0,
         {"rows": [{"name": "United States", "weight": 0.6}, {"name": "Other", "weight": 0.3}]},
-        {"rows": [{"name": "Unclassified", "weight": 0.9}]})
+        {"rows": [{"name": "Not classified", "weight": 0.9}]})
     assert out["available"] and out["holdings"] == 3 and out["top1_weight"] == 0.9 and out["top3_weight"] == 1.0
     assert out["effective_holdings"] == pytest.approx(1 / (0.81 + 0.0036 + 0.0016), abs=0.01)
     by = {s["id"]: s for s in out["shocks"]}
@@ -190,7 +190,7 @@ def test_book_stress_carries_the_concentration_block():
     xray = {"available": True, "securities_value": 10_000.0, "currency_view": None, "country_view": None, "sector_view": None}
     with patch("app.foundation.xray.book_xray", return_value=xray), \
          patch("app.foundation.book_performance.compute_book_performance", return_value={"available": False}), \
-         patch("app.foundation.live_positions.combined_positions", return_value=[]):
+         patch("app.foundation.whole_book.whole_book", return_value=[]):
         out = ss.book_stress(db, "u1")
     assert out["concentration"] == {"available": False}
 
@@ -211,7 +211,7 @@ def test_the_saving_rate_needs_a_long_enough_record():
         perf = {"available": True, "value_start_eur": 5000.0, "net_contributions_eur": 1000.0, "days": days}
         with patch("app.foundation.xray.book_xray", return_value=xray), \
              patch("app.foundation.book_performance.compute_book_performance", return_value=perf), \
-             patch("app.foundation.live_positions.combined_positions", return_value=[]):
+             patch("app.foundation.whole_book.whole_book", return_value=[]):
             got = ss.book_stress(db, "u1")["saving_per_year_eur"]
         assert got == (None if expect is None else round(expect, 2))
 

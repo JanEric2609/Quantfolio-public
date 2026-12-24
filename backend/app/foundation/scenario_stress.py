@@ -78,12 +78,13 @@ def book_stress(db: Session, user_id: str) -> dict[str, Any]:
     xray = book_xray(db, user_id)
     base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
     if not xray.get("available"):
-        return {**base, "available": False, "reason": "No synced positions yet."}
+        return {**base, "available": False, "reason": "No securities yet."}
     perf = compute_book_performance(db, user_id)
     # Money in since tracking began: the first snapshot's value (what the book already held) plus every later flow.
+    # The record holds only what a bank or broker reports: with holdings typed in by hand it is not this book's.
     contributions = (
         float(perf.get("value_start_eur") or 0.0) + float(perf.get("net_contributions_eur") or 0.0)
-        if perf.get("available") else None
+        if perf.get("available") and not xray.get("by_hand_value") else None
     )
     from app.foundation.stress_episodes import measured_episodes
 
