@@ -234,6 +234,8 @@ class _TypeData:
     n_holds: int = 0
     #: Issue dates of directional calls still in flight (for the legacy lower bound).
     pending_days: list[date] = field(default_factory=list)
+    #: The stored predictions behind the calls (ideas and advisor).
+    rows: list[Any] = field(default_factory=list)
 
 
 def _coverage_dict(cov: fv.Coverage) -> dict[str, Any]:
@@ -402,9 +404,8 @@ def _prediction_type(db: Session, user_id: str, key: str, now: datetime, benchma
     # Label with what the outcomes were actually measured against, not today's setting.
     symbols = ", ".join(sorted(measured_against)) or benchmark
     data.benchmark_label = tr(f"your passive core ETF ({symbols})", f"Ihr passiver Kern-ETF ({symbols})")
-    if advisor:
-        _add_mix_excess(db, data, rows)
     data.next_resolution_at = _earliest_future(pending, now)
+    data.rows = rows
     return data
 
 
@@ -922,6 +923,8 @@ def build_verdict(db: Session, user_id: str, *, now: datetime | None = None) -> 
     """The Verdict tab: headline, three numbers and one evidence row per prediction type."""
     now = now or datetime.now(UTC)
     by_type, benchmark = _collect(db, user_id, now)
+    # Here and not in _collect: only the verdict shows it, so the calls list reads no bond prices.
+    _add_mix_excess(db, by_type["advisor"], by_type["advisor"].rows)
     stats = [_type_stats(by_type[key]) for key in TYPE_KEYS]
     tests = daily_tests.build_daily_tests(db, user_id)
     n_tests = _apply_states(stats, tests)

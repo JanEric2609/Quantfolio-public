@@ -135,10 +135,16 @@ def prepare(db: Session, provider: Any, cli: Any, now: datetime, errors: list[st
 
 #: Session closes already read, by (symbol, New York date). A past session's close does not change.
 _CLOSES: dict[tuple[str, date], Decimal] = {}
+#: Failed reads, by the same key: not asked again for an hour, as the Signals page polls every minute.
+_MISSES: dict[tuple[str, date], datetime] = {}
+MISS_TTL = timedelta(hours=1)
 
 
-def _session_close(provider: Any, symbol: str, day: date) -> Decimal | None:
+def _session_close(provider: Any, symbol: str, day: date, now: datetime) -> Decimal | None:
     if (symbol, day) not in _CLOSES:
+        missed = _MISSES.get((symbol, day))
+        if missed is not None and now - missed < MISS_TTL:
+            return None
         start = datetime.combine(day, T_OPEN, tzinfo=NY).astimezone(UTC)
         end = datetime.combine(day, time(16, 0), tzinfo=NY).astimezone(UTC)
         try:
@@ -146,8 +152,10 @@ def _session_close(provider: Any, symbol: str, day: date) -> Decimal | None:
             close = _sessions(bars).get(day, {}).get(T_LAST)
         except (DataUnavailable, ValueError, KeyError, TypeError, ArithmeticError, httpx.HTTPError) as exc:
             logger.info("desk strong day baseline read failed: %s", type(exc).__name__)
+            _MISSES[(symbol, day)] = now
             return None
         if close is None:
+            _MISSES[(symbol, day)] = now
             return None
         _CLOSES[(symbol, day)] = Decimal(str(close))
     return _CLOSES[(symbol, day)]
@@ -176,7 +184,7 @@ def plain_baseline(db: Session, now: datetime) -> dict[str, Any]:
         day = (p.entry_at if p.entry_at.tzinfo else p.entry_at.replace(tzinfo=UTC)).astimezone(NY).date()
         if day > today or (day == today and now.astimezone(NY).time() < time(16, 0)):
             continue
-        close = _session_close(provider, inst.underlying.alpaca_symbol, day)
+        close = _session_close(provider, inst.underlying.alpaca_symbol, day, now)
         if close is None:
             continue
         gross = (close / entry - 1) * (1 if p.direction == "long" else -1) * entry * qty

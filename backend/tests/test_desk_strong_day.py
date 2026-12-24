@@ -207,9 +207,14 @@ def test_plain_baseline_waits_for_the_close_and_skips_what_it_cannot_read(monkey
     assert strong_day.plain_baseline(db, NOW)["n_closed"] == 0
     _closed(db)
     strong_day._CLOSES.clear()
+    strong_day._MISSES.clear()
     monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: _CloseProvider(101.0))
     assert strong_day.plain_baseline(db, NOW)["n"] == 0  # the session is still open
     monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: _CloseProvider(None))
     assert strong_day.plain_baseline(db, NOW + timedelta(days=1))["n"] == 0
+    back = _CloseProvider(101.0)
+    monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: back)
+    assert strong_day.plain_baseline(db, NOW + timedelta(days=1, minutes=5))["n"] == 0 and back.calls == 0
+    assert strong_day.plain_baseline(db, NOW + timedelta(days=1, hours=2))["n"] == 1
     monkeypatch.setattr(strong_day.news, "alpaca_for", lambda _db: None)
     assert strong_day.plain_baseline(db, NOW + timedelta(days=1))["n"] == 0
