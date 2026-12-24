@@ -1548,6 +1548,9 @@ export interface TrustTypeVerdict {
   hit_ci: [number, number] | null;
   mean_excess: number | null;
   mean_excess_ci: [number, number] | null;
+  n_mix?: number;
+  mean_excess_mix?: number | null;
+  mean_excess_mix_ci?: [number, number] | null;
   hac_lag?: number;
   /** Current e-values; the state comes from e-BH across every type and direction. */
   e_skill: number;
@@ -4795,6 +4798,8 @@ export interface SignalsDto {
     monthly_stop: string; daily_stop: string; max_open: number; open_real: number;
   };
   owner_call: SignalCell | null; limits: Record<string, string | number>;
+  /** The strong-day cell against holding the first 1.5 hours' direction to the close, on the same days. */
+  strong_day_baseline?: { n: number; n_closed: number; rule_mean_eur: number | null; plain_mean_eur: number | null };
   /** DAX + ES50 as one pair (ADR 0027 amendment): read-only shadow of the paper index cell. */
   pair_shadow?: {
     days_both_fired: number; days_same_side: number; mean_full_eur: number | null; mean_half_eur: number | null;

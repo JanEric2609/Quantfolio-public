@@ -17294,6 +17294,32 @@
             ],
             "title": "Mean Excess Ci"
           },
+          "mean_excess_mix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Advisor only: mean excess over 60 % passive core, 40 % bonds.",
+            "title": "Mean Excess Mix"
+          },
+          "mean_excess_mix_ci": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Excess Mix Ci"
+          },
           "n": {
             "description": "Rebalance dates: the picks of one date form one equal-weight basket.",
             "title": "N",
@@ -17324,6 +17350,12 @@
           "n_issue_days": {
             "default": 0,
             "title": "N Issue Days",
+            "type": "integer"
+          },
+          "n_mix": {
+            "default": 0,
+            "description": "Advisor only: rebalance dates that could be compared with the 60/40 mix.",
+            "title": "N Mix",
             "type": "integer"
           },
           "n_needed": {

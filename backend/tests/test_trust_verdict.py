@@ -866,3 +866,45 @@ def test_a_failed_noise_check_voids_the_selection_headline():
 
     assert verdict["daily_tests"]["selection_weighted"]["state"] == "not_valid"
     assert verdict["headline"].startswith("No valid verdict: the selection series' daily values persist")
+
+
+def test_advisor_is_also_compared_with_the_60_40_mix(monkeypatch):
+    db = _memory_db()
+    user = _user(db)
+    sleeve = _sleeve(db, user)
+    buy = _pred(db, user, 0, sleeve=sleeve, excess=0.02)  # core +1 %, call +3 %
+    sell = _pred(db, user, 1, sleeve=sleeve, excess=-0.02, direction="sell")
+    no_fx = _pred(db, user, 2, sleeve=sleeve)
+    for row in (buy, sell, no_fx):
+        entry = row.predicted_at.date() + timedelta(days=1)
+        row.score_json = {"outcome": {"entry_date": entry.isoformat(), "exit_date": (entry + timedelta(days=28)).isoformat(),
+                                      "fx_basis": "local_fallback" if row is no_fx else "eur"}}
+    db.commit()
+    first = buy.predicted_at.date()
+
+    def closes(_db, symbol, days=0, **_kw):
+        assert symbol == "AGG"  # flat bonds: every window returns 0
+        return {(first + timedelta(days=d)).isoformat(): 100.0 for d in range(60)}
+
+    monkeypatch.setattr("app.decision.verification.trust.eur_closes", closes)
+    row = _type(build_verdict(db, user.id, now=NOW), "advisor")
+
+    # A flat bond leg leaves 40 % of the core's +1 % on the table: buy +0.4 pp, sell -0.4 pp.
+    assert row["n"] == 3 and row["n_mix"] == 2
+    assert row["mean_excess_mix"] == pytest.approx((0.024 + -0.024) / 2)
+    assert _type(build_verdict(db, user.id, now=NOW), "ideas")["mean_excess_mix"] is None
+
+
+def test_mix_stays_unmeasured_without_a_bond_price(monkeypatch):
+    db = _memory_db()
+    user = _user(db)
+    row = _pred(db, user, 0, sleeve=_sleeve(db, user))
+    entry = row.predicted_at.date()
+    row.score_json = {"outcome": {"entry_date": entry.isoformat(), "exit_date": (entry + timedelta(days=28)).isoformat(),
+                                  "fx_basis": "eur"}}
+    db.commit()
+    monkeypatch.setattr("app.decision.verification.trust.eur_closes", lambda *a, **k: {})
+
+    out = _type(build_verdict(db, user.id, now=NOW), "advisor")
+
+    assert out["n_mix"] == 0 and out["mean_excess_mix"] is None and out["mean_excess_mix_ci"] is None

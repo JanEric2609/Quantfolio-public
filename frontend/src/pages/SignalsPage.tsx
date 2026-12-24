@@ -64,6 +64,17 @@ function PairShadow({ p }: { p: NonNullable<SignalsDto["pair_shadow"]> }) {
   );
 }
 
+function StrongDayBaseline({ b, nMin }: { b: SignalsDto["strong_day_baseline"]; nMin: number }) {
+  const tx = useTx();
+  if (!b || !b.n) return null;
+  return (
+    <p className="text-sm" data-testid="strong-day-baseline">
+      {fill(tx("Strong day against simply holding the first 1.5 hours' direction to the close, same days: {plain} EUR a trade, the rule {rule} EUR ({n} trades)."), { plain: eur(b.plain_mean_eur), rule: eur(b.rule_mean_eur), n: b.n })}
+      {b.n < nMin ? ` ${tx("Small sample: too early to judge.")}` : ""}
+    </p>
+  );
+}
+
 function SignalsView({ data }: { data: SignalsDto }) {
   const tx = useTx();
   const events = data.cells.filter((c) => c.registration === "events");
@@ -122,6 +133,7 @@ function SignalsView({ data }: { data: SignalsDto }) {
         <CardContent className="space-y-4">
           <h3 className="font-medium">{tx("Event rules")}</h3>
           {table(events)}
+          <StrongDayBaseline b={data.strong_day_baseline} nMin={events.find((c) => c.cell === "strong_day:cfd")?.n_min ?? 40} />
           <h3 className="font-medium">{tx("Index rule and your knock-out / warrant calls")}</h3>
           {table(first)}
         </CardContent>
