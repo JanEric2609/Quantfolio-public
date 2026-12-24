@@ -15,6 +15,7 @@ import { BrokerBadge } from "./BrokerFilter";
 import { useScalableStatus } from "./ScalableSync";
 import { useTrading212Status } from "./Trading212Sync";
 import { useTx, fill } from "../../lib/pageText";
+import { decimal } from "../../lib/formInput";
 
 interface PlanRow {
   source: "scalable" | "trading212";
@@ -39,7 +40,7 @@ function PiePlanControl({ pieId, name, declared }: { pieId: string; name: string
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [frequency, setFrequency] = useState("MONTHLY");
-  const parsed = Number(amount.replace(",", "."));
+  const parsed = decimal(amount);
   const valid = amount.trim() !== "" && Number.isFinite(parsed) && parsed > 0;
   const refresh = () => {
     setOpen(false);

@@ -234,7 +234,7 @@ export const SETTINGS: Record<string, string> = {
   "FRED API key": "FRED-API-Schlüssel",
   "Federal Reserve macro series (rates, spreads, employment) used by the regime model.": "Makroreihen der US-Notenbank (Zinsen, Spreads, Beschäftigung), genutzt vom Marktphasenmodell.",
   "EODHD API key": "EODHD-API-Schlüssel",
-  "End-of-day prices for 60+ exchanges. Free tier: 20 calls a day.": "Tagesendkurse für 60+ Börsen. Kostenlose Stufe: 20 Abrufe pro Tag.",
+  "Second source for stored prices: the nightly check and missing closes. Free tier: 20 calls a day.": "Zweite Quelle für gespeicherte Kurse: nächtliche Prüfung und fehlende Schlusskurse. Kostenlose Stufe: 20 Abrufe pro Tag.",
   "Massive (Polygon.io) API key": "Massive-(Polygon.io)-API-Schlüssel",
   "Aggregated market data from Massive.com, the renamed Polygon.io.": "Aggregierte Marktdaten von Massive.com, dem umbenannten Polygon.io.",
   "Use OpenBB": "OpenBB nutzen",

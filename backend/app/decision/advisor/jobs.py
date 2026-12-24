@@ -35,7 +35,7 @@ def register_advisor_cycle_job(scheduler: Any | None = None) -> str:
         from datetime import UTC, datetime
 
         from app.foundation.core.db import SessionLocal
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
         from app.decision.advisor.cycle import run_advisor_cycle
         from app.decision.advisor.shadow import run_shadow_forecasts
         from app.decision.advisor.strategy import (
@@ -73,7 +73,7 @@ def register_advisor_cycle_job(scheduler: Any | None = None) -> str:
                 db.rollback()
                 logger.error("advisor_cycle: ISIN backfill failed", exc_info=True)
                 tally.failure("ISIN backfill", exc)
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     # One-time (ADR 0025): end the shared challenger sleeve.
                     split_shared_challenger_sleeve(db, user.id)
@@ -136,7 +136,7 @@ def register_evolution_job(scheduler: Any | None = None) -> str:
         from datetime import UTC, datetime
 
         from app.foundation.core.db import SessionLocal
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
         from app.decision.advisor.evolution import run_evolution_round
         from app.foundation.settings import get_public_settings
 
@@ -156,7 +156,7 @@ def register_evolution_job(scheduler: Any | None = None) -> str:
                 logger.info("evolution_round: %s is a market holiday — skipping", today)
                 return None
             tally = JobTally()
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     summary = run_evolution_round(db, user.id)
                     logger.info(
@@ -210,7 +210,8 @@ def register_advisor_rl_training_job(scheduler: Any | None = None) -> str:
         from datetime import UTC, datetime, timedelta
 
         from app.foundation.core.db import SessionLocal
-        from app.foundation.models.entities import QuantRlPolicy, User
+        from app.foundation.family import full_app_users
+        from app.foundation.models.entities import QuantRlPolicy
         from app.decision.advisor.rl_training import train_and_validate_policy
 
         db = SessionLocal()
@@ -218,7 +219,7 @@ def register_advisor_rl_training_job(scheduler: Any | None = None) -> str:
             cutoff = datetime.now(UTC) - timedelta(days=_retrain_cooldown_days)
             trained = 0
             tally = JobTally()
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     recent = (
                         db.query(QuantRlPolicy)

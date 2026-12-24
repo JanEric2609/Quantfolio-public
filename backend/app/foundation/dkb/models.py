@@ -61,8 +61,10 @@ class SyncSession:
     created_at: datetime = field(default_factory=now_utc)
     updated_at: datetime = field(default_factory=now_utc)
     logs: list[dict[str, Any]] = field(default_factory=list)
-    # Finished, but a depot could not be read: its positions are missing or old.
+    # Finished, but an account or a depot could not be read: its balance or positions are missing or old.
     depot_unread: bool = False
+    # The login was removed or replaced meanwhile: nothing this sync brings may be stored.
+    cancelled: bool = False
 
 
 # ---------------------------------------------------------------------------

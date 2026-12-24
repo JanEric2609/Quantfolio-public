@@ -158,7 +158,7 @@ function SelfCheckSection() {
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn("h-2 w-2 rounded-full", result.problems.length ? "bg-danger" : "bg-success")} aria-hidden="true" />
             <span className="font-medium">
-              {result.problems.length ? fill(tx("{n} problem{n2}"), { n: result.problems.length, n2: result.problems.length === 1 ? "" : "s" }) : tx("All fine")}
+              {result.problems.length ? fill(tx(result.problems.length === 1 ? "{n} problem" : "{n} problems"), { n: result.problems.length }) : tx("All fine")}
             </span>
             <span className="text-text-muted">
               {tx("· ran")}{" "}{ago(result.ran_at)} · {result.notified ? tx("sent to Telegram") : tx("no message sent")}
@@ -408,7 +408,7 @@ function JobsSection() {
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary">
                 <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />
-                {schedule.data.retired.length}{" "}{tx("retired job")}{schedule.data.retired.length === 1 ? "" : "s"}{" "}{tx("(history only, no longer scheduled)")}
+                {fill(tx(schedule.data.retired.length === 1 ? "{n} retired job" : "{n} retired jobs"), { n: schedule.data.retired.length })}{" "}{tx("(history only, no longer scheduled)")}
               </summary>
               <div className="mt-3">
                 <JobsTable jobs={schedule.data.retired} retired />

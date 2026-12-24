@@ -13,11 +13,10 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.foundation import auth_sessions
-from app.foundation.core.security import hash_password
+from app.foundation.core.security import hash_password, name_key
 from app.foundation.models.entities import PasskeyCredential, Portfolio, User, UserPreference
 
 FAMILY_ROLE = "family"
@@ -175,7 +174,7 @@ def create_family_user(db: Session, username: str, password: str, language: str 
     if len(username) < 2:
         raise HTTPException(status_code=422, detail="Username is too short")
     # Sign-in ignores capitals, so "Mama" and "mama" cannot be two people.
-    if db.query(User).filter(func.lower(User.username) == username.lower()).first() is not None:
+    if any(name_key(taken) == name_key(username) for (taken,) in db.query(User.username).all()):
         raise HTTPException(status_code=409, detail="Username already taken")
     user = User(username=username, password_hash=hash_password(password), role=FAMILY_ROLE)
     db.add(user)
@@ -184,6 +183,15 @@ def create_family_user(db: Session, username: str, password: str, language: str 
     db.add(UserPreference(user_id=user.id, language=language, ui_mode="simple"))
     db.commit()
     return user
+
+
+def full_app_users(db: Session) -> list[User]:
+    """Everyone but the family members: who the research and decision jobs run for.
+
+    A member sees none of what those jobs make (Discover runs, paper books, plans, model reviews), and each one
+    costs hours of the local model, so a run per member would only delay the owner's.
+    """
+    return db.query(User).filter(User.role != FAMILY_ROLE).order_by(User.created_at).all()
 
 
 def family_users(db: Session) -> list[User]:

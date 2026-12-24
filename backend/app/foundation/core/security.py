@@ -34,6 +34,11 @@ def client_ip(request: Any) -> str:
 limiter = Limiter(key_func=client_ip)
 
 
+def name_key(username: str) -> str:
+    """What two spellings of one name share: sign-in ignores capitals and outer spaces."""
+    return username.strip().lower()
+
+
 def hash_password(password: str, *, salt: bytes | None = None) -> str:
     salt = salt or os.urandom(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 260_000)

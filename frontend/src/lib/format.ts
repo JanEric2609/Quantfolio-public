@@ -118,6 +118,9 @@ export interface CurrencyOptions {
   locale?: string;
 }
 
+/** Quote units that are a hundredth of the currency, as Yahoo names them: London pence, Johannesburg cents, Tel Aviv agorot. */
+const MINOR_UNITS: Record<string, string> = { GBp: "GBP", GBX: "GBP", ZAc: "ZAR", ZAC: "ZAR", ILA: "ILS" };
+
 /**
  * `formatCurrency(1234.5)` -> "1.234,50 €". The currency defaults to the reporting
  * currency (EUR unless Control Center says otherwise) and may be passed
@@ -134,10 +137,10 @@ export function formatCurrency(
     typeof currencyOrOpts === "string"
       ? { ...maybeOpts, currency: currencyOrOpts }
       : { ...(currencyOrOpts ?? {}), ...maybeOpts };
-  const options: Intl.NumberFormatOptions = {
-    style: "currency",
-    currency: opts.currency ?? reportingCurrency,
-  };
+  const unit = opts.currency ?? reportingCurrency;
+  const major = MINOR_UNITS[unit];
+  if (major) return formatCurrency(value / 100, { ...opts, currency: major });
+  const options: Intl.NumberFormatOptions = { style: "currency", currency: unit };
   if (opts.compact) {
     options.notation = "compact";
     options.minimumFractionDigits = 0;

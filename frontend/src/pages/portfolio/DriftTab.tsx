@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useTx, fill } from "../../lib/pageText";
 import { assetClassLabel } from "../../lib/assetClass";
 import {
@@ -263,6 +264,7 @@ export function DriftTab() {
       qc.invalidateQueries({ queryKey: ["portfolio-drift"] });
       setEditing(false);
     },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   // Values from drift endpoint are already mapped to target taxonomy as percentages

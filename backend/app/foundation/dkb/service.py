@@ -6,9 +6,10 @@ background thread execution, and persistence of snapshot data to the DB.
 
 import logging
 import threading
+from contextlib import nullcontext
 from decimal import Decimal
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from sqlalchemy.exc import MultipleResultsFound
@@ -47,6 +48,11 @@ from app.foundation.dkb.utils import (
 
 logger = logging.getLogger(__name__)
 
+_RUNNING_STATES = ("pending_tan", "waiting_for_push")
+# Longer than the approval wait plus the reads after it; a sync silent for this long is dead.
+_RUNNING_MAX_SECONDS = 300
+_LINK_REMOVED = "The DKB connection was removed during the update."
+
 
 class DkbSyncService:
     """Orchestrates DKB FinTS sync sessions.
@@ -59,6 +65,11 @@ class DkbSyncService:
     def __init__(self) -> None:
         self._sessions: dict[str, SyncSession] = {}
         self._lock = threading.Lock()
+        # Users whose last sync could not read every account: a second try on the same day is allowed.
+        self._incomplete: set[str] = set()
+        # Held while a member's figures are stored or their link is removed, so neither lands in the middle
+        # of the other and brings back what was just deleted.
+        self.member_data_lock = threading.Lock()
 
     def _evict_stale(self) -> None:
         cutoff = datetime.now(UTC) - timedelta(seconds=_SESSION_TTL_SECONDS)
@@ -73,18 +84,30 @@ class DkbSyncService:
             self._evict_stale()
             return self._sessions.get(session_id)
 
+    def _remember(self, session: SyncSession, join: bool = False) -> SyncSession:
+        """Keep ``session``. With ``join``, return this user's running sync instead when there is one: looking
+        and starting are one step, so two taps at the same moment send one approval to the phone."""
+        with self._lock:
+            running = self._running(session.user_id) if join else None
+            if running is None:
+                self._sessions[session.session_id] = session
+            return running or session
+
     def trigger(
         self, db: Session, user_id: str, force: bool = False,
         use_test_product_id: bool = False,
     ) -> SyncSession:
         with self._lock:
             self._evict_stale()
+            running = None if use_test_product_id else self._running(user_id)
+        if running is not None:  # a second tap must not send a second approval to the phone
+            return running
         public = get_public_settings(db)
         provider = str(public.get("dkb_provider") or "fints").lower()
         cached = False if force else self._cached_today(db, user_id)
         if cached:
             session = self._session("cached", "DKB data was already synced today.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -99,7 +122,7 @@ class DkbSyncService:
                 provider,
                 user_id,
             )
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -107,7 +130,7 @@ class DkbSyncService:
         username = meta.get("username")
         if not username:
             session = self._session("failed", "DKB username is missing.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -123,7 +146,7 @@ class DkbSyncService:
 
         if provider != "fints":
             session = self._session("failed", f"Unsupported DKB provider: {provider}. Only 'fints' is supported.", provider, user_id)
-            self._sessions[session.session_id] = session
+            self._remember(session)
             self._persist_session_logs(db, user_id, session.session_id)
             return session
 
@@ -137,7 +160,6 @@ class DkbSyncService:
                 "created_at": now_utc().isoformat(),
             })
 
-        self._sessions[session.session_id] = session
         adapter = DkbFinTSAdapter(
             _safe_fints_url(public.get("dkb_fints_url") or get_settings().dkb_fints_url),
             public.get("dkb_blz") or get_settings().dkb_blz,
@@ -154,6 +176,9 @@ class DkbSyncService:
             adapter.system_id_meta_key = "fints_system_id_test"
         adapter.member_user_id = user_id if member else None
         adapter.debug_fints_logging = bool(public.get("dkb_debug_fints_logging", False))
+        kept = self._remember(session, join=not use_test_product_id)
+        if kept is not session:
+            return kept
         # Do not hand the request-scoped session to the daemon thread.
         thread = threading.Thread(
             target=self._run_sync,
@@ -173,6 +198,31 @@ class DkbSyncService:
         found = self.get(session_id)
         return found if found is not None and found.user_id == user_id else None
 
+    def _dropped(self, db: Session, session_id: str, user_id: str, username: str | None) -> bool:
+        """Whether the member's login was removed or replaced since this sync was set up with ``username``."""
+        current = self._sessions.get(session_id)
+        login = member_credentials.load(db, user_id)
+        return (current is not None and current.cancelled) or login is None or login[1]["username"] != username
+
+    def _running(self, user_id: str | None) -> SyncSession | None:
+        """This user's sync that is still waiting for the bank or the approval, if there is one. Call it
+        with ``_lock`` held."""
+        since = datetime.now(UTC) - timedelta(seconds=_RUNNING_MAX_SECONDS)
+        return next(
+            (s for s in self._sessions.values()
+             if s.user_id == user_id and s.state in _RUNNING_STATES and s.updated_at >= since
+             and not s.cancelled),
+            None,
+        )
+
+    def cancel(self, user_id: str) -> None:
+        """The user's login was removed or replaced: whatever a running sync still brings is dropped."""
+        with self._lock:
+            self._incomplete.discard(user_id)
+            for session in self._sessions.values():
+                if session.user_id == user_id:
+                    session.cancelled = True
+
     def _session(
         self, state: SyncState, message: str, provider: str, user_id: str | None = None,
     ) -> SyncSession:
@@ -186,8 +236,10 @@ class DkbSyncService:
         return session
 
     def _cached_today(self, db: Session, user_id: str) -> bool:
-        """Whether today's data is already here. A depot left behind by the last sync (its
-        holdings could not be read, see ``persist_snapshot``) means it is not: try again."""
+        """Whether today's data is already here. An account the last sync could not read, or a depot it left
+        behind (see ``persist_snapshot``), means it is not: try again."""
+        if user_id in self._incomplete:
+            return False
         today = datetime.now(UTC).date()
         rows = db.query(DkbAccount.type, DkbAccount.last_synced).filter(DkbAccount.user_id == user_id).all()
         fresh = [kind for kind, at in rows if at is not None and at.date() == today]
@@ -211,27 +263,30 @@ class DkbSyncService:
                 system_id = snapshot.pop("system_id", None)
                 meta_key = getattr(adapter, "system_id_meta_key", "fints_system_id")
                 if system_id and adapter.system_id != system_id:
-                    persist_db = db or SessionLocal()
-                    try:
+                    with nullcontext(db) if db is not None else SessionLocal() as persist_db:
                         member_id = getattr(adapter, "member_user_id", None)
                         if member_id:
-                            member_credentials.set_system_id(persist_db, member_id, meta_key, system_id)
+                            with self.member_data_lock:
+                                if not self._dropped(persist_db, session_id, user_id, adapter.username):
+                                    member_credentials.set_system_id(persist_db, member_id, meta_key, system_id)
                         else:
                             update_secret_meta(persist_db, "dkb", {meta_key: system_id})
-                    finally:
-                        if db is None:
-                            persist_db.close()
 
-                with SessionLocal() as persist_db:
-                    if getattr(adapter, "member_user_id", None) and not member_credentials.has(persist_db, user_id):
+                member = bool(getattr(adapter, "member_user_id", None))
+                with SessionLocal() as persist_db, self.member_data_lock if member else nullcontext():
+                    if member and self._dropped(persist_db, session_id, user_id, adapter.username):
                         # Removed while the bank was answering: what was deleted must not come back.
-                        self._update(session_id, "failed", "The DKB connection was removed during the update.")
+                        self._update(session_id, "failed", _LINK_REMOVED)
                         return
                     self.persist_snapshot(persist_db, user_id, snapshot)
-                if snapshot.get("holdings_failed_ibans"):
-                    with self._lock:
-                        if session_id in self._sessions:
-                            self._sessions[session_id].depot_unread = True
+                # An account whose balance could not be read is missing from the snapshot altogether.
+                unread = bool(snapshot.get("holdings_failed_ibans")) or any(e["op"] == "get_balance" for e in errors)
+                with self._lock:
+                    current = self._sessions.get(session_id)
+                    if current is None or not current.cancelled:
+                        (self._incomplete.add if unread else self._incomplete.discard)(user_id)
+                    if unread and current is not None:
+                        current.depot_unread = True
 
                 for err in errors:
                     self._update(
@@ -286,15 +341,22 @@ class DkbSyncService:
             if debug_lines:
                 exchange = "\n".join(debug_lines)[:4000]
                 self._append_log(session_id, f"FinTS exchange:\n{exchange}")
-            with SessionLocal() as persist_db:
-                self._persist_session_logs(persist_db, user_id, session_id)
+            member = bool(getattr(adapter, "member_user_id", None))
+            with SessionLocal() as persist_db, self.member_data_lock if member else nullcontext():
+                if not (member and self._dropped(persist_db, session_id, user_id, adapter.username)):
+                    self._persist_session_logs(persist_db, user_id, session_id)
 
-    def _update(self, session_id: str, state: SyncState, message: str, **extra: Any) -> None:
+    def _update(self, session_id: str, state: SyncState | Literal["warning"], message: str, **extra: Any) -> None:
         with self._lock:
             current = self._sessions.get(session_id)
             if current:
-                current.state = state
-                current.message = _ascii_safe(message)
+                if current.cancelled and state == "confirmed":  # removed after the figures were stored
+                    state, message = "failed", _LINK_REMOVED
+                # "warning": one account could not be read and the sync goes on. A note in the log, not a state
+                # of its own: the status answer knows no "warning" and failed on it.
+                if state != "warning":
+                    current.state = state
+                    current.message = _ascii_safe(message)
                 for key in (
                     "challenge", "challenge_html", "decoupled",
                     "available_tan_methods", "next_poll_after_seconds",
@@ -303,7 +365,7 @@ class DkbSyncService:
                         setattr(current, key, extra[key])
                 current.updated_at = now_utc()
                 current.logs.append({
-                    "state": state,
+                    "state": current.state,
                     "message": message,
                     "provider": current.provider,
                     "created_at": current.updated_at.isoformat(),

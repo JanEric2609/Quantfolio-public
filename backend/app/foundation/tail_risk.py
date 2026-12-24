@@ -139,14 +139,13 @@ def book_return_inputs(db: Session, user_id: str) -> dict[str, Any]:
     ``bench`` is the benchmark's daily returns (empty if unavailable). Shared by the tail and factor-stress views.
     """
     from app.foundation.eur_prices import benchmark_ticker
-    from app.foundation.live_positions import asset_type_for, combined_positions
     from app.foundation.stress_episodes import PROXY_SYMBOLS
+    from app.foundation.whole_book import whole_book
 
-    positions = [p for p in combined_positions(db, user_id, include_unreconciled=True)
-                 if p.value > 0 and asset_type_for(p.security_type) != "derivative"]
+    positions = [p for p in whole_book(db, user_id) if p.kind != "derivative"]
     total = float(sum(p.value for p in positions))
     if total <= 0:
-        return {"ok": False, "reason": "No synced securities yet."}
+        return {"ok": False, "reason": "No securities yet."}
     days = 3650
     bench_symbol = benchmark_ticker(db)
     bench = _daily_returns(db, bench_symbol, days)

@@ -49,7 +49,7 @@ def register_llm_portfolio_review_jobs(scheduler: Any | None = None) -> str:
     every Friday at 18:30 UTC.
     """
     from app.foundation.core.db import SessionLocal
-    from app.foundation.models.entities import User
+    from app.foundation.family import full_app_users
 
     try:
         from app.decision.llm_portfolio.review import run_mandate_review
@@ -71,7 +71,7 @@ def register_llm_portfolio_review_jobs(scheduler: Any | None = None) -> str:
         ok = failed = 0
         errors: list[str] = []
         try:
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     run_mandate_review(db, user.id, mandate)
                     ok += 1

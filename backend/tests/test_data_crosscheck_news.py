@@ -19,6 +19,9 @@ from app.foundation.models.entities import (
     NewsMention,
     PriceCrossCheck,
     Sec8kEvent,
+    Holding,
+    Portfolio,
+    User,
 )
 
 
@@ -413,3 +416,49 @@ def test_dossier_facts_cite_material_filings():
     facts = build_facts({}, annual={}, expected_return_pct=None, horizon_months=12, fundamentals={}, macro=None,
                         filings_text="8-K filings in the last 30 days: on 2026-11-06 it changed its auditor (8-K item 4.01)")
     assert any(f.key == "filings" and "auditor" in f.text for f in facts)
+
+
+def test_a_missing_day_is_reported_but_not_the_latest_one_still_on_its_way():
+    reference = _series()
+    days = sorted(reference)
+    holey = {d: v for d, v in reference.items() if d not in (days[-4], days[-3])}
+    result = cc.compare(holey, reference, tol=0.01)
+    assert (result.verdict, result.pattern) == ("warn", "missing_session")
+    assert result.detail["missing"] == [days[-4], days[-3]]
+    # A dividend-sized step in the same window must not hide the absent days.
+    stepped = {d: (v * 1.02 if d >= days[-6] else v) for d, v in holey.items()}
+    assert cc.compare(stepped, reference, tol=0.01).pattern == "missing_session"
+    late = {d: v for d, v in reference.items() if d != days[-1]}
+    assert cc.compare(late, reference, tol=0.01).verdict == "ok"
+    assert cc.missing_days({d: v for d, v in reference.items() if d not in days[-2:]}, reference) == days[-2:]
+
+
+def test_the_benchmark_and_held_series_go_first():
+    symbols = [f"S{i:02}.DE" for i in range(40)] + ["EUNL.DE"]
+    day = date(2026, 11, 1)
+    tonight = cc.due_tonight(symbols, ["EUNL.DE"], {"S30.DE", "S31.DE"}, day, per_night=14)
+    assert tonight[:3] == ["EUNL.DE", "S30.DE", "S31.DE"]
+    assert len(tonight) == len(set(tonight)) == 14
+    many = {f"S{i:02}.DE" for i in range(20)}
+    nights = [cc.due_tonight(symbols, ["EUNL.DE"], many, day + timedelta(days=k), per_night=14) for k in range(2)]
+    assert all(n[0] == "EUNL.DE" and len(n) == 14 for n in nights)
+    assert many <= set(nights[0]) | set(nights[1])
+
+
+def test_one_disagreeing_line_the_owner_holds_is_shown_but_not_a_family_members():
+    from app.foundation.control_center import attention_items
+
+    db = _memory_db()
+    for email, role, ticker in (("a@example.test", "admin", "MINE.DE"), ("b@example.test", "user", "THEIRS.DE")):
+        user = User(username=email, password_hash="x", role=role)
+        db.add(user)
+        db.flush()
+        portfolio = Portfolio(user_id=user.id, name="p")
+        db.add(portfolio)
+        db.flush()
+        db.add(Holding(portfolio_id=portfolio.id, ticker=ticker, name=ticker, quantity=1, avg_buy_price=1))
+        db.add(PriceCrossCheck(symbol=ticker, checked_on=date.today(), reference="eod",
+                               verdict="warn", pattern="missing_session"))
+    db.commit()
+    item = next(i for i in attention_items(db) if i["id"] == "prices-cross-check-own")
+    assert "MINE.DE" in item["detail"] and "THEIRS.DE" not in item["detail"]

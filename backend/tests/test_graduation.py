@@ -737,6 +737,20 @@ def test_metrics_contains_expected_keys():
         assert key in result.metrics, f"Missing metrics key: {key}"
 
 
+def test_sharpe_is_annualised_over_calendar_days_like_the_scorecards():
+    """Paper books are recorded every day, so 252 periods a year understated the shown Sharpe by a sixth."""
+    from app.foundation import quant_metrics as qm
+
+    db = _memory_db()
+    user = _user(db)
+    book = _ai_portfolio(db, user.id)
+    rates = [0.004, -0.002, 0.003, -0.001] * 10
+    _seed_variant_returns(db, book.id, rates, 0.04)
+
+    shown = evaluate_graduation(db, user.id).metrics["sharpe"]
+    assert shown == pytest.approx(qm.sharpe_ratio(rates[1:], periods_per_year=365), abs=0.01)
+
+
 def test_multiple_ai_portfolios_champion_is_the_longer_record():
     """With two AI portfolios and no champion strategy, the longer record is shown
     (selecting by Deflated Sharpe moved to the lab with the DSR, ADR 0025)."""
@@ -978,3 +992,24 @@ def test_legacy_criteria_alone_do_not_unlock_recommendations():
         assert ladder["satellite_weight_pct"] == 0.0
     finally:
         app_overrides_clear()
+
+
+def test_deposits_do_not_make_the_real_book_look_better(monkeypatch):
+    """2026-12-24: the paper return was compared with the growth of the total, savings-plan payments included."""
+    from app.decision.graduation.evaluator import _real_total_return
+    from app.foundation import book_performance
+
+    db = _memory_db()
+    user = _user(db)
+    db.add(PortfolioSnapshot(user_id=user.id, date=date(2026, 1, 10), total_value=Decimal("150000"),
+                             total_return_pct=Decimal("0.50")))
+    db.commit()
+    asked: list[date | None] = []
+
+    def book(_db, _user_id, *, start=None, **_kw):
+        asked.append(start)
+        return {"available": True, "twr": 0.04}
+
+    monkeypatch.setattr(book_performance, "compute_book_performance", book)
+    assert _real_total_return(db, user.id, date(2026, 1, 2)) == pytest.approx(0.04)
+    assert asked == [date(2026, 1, 2)]

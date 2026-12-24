@@ -19,6 +19,9 @@ const END: Record<string, TextKey> = {
   needs_manual_tan: "dkbManual",
 };
 
+/** Status requests that may fail in a row before the update counts as failed. */
+const MAX_MISSES = 5;
+
 /** The member's own DKB link: save the login, update with a push approval, remove. */
 export function DkbConnect() {
   const { t } = useT();
@@ -62,7 +65,7 @@ export function DkbConnect() {
       else toast.error(message);
     }
   };
-  const poll = (id: string) => {
+  const poll = (id: string, misses = 0) => {
     timer.current = window.setTimeout(async () => {
       // Signed out in the meantime: nothing left to follow.
       if (!window.location.pathname.startsWith("/family") && !mounted.current) return;
@@ -71,7 +74,9 @@ export function DkbConnect() {
         if (END[s.state]) finish(s.state, s.depot_unread);
         else poll(id);
       } catch {
-        finish("failed");
+        // A phone can drop a request while its owner approves in the DKB app: the update itself goes on.
+        if (misses >= MAX_MISSES) finish("failed");
+        else poll(id, misses + 1);
       }
     }, 3000);
   };
@@ -92,8 +97,8 @@ export function DkbConnect() {
     setBusy(false);
     setNote("dkbRemoved");
     queryClient.setQueryData(["family-dkb"], { connected: false, last_synced: null });
-    void queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
-    void queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
+    // Everything shown came partly from the bank: dividends and risk too.
+    void queryClient.invalidateQueries();
   };
 
   return (

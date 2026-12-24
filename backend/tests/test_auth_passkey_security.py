@@ -113,3 +113,7 @@ def test_registration_asks_for_a_discoverable_passkey(client, db):
     r = client.post("/api/auth/passkey/register/options", json={})
     assert r.status_code == 200, r.text
     assert r.json()["authenticatorSelection"]["residentKey"] == "required"
+    # The checks refuse a passkey whose owner was not verified, so the device must be asked to.
+    assert r.json()["authenticatorSelection"]["userVerification"] == "required"
+    r = client.post("/api/auth/passkey/authenticate/options", json={})
+    assert r.json()["userVerification"] == "required"

@@ -60,7 +60,7 @@ function NoteForm({ entry, horizons }: { entry: JournalEntry; horizons: number[]
         aria-label={tx("How long you mean to hold")}
         className="h-9 rounded-md border border-border bg-surface px-2 text-sm"
       >
-        {horizons.map((h) => <option key={h} value={h}>{h < 12 ? fill(tx("{h} months"), { h }) : fill(tx("{n} year{n2}"), { n: h / 12, n2: h === 12 ? "" : "s" })}</option>)}
+        {horizons.map((h) => <option key={h} value={h}>{h < 12 ? fill(tx("{h} months"), { h }) : fill(tx(h === 12 ? "{n} year" : "{n} years"), { n: h / 12 })}</option>)}
       </select>
       <Button type="submit" size="sm" disabled={save.isPending || !why.trim()}>{tx("Save")}</Button>
       {save.isError && <span role="alert" className="text-xs text-danger">{tx("Could not save.")}</span>}

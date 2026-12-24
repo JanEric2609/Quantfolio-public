@@ -80,3 +80,13 @@ def test_convert_strict_raises_when_dated_rate_missing():
 def test_convert_as_of_identity_short_circuits():
     db = _memory_db()
     assert convert(100.0, "EUR", "EUR", db, as_of=date(2026, 1, 2)) == 100.0
+
+
+def test_convert_without_a_date_uses_the_last_stored_rate_when_the_live_source_is_down():
+    """2026-12-24: a Yahoo outage read every dollar holding as if 1 USD were 1 EUR, with fresh ECB rates in the table."""
+    db = _memory_db()
+    _seed(db, "USD", "EUR", datetime.now(UTC).date() - timedelta(days=2), 0.8)
+    with patch.object(fx_rates, "_spot_rate", return_value=None):
+        assert convert(100.0, "USD", "EUR", db) == pytest.approx(80.0)
+        with pytest.raises(FxRateUnavailable):
+            convert(100.0, "USD", "EUR", db, strict=True)

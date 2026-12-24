@@ -3,7 +3,7 @@ import { useTx } from "../../lib/pageText";
 import { rich } from "./rich";
 
 const METHODS = [
-  { method: "Purged walk-forward CV", guards: "Leakage between train and test", where: "lab/quant_ml" },
+  { method: "Purged walk-forward CV", guards: "Leakage between train and test", where: "lab/quant_lab" },
   { method: "Newey-West t >= 3 (Harvey-Liu-Zhu)", guards: "Data-mining across many tested ideas", where: "foundation/quant_metrics" },
   { method: "Deflated Sharpe and PSR", guards: "Luck after many trials", where: "foundation/quant_metrics" },
   { method: "CSCV / probability of overfitting", guards: "Picking the best of many backtests", where: "lab/quant_lab" },

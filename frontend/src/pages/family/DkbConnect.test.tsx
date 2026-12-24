@@ -8,6 +8,7 @@ import { DkbConnect } from "./DkbConnect";
 let link: { connected: boolean; last_synced: string | null };
 let syncState: string;
 let depotUnread: boolean;
+let dropped: number;
 const calls: { path: string; method?: string; body?: string }[] = [];
 
 vi.mock("../../lib/api", () => ({
@@ -21,6 +22,7 @@ vi.mock("../../lib/api", () => ({
     }
     if (path === "/api/me/dkb" && init?.method === "DELETE") return { ok: true };
     if (path === "/api/me/dkb/sync") return { session_id: "s1", state: syncState, depot_unread: false };
+    if (path.startsWith("/api/me/dkb/sync/status") && dropped-- > 0) throw new TypeError("Failed to fetch");
     if (path.startsWith("/api/me/dkb/sync/status")) return { session_id: "s1", state: "confirmed", depot_unread: depotUnread };
     return {};
   },
@@ -40,6 +42,7 @@ beforeEach(() => {
   link = { connected: false, last_synced: null };
   syncState = "confirmed";
   depotUnread = false;
+  dropped = 0;
 });
 
 describe("DkbConnect", () => {
@@ -69,6 +72,17 @@ describe("DkbConnect", () => {
     unmount();
     await waitFor(() => expect(done).toHaveBeenCalledWith("Fertig. Ihre Daten sind aktuell."), { timeout: 5000 });
   }, 10000);
+
+  it("keeps following when the phone drops a request during the approval", async () => {
+    link = { connected: true, last_synced: null };
+    syncState = "waiting_for_push";
+    dropped = 1;
+    const user = userEvent.setup();
+    view();
+    await user.click(await screen.findByRole("button", { name: "Jetzt aktualisieren" }));
+    expect(await screen.findByText("Fertig. Ihre Daten sind aktuell.", undefined, { timeout: 8000 })).toBeTruthy();
+    expect(screen.queryByText(/Das hat nicht geklappt/)).toBeNull();
+  }, 12000);
 
   it("explains a failed update in plain words", async () => {
     link = { connected: true, last_synced: null };

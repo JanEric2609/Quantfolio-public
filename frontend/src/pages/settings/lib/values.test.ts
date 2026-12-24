@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { SettingsCatalogEntry } from "../../../lib/api";
+import { useUiStore } from "../../../lib/store";
 import { buildPayload, differsFromDefault, formatValue, fromDraft, toDraft } from "./values";
 
 function entry(overrides: Partial<SettingsCatalogEntry>): SettingsCatalogEntry {
@@ -76,5 +77,18 @@ describe("display helpers", () => {
     expect(differsFromDefault(entry({ input_type: "number", default: 15 }), 15.0)).toBe(false);
     expect(differsFromDefault(entry({ input_type: "json", default: {} }), {})).toBe(false);
     expect(differsFromDefault(entry({ default: "EUNL.DE" }), "IWDA.AS")).toBe(true);
+  });
+});
+
+describe("euro settings", () => {
+  const budget = entry({ input_type: "number", unit: "eur" });
+
+  afterEach(() => useUiStore.setState({ lang: "en" }));
+
+  it("reads a German thousands dot as thousands, not as a decimal point", () => {
+    useUiStore.setState({ lang: "de" });
+    expect(fromDraft(budget, "1.500")).toEqual({ ok: true, value: 1500 });
+    expect(fromDraft(budget, "1.500,50")).toEqual({ ok: true, value: 1500.5 });
+    expect(fromDraft(budget, "12,5")).toEqual({ ok: true, value: 12.5 });
   });
 });

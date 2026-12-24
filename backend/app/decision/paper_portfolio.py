@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.foundation.eur_prices import MIX_BOND_SYMBOL, MIX_BOND_WEIGHT
 from app.foundation.live_positions import combined_positions, synced_cash
 from app.foundation.models.entities import (
     MetricsSnapshot,
@@ -36,7 +37,7 @@ from app.foundation.market import quote as market_quote
 
 from app.foundation import quant_metrics
 from app.foundation.metrics_snapshots import upsert_metrics_snapshot
-from app.foundation.paper_cash import MAX_QUOTE_AGE_TRADING_DAYS
+from app.foundation.paper_cash import MAX_QUOTE_AGE_TRADING_DAYS, booked_splits, split_factor
 from app.foundation.settings import get_risk_free_rate
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,12 @@ def paper_quote_eur(
     local = q.get("price")
     if not local or float(local) <= 0:
         return {"price": None, "local": None, "currency": q.get("currency")}
+    before_split = _close_before_a_jump(db, ticker, float(local))
+    if before_split is not None:
+        return {
+            "price": eur_price(db, ticker, before_split, rate_cache=rate_cache),
+            "local": before_split, "currency": q.get("currency"), "stale": True,
+        }
     # Staleness is the quote's own age; the provider-failure flag alone only
     # matters when the age is unknown.
     stale = _quote_is_stale(db, ticker, provider_stale=bool(q.get("stale")))
@@ -79,6 +86,31 @@ def paper_quote_eur(
         "currency": q.get("currency"),
         "stale": stale,
     }
+
+
+#: A quote this many times the last stored close, or its inverse, is a split until the stored series says otherwise.
+SPLIT_JUMP = 1.45
+_SPLIT_JUMP_BAR_DAYS = 7
+
+
+def _close_before_a_jump(db: Session, ticker: str, price: float) -> float | None:
+    """The last stored close when the live quote is so far from it that a split is the likelier reading.
+
+    On the day a split takes effect the quote is per new share and the holding still counts old ones. Until the
+    stored series is re-pulled and the split booked (:mod:`app.decision.paper_splits`) the holding is valued at
+    the last close and not traded. A real crash of that size waits one night too.
+    """
+    from app.foundation.data_backbone.bars import BarStore
+    from app.foundation.providers.utils import canonical_symbol
+
+    bars = BarStore(db).get_bars(canonical_symbol(ticker), start=now_utc() - timedelta(days=_SPLIT_JUMP_BAR_DAYS))
+    if bars is None or bars.empty:
+        return None
+    close = float(bars.iloc[-1]["close"])
+    if not close > 0 or 1 / SPLIT_JUMP < price / close < SPLIT_JUMP:
+        return None
+    logger.warning("paper quote of %s: %s against a last close of %s, taken for a split", ticker, price, close)
+    return close
 
 
 def paper_close_eur(
@@ -653,11 +685,11 @@ def archive_paper_portfolio(db: Session, portfolio_id: str, *, reason: str) -> P
     return archive
 
 
-def _current_cash_balance(portfolio: PaperPortfolio, db: Session) -> Decimal:
-    """Current cash (see ``foundation.paper_cash.paper_cash_balance``)."""
+def _current_cash_balance(portfolio: PaperPortfolio, db: Session, as_of: date | None = None) -> Decimal:
+    """Current cash, or that of the end of ``as_of`` (see ``foundation.paper_cash.paper_cash_balance``)."""
     from app.foundation.paper_cash import paper_cash_balance
 
-    return paper_cash_balance(portfolio, db)
+    return paper_cash_balance(portfolio, db, as_of)
 
 
 def current_cash_balance(portfolio: PaperPortfolio, db: Session) -> Decimal:
@@ -726,11 +758,53 @@ def recompute_baseline_value(db: Session, portfolio_id: str, *, commit: bool = T
     return baseline
 
 
+def _holdings_at_day_end(db: Session, portfolio_id: str, holdings: list[PaperHolding], day: date) -> list[PaperHolding]:
+    """The holdings as they were at the end of ``day`` (UTC): later trades undone, on rows that are never saved."""
+    from app.foundation.paper_cash import day_end
+
+    later = (
+        db.query(PaperTrade)
+        .filter(PaperTrade.portfolio_id == portfolio_id, PaperTrade.date >= day_end(day))
+        .order_by(PaperTrade.date.desc())
+        .all()
+    )
+    if not later:
+        return holdings
+    rows = [
+        PaperHolding(
+            id=h.id, portfolio_id=portfolio_id, ticker=h.ticker, isin=h.isin, name=h.name, asset_type=h.asset_type,
+            quantity=h.quantity, avg_buy_price=h.avg_buy_price, currency=h.currency,
+        )
+        for h in holdings
+    ]
+    splits = booked_splits(db, portfolio_id)
+    for t in later:  # newest first
+        ticker = t.ticker.upper()
+        row = next((r for r in rows if (r.ticker or "").upper() == ticker), None)
+        # In today's shares, like the holdings and the stored prices.
+        factor = split_factor(splits, ticker, t.date.date())
+        quantity = t.quantity * factor
+        if t.side == "sell" and row is None:  # sold out: the sale recorded what it was and what it had cost
+            rows.append(PaperHolding(
+                id=t.holding_id or t.id, portfolio_id=portfolio_id, ticker=ticker, isin=t.isin,
+                name=resolve_instrument_name(db, ticker, t.isin), asset_type=t.asset_type or "stock",
+                quantity=quantity, avg_buy_price=(t.avg_cost or t.price) / factor, currency="EUR",
+            ))
+        elif t.side == "sell" and row is not None:
+            row.quantity += quantity
+        elif row is not None:
+            before = row.quantity - quantity
+            if before > 0:
+                row.avg_buy_price = max((row.quantity * row.avg_buy_price - t.quantity * t.price) / before, Decimal("0"))
+            row.quantity = before
+    return sorted((r for r in rows if r.quantity > 0), key=lambda r: r.ticker or "")
+
+
 def get_holdings(db: Session, portfolio_id: str, as_of: date | None = None) -> list[dict[str, Any]]:
     """Return paper holdings enriched with current market values.
 
-    With ``as_of`` a finished day (before today, UTC) each holding is valued at that day's stored close; otherwise,
-    or when there is none, at the latest quote.
+    With ``as_of`` a finished day (before today, UTC): the holdings of that day's end, each valued at that day's
+    stored close; otherwise, or when there is none, at the latest quote.
     """
     holdings = (
         db.query(PaperHolding)
@@ -738,11 +812,14 @@ def get_holdings(db: Session, portfolio_id: str, as_of: date | None = None) -> l
         .order_by(PaperHolding.ticker.asc())
         .all()
     )
+    past_day = as_of if as_of is not None and as_of < now_utc().date() else None
+    if past_day is not None:
+        holdings = _holdings_at_day_end(db, portfolio_id, holdings, past_day)
     if not holdings:
         return []
 
     portfolio = db.get(PaperPortfolio, portfolio_id)
-    cash_balance = _current_cash_balance(portfolio, db) if portfolio else Decimal("0")
+    cash_balance = _current_cash_balance(portfolio, db, past_day) if portfolio else Decimal("0")
 
     result: list[dict[str, Any]] = []
     total_securities_value = Decimal("0")
@@ -750,8 +827,8 @@ def get_holdings(db: Session, portfolio_id: str, as_of: date | None = None) -> l
     rate_cache: dict[str, dict[str, float] | None] = {}
     for h in holdings:
         quote: dict[str, Any] = {"price": None}
-        if h.ticker and as_of is not None and as_of < now_utc().date():
-            quote = paper_close_eur(db, h.ticker, as_of, rate_cache=rate_cache) or {"price": None}
+        if h.ticker and past_day is not None:
+            quote = paper_close_eur(db, h.ticker, past_day, rate_cache=rate_cache) or {"price": None}
         if h.ticker and (not quote.get("price") or quote.get("stale")):
             # No close, or a lagging one: the quote cache, unless it is no better than the close we have.
             live = paper_quote_eur(db, h.ticker, rate_cache=rate_cache)
@@ -901,6 +978,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
     tickers = set(held) | {t.ticker.upper() for t in trades}
     isins = _isins_by_ticker(db, portfolio_id, tickers)
     fund_flags = _fund_flags(db, portfolio_id, tickers, isins)
+    splits = booked_splits(db, portfolio_id)
     booked = {
         (f.ticker, f.date)
         for f in db.query(PaperCashFlow).filter(PaperCashFlow.portfolio_id == portfolio_id, PaperCashFlow.kind == "dividend")
@@ -936,7 +1014,9 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
             qty = held.get(ticker, Decimal("0"))
             for t in trades:
                 if t.ticker.upper() == ticker and t.date.date() >= ex:
-                    qty += -t.quantity if t.side == "buy" else t.quantity
+                    # In today's shares: the provider restates past dividends per share for a later split too.
+                    traded = t.quantity * split_factor(splits, ticker, t.date.date())
+                    qty += -traded if t.side == "buy" else traded
             if qty <= 0:
                 continue
             per_unit_eur = eur_price(db, ticker, float(row["amount"]), on=ex.isoformat(), rate_cache=rate_cache)
@@ -959,7 +1039,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
 
 #: The second yardstick (roadmap P3): 60 % MSCI World, 40 % global bonds (AGG in EUR), bought on the inception date
 #: and not rebalanced, so a sleeve is also read against what a plain balanced mix would have done.
-MIX_6040 = (("EUNL.DE", 0.6), ("AGG", 0.4))
+MIX_6040 = (("EUNL.DE", 1 - MIX_BOND_WEIGHT), (MIX_BOND_SYMBOL, MIX_BOND_WEIGHT))
 
 
 def passive_mix_6040(db: Session, portfolio: PaperPortfolio, total_return_pct: float) -> dict[str, Any]:
@@ -1143,7 +1223,8 @@ def snapshot_paper_portfolio(
         credit_dividends(db, portfolio_id, today)
     except Exception as exc:  # noqa: BLE001 - a missing dividend must not cost the snapshot
         logger.warning("credit_dividends failed for %s: %s", portfolio_id, exc)
-    cash_balance = _current_cash_balance(portfolio, db)
+    # The day's own cash and holdings: the 12:40 UTC re-take of yesterday runs after today's 10:00 trades.
+    cash_balance = _current_cash_balance(portfolio, db, as_of)
     holdings = get_holdings(db, portfolio_id, as_of=as_of)
     securities_value = sum(Decimal(str(h.get("market_value", 0))) for h in holdings)
     total_value = cash_balance + securities_value

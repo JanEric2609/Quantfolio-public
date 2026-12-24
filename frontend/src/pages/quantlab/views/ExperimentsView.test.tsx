@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useExperimentRun } from "../hooks/useExperimentRun";
 import { ExperimentsView } from "./ExperimentsView";
 import { ExperimentDetailSheet } from "../components/ExperimentDetailSheet";
 
 const api = vi.fn();
 vi.mock("../../../lib/api", () => ({ api: (...a: unknown[]) => api(...a) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -42,5 +44,16 @@ describe("Experiments", () => {
     await userEvent.click(send);
     const post = api.mock.calls.find(([p, i]) => p === "/api/quant/graveyard" && i?.method === "POST");
     expect(JSON.parse(post![1].body)).toMatchObject({ name: "Old idea", reason: "no edge after costs" });
+  });
+
+  it("says so when a run ends as failed, which the server answers with 200", async () => {
+    api.mockImplementation(async () => ({ status: "failed", error_message: "no prices for EUNL.DE" }));
+    const queryClient = client();
+    const { result } = renderHook(() => useExperimentRun(), {
+      wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+    });
+    result.current.mutate("e1");
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Failed: no prices for EUNL.DE"));
+    expect(toast.success).not.toHaveBeenCalledWith("Run finished");
   });
 });

@@ -119,7 +119,7 @@ const TEXT = {
   dkbRemoved: { de: "Die Verbindung und Ihre Zugangsdaten wurden gelöscht.", en: "The connection and your login were deleted." },
   dkbWaiting: { de: "Bitte bestätigen Sie jetzt in Ihrer DKB-App.", en: "Please approve now in your DKB app." },
   dkbDone: { de: "Fertig. Ihre Daten sind aktuell.", en: "Done. Your data is up to date." },
-  dkbNoDepot: { de: "Ihre Konten sind aktuell, aber das Depot konnte nicht gelesen werden. Bitte aktualisieren Sie noch einmal.", en: "Your accounts are up to date, but the investment account could not be read. Please update once more." },
+  dkbNoDepot: { de: "Fast fertig: Ein Konto oder das Depot konnte nicht gelesen werden. Bitte aktualisieren Sie noch einmal.", en: "Almost done: an account or the investment account could not be read. Please update once more." },
   dkbCached: { de: "Heute schon aktualisiert. Ein neuer Abgleich ist morgen wieder möglich.", en: "Already updated today. You can update again tomorrow." },
   dkbFailed: { de: "Das hat nicht geklappt. Bitte entfernen Sie die Verbindung und geben Sie Anmeldename und PIN neu ein. Probieren Sie eine PIN nicht mehrmals hintereinander.", en: "That did not work. Please remove the connection and enter your username and PIN again. Do not try a PIN several times in a row." },
   dkbExpired: { de: "Es kam keine Bestätigung. Bitte versuchen Sie es erneut und bestätigen Sie schneller.", en: "No approval arrived. Please try again and approve sooner." },
@@ -289,6 +289,7 @@ const TEXT = {
     en: "Tip: set up a second device so you are never locked out.",
   },
   pkRemove: { de: "Entfernen", en: "Remove" },
+  pkRemoveFail: { de: "Das Entfernen hat nicht geklappt. Bitte versuchen Sie es noch einmal.", en: "Removing it did not work. Please try again." },
 } as const;
 
 export type TextKey = keyof typeof TEXT;

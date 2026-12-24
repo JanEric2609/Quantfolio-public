@@ -93,6 +93,7 @@ export function DkbDiagnosticsPanel() {
         toast.success(d.summary);
       }
     },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const runSelftest = useMutation({
@@ -108,6 +109,7 @@ export function DkbDiagnosticsPanel() {
         toast.success(d.summary);
       }
     },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const latest = diagnostics.data?.[0];

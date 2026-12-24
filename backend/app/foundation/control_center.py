@@ -941,6 +941,7 @@ def _cross_check_items(db: Session, now: datetime, items: list[AttentionItem]) -
         .all()
     ):
         latest[row.symbol] = row
+    _own_line_items(db, latest, items)
     errors = [r for r in latest.values() if r.verdict == "error" and r.action != "repulled"]
     warns = [r for r in latest.values() if r.verdict == "warn" and r.pattern != "spike"]
     if errors:
@@ -961,6 +962,31 @@ def _cross_check_items(db: Session, now: datetime, items: list[AttentionItem]) -
             ", ".join(f"{r.symbol} ({r.pattern})" for r in warns[:10])
             + tr(". Usually a dividend the next weekly re-pull restates, or bars that stopped updating.",
                  ". Meist eine Dividende, die der nächste Wochenabruf nachträgt, oder Kurse, die nicht mehr aktualisiert werden."),
+            "/settings/status#coverage", tr("View coverage", "Abdeckung ansehen"),
+        ))
+
+
+def _own_line_items(db: Session, latest: dict, items: list[AttentionItem]) -> None:
+    """The nightly check fails on the benchmark or on something the owner holds: one such series is enough."""
+    from app.foundation.data_backbone.cross_check import benchmarks, held_symbols
+    from app.foundation.models.entities import User
+
+    # Admins only: a family member's holdings are not the owner's to read here.
+    owners = [i for (i,) in db.query(User.id).filter(User.role == "admin").all()]
+    mine = set(benchmarks(db)) | held_symbols(db, owners)
+    off = [
+        r for r in latest.values()
+        if r.symbol in mine and r.action != "repulled" and r.verdict in ("warn", "error")
+        and r.pattern not in ("spike", "dividend_mismatch")
+    ]
+    if off:
+        items.append(AttentionItem(
+            "prices-cross-check-own", "warning",
+            tr("Prices you rely on failed the nightly check",
+               "Kurse, auf die es ankommt, haben die nächtliche Prüfung nicht bestanden"),
+            ", ".join(f"{r.symbol} ({r.pattern})" for r in off[:10])
+            + tr(". Benchmark or held series; missing_session means a trading day is absent here.",
+                 ". Benchmark oder Bestand; missing_session heißt, dass hier ein Handelstag fehlt."),
             "/settings/status#coverage", tr("View coverage", "Abdeckung ansehen"),
         ))
 

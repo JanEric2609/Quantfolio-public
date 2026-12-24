@@ -7,14 +7,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.foundation.core.config import get_settings
 from app.foundation.core.db import get_db
 from app.foundation import auth_sessions
-from app.foundation.core.security import create_token, decode_token, hash_password, verify_password
+from app.foundation.core.security import create_token, decode_token, hash_password, name_key, verify_password
 from app.foundation.family import FAMILY_ROLE, is_allowed
 from app.foundation.models.entities import PasskeyCredential, PasswordResetToken, Portfolio, User
 from app.foundation.schemas import AuthSession
@@ -51,14 +51,9 @@ class LoginTracker:
     def __init__(self) -> None:
         self._attempts: dict[str, list[datetime]] = {}
 
-    @staticmethod
-    def _name_key(username: str) -> str:
-        # Sign-in ignores capitals and outer spaces (``find_user``), so every spelling shares one budget.
-        return username.strip().lower()
-
     @classmethod
     def _pair_key(cls, username: str, ip: str | None) -> str:
-        return f"{cls._name_key(username)}\x00{ip or _UNKNOWN_CLIENT}"
+        return f"{name_key(username)}\x00{ip or _UNKNOWN_CLIENT}"
 
     def _prune(self, key: str) -> list[datetime]:
         now = datetime.now(UTC)
@@ -80,14 +75,14 @@ class LoginTracker:
     def record_failure(self, username: str, ip: str | None = None) -> None:
         self._sweep()
         now = datetime.now(UTC)
-        for key in (self._name_key(username), self._pair_key(username, ip)):
+        for key in (name_key(username), self._pair_key(username, ip)):
             self._prune(key)
             self._attempts.setdefault(key, []).append(now)
 
     def is_blocked(self, username: str, ip: str | None = None) -> bool:
         if len(self._prune(self._pair_key(username, ip))) >= LOGIN_MAX_ATTEMPTS:
             return True
-        return len(self._prune(self._name_key(username))) >= LOGIN_USERNAME_MAX_ATTEMPTS
+        return len(self._prune(name_key(username))) >= LOGIN_USERNAME_MAX_ATTEMPTS
 
     def clear(self, username: str, ip: str | None = None) -> None:
         """Forget failures after a success.
@@ -99,8 +94,8 @@ class LoginTracker:
         if ip is not None:
             self._attempts.pop(self._pair_key(username, ip), None)
             return
-        self._attempts.pop(self._name_key(username), None)
-        prefix = f"{self._name_key(username)}\x00"
+        self._attempts.pop(name_key(username), None)
+        prefix = f"{name_key(username)}\x00"
         for key in [k for k in self._attempts if k.startswith(prefix)]:
             self._attempts.pop(key, None)
 
@@ -197,7 +192,7 @@ def register_first_user(db: Session, username: str, password: str, setup_token: 
         if has_users(db):
             db.rollback()
             raise HTTPException(status_code=409, detail="QuantFolio is already initialized")
-        user = User(username=username, password_hash=password_hash, role="admin")
+        user = User(username=username.strip(), password_hash=password_hash, role="admin")
         db.add(user)
         try:
             db.flush()
@@ -225,11 +220,11 @@ def find_user(db: Session, username: str) -> User | None:
     in capitals (possible before new names were checked for it) still need their exact spelling.
     """
     name = username.strip()
-    exact = db.query(User).filter(User.username == name).one_or_none()
-    if exact is not None:
-        return exact
-    similar = db.query(User).filter(func.lower(User.username) == name.lower()).limit(2).all()
-    return similar[0] if len(similar) == 1 else None
+    # Compared here, not in SQL: a database's lower() may leave umlauts alone. An installation has a handful of accounts.
+    names = [(uid, stored) for uid, stored in db.query(User.id, User.username).all() if name_key(stored) == name_key(name)]
+    exact = [uid for uid, stored in names if stored == username] or [uid for uid, stored in names if stored.strip() == name]
+    match = exact or [uid for uid, _ in names]
+    return db.get(User, match[0]) if len(match) == 1 else None
 
 
 def authenticate_password(db: Session, username: str, password: str, client_ip: str | None = None) -> User:
@@ -270,7 +265,7 @@ def request_password_reset(db: Session, username: str, owner_token: str) -> str:
             detail="Password reset is disabled. Set PASSWORD_RESET_TOKEN in the backend environment.",
         )
     token_valid = hmac.compare_digest(owner_token, configured_token)
-    user = db.query(User).filter(User.username == username).one_or_none()
+    user = find_user(db, username)
     if not token_valid or user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password reset token")
 
@@ -304,7 +299,8 @@ def reset_password_with_token(db: Session, username: str, reset_token: str, new_
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Reset token expired")
 
     user = db.get(User, reset.user_id)
-    if user is None or user.username != username:
+    named = find_user(db, username)
+    if user is None or named is None or named.id != user.id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired reset token")
 
     user.password_hash = hash_password(new_password)

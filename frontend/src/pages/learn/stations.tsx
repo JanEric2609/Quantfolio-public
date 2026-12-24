@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, getCrashGuard, getLadderState, getMonthlyPlan, type DiscoverRunSummary, type DiscoverRunDetail } from "../../lib/api";
 import { formatCurrency, formatPercentPoints } from "../../lib/format";
+import { splitContribution } from "./lessonMath";
 import { useProjection } from "../quantlab/hooks/useProjection";
 import { useTrustVerdict } from "../trust/useTrust";
 import { Feedback, Station } from "./Station";
@@ -63,13 +64,13 @@ export function MonthlyPlanStation(p: StationProps) {
   const contribution = p.state.answers["plan"] ?? plan.data?.contribution_eur ?? 0;
   const empty = plan.isLoading ? tx("Loading.") : sleeves.length === 0 ? tx("No plan yet.") : null;
   const split = useMemo(() => {
-    const open = sleeves.filter((s) => s.key !== "core" && s.unlocked && s.target_pct > 0);
-    const side = open.reduce((acc, s) => acc + s.target_pct, 0);
-    return [
-      ...open.map((s) => ({ label: s.label, eur: (contribution * s.target_pct) / 100 })),
-      { label: tx("Core"), eur: contribution * (1 - side / 100) },
-    ];
-  }, [sleeves, contribution, tx]);
+    const parts = splitContribution(sleeves.map((s) => ({ current: s.current_eur, targetPct: s.target_pct })), contribution);
+    // As in the plan: a stock order below the minimum is not worth its fee and goes to the core.
+    const small = sleeves.findIndex((s, i) => s.key === "satellite" && parts[i] > 0 && parts[i] < (plan.data?.min_order_eur ?? 0));
+    const core = sleeves.findIndex((s) => s.key === "core");
+    if (small >= 0 && core >= 0) { parts[core] += parts[small]; parts[small] = 0; }
+    return sleeves.map((s, i) => ({ label: s.label, eur: parts[i], open: s.key === "core" || s.target_pct > 0 })).filter((s) => s.open);
+  }, [sleeves, contribution, plan.data?.min_order_eur]);
   return (
     <Station id="plan" title={tx("What the monthly plan does")} question={tx("Move the monthly amount: where does the plan send it?")}
       source={tx("This month")} sourceTo="/plan" empty={empty}>
@@ -164,7 +165,7 @@ export function HitRate(p: StationProps) {
     <Station id="hit" title={tx("Shadow or recommendation?")} question={tx("Out of 100 resolved picks, how many beat MSCI World?")}
       source={tx("Can I trust it?")} sourceTo="/trust" empty={empty}>
       <Guess id="hit" {...p} min={0} max={100} step={5} unit={tx(" of 100")} label={tx("Your guess")} />
-      <Feedback show={p.state.answers["hit"] != null && !!ideas?.hit_rate}>
+      <Feedback show={p.state.answers["hit"] != null && ideas?.hit_rate != null}>
         {ideas?.hit_rate != null ? fill(tx("{did} of 100 did ({hits} of {n} resolved). A coin flip gives 50, so the list is a shadow until the evidence says more."), { did: Math.round(ideas.hit_rate * 100), hits: ideas.hits ?? 0, n: ideas.n_calls ?? ideas.n }) : ""}
       </Feedback>
     </Station>

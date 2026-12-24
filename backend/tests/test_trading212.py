@@ -426,6 +426,15 @@ def test_the_monthly_plan_counts_trading212_free_cash_as_buying_power(fake):
     assert connected_brokers(db, user.id) == ["trading212"]
 
 
+def test_cash_held_by_an_open_order_is_not_money_to_invest(fake):
+    db = _memory_db()
+    user = _setup(db)
+    fake.data["/equity/account/summary"]["cash"]["reservedForOrders"] = 120.0
+    t212.sync(db, user.id)
+    depot = db.query(ConnectedAccount).filter_by(source="trading212", account_type="depot").one()
+    assert Decimal(json.loads(depot.raw_json)["cash"]["buying_power"]) == Decimal("300")
+
+
 def test_the_sync_stores_the_instrument_list_once_a_day(fake):
     from app.foundation.broker_instruments import Trading212Listings
     from app.foundation.models.entities import BrokerInstrument

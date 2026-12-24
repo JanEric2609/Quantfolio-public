@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../../../components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { today } from "../../../lib/formInput";
 import { useTx } from "../../../lib/pageText";
 
 const subscriptionSchema = z.object({
@@ -40,8 +41,8 @@ export function AddSubscriptionDialog({ categories, onSave, open, onOpenChange, 
   const [innerOpen, setInnerOpen] = useState(false);
   const actualOpen = open ?? innerOpen;
   const setOpen = onOpenChange ?? setInnerOpen;
-  const form = useForm<SubscriptionFormData>({ resolver: zodResolver(subscriptionSchema), defaultValues: { ...defaults, next_due_date: new Date().toISOString().slice(0, 10), ...initialValues } });
-  useEffect(() => { if (actualOpen) form.reset({ ...defaults, next_due_date: new Date().toISOString().slice(0, 10), ...initialValues }); }, [actualOpen, form, initialValues]);
+  const form = useForm<SubscriptionFormData>({ resolver: zodResolver(subscriptionSchema), defaultValues: { ...defaults, next_due_date: today(), ...initialValues } });
+  useEffect(() => { if (actualOpen) form.reset({ ...defaults, next_due_date: today(), ...initialValues }); }, [actualOpen, form, initialValues]);
   const handleSubmit = (values: SubscriptionFormData) => {
     onSave(values);
     form.reset();

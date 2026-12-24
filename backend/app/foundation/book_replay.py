@@ -104,16 +104,13 @@ def replay_window(
 
 def book_replay(db: Session, user_id: str) -> dict[str, Any]:
     from app.foundation.eur_prices import benchmark_ticker, eur_closes
-    from app.foundation.live_positions import asset_type_for, combined_positions
+    from app.foundation.whole_book import whole_book
 
-    positions = [
-        p for p in combined_positions(db, user_id, include_unreconciled=True)
-        if p.value > 0 and asset_type_for(p.security_type) != "derivative"
-    ]
+    positions = [p for p in whole_book(db, user_id) if p.kind != "derivative"]
     base: dict[str, Any] = {"estimate": True, "not_tax_advice": True, "currency": "EUR"}
     total = float(sum(p.value for p in positions))
     if total <= 0:
-        return {**base, "available": False, "reason": "No synced securities yet."}
+        return {**base, "available": False, "reason": "No securities yet."}
     weights = {p.key: float(p.value) / total for p in positions}
     earliest = min(e.start for e in EPISODES)
     days = (date.today() - date.fromisoformat(earliest)).days + 30

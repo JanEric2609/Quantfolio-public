@@ -10,6 +10,7 @@ import { CategoryChips, type CategoryChipItem } from "./CategoryChips";
 import { deriveFavorites, type FavoriteExpense } from "./favorites";
 import { type ExpenseRow } from "./ExpenseTable";
 import { formatCurrency } from "../../../lib/format";
+import { today } from "../../../lib/formInput";
 import { useTx } from "../../../lib/pageText";
 
 interface Category extends CategoryChipItem {
@@ -59,7 +60,7 @@ export function QuickAddExpense() {
       api("/api/budget/expenses", {
         method: "POST",
         body: JSON.stringify({
-          date: new Date().toISOString().slice(0, 10),
+          date: today(),
           amount: payload.amount,
           currency: "EUR",
           description: payload.description,

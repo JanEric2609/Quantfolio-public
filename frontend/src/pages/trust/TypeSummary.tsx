@@ -82,6 +82,14 @@ export function TypeSummary({
         </p>
       )}
 
+      {type.mean_excess_mix != null ? (
+        <p className="text-xs text-text-muted" data-testid="mix-excess">
+          {fill(tx("Against a plain 60/40 mix (world ETF and bonds): {pp} per date, on {k} of {n} dates."), { pp: fmtPp(type.mean_excess_mix), k: type.n_mix ?? 0, n: type.n })}{" "}
+          {type.mean_excess_mix_ci
+            ? fill(tx("90 % interval {excessCi} (Newey-West)"), { excessCi: fmtInterval(type.mean_excess_mix_ci, "pp") ?? "" })
+            : tx("Too few dates for an interval: a small sample.")}
+        </p>
+      ) : null}
       {type.calibration_caption ? <p className="text-sm text-text-primary">{tx(type.calibration_caption)}</p> : null}
       {type.brier != null ? (
         <p className="text-xs text-text-muted">

@@ -277,16 +277,17 @@ def reap_orphaned_job_runs(db: Any) -> int:
 
 
 def _alert_job_failure(db: Any, job_name: str, error_message: str) -> None:
-    """Fan a scheduled-job failure out to every user's bell notifications.
+    """Fan a scheduled-job failure out to the bell of everyone who uses the full app.
 
     Best-effort: alerting failures must never mask the original job failure
     already recorded on the JobRun row, so every exception here is swallowed.
     """
     try:
-        from app.foundation.models.entities import Nudge, User
+        from app.foundation.family import full_app_users
+        from app.foundation.models.entities import Nudge
         from app.foundation.notify import send_notification
 
-        for (user_id,) in db.query(User.id).all():
+        for user_id in [user.id for user in full_app_users(db)]:
             nudge = Nudge(
                 user_id=user_id,
                 source="job_failure",

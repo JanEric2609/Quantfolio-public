@@ -282,7 +282,7 @@ PROVIDER_RATE_LIMITS: dict[str, list[tuple[int, int, str]]] = {
     "tiingo":      [(50, 3600, "Tiingo: 50/hour"), (1000, 86400, "Tiingo: 1000/day soft limit")],
     "alphavantage": [(5, 60, "Alpha Vantage free tier: 5/min"), (25, 86400, "Alpha Vantage free tier: 25/day")],
     "fred":        [(120, 60, "FRED free tier: 120/min")],
-    "eod":         [(20, 86400, "EODHD free tier: 20/day")],
+    "eod":         [],  # counted per UTC day inside EodProvider
     "ecb_sdw":     [],  # no practical rate limit
     "massive":     [(5, 60, "Polygon.io free tier: 5/min")],
     "yfinance":    [(2000, 3600, "yfinance soft throttle: ~2000/hr")],

@@ -10,7 +10,14 @@ from app.foundation.core.db import get_db
 from app.foundation.core.security import create_token, hash_password
 from app.foundation.dkb import dkb_sync_service, member_credentials
 from app.foundation.dkb import service as dkb_service
-from app.foundation.models.entities import ActivityLedgerEntry, ConnectedAccount, Expense, User, UserDkbCredential
+from app.foundation.models.entities import (
+    ActivityLedgerEntry,
+    ConnectedAccount,
+    DkbSyncLog,
+    Expense,
+    User,
+    UserDkbCredential,
+)
 from app.foundation.settings import set_secret
 from app.main import app
 from conftest import _memory_db
@@ -275,23 +282,137 @@ def test_a_depot_that_could_not_be_read_can_be_tried_again_today(env, offline):
     assert dkb_sync_service._cached_today(db, mum.id) is True
 
 
-@pytest.mark.parametrize(("unread", "removed"), [(["DEPOT"], False), ([], False), ([], True)])
-def test_a_finished_sync_says_whether_the_depot_is_missing(monkeypatch, unread, removed):
-    db = _memory_db()
-    mum = family.create_family_user(db, "mum", "mum-password-1")
-    if not removed:
-        member_credentials.save(db, mum.id, "m", "1111")
+def _run(monkeypatch, db, user, fetch, link=True):
+    """One background sync, start to end, against a fake bank; the session and what it stored."""
+    if link:
+        member_credentials.save(db, user.id, "m", "1111")
     monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: nullcontext(db))
     service = dkb_service.DkbSyncService()
     stored: list[str] = []
     monkeypatch.setattr(service, "persist_snapshot", lambda _db, user_id, _snap: stored.append(user_id))
     adapter = _FakeAdapter("", "", "m", "1111")
-    adapter.member_user_id = mum.id
-    adapter.fetch_snapshot = lambda state_callback: _snapshot(holdings_failed_ibans=unread)
-    session = service._session("pending_tan", "", "fints", mum.id)
+    adapter.member_user_id = user.id
+    adapter.fetch_snapshot = lambda state_callback: fetch(service, session, state_callback)
+    session = service._session("pending_tan", "", "fints", user.id)
     service._sessions[session.session_id] = session
-    service._run_sync(session.session_id, adapter, mum.id)
+    service._run_sync(session.session_id, adapter, user.id)
+    return service, session, stored
+
+
+@pytest.mark.parametrize(("unread", "removed"), [(["DEPOT"], False), ([], False), ([], True)])
+def test_a_finished_sync_says_whether_the_depot_is_missing(monkeypatch, unread, removed):
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    _, session, stored = _run(
+        monkeypatch, db, mum, lambda *a: _snapshot(holdings_failed_ibans=unread), link=not removed)
     # A link removed while the bank was answering stays removed: nothing is stored.
     assert (session.state, session.depot_unread, stored) == (
         ("failed", False, []) if removed else ("confirmed", bool(unread), [mum.id])
     )
+
+
+def test_an_unread_account_is_a_note_not_a_state_and_can_be_tried_again(monkeypatch):
+    """The status answer has no "warning" state: it failed on it, and the page said the update had not worked."""
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    seen: list[str] = []
+
+    def bank(_service, session, callback):
+        callback("waiting_for_push", "Confirm in the app")
+        callback("warning", "Could not read balance for giro ...1")
+        seen.append(session.state)
+        return _snapshot(errors=[{"op": "get_balance", "account": "...1", "message": "x"}])
+
+    service, session, stored = _run(monkeypatch, db, mum, bank)
+    assert seen == ["waiting_for_push"] and "Could not read balance" in str(session.logs)
+    assert (session.state, session.depot_unread, stored) == ("confirmed", True, [mum.id])
+    dkb_service.DkbSyncService.persist_snapshot(service, db, mum.id, {"accounts": _snapshot()["accounts"]})
+    assert service._cached_today(db, mum.id) is False
+    service._incomplete.clear()
+    assert service._cached_today(db, mum.id) is True
+
+
+def test_a_link_replaced_during_the_update_drops_the_old_answer_and_its_log(monkeypatch):
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+
+    def bank(service, _session, _callback):
+        service.cancel(mum.id)  # removed, and entered again with another login
+        return _snapshot()
+
+    _, session, stored = _run(monkeypatch, db, mum, bank)
+    assert (session.state, stored, db.query(DkbSyncLog).count()) == ("failed", [], 0)
+
+
+def test_a_second_tap_joins_the_running_update(env):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    first, second = (mc.post("/api/me/dkb/sync").json()["session_id"] for _ in range(2))
+    assert first == second and len(_FakeAdapter.made) == 1
+    mc.put("/api/me/dkb", json={"username": "m2", "pin": "2222"})  # a new login starts its own
+    assert mc.post("/api/me/dkb/sync").json()["session_id"] != first
+
+
+def test_another_login_drops_the_old_figures_and_a_new_pin_keeps_them(env, offline):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot())
+
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "2222"})  # the PIN changed, the bank customer did not
+    assert mc.get("/api/portfolio/wealth").json()["total_value"] == 2100
+    assert mc.post("/api/me/dkb/sync").json()["state"] == "cached"
+
+    mc.put("/api/me/dkb", json={"username": "other", "pin": "3333"})
+    assert mc.get("/api/portfolio/wealth").json()["total_value"] == 0
+    assert mc.post("/api/me/dkb/sync").json()["state"] == "pending_tan"  # not "already updated today"
+
+
+def test_an_old_logins_answer_never_reaches_the_new_login(monkeypatch):
+    """The old sync was set up just before the login changed, so nobody could mark it as cancelled."""
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+
+    def bank(*_):
+        member_credentials.save(db, mum.id, "m2", "2222")
+        return _snapshot(system_id="old-system")
+
+    _, session, stored = _run(monkeypatch, db, mum, bank)
+    assert (session.state, stored) == ("failed", [])
+    assert "fints_system_id" not in member_credentials.load(db, mum.id)[1]
+
+
+def test_two_taps_at_the_same_moment_send_one_approval(env, monkeypatch):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    member_credentials.save(db, mum.id, "m", "1111")
+    service = dkb_service.DkbSyncService()
+    started: list[str] = []
+    monkeypatch.setattr(service, "_run_sync", lambda session_id, *_: started.append(session_id))
+    sessions = []
+
+    def second_tap(*_):  # lands after the first tap saw nothing running, and before it started
+        monkeypatch.setattr(service, "_cached_today", lambda *_: False)
+        sessions.append(service.trigger(db, mum.id))
+        return False
+
+    monkeypatch.setattr(service, "_cached_today", second_tap)
+    sessions.append(service.trigger(db, mum.id))
+    assert sessions[0] is sessions[1] and started == [sessions[0].session_id]
+
+
+def test_an_update_whose_link_is_removed_at_the_end_does_not_say_done(monkeypatch):
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+
+    def bank(service, _session, _callback):
+        stored = service.persist_snapshot
+        # Removed right after the figures were stored, and before the update says it is done.
+        monkeypatch.setattr(service, "persist_snapshot", lambda *a: (stored(*a), service.cancel(mum.id)))
+        return _snapshot(holdings_failed_ibans=["DEPOT"])
+
+    service, session, _ = _run(monkeypatch, db, mum, bank)
+    assert (session.state, service._incomplete) == ("failed", set())

@@ -97,7 +97,7 @@ def book_outlook(db: Session, user_id: str) -> dict[str, Any]:
     value = float(xray["securities_value"]) if xray.get("available") else 0.0
     inputs, vol_source = book_plan_inputs(db, user_id, years=max(HORIZONS), paths=5_000, start_value=value)
     if inputs.start_value <= 0:
-        return {**base, "available": False, "reason": "No synced securities yet."}
+        return {**base, "available": False, "reason": "No securities yet."}
     gfc = next((r for r in measured_episodes(db) if r["id"] == "gfc_2008"), None)
     crash = float(gfc["shock"]) if gfc else DEFAULT_CRASH
     return {

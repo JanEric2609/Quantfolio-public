@@ -5,6 +5,7 @@ import { api, type RealRebalanceResponse, type RebalanceDepot } from "../../../l
 import { formatNumber } from "../../../lib/format";
 import { Table } from "../../../components/ui/table";
 import { useTx, fill } from "../../../lib/pageText";
+import { decimal } from "../../../lib/formInput";
 
 const pct = (v?: number | null) => formatPercent(v, { digits: 1 });
 const eur = (v?: number | null) => (v == null ? "—" : formatCurrency(v, "EUR"));
@@ -20,7 +21,7 @@ function CostEntry({ depot }: { depot: RebalanceDepot }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const amount = Number(value.replace(",", "."));
+  const amount = decimal(value);
   const save = async () => {
     setBusy(true);
     setError(null);

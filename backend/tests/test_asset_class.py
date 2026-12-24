@@ -12,7 +12,16 @@ from app.foundation.asset_class import ASSET_CLASSES, TARGET_BUCKET, asset_class
 from app.foundation.core.db import Base
 from app.foundation.etf_classification import propagate_asset_types
 from app.foundation.instrument_taxonomy import classify_instrument
-from app.foundation.models.entities import Asset, Holding, Instrument
+from app.foundation.models.entities import (
+    Asset,
+    DkbAccount,
+    DkbPosition,
+    Holding,
+    Instrument,
+    Portfolio,
+    PriceCache,
+    User,
+)
 from app.foundation.portfolio_service import allocation_by_asset_class
 
 
@@ -107,6 +116,37 @@ def test_allocation_counts_a_bond_fund_as_bonds():
                 for name in ("iShares Core MSCI World UCITS ETF", "iShares Core Global Aggregate Bond UCITS ETF")]
     db.add_all(holdings)
     db.flush()
+    assert allocation_by_asset_class(holdings) == {"equities": pytest.approx(50.0), "bonds": pytest.approx(50.0)}
+
+
+def test_allocation_counts_a_dollar_quote_as_dollars_and_a_synced_line_as_the_broker_does(monkeypatch):
+    """2026-12-24: the split added closes up in each listing's own currency (1 USD = 1 EUR, 100 pence = 100 EUR)."""
+    from datetime import date
+    from decimal import Decimal
+
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.flush()
+    book = Portfolio(user_id=user.id, name="p", currency="EUR")
+    account = DkbAccount(user_id=user.id, iban="DE00", type="depot", balance=Decimal("0"))
+    db.add_all([book, account])
+    db.flush()
+    db.add(DkbPosition(account_id=account.id, isin="IE00B4L5Y983", name="iShares Core MSCI World UCITS ETF",
+                       quantity=Decimal("10"), current_price=Decimal("80"), current_value=Decimal("800")))
+    # The synced line's own ticker is quoted in pence: 10 x 6,900 would be 69,000 EUR.
+    db.add(PriceCache(ticker="SWDA.L", date=date.today(), close=Decimal("6900"), currency="GBp", source="t"))
+    db.add(PriceCache(ticker="AGGU", date=date.today(), close=Decimal("100"), currency="USD", source="t"))
+    holdings = [
+        Holding(portfolio_id=book.id, isin="IE00B4L5Y983", ticker="SWDA.L", name="iShares Core MSCI World UCITS ETF",
+                asset_type="etf", quantity=10, avg_buy_price=50, currency="EUR", source="dkb_sync"),
+        Holding(portfolio_id=book.id, ticker="AGGU", name="iShares Core Global Aggregate Bond UCITS ETF",
+                asset_type="etf", quantity=10, avg_buy_price=90, currency="USD", source="manual"),
+    ]
+    db.add_all(holdings)
+    db.commit()
+    monkeypatch.setattr("app.foundation.fx_rates._spot_rate", lambda *a: 0.8)
+    # 800 EUR at the bank, 10 x 100 USD x 0.8 = 800 EUR by hand.
     assert allocation_by_asset_class(holdings) == {"equities": pytest.approx(50.0), "bonds": pytest.approx(50.0)}
 
 

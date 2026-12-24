@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui
 import { CategoryChips } from "./CategoryChips";
 import type { EnvelopeStatus } from "../EnvelopeBudgetsTab";
 import { useTx, fill } from "../../../lib/pageText";
+import { decimal } from "../../../lib/formInput";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -215,13 +216,13 @@ export function MonthlyReviewDialog({
 
 function TargetRow({ row, onSave }: { row: EnvelopeStatus; onSave: (amount: number) => void }) {
   const tx = useTx();
-  const [value, setValue] = useState(String(row.budgeted));
+  const [value, setValue] = useState(String(Math.round(row.budgeted * 100) / 100));
   return (
     <form
       className="flex items-center justify-between gap-2 text-sm"
       onSubmit={(e) => {
         e.preventDefault();
-        const amount = Number(value);
+        const amount = decimal(value);
         if (!Number.isNaN(amount) && amount >= 0) onSave(amount);
       }}
     >

@@ -161,6 +161,10 @@ def returns_by_date(closes: dict[str, float]) -> dict[str, float]:
     }
 
 
+#: The balanced yardstick beside MSCI World: ``1 - MIX_BOND_WEIGHT`` in the benchmark, the rest in global bonds (in EUR).
+MIX_BOND_SYMBOL, MIX_BOND_WEIGHT = "AGG", 0.4
+
+
 def benchmark_ticker(db: Session) -> str:
     """The configured benchmark (Control Center), MSCI World EUR by default."""
     from app.foundation.settings import get_public_settings

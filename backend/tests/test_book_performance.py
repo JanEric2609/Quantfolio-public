@@ -26,10 +26,11 @@ def _day(i: int) -> str:
     return (D0 + timedelta(days=i)).isoformat()
 
 
-def _snap(db, user, i, qty, source="dkb"):
+def _snap(db, user, i, qty, source="dkb", price=None):
     db.add(BookPositionSnapshot(
         user_id=user.id, snapshot_date=D0 + timedelta(days=i), source=source, account_id="a1",
         isin="IE00B4L5Y983", ticker="EUNL.DE", name="MSCI World", quantity=Decimal(str(qty)), currency="EUR",
+        current_price=price,
     ))
 
 
@@ -100,11 +101,13 @@ def test_dividend_counts_once_in_twr_and_once_in_irr():
     user = User(username="u", password_hash="x")
     db.add(user)
     db.commit()
-    _snap(db, user, 0, 10)
+    # Priced by the broker alone, as traded: the payout is not in the prices.
+    _snap(db, user, 0, 10, price=100)
+    _snap(db, user, 1, 10, price=100)
     _dividend(db, user, 1, 50)
     _dividend(db, user, 1, 999, isin="US0000000000")  # a fund this book never held
     db.commit()
-    perf = _run(db, user, {_day(0): 100.0, _day(1): 100.0}, bench={})
+    perf = _run(db, user, {}, bench={})
     assert perf["twr"] == pytest.approx(0.05)  # 50 on 1,000
     # The dividend leaves the book as cash: a -50 flow, so contributions are -50, once.
     assert perf["net_contributions_eur"] == pytest.approx(-50.0)
@@ -115,11 +118,11 @@ def test_weekend_dividend_lands_on_the_next_priced_day():
     user = User(username="u", password_hash="x")
     db.add(user)
     db.commit()
-    _snap(db, user, 0, 10)
-    _snap(db, user, 3, 10)
+    _snap(db, user, 0, 10, price=100)
+    _snap(db, user, 3, 10, price=100)
     _dividend(db, user, 1, 30)  # day 1 has no price and no snapshot
     db.commit()
-    perf = _run(db, user, {_day(0): 100.0, _day(3): 100.0}, bench={})
+    perf = _run(db, user, {}, bench={})
     assert perf["twr"] == pytest.approx(0.03)
 
 
@@ -155,7 +158,7 @@ def test_end_cuts_the_series_and_ignores_a_fund_bought_later():
     def closes(_db, symbol, days=730, **kw):
         return prices if symbol == "EUNL.DE" else {}
     with patch("app.foundation.eur_prices.eur_closes", side_effect=closes), \
-            patch("app.foundation.portfolio.isin_resolver._try_resolve_isin", return_value=None):
+            patch("app.foundation.isin_lookup.resolve_isin", return_value=None):
         whole = book_performance.compute_book_performance(db, user.id, benchmark="BENCH")
         cut = book_performance.compute_book_performance(db, user.id, benchmark="BENCH", end=D0 + timedelta(days=3))
     assert whole["unpriced"] == ["IE0000000001"]
@@ -170,14 +173,58 @@ def test_dividend_counts_what_reached_the_account_not_the_gross():
     user = User(username="u", password_hash="x")
     db.add(user)
     db.commit()
-    _snap(db, user, 0, 10)
+    _snap(db, user, 0, 10, price=100)
+    _snap(db, user, 1, 10, price=100)
     d = D0 + timedelta(days=1)
     db.add(TaxLedgerEvent(user_id=user.id, tax_year=d.year, event_date=d, event_type="dividend",
                           isin="IE00B4L5Y983", gross_eur=Decimal("100"), withheld_eur=Decimal("26.375"),
                           foreign_wht_eur=Decimal("15")))
     db.commit()
-    perf = _run(db, user, {_day(0): 100.0, _day(1): 100.0}, bench={})
+    perf = _run(db, user, {}, bench={})
     assert perf["twr"] == pytest.approx(0.05862, abs=1e-4)      # 58.625 on 1,000, not 100
+
+
+def test_a_payout_the_adjusted_closes_already_hold_is_not_added_again():
+    from app.foundation.models.entities import TaxLedgerEvent
+
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.commit()
+    _snap(db, user, 0, 10)
+    d = D0 + timedelta(days=1)
+    db.add(TaxLedgerEvent(user_id=user.id, tax_year=d.year, event_date=d, event_type="dividend",
+                          isin="IE00B4L5Y983", gross_eur=Decimal("50"), foreign_wht_eur=Decimal("7.5")))
+    db.commit()
+    # Traded at 100 before the 5-euro payout and at 95 after it: nothing earned but the tax lost.
+    # The stored closes are adjusted, so they read 95 on both days.
+    perf = _run(db, user, {_day(0): 95.0, _day(1): 95.0}, bench={})
+    assert perf["twr"] == pytest.approx(-7.5 / 950)
+    assert perf["net_contributions_eur"] == pytest.approx(0.0)
+    assert perf["irr_period"] == pytest.approx(-7.5 / 950, abs=1e-4)
+
+
+def test_a_new_line_without_a_price_does_not_count_the_day_twice():
+    db = _memory_db()
+    user = User(username="u", password_hash="x")
+    db.add(user)
+    db.commit()
+    for i in (0, 1, 2):
+        _snap(db, user, i, 10)
+    for i in (1, 2):
+        db.add(BookPositionSnapshot(
+            user_id=user.id, snapshot_date=D0 + timedelta(days=i), source="dkb", account_id="a2",
+            isin="IE00BK5BQT80", ticker="VWCE.DE", name="FTSE All-World", quantity=Decimal("1"), currency="EUR"))
+    db.commit()
+    own = {_day(0): 100.0, _day(1): 110.0, _day(2): 110.0}
+
+    def closes(_db, symbol, days=730, **kw):
+        return {"EUNL.DE": own, "VWCE.DE": {_day(2): 50.0}}.get(symbol, {})
+
+    with patch("app.foundation.eur_prices.eur_closes", side_effect=closes):
+        perf = book_performance.compute_book_performance(db, user.id, benchmark="BENCH")
+    assert perf["twr"] == pytest.approx(0.10)  # +10 % on day 1, nothing on day 2
+    assert perf["net_contributions_eur"] == pytest.approx(50.0)
 
 
 def test_one_missing_price_costs_one_day_not_two(monkeypatch):

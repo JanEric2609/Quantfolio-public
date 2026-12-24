@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { today } from "../../../lib/formInput";
+
 export const expenseSchema = z.object({
   date: z.string().min(1, "Date required"),
   amount: z.coerce.number().positive("Amount must be positive"),
@@ -15,11 +17,12 @@ export const expenseEditSchema = expenseSchema.extend({
 
 export type ExpenseFormData = z.infer<typeof expenseSchema>;
 
-export const expenseDefaults: ExpenseFormData = {
-  date: new Date().toISOString().slice(0, 10),
+/** An empty form for today: a function, since the app may stay open past midnight. */
+export const expenseDefaults = (): ExpenseFormData => ({
+  date: today(),
   amount: 0,
   currency: "EUR",
   description: "",
   category_id: "",
   notes: "",
-};
+});

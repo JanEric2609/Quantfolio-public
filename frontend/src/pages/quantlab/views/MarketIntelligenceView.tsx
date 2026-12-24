@@ -21,17 +21,27 @@ interface MacroIndicatorItem {
   date?: string;
 }
 
-interface AnalystEstimateItem {
-  analyst?: string;
-  firm?: string;
-  name?: string;
-  target_price?: number;
-  recommendation?: string;
+/** One consensus per share, as Yahoo and Finnhub give it; prices are in the listing's currency. */
+interface AnalystConsensus {
+  target_low?: number | null;
+  target_mean?: number | null;
+  target_median?: number | null;
+  target_high?: number | null;
+  current_price?: number | null;
+  recommendation?: string | null;
+  number_analysts?: number | null;
+  currency?: string | null;
 }
 
 export function MarketIntelligenceView() {
   const tx = useTx();
   const [ticker, setTicker] = useState("AAPL");
+  // Looked up on Enter or on leaving the field: a lookup per letter would spend the providers' free calls.
+  const [typed, setTyped] = useState("AAPL");
+  const lookUp = () => {
+    const next = typed.trim().toUpperCase();
+    if (next) setTicker(next);
+  };
 
   const sentiment = useMarketSentiment(ticker);
   const macro = useMarketMacro();
@@ -40,6 +50,13 @@ export function MarketIntelligenceView() {
   const sentimentData = sentiment.data;
   const macroData = macro.data;
   const analystData = analyst.data;
+  const consensus: AnalystConsensus = analystData?.available ? analystData.estimates ?? {} : {};
+  const hasConsensus = consensus.recommendation != null || consensus.target_mean != null || consensus.target_median != null;
+  const price = (value?: number | null) => (consensus.currency ? formatCurrency(value, consensus.currency) : formatNumber(value));
+  const ratings: Record<string, string> = {
+    strong_buy: tx("Strong buy"), buy: tx("Buy"), hold: tx("Hold"), underperform: tx("Underperform"), sell: tx("Sell::rating"), strong_sell: tx("Strong sell"),
+  };
+  const rating = consensus.recommendation ? ratings[consensus.recommendation] ?? consensus.recommendation.replace(/_/g, " ") : "—";
 
   return (
     <div className="space-y-4">
@@ -50,8 +67,10 @@ export function MarketIntelligenceView() {
         </label>
         <input
           id="market-intel-ticker"
-          value={ticker}
-          onChange={(e) => setTicker(e.target.value.toUpperCase())}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.toUpperCase())}
+          onBlur={lookUp}
+          onKeyDown={(e) => e.key === "Enter" && lookUp()}
           className="w-24 rounded-md border border-line bg-surface px-2 py-1 text-xs font-mono uppercase text-text-text-primary"
           style={{ fontFamily: '"JetBrains Mono", ui-monospace, monospace' }}
           placeholder="AAPL"
@@ -229,74 +248,28 @@ export function MarketIntelligenceView() {
         {analyst.isError && (
           <p className="text-xs text-warn">{tx("Analyst estimates unavailable.")}</p>
         )}
-        {analystData && (
-          <div className="space-y-3">
-            {/* Summary cards */}
-            {analystData.summary?.total_analysts > 0 && (
-              <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="rounded bg-muted/50 p-2">
-                  <div className="text-lg font-semibold text-text-primary">
-                    {analystData.summary.total_analysts}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Total")}</div>
-                </div>
-                <div className="rounded bg-success/10 p-2">
-                  <div className="text-lg font-semibold text-success">
-                    {analystData.summary.buy}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Buy")}</div>
-                </div>
-                <div className="rounded bg-surface-2 p-2">
-                  <div className="text-lg font-semibold text-text-secondary">
-                    {analystData.summary.hold}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Hold")}</div>
-                </div>
-                <div className="rounded bg-danger/10 p-2">
-                  <div className="text-lg font-semibold text-danger">
-                    {analystData.summary.sell}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground uppercase">{tx("Sell")}</div>
-                </div>
+        {analystData && !hasConsensus && (
+          <p className="text-xs text-muted-foreground">{fill(tx("No analyst estimates available for {ticker}."), { ticker })}</p>
+        )}
+        {hasConsensus && (
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
+            {[
+              { label: tx("Recommendation"), value: rating },
+              { label: tx("Price now"), value: price(consensus.current_price) },
+              { label: tx("Lowest target"), value: price(consensus.target_low) },
+              { label: tx("Average target"), value: price(consensus.target_mean ?? consensus.target_median) },
+              { label: tx("Highest target"), value: price(consensus.target_high) },
+            ].map((cell) => (
+              <div key={cell.label} className="rounded bg-muted/50 p-2">
+                <div className="text-sm font-semibold text-text-primary">{cell.value}</div>
+                <div className="text-[10px] uppercase text-muted-foreground">{cell.label}</div>
               </div>
-            )}
-
-            {/* Individual estimates */}
-            {analystData.estimates?.length > 0 && (
-              <div className="space-y-1 max-h-48 overflow-y-auto">
-                {analystData.estimates.slice(0, 10).map((est: AnalystEstimateItem, i: number) => (
-                  <div key={i} className="flex items-center justify-between text-xs py-1 border-b border-line/50 last:border-0">
-                    <span className="text-muted-foreground truncate">
-                      {est.analyst || est.firm || est.name || fill(tx("Analyst {n}"), { n: i + 1 })}
-                    </span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {est.target_price != null && (
-                        <span className="font-mono text-text-primary">
-                          {formatCurrency(Number(est.target_price), "USD", { digits: 0 })}
-                        </span>
-                      )}
-                      {est.recommendation && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                            String(est.recommendation).toLowerCase().includes("buy")
-                              ? "bg-success/20 text-success"
-                              : String(est.recommendation).toLowerCase().includes("sell")
-                                ? "bg-danger/20 text-danger"
-                                : "bg-surface-2 text-text-secondary"
-                          }`}
-                        >
-                          {est.recommendation}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {analystData.estimates?.length === 0 && (
-              <p className="text-xs text-muted-foreground">{fill(tx("No analyst estimates available for {ticker}."), { ticker })}</p>
-            )}
+            ))}
+            {consensus.number_analysts ? (
+              <p className="col-span-full text-left text-[10px] text-muted-foreground">
+                {fill(tx("From {n} analysts."), { n: consensus.number_analysts })}
+              </p>
+            ) : null}
           </div>
         )}
       </div>

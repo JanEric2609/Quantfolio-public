@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { IntegrationCard } from "./IntegrationCard";
 import { createTelegramPairingCode, getTelegramLinkStatus, sendTelegramTestMessage } from "../../../lib/api";
@@ -24,6 +25,7 @@ export function TelegramPairingCard() {
   const generate = useMutation({
     mutationFn: createTelegramPairingCode,
     onSuccess: (result) => setPairing({ code: result.code, linkedAt: status?.linked_at ?? null }),
+    onError: (e: Error) => toast.error(e.message),
   });
   const test = useMutation({ mutationFn: sendTelegramTestMessage });
 
