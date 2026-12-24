@@ -172,7 +172,7 @@ def _closed(db, *, direction="long", entry_at=NOW, net="1.00", pid="c1"):
         id=pid, user_id="u", mode="paper", cell="strong_day:cfd", signal="strong_day", product_type="cfd",
         isin=ci.by_key("SPX").underlying.isin, underlying_isin=ci.by_key("SPX").underlying.isin, direction=direction,
         status="closed", entry_price=Decimal("100"), quantity=Decimal("10"), spread_pct=Decimal("0.001"),
-        entry_at=entry_at, net_eur=Decimal(net)))
+        entry_at=entry_at, net_eur=Decimal(net), prereg_hash=prereg_events.EVENT_HASH))
     db.commit()
 
 

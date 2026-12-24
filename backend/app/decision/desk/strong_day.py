@@ -34,6 +34,7 @@ from app.foundation.providers.alpaca_provider import DataUnavailable
 from . import calendar as cal
 from . import cfd_instruments as ci
 from . import event_sizing, news
+from .prereg_events import EVENT_HASH
 from .event_sources import Candidate
 
 logger = logging.getLogger(__name__)
@@ -167,8 +168,10 @@ def plain_baseline(db: Session, now: datetime) -> dict[str, Any]:
     Same days, entry price, size, spread and FX fee; the direction is the first 1.5 hours' move by construction
     (the cell only enters a move that held). The one difference: no stop and no trailing stop, out at the close.
     So it measures what the cell's exits add. A measurement only; a trade whose close cannot be read is left out."""
+    # The trades the cell's scorecard counts: paper, under the current registration.
     rows = db.query(DeskPosition).filter(DeskPosition.cell == CELL, DeskPosition.status == "closed",
-                                         DeskPosition.net_eur.isnot(None)).all()
+                                         DeskPosition.net_eur.isnot(None), DeskPosition.mode == "paper",
+                                         DeskPosition.prereg_hash == EVENT_HASH).all()
     out: dict[str, Any] = {"n": 0, "n_closed": len(rows), "rule_mean_eur": None, "plain_mean_eur": None}
     provider = news.alpaca_for(db) if rows else None
     if provider is None:

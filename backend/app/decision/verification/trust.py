@@ -588,7 +588,7 @@ def _add_mix_excess(db: Session, data: _TypeData, rows: list[Any]) -> None:
     if not windows:
         return
     first = min(start for start, _ in windows.values())
-    closes = sorted(eur_closes(db, MIX_BOND_SYMBOL, days=(date.today() - first).days + 15).items())
+    closes = sorted(eur_closes(db, MIX_BOND_SYMBOL, days=(date.today() - first).days + 15, final_only=True).items())
 
     def close_at(day: date) -> float | None:
         for key, value in reversed(closes):
