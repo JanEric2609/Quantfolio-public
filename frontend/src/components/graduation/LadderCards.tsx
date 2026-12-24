@@ -20,10 +20,10 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
   const tx = useTx();
   const days = c.history.map((h) => h.day);
   const series = [
-    { name: "Skill e-value", data: c.history.map((h, i) => [days[i], h.e_skill ?? NaN] as [string, number]) },
-    { name: "Harm e-value", data: c.history.map((h, i) => [days[i], h.e_harm ?? NaN] as [string, number]) },
-    { name: `Earned (${c.thresholds.earned})`, data: days.map((d) => [d, c.thresholds.earned] as [string, number]) },
-    { name: `Proven (${c.thresholds.proven})`, data: days.map((d) => [d, c.thresholds.proven] as [string, number]) },
+    { name: tx("Skill e-value"), data: c.history.map((h, i) => [days[i], h.e_skill ?? NaN] as [string, number]) },
+    { name: tx("Harm e-value"), data: c.history.map((h, i) => [days[i], h.e_harm ?? NaN] as [string, number]) },
+    { name: `${tx("Earned")} (${c.thresholds.earned})`, data: days.map((d) => [d, c.thresholds.earned] as [string, number]) },
+    { name: `${tx("Proven")} (${c.thresholds.proven})`, data: days.map((d) => [d, c.thresholds.proven] as [string, number]) },
   ];
   const ddShare = c.drawdown_band ? c.relative_drawdown / c.drawdown_band : null;
   return (
@@ -31,10 +31,10 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-base">{SLOT_LABELS[c.slot] ?? c.slot}</CardTitle>
+            <CardTitle className="text-base">{tx(SLOT_LABELS[c.slot] ?? c.slot)}</CardTitle>
             <CardDescription>{fill(tx("Epoch {epoch} since {born_at} · {days_of_evidence} trading days of paired returns"), { epoch: c.epoch, born_at: formatDate(c.born_at), days_of_evidence: c.days_of_evidence })}</CardDescription>
           </div>
-          <Badge variant={c.stage >= 2 ? "default" : "secondary"}>{fill(tx("Stage {stage}: {stage_name} · {weight_pct} %"), { stage: c.stage, stage_name: c.stage_name, weight_pct: formatNumber(c.weight_pct, { digits: 1 }) })}</Badge>
+          <Badge variant={c.stage >= 2 ? "default" : "secondary"}>{fill(tx("Stage {stage}: {stage_name} · {weight_pct} %"), { stage: c.stage, stage_name: tx(c.stage_name), weight_pct: formatNumber(c.weight_pct, { digits: 1 }) })}</Badge>
         </div>
         <ol className="mt-2 flex flex-wrap gap-1 text-xs" aria-label={tx("Ladder stages")}>
           {STAGES.map((name, i) => (
@@ -42,7 +42,7 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
               key={name}
               className={`rounded px-2 py-0.5 ${i === c.stage ? "bg-accent text-white" : "bg-surface-2 text-text-muted"}`}
             >
-              {i} {name}
+              {i} {tx(name)}
             </li>
           ))}
         </ol>
@@ -91,7 +91,7 @@ function CandidateCard({ c }: { c: LadderCandidateState }) {
             className="text-xs text-text-muted"
             title={tx("Kutta and Shao 2026: needs no volatility scaling or independence assumption, only weak serial dependence. A check beside the ladder's own e-process; it gates nothing.")}
           >
-            {tx("Cross-check without the independence assumption: alpha between")}{" "}{pct(c.self_normalized_cs.alpha_low)} and{" "}
+            {tx("Cross-check without the independence assumption: alpha between")}{" "}{pct(c.self_normalized_cs.alpha_low)} {tx("and")}{" "}
             {pct(c.self_normalized_cs.alpha_high)}{" "}{tx("a year (")}{pct(c.self_normalized_cs.level, 0)}{tx(", self-normalised)")}
             {c.self_normalized_cs.excludes_zero ? tx("; zero is outside the band.") : tx("; zero is inside the band.")}
             {c.self_normalized_cs.beyond_calibrated_horizon ? tx(" Past the horizon it was calibrated for.") : ""}
@@ -131,8 +131,8 @@ export function LadderCards({ state }: { state: LadderState }) {
               <>
                 {tx("This month the satellite target is")}{" "}
                 <strong>{formatNumber(state.funding.weight_pct, { digits: 1 })} %</strong>{tx(", funded by the")}{" "}
-                {SLOT_LABELS[state.funding.slot] ?? state.funding.slot}{" "}{tx("at stage")}{" "}{state.funding.stage} (
-                {state.funding.stage_name}), as of {formatDate(state.funding.as_of)}.
+                {tx(SLOT_LABELS[state.funding.slot] ?? state.funding.slot)}{" "}{tx("at stage")}{" "}{state.funding.stage} (
+                {tx(state.funding.stage_name)}), {fill(tx("as of {when}"), { when: formatDate(state.funding.as_of) })}.
               </>
             ) : (
               <>{tx("This month the satellite target is")}{" "}<strong>0 %</strong>{tx(": no candidate is past the Paper stage.")}</>

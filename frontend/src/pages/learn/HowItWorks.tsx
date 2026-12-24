@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { fill, useTx } from "../../lib/pageText";
 import { ArrowRight, Banknote, CalendarCheck, Compass, FlaskConical, Lock, Radar, ShieldCheck, Sparkles, Landmark, Brain, type LucideIcon } from "lucide-react";
 
 interface Step { n: number; icon: LucideIcon; title: string; text: string; why: string; to: string; cta: string }
@@ -23,34 +24,35 @@ const GUARDRAILS: Guardrail[] = [
 
 /** The whole system in six cards, each linking to the live page it describes, plus the standing guardrails. */
 export function HowItWorks() {
+  const tx = useTx();
   return (
     <div className="space-y-5">
-      <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="How Quantfolio works" data-testid="how-it-works">
+      <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label={tx("How Quantfolio works")} data-testid="how-it-works">
         {STEPS.map((s) => (
           <li key={s.n} className="flex flex-col rounded-2xl bg-surface p-5">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
                 <s.icon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">Step {s.n}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">{fill(tx("Step {n}"), { n: s.n })}</span>
             </div>
-            <p className="mt-3 text-base font-semibold text-text-primary">{s.title}</p>
-            <p className="mt-1 text-sm text-text-secondary">{s.text}</p>
-            <p className="mt-2 text-xs leading-relaxed text-text-muted">{s.why}</p>
+            <p className="mt-3 text-base font-semibold text-text-primary">{tx(s.title)}</p>
+            <p className="mt-1 text-sm text-text-secondary">{tx(s.text)}</p>
+            <p className="mt-2 text-xs leading-relaxed text-text-muted">{tx(s.why)}</p>
             <Link to={s.to} className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-accent hover:underline">
-              {s.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              {tx(s.cta)} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </li>
         ))}
       </ol>
-      <h2 id="guardrails-caption" className="pt-2 text-sm font-semibold text-text-muted">Standing guardrails</h2>
+      <h2 id="guardrails-caption" className="pt-2 text-sm font-semibold text-text-muted">{tx("Standing guardrails")}</h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-labelledby="guardrails-caption" data-testid="guardrails">
         {GUARDRAILS.map((g) => (
           <li key={g.title} className="flex items-start gap-3 rounded-2xl bg-surface-2 p-4">
             <g.icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-text-primary">{g.title}</p>
-              <p className="text-xs text-text-secondary">{g.text}</p>
+              <p className="text-sm font-semibold text-text-primary">{tx(g.title)}</p>
+              <p className="text-xs text-text-secondary">{tx(g.text)}</p>
             </div>
           </li>
         ))}

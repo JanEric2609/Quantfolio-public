@@ -45,6 +45,7 @@ from typing import Any, Callable, Sequence
 import numpy as np
 from sqlalchemy.orm import Session
 
+from app.foundation.lang import num, tr
 from app.foundation.models.entities import (
     AdvisorGraduationState,
     AdvisorStrategy,
@@ -236,9 +237,11 @@ def bayesian_panel(x: Sequence[float] | np.ndarray) -> dict[str, Any] | None:
         "posterior_mean": post_mean,
         "posterior_sd": math.sqrt(post_var),
         "quarter_kelly_weight": min(kelly, PROVEN_WEIGHT_MAX_PCT / 100.0),
-        "note": (
+        "note": tr(
             "The prior expects a small negative alpha; with a few years of daily data at this "
-            "tracking error the posterior barely moves, so the weight stays near 0 for years."
+            "tracking error the posterior barely moves, so the weight stays near 0 for years.",
+            "Die Vorannahme erwartet ein leicht negatives Alpha; mit wenigen Jahren Tagesdaten bei diesem "
+            "Tracking Error bewegt sich das Ergebnis kaum, deshalb bleibt das Gewicht jahrelang nahe 0.",
         ),
     }
 
@@ -292,29 +295,37 @@ def stage_for(prev: int, s: StageInputs) -> tuple[int, str, bool]:
 
 def _why_not(s: StageInputs) -> str:
     if s.vetoed:
-        return "owner veto"
+        return tr("owner veto", "Veto des Eigentümers")
     if s.days < TUITION_MIN_DAYS:
-        return f"{s.days} of {TUITION_MIN_DAYS} trading days of paired returns"
+        return tr(f"{s.days} of {TUITION_MIN_DAYS} trading days of paired returns",
+                  f"{s.days} von {TUITION_MIN_DAYS} Handelstagen mit Renditepaaren")
     if s.e_harm >= HARM_THRESHOLD:
-        return f"harm e-value {s.e_harm:.1f} >= {HARM_THRESHOLD:g}"
+        return tr(f"harm e-value {s.e_harm:.1f} >= {HARM_THRESHOLD:g}",
+                  f"Schadens-e-Wert {num(s.e_harm, '.1f')} >= {num(HARM_THRESHOLD, 'g')}")
     if s.null_band is not None and s.cum_x < -s.null_band:
-        return "cumulative excess below the 95 % null band"
+        return tr("cumulative excess below the 95 % null band",
+                  "aufsummierte Mehrrendite unter dem 95-%-Zufallsband")
     if s.brier is not None and s.brier > BRIER_VETO:
-        return f"calibration worse than a coin flip (Brier {s.brier:.3f})"
-    return "not eligible"
+        return tr(f"calibration worse than a coin flip (Brier {s.brier:.3f})",
+                  f"Kalibrierung schlechter als ein Münzwurf (Brier {num(s.brier, '.3f')})")
+    return tr("not eligible", "nicht berechtigt")
 
 
 def next_step(stage: int, s: StageInputs) -> str:
     """Plain sentence on what moves the candidate next."""
     if stage == 0:
         if s.days < TUITION_MIN_DAYS:
-            return f"Tuition needs {TUITION_MIN_DAYS - s.days} more trading days of paired returns, with no harm signal."
+            return tr(f"Tuition needs {TUITION_MIN_DAYS - s.days} more trading days of paired returns, with no harm signal.",
+                      f"Für die Stufe Lehrgeld fehlen noch {TUITION_MIN_DAYS - s.days} Handelstage mit Renditepaaren, ohne Schadenssignal.")
         return _why_not(s)
     if stage == 1:
-        return f"Earned needs the skill e-value at {s.earned_at:g} (now {s.e_skill:.2f})."
+        return tr(f"Earned needs the skill e-value at {s.earned_at:g} (now {s.e_skill:.2f}).",
+                  f"Für die Stufe Verdient muss der Könnens-e-Wert {num(s.earned_at, 'g')} erreichen (jetzt {num(s.e_skill, '.2f')}).")
     if stage == 2:
-        return f"Proven needs the skill e-value at {s.proven_at:g} (now {s.e_skill:.2f})."
-    return "Top stage. It stays while the skill e-value is above 1 and no harm or drawdown signal fires."
+        return tr(f"Proven needs the skill e-value at {s.proven_at:g} (now {s.e_skill:.2f}).",
+                  f"Für die Stufe Bewährt muss der Könnens-e-Wert {num(s.proven_at, 'g')} erreichen (jetzt {num(s.e_skill, '.2f')}).")
+    return tr("Top stage. It stays while the skill e-value is above 1 and no harm or drawdown signal fires.",
+              "Höchste Stufe. Sie bleibt, solange der Könnens-e-Wert über 1 liegt und kein Schadens- oder Rückgangssignal auslöst.")
 
 
 # --- Candidates -----------------------------------------------------------------

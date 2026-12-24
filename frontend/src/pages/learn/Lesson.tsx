@@ -4,12 +4,14 @@ import "katex/dist/katex.min.css";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { Card } from "../../components/ui/card";
+import { fill, useTx } from "../../lib/pageText";
 import { isDue, loadQuiz, recordAnswer, REVIEW_AFTER_DAYS, type QuizState } from "./quizSchedule";
 
 export interface SourceOut { name: string; file: string; line: number; source: string }
 
 /** The function that implements the idea, shown read-only with its file and line (allow-listed on the server). */
 function CodeBlock({ name }: { name: string }) {
+  const tx = useTx();
   const q = useQuery({
     queryKey: ["learn", "source", name],
     queryFn: () => api<SourceOut>(`/api/learn/source?name=${encodeURIComponent(name)}`),
@@ -18,10 +20,10 @@ function CodeBlock({ name }: { name: string }) {
   return (
     <details className="rounded-md border border-border p-3 text-sm" data-testid={`lesson-code-${name}`}>
       <summary className="cursor-pointer text-text-primary">
-        The code that does it
+        {tx("The code that does it")}
         {q.data ? <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">{q.data.file}:{q.data.line}</span> : null}
       </summary>
-      {q.isError ? <p className="mt-2 text-text-muted">The source could not be loaded.</p> : null}
+      {q.isError ? <p className="mt-2 text-text-muted">{tx("The source could not be loaded.")}</p> : null}
       {q.data ? <pre className="mt-2 overflow-x-auto rounded bg-surface-2 p-3 font-mono text-xs leading-relaxed text-text-primary">{q.data.source}</pre> : null}
     </details>
   );
@@ -64,17 +66,18 @@ export interface Quiz { question: string; options: string[]; correct: number; ex
 
 /** One question per lesson; it comes back 2 days, 1 week and 3 weeks after the first answer. */
 function QuizBox({ lessonId, quiz }: { lessonId: string; quiz: Quiz }) {
+  const tx = useTx();
   const [state, setState] = useState<QuizState>(loadQuiz);
   const [picked, setPicked] = useState<number | null>(null);
   const record = state[lessonId];
   const due = isDue(record, Date.now());
   if (!due && picked == null) {
     const next = record ? REVIEW_AFTER_DAYS[record.reviews] : null;
-    return <p className="text-xs text-text-muted" data-testid={`quiz-${lessonId}-waiting`}>Quiz answered. It comes back {next ? `${next} days after your first answer` : "no more"}.</p>;
+    return <p className="text-xs text-text-muted" data-testid={`quiz-${lessonId}-waiting`}>{next ? fill(tx("Quiz answered. It comes back {n} days after your first answer."), { n: next }) : tx("Quiz answered. It comes back no more.")}</p>;
   }
   return (
     <div className="space-y-2 rounded-md bg-surface-2 p-3 text-sm" data-testid={`quiz-${lessonId}`}>
-      <p className="font-medium text-text-primary">{record ? "Quiz again: " : "Quiz: "}{quiz.question}</p>
+      <p className="font-medium text-text-primary">{record ? tx("Quiz again:") : tx("Quiz:")} {quiz.question}</p>
       <div className="space-y-1">
         {quiz.options.map((o, i) => (
           <button
@@ -85,7 +88,7 @@ function QuizBox({ lessonId, quiz }: { lessonId: string; quiz: Quiz }) {
         ))}
       </div>
       {picked != null ? (
-        <p role="status" className="text-text-primary">{picked === quiz.correct ? "Right. " : "Not quite. "}{quiz.explanation}</p>
+        <p role="status" className="text-text-primary">{picked === quiz.correct ? tx("Right.") : tx("Not quite.")} {quiz.explanation}</p>
       ) : null}
     </div>
   );
@@ -96,10 +99,11 @@ export function Lesson({ id, title, misconception, idea, formula, tex, symbols, 
   id: string; title: string; misconception: string; idea: string; formula: string; tex?: string;
   symbols: Array<[string, string]>; sourceName: string; quiz: Quiz; children: ReactNode;
 }) {
+  const tx = useTx();
   return (
     <Card className="space-y-3 p-5" data-testid={`lesson-${id}`}>
       <h2 className="text-base font-semibold text-text-primary">{title}</h2>
-      <p className="text-xs text-warn">A common mistake: {misconception}</p>
+      <p className="text-xs text-warn">{tx("A common mistake:")} {misconception}</p>
       <p className="text-sm text-text-secondary">{idea}</p>
       <div className="rounded-md border border-border p-3">
         <Formula tex={tex} text={formula} />
@@ -112,8 +116,8 @@ export function Lesson({ id, title, misconception, idea, formula, tex, symbols, 
       <QuizBox lessonId={id} quiz={quiz} />
       {READINGS[id] ? (
         <p className="text-xs text-text-muted" data-testid={`lesson-reading-${id}`}>
-          Read further:{" "}
-          <a href={READINGS[id].url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{READINGS[id].label}</a>
+          {tx("Read further:")}{" "}
+          <a href={READINGS[id].url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{tx(READINGS[id].label)}</a>
         </p>
       ) : null}
     </Card>

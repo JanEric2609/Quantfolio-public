@@ -137,7 +137,7 @@ export function GraduationPage() {
             {["Paper", "Tuition", "10 %", "15 %"].map((step, i) => (
               <span key={step} className="flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden="true" className="text-text-muted">→</span>}
-                <span className="rounded-full border border-border px-2.5 py-0.5">{step}</span>
+                <span className="rounded-full border border-border px-2.5 py-0.5">{tx(step)}</span>
               </span>
             ))}
             <span className="ml-1 text-text-muted">{tx("of your book for stock picks. Advisory only.")}</span>

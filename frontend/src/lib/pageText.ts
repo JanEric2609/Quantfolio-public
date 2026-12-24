@@ -5,6 +5,7 @@ import { TEXT as PAGES } from "./de/pages";
 import { SETTINGS } from "./de/settings";
 import { TEMPLATES } from "./de/templates";
 import { TEXT as ADMIN } from "./de/admin";
+import { TEXT as LEARN } from "./de/learn";
 import { useUiStore } from "./store";
 
 /**
@@ -12,6 +13,7 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  ...LEARN,
   ...CORE,
   ...CORE2,
   ...PAGES,
@@ -41,6 +43,7 @@ export const DE: Record<string, string> = {
   "Tuition": "Lehrgeld",
   "Earned": "Verdient",
   "Proven": "Bewährt",
+  "and": "und",
   "{amount} investable": "{amount} anlegbar",
   "Trading 212 savings pot:": "Trading-212-Spartopf:",
   "(kept apart, not part of the investable cash)": "(getrennt gehalten, zählt nicht zum anlegbaren Geld)",
@@ -1153,6 +1156,12 @@ export const DE: Record<string, string> = {
   "At least 8 characters. They are signed out everywhere.": "Mindestens 8 Zeichen. Die Person wird überall abgemeldet.",
   "New password": "Neues Passwort",
   "Set password": "Passwort setzen",
+  "OK": "OK",
+  "Blocked": "Blockiert",
+  "{n} ok": "{n} in Ordnung",
+  "checked {when}": "geprüft {when}",
+  "{n} warning": "{n} Warnung(en)",
+  "{n} blocked": "{n} blockiert",
   "Delete {name}?": "{name} löschen?",
   "The account and all its data are removed. This cannot be undone.": "Das Konto und alle zugehörigen Daten werden entfernt. Das lässt sich nicht rückgängig machen.",
 };
