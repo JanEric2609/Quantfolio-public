@@ -103,6 +103,20 @@ body {
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
+/* WCAG 2.5.8: at least 24 px to hit for a small text control, without moving anything. */
+@layer components {
+  .tap-target { position: relative; }
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 .metric-grid {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }

@@ -59,7 +59,7 @@ function Block({ title, to, children }: { title: string; to: string; children: R
   return (
     <section aria-label={title} className="min-w-0 space-y-1.5">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-        <Link to={to} className="hover:text-accent hover:underline">{title}</Link>
+        <Link to={to} className="tap-target hover:text-accent hover:underline">{title}</Link>
       </h3>
       <div className="space-y-1 text-sm text-text-primary">{children}</div>
     </section>
@@ -104,7 +104,7 @@ function DiscoverBlock({ d }: { d: Spotlight["discover"] }) {
         <ul className="text-text-secondary">
           {(d.top_calls ?? []).map((c) => (
             <li key={c.symbol}>
-              <Link to={`/research/stocks/${encodeURIComponent(c.symbol)}`} className="font-medium text-text-primary hover:text-accent hover:underline">{c.symbol}</Link>
+              <Link to={`/research/stocks/${encodeURIComponent(c.symbol)}`} className="tap-target font-medium text-text-primary hover:text-accent hover:underline">{c.symbol}</Link>
               {" "}{tx("conviction")} {Math.round(c.conviction * 100)} %{c.move !== null ? `, ${fill(tx("{move} so far"), { move: signed(c.move) })}` : ""}
             </li>
           ))}

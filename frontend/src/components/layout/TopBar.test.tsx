@@ -30,9 +30,9 @@ describe("TopBar language switch", () => {
         </TooltipProvider>
       </QueryClientProvider>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Sprache auf Deutsch umstellen" }));
+    await userEvent.click(screen.getByRole("button", { name: "DE: Sprache auf Deutsch umstellen" }));
     expect(useUiStore.getState().lang).toBe("de");
     await waitFor(() => expect(calls.some((c) => c.path === "/api/me/preferences" && c.body?.includes('"de"'))).toBe(true));
-    expect(screen.getByRole("button", { name: "Switch language to English" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "EN: Switch language to English" })).toBeInTheDocument();
   });
 });

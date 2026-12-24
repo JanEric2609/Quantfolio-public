@@ -81,7 +81,9 @@ export function RegimeChip() {
     <Tooltip>
       <TooltipTrigger asChild>
         <button
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium leading-none ${colors.bg} ${colors.text} hover:opacity-80 transition-opacity`}
+          type="button"
+          aria-label={`${tx("Market state")}: ${tx(colors.label)}`}
+          className={`tap-target inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium leading-none ${colors.bg} ${colors.text} hover:opacity-80 transition-opacity`}
         >
           <RegimeDot style={colors} />
           {tx(colors.label)}

@@ -45,10 +45,11 @@ export function MarketIntelligenceView() {
     <div className="space-y-4">
       {/* Ticker input */}
       <div className="flex items-center gap-3">
-        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <label htmlFor="market-intel-ticker" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           {tx("Ticker")}
         </label>
         <input
+          id="market-intel-ticker"
           value={ticker}
           onChange={(e) => setTicker(e.target.value.toUpperCase())}
           className="w-24 rounded-md border border-line bg-surface px-2 py-1 text-xs font-mono uppercase text-text-text-primary"

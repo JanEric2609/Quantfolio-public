@@ -217,11 +217,19 @@ function ConfigRow({
         onClick={() => setExpanded((v) => !v)}
       >
         <TableCell className="w-8">
-          {expanded ? (
-            <ChevronDown className="w-4 h-4 text-text-muted" />
-          ) : (
-            <ChevronRight className="w-4 h-4 text-text-muted" />
-          )}
+          {/* The row toggles on click; this button is the same for the keyboard (its click reaches the row). */}
+          <button
+            type="button"
+            className="tap-target inline-flex"
+            aria-expanded={expanded}
+            aria-label={fill(tx("Show details for {name}"), { name: config.version_label })}
+          >
+            {expanded ? (
+              <ChevronDown className="w-4 h-4 text-text-muted" aria-hidden />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-text-muted" aria-hidden />
+            )}
+          </button>
         </TableCell>
         <TableCell className="font-medium">
           {config.version_label}
@@ -259,6 +267,7 @@ function ConfigRow({
                       size="sm"
                       className="h-6 px-2 text-xs"
                       disabled={isSyncing}
+                      aria-label={tx("Sync with the current code default")}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSync();
@@ -423,9 +432,9 @@ function PerturbDialog({
             </p>
           </div>
           <div className="space-y-2">
-            <Label>{tx("Config Type")}</Label>
+            <Label htmlFor="config-field-1">{tx("Config Type")}</Label>
             <Select value={configType} onValueChange={setConfigType}>
-              <SelectTrigger>
+              <SelectTrigger id="config-field-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -435,8 +444,8 @@ function PerturbDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>{tx("Number of Variants (1-20)")}</Label>
-            <Input
+            <Label htmlFor="config-field-2">{tx("Number of Variants (1-20)")}</Label>
+            <Input id="config-field-2"
               type="number"
               min={1}
               max={20}
@@ -550,9 +559,9 @@ function ManualAddDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>{tx("Config Type")}</Label>
+            <Label htmlFor="config-field-3">{tx("Config Type")}</Label>
             <Select value={configType} onValueChange={handleTypeChange}>
-              <SelectTrigger>
+              <SelectTrigger id="config-field-3">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -566,24 +575,24 @@ function ManualAddDialog({
             </p>
           </div>
           <div className="space-y-2">
-            <Label>{tx("Version Label (optional)")}</Label>
-            <Input
+            <Label htmlFor="config-field-4">{tx("Version Label (optional)")}</Label>
+            <Input id="config-field-4"
               placeholder={tx("e.g. v1.2-manual")}
               value={versionLabel}
               onChange={(e) => setVersionLabel(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>{tx("Description (optional)")}</Label>
-            <Input
+            <Label htmlFor="config-field-5">{tx("Description (optional)")}</Label>
+            <Input id="config-field-5"
               placeholder={tx("Brief description of this config")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>{tx("Config JSON")}</Label>
-            <Textarea
+            <Label htmlFor="config-field-6">{tx("Config JSON")}</Label>
+            <Textarea id="config-field-6"
               className={`font-mono text-xs min-h-[140px] ${jsonError ? "border-danger" : ""}`}
               value={configJson}
               onChange={(e) => {
@@ -626,8 +635,10 @@ function ReviewRow({
 
   return (
     <>
-      <div
-        className="flex items-center gap-4 px-4 py-3 cursor-pointer hover:bg-surface-2/50 transition-colors border-b border-border/50"
+      <button
+        type="button"
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-4 px-4 py-3 text-left cursor-pointer hover:bg-surface-2/50 transition-colors border-b border-border/50"
         onClick={() => setExpanded((v) => !v)}
       >
         <div className="w-5">
@@ -654,7 +665,7 @@ function ReviewRow({
         ) : (
           <span className="text-xs text-text-muted">—</span>
         )}
-      </div>
+      </button>
       {expanded && (
         <div className="px-4 py-3 bg-surface-2/30 border-b border-border/50 space-y-2">
           <p className="text-xs text-text-muted">{fill(tx("Champion ID: {champion_id}"), { champion_id: review.champion_id })}</p>
@@ -783,9 +794,9 @@ export function ConfigsTab() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-text-muted" />
-            <h3 className="text-sm font-semibold text-text-primary">
+            <h2 className="text-sm font-semibold text-text-primary">
               {tx("Configurations")}
-            </h3>
+            </h2>
             <Badge variant="secondary" className="text-xs">
               {configs.length}
             </Badge>
@@ -809,7 +820,7 @@ export function ConfigsTab() {
           <div className="rounded-full bg-surface-2 p-3">
             <SlidersHorizontal size={24} className="text-text-muted" />
           </div>
-          <h3 className="text-sm font-semibold text-text-primary">{tx("No Configurations")}</h3>
+          <h2 className="text-sm font-semibold text-text-primary">{tx("No Configurations")}</h2>
           <p className="text-sm text-text-muted max-w-sm leading-relaxed">
             {tx("Generate perturbations or manually add a config to get started.")}
           </p>
@@ -860,7 +871,7 @@ export function ConfigsTab() {
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-sm font-semibold">{tx("Review History")}</CardTitle>
+              <CardTitle as="h2" className="text-sm font-semibold">{tx("Review History")}</CardTitle>
               <p className="text-xs text-text-muted mt-0.5">
                 {tx("A challenger is promoted only once the champion has ≥30 resolved predictions and the challenger clears it on a significance-corrected score and calibration.")}
               </p>

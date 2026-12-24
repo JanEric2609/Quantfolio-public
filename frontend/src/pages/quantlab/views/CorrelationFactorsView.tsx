@@ -105,6 +105,7 @@ export function CorrelationFactorsView() {
                   {(["a", "b"] as const).map((side, index) => (
                     <select
                       key={side}
+                      aria-label={index ? tx("Second asset") : tx("First asset")}
                       value={pair[index]}
                       onChange={(event) =>
                         setPair((old) =>

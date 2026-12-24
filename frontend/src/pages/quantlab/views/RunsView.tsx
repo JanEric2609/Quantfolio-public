@@ -106,7 +106,8 @@ export function RunsView() {
                     </Badge>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="font-medium text-text-primary">{run.title}</div>
+                    {/* The row opens on click; this button is the same for the keyboard (its click reaches the row). */}
+                    <button type="button" className="tap-target text-left font-medium text-text-primary">{run.title}</button>
                     <div className="text-[11px] capitalize text-text-muted">{run.subtitle}</div>
                   </td>
                   <td className="px-3 py-2">

@@ -21,7 +21,7 @@ export function EmptyState({
     <Card className="flex flex-col items-center justify-center py-12 text-center">
       <CardContent>
         <Icon className="mx-auto h-12 w-12 text-text-muted" />
-        <h3 className="mt-4 text-lg font-display font-semibold">{title}</h3>
+        <h2 className="mt-4 text-lg font-display font-semibold">{title}</h2>
         {description && (
           <p className="mt-2 text-sm text-text-secondary">{description}</p>
         )}

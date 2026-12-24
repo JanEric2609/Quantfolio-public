@@ -29,7 +29,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
               <p className="text-sm font-medium text-text-primary">{item.title}</p>
               <p className="text-sm text-text-secondary">{item.detail}</p>
             </div>
-            <Link to={item.href} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
+            <Link to={item.href} className="tap-target inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
               {item.action} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </li>

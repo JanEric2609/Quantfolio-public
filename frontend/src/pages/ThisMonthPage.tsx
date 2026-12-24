@@ -94,7 +94,7 @@ export function ThisMonthPage() {
           <div className="text-4xl font-semibold tabular-nums text-text-primary" data-testid="month-amount">
             {formatCurrency(data.contribution_eur, "EUR")}
           </div>
-          <CardTitle className="text-lg font-medium leading-snug text-text-secondary">{lang === "de" ? (data.headline_de ?? data.headline) : data.headline}</CardTitle>
+          <CardTitle as="h2" className="text-lg font-medium leading-snug text-text-secondary">{lang === "de" ? (data.headline_de ?? data.headline) : data.headline}</CardTitle>
           {where.length > 0 && (
             <p className="text-sm text-text-secondary" data-testid="month-where">
               {where.map(([broker, eur], i) => (
@@ -127,7 +127,7 @@ export function ThisMonthPage() {
             {notes.slice(0, 1).map((n) => <NoteLine key={n} text={n} />)}
             {notes.length > 1 && (
               <details className="group" data-testid="month-more-notes">
-                <summary className="cursor-pointer text-sm text-accent">
+                <summary className="tap-target cursor-pointer text-sm text-accent">
                   {fill(tx(notes.length === 2 ? "{n} more note" : "{n} more notes"), { n: notes.length - 1 })}
                 </summary>
                 <div className="mt-2 space-y-2">{notes.slice(1).map((n) => <NoteLine key={n} text={n} />)}</div>
@@ -147,10 +147,10 @@ export function ThisMonthPage() {
       {sleeves.length > 0 && (
         <Card data-testid="month-plan-vs-target">
           <CardHeader>
-            <CardTitle className="text-base">{tx("Your plan vs target")}</CardTitle>
+            <CardTitle as="h2" className="text-base">{tx("Your plan vs target")}</CardTitle>
             <CardDescription>
               {tx("Bar: today's share. Tick: target. Faint band: cap.")}{" "}
-              <Link to="/portfolio/risk" className="text-accent hover:underline">{tx("What the book is exposed to")}</Link>
+              <Link to="/portfolio/risk" className="tap-target text-accent underline underline-offset-2">{tx("What the book is exposed to")}</Link>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -178,7 +178,7 @@ export function ThisMonthPage() {
             })
           : tx("0 % (needs: a candidate past the paper stage)")}
         {" · "}
-        <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
+        <Link to="/evidence" className="tap-target text-accent underline underline-offset-2">{tx("Evidence")}</Link>
       </p>
 
       {/* Everything else, collapsed. */}
@@ -226,9 +226,9 @@ export function ThisMonthPage() {
               </p>
             )}
             <p>
-              <Link to="/learn" className="text-accent underline-offset-2 hover:underline">{tx("How this works")}</Link>
+              <Link to="/learn" className="tap-target text-accent underline underline-offset-2">{tx("How this works")}</Link>
               {" · "}
-              <Link to="/evidence" className="text-accent underline-offset-2 hover:underline">{tx("Evidence")}</Link>
+              <Link to="/evidence" className="tap-target text-accent underline underline-offset-2">{tx("Evidence")}</Link>
               {data.holdings_synced_at ? ` · ${fill(tx("Holdings as of {when}"), { when: formatDateTime(data.holdings_synced_at) })}` : ""}. {tx("Not investment advice.")}
             </p>
           </div>

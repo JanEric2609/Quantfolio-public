@@ -215,4 +215,10 @@ export const TEXT: Record<string, string> = {
   "Bear: falling prices with high volatility. Discover pauses new picks until the state changes.": "Fallend: fallende Kurse bei hoher Schwankung. Discover pausiert neue Tipps, bis sich die Lage ändert.",
   "Sideways: no clear direction. Discover runs as usual.": "Seitwärts: keine klare Richtung. Discover läuft wie gewohnt.",
   "Unknown: the jump model has no recent classification. Nothing is guessed; Discover runs as usual.": "Unbekannt: Das Sprungmodell hat keine aktuelle Einordnung. Es wird nichts geraten; Discover läuft wie gewohnt.",
+  "Sync with the current code default": "Mit der aktuellen Vorgabe im Code abgleichen",
+  "Show details for {name}": "Details zu {name} anzeigen",
+  "Focus description": "Beschreibung des Schwerpunkts",
+  "Analysis focus": "Schwerpunkt der Analyse",
+  "First asset": "Erster Wert",
+  "Second asset": "Zweiter Wert",
 };

@@ -29,7 +29,7 @@ describe("RegimeChip", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole("button", { name: "Sideways" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Market state: Sideways" })).toBeInTheDocument();
   });
 
   it("keeps the colours of the known labels", () => {

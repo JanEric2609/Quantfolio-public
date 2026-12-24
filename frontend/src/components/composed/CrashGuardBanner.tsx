@@ -98,7 +98,7 @@ export function CrashGuardCard({ data }: { data: CrashGuardState }) {
 
       {past.length ? (
         <details className="group">
-          <summary className="cursor-pointer text-text-secondary hover:text-text-primary">
+          <summary className="tap-target cursor-pointer text-text-secondary hover:text-text-primary">
             {fill(tx("Earlier falls of 10 % or more since {year} ({n})"), { year: market.history_start?.slice(0, 4) ?? tx("the start of the data"), n: past.length })}
           </summary>
           <div className="mt-2 overflow-x-auto">
