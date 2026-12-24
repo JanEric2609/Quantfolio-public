@@ -1,6 +1,6 @@
 import { ScatterChart } from "../../../components/charts/ScatterChart";
 import { formatNumber } from "../../../lib/format";
-import { useTx } from "../../../lib/pageText";
+import { fill, useTx } from "../../../lib/pageText";
 
 const pct = (v: number) => `${formatNumber((v * 100), { digits: 1 })} %`;
 
@@ -28,9 +28,9 @@ export function RegressionScatter({ data = [], benchmark }: { data?: [number, nu
     <ScatterChart
       ariaLabel={tx("Daily returns of the portfolio against the benchmark")}
       className="h-72"
-      series={[{ name: "Trading days", data }]}
-      regression={line ? { ...line, name: `Fit: slope ${formatNumber(line.slope, { digits: 2 })} (beta)` } : undefined}
-      xName={`${benchmark ?? "Benchmark"} daily return (EUR)`}
+      series={[{ name: tx("Trading days"), data }]}
+      regression={line ? { ...line, name: fill(tx("Fit: slope {slope} (beta)"), { slope: formatNumber(line.slope, { digits: 2 }) }) } : undefined}
+      xName={fill(tx("{benchmark} daily return (EUR)"), { benchmark: benchmark || tx("Benchmark") })}
       yName={tx("Portfolio daily return (EUR)")}
       xFormat={pct}
       yFormat={pct}

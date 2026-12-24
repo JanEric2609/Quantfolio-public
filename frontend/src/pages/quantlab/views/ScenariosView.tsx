@@ -201,7 +201,6 @@ export function ScenariosView() {
                 ...(g ? [{ name: "Goal", data: fan.map(() => g.goal_eur), color: "#f59e0b", dashed: true }] : []),
               ]}
               xName={tx("Years from now")}
-              yName={tx("€ (today's money)")}
               yFormat={(v) => eur(v)}
             />
           )}

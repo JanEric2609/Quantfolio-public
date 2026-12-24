@@ -78,11 +78,11 @@ export function Dashboard() {
     <div className="space-y-6">
       {/* One instance only (DkbSyncButton owns the sync session): beside the title from sm up,
           a full-width block under it on a phone, where the header row has no room for it. */}
-      <PageHeader title={txt("Overview")} actions={isPhone ? undefined : <div className="flex items-center gap-3"><RegimeBadge /><DkbSyncButton showState /></div>} />
+      <PageHeader title={txt("Overview")} actions={isPhone ? undefined : <div className="flex items-center gap-3"><RegimeBadge /><DkbSyncButton showState showTestPid={false} /></div>} />
       {isPhone && (
         <div className="flex flex-col gap-3">
           <RegimeBadge />
-          <DkbSyncButton showState />
+          <DkbSyncButton showState showTestPid={false} />
         </div>
       )}
       {/* Scalable and Trading 212 sync without a TAN; each renders nothing while its connection is off. */}
@@ -110,6 +110,8 @@ export function Dashboard() {
         <CardContent>
           {history.isLoading ? (
             <Skeleton className="h-[260px] w-full sm:h-[360px]" />
+          ) : snapshots.length < 2 && !history.isError ? (
+            <p className="py-8 text-center text-sm text-text-muted">{txt("The chart starts once there are two days of values.")}</p>
           ) : (
             <LineChart
               height={360}

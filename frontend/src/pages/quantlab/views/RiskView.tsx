@@ -1,5 +1,5 @@
 import { useTx, fill } from "../../../lib/pageText";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { RegressionScatter } from "../components/RegressionScatter";
 import { ReturnHistogram } from "../components/ReturnHistogram";
 import { RollingBetaChart } from "../components/RollingBetaChart";
@@ -36,10 +36,10 @@ export function RiskView() {
   const short = risk.insufficient_history === true;
   const shortSample = !short && risk.short_history === true;
   const shortHint = short
-    ? `${risk.samples ?? 0} days; 60 are needed`
-    : shortSample ? `${risk.samples ?? 0} days, short sample` : undefined;
+    ? fill(tx("{n} days; 60 are needed"), { n: risk.samples ?? 0 })
+    : shortSample ? fill(tx("{n} days, short sample"), { n: risk.samples ?? 0 }) : undefined;
   const sharpeHint = shortSample && risk.sharpe_se != null
-    ? `${risk.samples ?? 0} days, ± ${formatNumber(risk.sharpe_se, { digits: 1 })} (1 s.e.)`
+    ? fill(tx("{n} days, ± {se} (1 s.e.)"), { n: risk.samples ?? 0, se: formatNumber(risk.sharpe_se, { digits: 1 }) })
     : shortHint;
   const benchDays = risk.benchmark_samples ?? 0;
   const noBench = riskQuery.data?.available && diag.benchmark_available === false;
@@ -68,12 +68,22 @@ export function RiskView() {
     },
     {
       label: tx("Alpha (yearly)"), value: pct(risk.alpha), metricKey: "alpha", metricValue: risk.alpha ?? undefined,
-      hint: alphaT != null ? `t = ${formatNumber(alphaT, { digits: 2 })}${Math.abs(alphaT) < 2 ? ", not significant" : ""}` : undefined,
+      hint: alphaT != null ? `t = ${formatNumber(alphaT, { digits: 2 })}${Math.abs(alphaT) < 2 ? tx(", not significant") : ""}` : undefined,
     },
     { label: "R²", value: num(risk.r_squared), metricKey: "r_squared", metricValue: risk.r_squared ?? undefined },
     { label: tx("Tracking error"), value: pct(risk.tracking_error), metricKey: "tracking_error", metricValue: risk.tracking_error ?? undefined },
     { label: tx("Calmar"), value: short ? "—" : num(risk.calmar), metricKey: "calmar", metricValue: short ? undefined : risk.calmar, hint: shortHint },
   ];
+
+  // Without a priced book every tile is a dash and every chart is blank: say why once instead.
+  if (riskQuery.data?.available === false) {
+    return (
+      <div className="space-y-2 rounded-md bg-surface p-4 text-sm text-text-secondary" data-testid="risk-empty">
+        <p>{tx("No risk figures yet: they need your holdings and their price history.")}</p>
+        <Link to="/portfolio/holdings" className="tap-target inline-block text-accent underline underline-offset-2">{tx("Check your holdings")}</Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-0">
@@ -87,8 +97,10 @@ export function RiskView() {
         )}
         {riskQuery.data?.available && diag.partial_data && (
           <div className="rounded-md border border-warn/30 bg-warn/10 p-3 text-xs text-warn">
-            {tx("Partial portfolio data: some holdings have no price history. Risk uses")}{" "}
-            {diag.priced_assets?.length ?? 0} of {(diag.priced_assets?.length ?? 0) + (diag.missing_history?.length ?? 0)} lines.
+            {fill(tx("Partial portfolio data: some holdings have no price history. Risk uses {n} of {total} lines."), {
+              n: diag.priced_assets?.length ?? 0,
+              total: (diag.priced_assets?.length ?? 0) + (diag.missing_history?.length ?? 0),
+            })}
           </div>
         )}
         {riskQuery.data?.available && (diag.missing_fx?.length ?? 0) > 0 && (

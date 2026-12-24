@@ -273,7 +273,7 @@ def _card(db, strategy: str, passed: bool, run_id: str = "run-1", region: str = 
 def test_tilt_stays_locked_until_the_study_has_run():
     state = evidence_state(_memory_db())
     assert state["tilt_unlocked"] is False
-    assert "python -m app.lab.factor_premia" in state["tilt_reason"]
+    assert "tested on world data yet" in state["tilt_reason"]
 
 
 def test_only_world_evidence_gates_the_tilt():

@@ -14,7 +14,7 @@ export function Details({ title, summary, children }: { title: string; summary?:
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-text-primary">
         <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />
         {title}
-        {summary && <span className="ml-auto min-w-0 truncate text-xs font-normal text-text-secondary">{summary}</span>}
+        {summary && <span className="ml-auto min-w-0 text-right text-xs font-normal text-text-secondary">{summary}</span>}
       </summary>
       <div className="space-y-3 border-t border-border p-4">{children}</div>
     </details>

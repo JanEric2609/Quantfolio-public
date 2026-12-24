@@ -83,7 +83,8 @@ describe("ThisMonthPage", () => {
     expect(document.querySelectorAll("h1").length).toBe(1);
     const sleeves = screen.getByTestId("month-plan-vs-target");
     expect(sleeves.closest("details")).toBeNull();
-    expect(screen.getByTestId("month-picks-row")).toHaveTextContent("Stock picks");
+    // The sleeve row already explains stock picks; the extra line waits for a ladder stage.
+    expect(screen.queryByTestId("month-picks-row")).toBeNull();
   });
 
   it("shows the no-change headline, the savings-plan action and all three sleeves", async () => {
