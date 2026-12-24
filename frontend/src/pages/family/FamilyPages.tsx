@@ -43,7 +43,7 @@ export function FamilyOverview() {
   if (wealth.isError || !wealth.data) return <p role="alert">{t("failed")}</p>;
   const total = wealth.data.total_value;
   const cash = wealth.data.cash_value ?? 0;
-  const invested = costBasis(wealth.data.positions ?? [], holdings.data ?? []);
+  const invested = costBasis(wealth.data.positions ?? [], holdings.data ?? [], wealth.data.uncounted_positions);
   const gain = invested === null ? null : (wealth.data.security_value ?? total) - invested;
   const empty = (wealth.data.positions ?? []).length === 0 && cash <= 0;
   return (
@@ -130,16 +130,17 @@ export function FamilyHoldings() {
     await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
     await queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
   };
-  const fromBank = new Set((wealth.data?.positions ?? []).filter(isSynced).map((p) => p.isin).filter(Boolean));
+  const rows = [...(wealth.data?.positions ?? []), ...(wealth.data?.uncounted_positions ?? [])];
+  const twins = new Set((wealth.data?.uncounted_positions ?? []).map((p) => p.id));
   return (
     <>
       <Title>{t("navHoldings")}</Title>
-      {wealth.isLoading ? <Loading /> : (wealth.data?.positions ?? []).length === 0 ? (
+      {wealth.isLoading ? <Loading /> : rows.length === 0 ? (
         <p className="text-text-secondary">{t("emptyHoldings")}</p>
       ) : (
         <Card>
           <CardContent className="divide-y divide-border p-0">
-            {wealth.data?.positions.map((p) => (
+            {rows.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{p.name ?? p.symbol}</p>
@@ -147,7 +148,7 @@ export function FamilyHoldings() {
                     {t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}
                     {isSynced(p) && p.broker ? ` · ${p.broker}` : ""}
                   </p>
-                  {!isSynced(p) && p.isin && fromBank.has(p.isin) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
+                  {twins.has(p.id) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="tabular-nums">{formatCurrency(p.current_value)}</span>

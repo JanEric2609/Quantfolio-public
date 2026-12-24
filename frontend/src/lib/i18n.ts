@@ -82,7 +82,7 @@ const TEXT = {
   save: { de: "Speichern", en: "Save" },
   add: { de: "Hinzufügen", en: "Add" },
   remove: { de: "Entfernen", en: "Remove" },
-  alsoFromBank: { de: "Diese Anlage kommt auch von Ihrer Bank. Ist es dieselbe, entfernen Sie diesen Eintrag, sonst zählt sie doppelt.", en: "Your bank reports this investment too. If it is the same one, remove this entry, or it counts twice." },
+  alsoFromBank: { de: "Diese Anlage kommt auch von Ihrer Bank. Wir zählen sie nur einmal, mit dem Wert der Bank. Sie können diesen Eintrag entfernen.", en: "Your bank reports this investment too. It counts once, at the bank's value. You can remove this entry." },
   cancel: { de: "Abbrechen", en: "Cancel" },
   next: { de: "Weiter", en: "Next" },
   back: { de: "Zurück", en: "Back" },
