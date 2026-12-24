@@ -238,25 +238,28 @@ def _history_rows(
         start=datetime.combine(cutoff, datetime.min.time()),
     )
     if bars:
-        # Vintage check (audit F16/F21): stale iff the NEWEST bar is older than
-        # history_stale_days. All rows in one call share the flag. This is a
-        # data-vintage concept — deliberately NOT the PriceCache fetch-recency
-        # TTL (_is_fresh/HISTORY_TTL) used below; do not "align" them.
-        newest_ts = _to_utc(_bar_ts(bars[-1][0]))  # rows come oldest first
-        is_stale = datetime.now(UTC) - newest_ts > timedelta(days=_history_stale_days(db))
-        return [
-            {
-                "date": _bar_ts(ts).date(),
-                "open": float(open_) if open_ is not None else None,
-                "high": float(high) if high is not None else None,
-                "low": float(low) if low is not None else None,
-                "close": float(close),
-                "volume": float(volume) if volume is not None else None,
-                "source": provider or "bar_prices",
-                "stale": is_stale,
-            }
-            for ts, open_, high, low, close, volume, _currency, provider in bars
-        ]
+        try:
+            # Vintage check (audit F16/F21): stale iff the NEWEST bar is older than
+            # history_stale_days. All rows in one call share the flag. This is a
+            # data-vintage concept — deliberately NOT the PriceCache fetch-recency
+            # TTL (_is_fresh/HISTORY_TTL) used below; do not "align" them.
+            newest_ts = _to_utc(_bar_ts(bars[-1][0]))  # rows come oldest first
+            is_stale = datetime.now(UTC) - newest_ts > timedelta(days=_history_stale_days(db))
+            return [
+                {
+                    "date": _bar_ts(ts).date(),
+                    "open": float(open_) if open_ is not None else None,
+                    "high": float(high) if high is not None else None,
+                    "low": float(low) if low is not None else None,
+                    "close": float(close),
+                    "volume": float(volume) if volume is not None else None,
+                    "source": provider or "bar_prices",
+                    "stale": is_stale,
+                }
+                for ts, open_, high, low, close, volume, _currency, provider in bars
+            ]
+        except (ValueError, TypeError) as exc:  # an unreadable stored row: fall back to the price cache
+            logger.error("history: unreadable bars for %s: %s", ticker, exc)
 
     # Fetch-recency TTL for cached quotes — measures when we last FETCHED, not
     # how old the price vintage is (the bar branch above owns vintage).

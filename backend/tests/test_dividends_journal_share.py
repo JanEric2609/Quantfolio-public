@@ -262,3 +262,15 @@ def test_a_provider_that_does_not_answer_in_time_is_unreadable_and_not_waited_fo
         assert dc.dividend_calendar(db, user.id, today=TODAY)["unreadable"] == ["SAP.DE"]
     finally:
         release.set()
+
+
+def test_a_provider_setup_that_fails_leaves_the_payers_unreadable(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    dc.clear_cache()
+
+    def broken(_db):
+        raise RuntimeError("secret unreadable")
+
+    monkeypatch.setattr(dc.market, "build_provider_registry", broken)
+    assert dc.dividend_calendar(db, user.id, today=TODAY)["unreadable"] == ["SAP.DE"]

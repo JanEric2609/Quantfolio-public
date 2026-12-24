@@ -59,7 +59,11 @@ def _histories(db: Session, tickers: list[str], start: date) -> dict[str, list[d
     if not missing:
         return out
     # Built here: the worker threads must not touch the request's database session.
-    registry = market.build_provider_registry(db)
+    try:
+        registry = market.build_provider_registry(db)
+    except Exception as exc:  # noqa: BLE001 - a settings or secret read error leaves them unreadable, not a 500
+        logger.warning("dividend calendar: no provider registry: %s", exc)
+        return out
 
     def read(ticker: str) -> list[dict[str, Any]]:
         rows = market.dividend_history(db, ticker, start, strict=True, registry=registry)
