@@ -1,6 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { EChart, type EChartProps } from "./EChart";
 import { formatNumber } from "../../lib/format";
+import { useIsPhone } from "../../hooks/useMediaQuery";
 
 export interface DonutSlice { name: string; value: number; }
 
@@ -23,6 +24,8 @@ export function groupSlices(slices: DonutSlice[], maxSlices: number): DonutSlice
 }
 
 export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend = true, ...rest }: DonutChartProps) {
+  // A phone is too narrow for ring and legend side by side: the legend goes underneath.
+  const stacked = useIsPhone() && showLegend;
   const data = groupSlices(slices, maxSlices);
   const total = data.reduce((sum, s) => sum + s.value, 0) || 1;
   const pct = (v: number) => `${formatNumber((v / total) * 100, { digits: v / total < 0.01 ? 1 : 0 })} %`;
@@ -35,15 +38,13 @@ export function DonutChart({ slices, innerRadius = 50, maxSlices = 8, showLegend
     legend: showLegend ? {
       type: "scroll" as const,
       orient: "vertical" as const,
-      right: 0,
-      top: "middle",
-      width: "45%",
+      ...(stacked ? { left: "center", top: "64%", bottom: 0 } : { right: 0, top: "middle", width: "45%" }),
       formatter: (name: string) => `${name}  ${pct(byName.get(name) ?? 0)}`,
     } : { show: false },
     series: [{
       type: "pie" as const,
-      center: [showLegend ? "28%" : "50%", "50%"],
-      radius: [`${innerRadius}%`, "75%"],
+      center: stacked ? ["50%", "31%"] : [showLegend ? "28%" : "50%", "50%"],
+      radius: stacked ? [`${innerRadius * 0.75}%`, "58%"] : [`${innerRadius}%`, "75%"],
       avoidLabelOverlap: true,
       itemStyle: { borderRadius: 4 },
       label: { show: false },
