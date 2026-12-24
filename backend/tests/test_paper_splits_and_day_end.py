@@ -207,6 +207,67 @@ def test_dividends_and_a_past_snapshot_count_older_trades_in_todays_shares():
     assert held[0]["quantity"] == pytest.approx(100) and held[0]["market_value"] == pytest.approx(1100)
 
 
+def test_shares_bought_at_the_new_price_before_the_split_was_booked_are_not_multiplied():
+    db = full_db()
+    opened, ex = TODAY - timedelta(days=20), TODAY - timedelta(days=1)
+    p = _book(db, cash="0")
+    # Seeded with 10 old shares at 100 (no buy trade), then 20 new ones at 11 after the series was re-pulled.
+    _hold(db, p, "SPLT", "30", "40.666667", opened)
+    _trade(db, p, "SPLT", "buy", "20", "11", _at(TODAY, 0))
+    _bars(db, "SPLT", {opened: 10.0, ex: 11.0})
+    assert apply_splits(db, p.id, fetch=_splits({ex: 10.0}))
+    h = db.query(PaperHolding).one()
+    assert float(h.quantity) == 120  # 10 x 10 + 20
+    assert float(h.quantity * h.avg_buy_price) == pytest.approx(1220, abs=0.01)  # what it cost has not changed
+    before = get_holdings(db, p.id, as_of=TODAY - timedelta(days=1))
+    assert before[0]["quantity"] == pytest.approx(100) and before[0]["avg_buy_price"] == pytest.approx(10, abs=0.001)
+
+
+def test_shares_bought_at_the_old_price_on_the_ex_date_are_multiplied():
+    db = full_db()
+    opened, ex = TODAY - timedelta(days=20), TODAY - timedelta(days=1)
+    p = _book(db, cash="0")
+    _hold(db, p, "SPLT", "15", "100", opened)
+    _trade(db, p, "SPLT", "buy", "5", "109", _at(ex, 9))  # before the open, at the evening's close
+    _bars(db, "SPLT", {opened: 10.0, ex: 11.0})
+    assert apply_splits(db, p.id, fetch=_splits({ex: 10.0}))
+    assert float(db.query(PaperHolding).one().quantity) == 150
+    trade = db.query(PaperTrade).one()  # restated, so that a rebuilt day before it is right as well
+    assert float(trade.quantity) == 50 and float(trade.price) == pytest.approx(10.9) and float(trade.value) == 545
+    assert get_holdings(db, p.id, as_of=ex - timedelta(days=1))[0]["quantity"] == pytest.approx(100)
+
+
+def test_shares_sold_at_the_new_price_before_the_split_was_booked_are_new_shares():
+    db = full_db()
+    opened, ex = TODAY - timedelta(days=20), TODAY - timedelta(days=1)
+    p = _book(db, cash="0")
+    _hold(db, p, "SPLT", "6", "100", opened)  # 10 held, 4 sold after the re-pull
+    _trade(db, p, "SPLT", "sell", "4", "11", _at(TODAY, 0), avg_cost=Decimal("100"))
+    _bars(db, "SPLT", {opened: 10.0, ex: 11.0})
+    assert apply_splits(db, p.id, fetch=_splits({ex: 10.0}))
+    assert float(db.query(PaperHolding).one().quantity) == 96
+
+
+def test_a_seeded_holding_goes_through_two_splits():
+    db = full_db()
+    opened, first, second = (TODAY - timedelta(days=n) for n in (20, 10, 1))
+    p = _book(db, cash="0")
+    _hold(db, p, "TWO", "10", "120", opened)
+    _bars(db, "TWO", {opened: 60.0})
+    assert apply_splits(db, p.id, fetch=_splits({first: 2.0}))
+    _bars(db, "TWO", {opened: 20.0})
+    assert [e["factor"] for e in apply_splits(db, p.id, fetch=_splits({first: 2.0, second: 3.0}))] == [3.0]
+    h = db.query(PaperHolding).one()
+    assert float(h.quantity) == 60 and float(h.avg_buy_price) == pytest.approx(20)
+
+
+def test_the_split_guard_finds_the_bars_of_a_us_suffixed_ticker():
+    db = full_db()
+    _bars(db, "SPLT", {TODAY - timedelta(days=1): 110.0})
+    with patch(QUOTE, return_value={"price": 11.0, "currency": "EUR"}):
+        assert paper_quote_eur(db, "SPLT.US")["stale"] is True
+
+
 def test_every_book_is_checked_and_each_symbol_asked_for_once():
     db = full_db()
     opened = TODAY - timedelta(days=20)

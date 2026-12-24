@@ -2,8 +2,9 @@
 
 :func:`app.foundation.live_positions.combined_positions` knows only what a bank or broker reports. A view of the book's
 risk that stops there reads "nothing to show" for someone who enters their holdings by hand, and too little for a mixed
-book, while net worth and dividends count both. A broker position with a hand-entered twin still waiting for the owner's
-review is counted once, as the typed-in one, exactly as net worth does.
+book, while net worth and dividends count both. A holding typed in that a bank or broker reports too is taken for the
+same shares and counted once, at the reported figure, unless the owner said to keep both. (Net worth still adds a
+typed-in twin of a DKB position; the member page asks to remove it.)
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from app.foundation.live_positions import (
     CombinedPosition,
     asset_type_for,
     combined_positions,
-    live_positions,
+    kept_beside_manual,
     manual_holdings_filter,
 )
 from app.foundation.models.entities import Holding, Portfolio
@@ -53,7 +54,7 @@ def _kind(db: Session, isin: str | None, ticker: str | None, name: str | None, s
 def whole_book(db: Session, user_id: str) -> list[BookLine]:
     """Every security of *user_id* worth something, in euros at market."""
     lines: dict[str, BookLine] = {}
-    for p in combined_positions(db, user_id):
+    for p in combined_positions(db, user_id, include_unreconciled=True):
         if p.value > 0:
             lines[p.key] = BookLine(
                 **{name: getattr(p, name) for name in CombinedPosition.__dataclass_fields__},
@@ -67,14 +68,15 @@ def whole_book(db: Session, user_id: str) -> list[BookLine]:
     )
     if not typed_in:
         return list(lines.values())
-    # A holding typed in with an ISIN only takes the listing of its synced twin.
-    listings = {p.isin: p.ticker for p in live_positions(db, user_id, include_unreconciled=True) if p.isin and p.ticker}
+    reported = {name: line for line in lines.values() for name in (line.isin, (line.ticker or "").upper()) if name}
+    keep_both = kept_beside_manual(db, user_id)
     for h in typed_in:
         value, quantity = Decimal(str(holding_market_value(db, h))), Decimal(h.quantity or 0)
         isin = (h.isin or "").upper()
-        ticker = h.ticker or listings.get(isin)
-        key = isin or (ticker or "").upper()
-        if value <= 0 or quantity <= 0 or not key:
+        twin = reported.get(isin or (h.ticker or "").upper())
+        ticker = h.ticker or (twin.ticker if twin else None)
+        key = twin.key if twin else isin or (ticker or "").upper()
+        if value <= 0 or quantity <= 0 or not key or (twin and twin.isin not in keep_both):
             continue
         same = lines.get(key)
         if same is not None:

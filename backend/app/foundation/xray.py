@@ -97,7 +97,7 @@ def book_xray(db: Session, user_id: str) -> dict[str, Any]:
             ctry[UNCLASSIFIED] += v
             sect[UNCLASSIFIED] += v
             continue
-        is_fund = target is not None or kind in ("etf", "fund")
+        is_fund = target is not None or p.is_fund
         listing = resolve_currency(db, p.ticker) if p.ticker else "EUR"
         exposure = holding_currency_exposure(
             db, isin=p.isin, asset_type="etf" if is_fund else "stock", listing_currency=listing)

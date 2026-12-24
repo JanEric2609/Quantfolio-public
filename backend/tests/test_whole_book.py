@@ -1,8 +1,10 @@
 """The risk views read the whole book: synced positions and the holdings typed in by hand."""
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -25,7 +27,7 @@ from app.foundation.scenario_stress import book_stress
 from app.foundation.whole_book import whole_book
 from app.foundation.xray import UNCLASSIFIED, book_xray
 
-WORLD, SHARE = "IE00B4L5Y983", "DE0007164600"
+WORLD, SHARE, BONDS = "IE00B4L5Y983", "DE0007164600", "IE00BDBRDM35"
 
 
 def _user(db) -> tuple[User, Portfolio]:
@@ -95,6 +97,71 @@ def test_a_broker_position_with_an_unreviewed_twin_counts_once():
     (line,) = whole_book(db, user.id)
     assert float(line.quantity) == 10 and float(line.value) == pytest.approx(1000)
     assert line.ticker == "EUNL.DE" and line.is_fund
+
+
+def _at_scalable(db, user, isin, ticker, value, decision=None) -> None:
+    raw = json.dumps({"reconcile": {isin: decision}}) if decision else None
+    account = ConnectedAccount(user_id=user.id, source="scalable", external_id="d1", account_type="depot", name="Depot",
+                               currency="EUR", balance=Decimal("0"), raw_json=raw)
+    db.add(account)
+    db.flush()
+    db.add(BrokerPosition(user_id=user.id, connected_account_id=account.id, source="scalable", isin=isin, ticker=ticker,
+                          name="Fund", quantity=Decimal("10"), current_price=Decimal(value) / 10,
+                          current_value=Decimal(value), currency="EUR", security_type="ETF"))
+    db.commit()
+
+
+def test_a_dkb_position_that_was_also_typed_in_counts_once_at_the_banks_figure():
+    db = _memory_db()
+    user, portfolio = _user(db)
+    _dkb(db, user, WORLD, "EUNL.DE", "ISHSIII-CORE MSCI WLD DLA", "600")
+    _typed_in(db, portfolio, WORLD, "EUNL.DE", "6", "90", close="100")
+    (line,) = whole_book(db, user.id)
+    assert float(line.value) == 600 and line.by_hand == 0
+    assert book_xray(db, user.id)["securities_value"] == 600
+
+
+def test_a_twin_typed_in_by_ticker_or_without_a_value_does_not_change_the_synced_position():
+    db = _memory_db()
+    user, portfolio = _user(db)
+    _at_scalable(db, user, WORLD, "EUNL.DE", "1000")
+    _typed_in(db, portfolio, None, "EUNL.DE", "10", "90", close="100")
+    (line,) = whole_book(db, user.id)
+    assert float(line.value) == 1000
+    other, other_portfolio = _user(db)
+    _at_scalable(db, other, WORLD, "EUNL.DE", "1000")
+    _typed_in(db, other_portfolio, WORLD, None, "0", "0")
+    (line,) = whole_book(db, other.id)
+    assert float(line.value) == 1000
+
+
+def test_two_real_positions_the_owner_said_to_keep_both_of_add_up():
+    db = _memory_db()
+    user, portfolio = _user(db)
+    _at_scalable(db, user, WORLD, "EUNL.DE", "1000", decision="keep_both")
+    _typed_in(db, portfolio, WORLD, "EUNL.DE", "5", "90", close="100")
+    (line,) = whole_book(db, user.id)
+    assert float(line.value) == 1500 and float(line.by_hand) == 500 and float(line.quantity) == 15
+
+
+def test_a_bond_fund_is_a_fund_in_the_xray_too():
+    db = _memory_db()
+    user, _ = _user(db)
+    db.add(Asset(symbol="EUNA.DE", isin=BONDS, name="Global Bonds", asset_type="bond_etf", currency="EUR", country="Ireland"))
+    _dkb(db, user, BONDS, "EUNA.DE", "GLOBAL BONDS", "900")
+    assert [r["name"] for r in book_xray(db, user.id)["country_view"]["rows"]] == [UNCLASSIFIED]
+
+
+def test_a_year_of_saving_is_not_read_off_the_record_when_part_of_the_book_is_typed_in():
+    record = {"available": True, "value_start_eur": 100.0, "net_contributions_eur": 1200.0, "days": 365}
+    for typed_in, saving in ((False, 1200.0), (True, None)):
+        db = _memory_db()
+        user, portfolio = _user(db)
+        _dkb(db, user, WORLD, "EUNL.DE", "ISHSIII-CORE MSCI WLD DLA", "6000")
+        if typed_in:
+            _typed_in(db, portfolio, SHARE, "SAP.DE", "2", "150", asset_type="stock", close="200")
+        with patch("app.foundation.book_performance.compute_book_performance", return_value=record):
+            assert book_stress(db, user.id)["saving_per_year_eur"] == saving
 
 
 def test_a_fund_at_dkb_is_a_fund_although_the_bank_names_no_type():

@@ -100,8 +100,9 @@ def _close_before_a_jump(db: Session, ticker: str, price: float) -> float | None
     the last close and not traded. A real crash of that size waits one night too.
     """
     from app.foundation.data_backbone.bars import BarStore
+    from app.foundation.providers.utils import canonical_symbol
 
-    bars = BarStore(db).get_bars(ticker, start=now_utc() - timedelta(days=_SPLIT_JUMP_BAR_DAYS))
+    bars = BarStore(db).get_bars(canonical_symbol(ticker), start=now_utc() - timedelta(days=_SPLIT_JUMP_BAR_DAYS))
     if bars is None or bars.empty:
         return None
     close = float(bars.iloc[-1]["close"])
