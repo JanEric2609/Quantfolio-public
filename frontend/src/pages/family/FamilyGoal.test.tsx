@@ -56,4 +56,14 @@ describe("FamilyGoal", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("exactly 100");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
+
+  it("does not warn before anything was typed", async () => {
+    show();
+    await screen.findByText(/to reach your goal/i);
+    for (const name of [/Shares and funds target/, /Bonds target/, /Cash target/]) {
+      await userEvent.clear(await screen.findByLabelText(name));
+    }
+    expect(screen.getByText(/how many percent should go where/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

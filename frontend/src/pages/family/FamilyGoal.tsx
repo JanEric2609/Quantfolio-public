@@ -61,7 +61,7 @@ export function FamilyGoal() {
             <label key={b.id} className="block space-y-1">
               <span className="flex items-baseline justify-between gap-2 text-base">
                 <span className="font-medium">{t(b.label)}</span>
-                <span className="text-text-secondary">{t("goalNow")} {formatPercent(now[b.id] / 100)}</span>
+                <span className="text-text-secondary">{t("goalNow")} {formatPercent(now[b.id] / 100, { digits: 0 })}</span>
               </span>
               <span className="flex items-center gap-2">
                 <input
@@ -79,9 +79,12 @@ export function FamilyGoal() {
               </span>
             </label>
           ))}
-          <p className={valid ? "text-text-secondary" : "text-danger"} role={valid ? undefined : "alert"}>
-            {t("goalTotal")}: {total} % {valid ? "" : `· ${t("goalMustBe100")}`}
-          </p>
+          {/* Nothing typed yet is not a mistake: say what to do, without the red warning. */}
+          {total === 0 ? <p className="text-text-secondary">{t("goalStart")}</p> : (
+            <p className={valid ? "text-text-secondary" : "text-danger"} role={valid ? undefined : "alert"}>
+              {t("goalTotal")}: {total} % {valid ? "" : `· ${t("goalMustBe100")}`}
+            </p>
+          )}
           <button
             type="button"
             disabled={!valid || save.isPending}
@@ -97,7 +100,7 @@ export function FamilyGoal() {
       {hasTarget && valid ? (
         <p className="text-base">
           {far
-            ? `${t("goalMove")} ${formatPercent(worst.gap / 100)} ${t("goalFrom")} ${t(low.label)} ${t("goalTo")} ${t(worst.label)}.`
+            ? `${t("goalMove")} ${formatPercent(worst.gap / 100, { digits: 0 })} ${t("goalFrom")} ${t(low.label)} ${t("goalTo")} ${t(worst.label)}.`
             : t("goalOnTrack")}
         </p>
       ) : null}

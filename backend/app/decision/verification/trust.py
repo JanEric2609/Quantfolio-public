@@ -57,7 +57,7 @@ from __future__ import annotations
 import json
 import logging
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -65,6 +65,7 @@ from sqlalchemy.orm import Session
 
 from app.decision.verification import daily_tests
 from app.decision.verification.benchmark import passive_core_symbol
+from app.foundation.eur_prices import MIX_BOND_SYMBOL, MIX_BOND_WEIGHT, eur_closes
 from app.foundation.lang import day as fmt_day, num, tr
 from app.foundation import forecast_verification as fv
 from app.foundation.models.entities import (
@@ -187,6 +188,8 @@ class Call:
     outcome: float | None = None
     benchmark_outcome: float | None = None
     excess: float | None = None
+    #: Advisor only: excess over 60 % passive core, 40 % bonds (EUR) on the same window. Not part of any test.
+    mix_excess: float | None = None
     verdict: str | None = None
     #: Holding period in trading days (sets the HAC lag).
     horizon_days: int | None = None
@@ -231,6 +234,8 @@ class _TypeData:
     n_holds: int = 0
     #: Issue dates of directional calls still in flight (for the legacy lower bound).
     pending_days: list[date] = field(default_factory=list)
+    #: The stored predictions behind the calls (ideas and advisor).
+    rows: list[Any] = field(default_factory=list)
 
 
 def _coverage_dict(cov: fv.Coverage) -> dict[str, Any]:
@@ -400,6 +405,7 @@ def _prediction_type(db: Session, user_id: str, key: str, now: datetime, benchma
     symbols = ", ".join(sorted(measured_against)) or benchmark
     data.benchmark_label = tr(f"your passive core ETF ({symbols})", f"Ihr passiver Kern-ETF ({symbols})")
     data.next_resolution_at = _earliest_future(pending, now)
+    data.rows = rows
     return data
 
 
@@ -562,6 +568,46 @@ def _window_blocks(days: list[date], horizon_days: int) -> list[int]:
     return [(d - first).days // width for d in days] if first else []
 
 
+#: A bond close may be at most this many calendar days older than the window edge it stands for.
+MIX_EDGE_GAP_DAYS = 5
+
+
+def _add_mix_excess(db: Session, data: _TypeData, rows: list[Any]) -> None:
+    """Fill each call's excess over the 60/40 mix: the passive-core leg is the recorded benchmark return, the bond
+    leg is read over the same entry and exit dates. A call without both stays ``None`` (shown as not covered)."""
+    by_id = {r.id: r for r in rows}
+    windows: dict[str, tuple[date, date]] = {}
+    for call in data.calls:
+        row = by_id.get(call.id)
+        outcome = (row.score_json or {}).get("outcome") if row is not None and isinstance(row.score_json, dict) else None
+        if not isinstance(outcome, dict) or call.excess is None or call.benchmark_outcome is None:
+            continue
+        if outcome.get("fx_basis") != "eur" or not outcome.get("entry_date") or not outcome.get("exit_date"):
+            continue
+        windows[call.id] = (date.fromisoformat(outcome["entry_date"]), date.fromisoformat(outcome["exit_date"]))
+    if not windows:
+        return
+    first = min(start for start, _ in windows.values())
+    closes = sorted(eur_closes(db, MIX_BOND_SYMBOL, days=(date.today() - first).days + 15, final_only=True).items())
+
+    def close_at(day: date) -> float | None:
+        for key, value in reversed(closes):
+            if key <= day.isoformat():
+                return value if (day - date.fromisoformat(key)).days <= MIX_EDGE_GAP_DAYS else None
+        return None
+
+    for call in data.calls:
+        if call.id not in windows:
+            continue
+        a, b = (close_at(d) for d in windows[call.id])
+        if a is None or b is None:
+            continue
+        sign = -1.0 if (by_id[call.id].direction or "").lower() in ("sell", "bear") else 1.0
+        assert call.excess is not None and call.benchmark_outcome is not None
+        # excess = sign * (stock - core), so against the mix it gains sign * bond weight * (core - bond).
+        call.mix_excess = call.excess + sign * MIX_BOND_WEIGHT * (call.benchmark_outcome - (b / a - 1.0))
+
+
 def _type_stats(data: _TypeData) -> dict[str, Any]:
     calls = sorted(data.calls, key=lambda c: (c.resolved_at, c.id))
     units = _units(calls)
@@ -594,6 +640,8 @@ def _type_stats(data: _TypeData) -> dict[str, Any]:
     excesses = [u.excess for u in units if u.excess is not None]
     mean_excess = sum(excesses) / len(excesses) if excesses else None
     lag = _hac_lag(units, max(horizons) if horizons else None)
+    mix_units = _units([replace(c, excess=c.mix_excess) for c in calls if c.mix_excess is not None])
+    mix_excesses = [u.excess for u in mix_units if u.excess is not None]
 
     # Calibration metrics count issue dates, not calls (ADR 0018 §6): the
     # bootstrap resamples five-week blocks of dates, Z sums residuals per date,
@@ -660,6 +708,10 @@ def _type_stats(data: _TypeData) -> dict[str, Any]:
         "mean_excess": mean_excess,
         "mean_excess_ci": _interval(fv.mean_ci_hac(excesses, lag, CI_LEVEL)) if excesses else None,
         "hac_lag": lag,
+        "n_mix": len(mix_excesses),
+        "mean_excess_mix": sum(mix_excesses) / len(mix_excesses) if mix_excesses else None,
+        "mean_excess_mix_ci": _interval(fv.mean_ci_hac(mix_excesses, _hac_lag(mix_units, max(horizons) if horizons else None), CI_LEVEL))
+        if mix_excesses else None,
         # Current values (an e-value at any stopping time); the peak is shown for context only.
         "e_skill": skill_proc.final,
         "e_harm": harm_proc.final,
@@ -871,6 +923,8 @@ def build_verdict(db: Session, user_id: str, *, now: datetime | None = None) -> 
     """The Verdict tab: headline, three numbers and one evidence row per prediction type."""
     now = now or datetime.now(UTC)
     by_type, benchmark = _collect(db, user_id, now)
+    # Here and not in _collect: only the verdict shows it, so the calls list reads no bond prices.
+    _add_mix_excess(db, by_type["advisor"], by_type["advisor"].rows)
     stats = [_type_stats(by_type[key]) for key in TYPE_KEYS]
     tests = daily_tests.build_daily_tests(db, user_id)
     n_tests = _apply_states(stats, tests)

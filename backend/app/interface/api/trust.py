@@ -119,6 +119,9 @@ class TypeVerdictOut(BaseModel):
     hit_ci: list[float] | None = None
     mean_excess: float | None = None
     mean_excess_ci: list[float] | None = None
+    n_mix: int = Field(default=0, description="Advisor only: rebalance dates that could be compared with the 60/40 mix.")
+    mean_excess_mix: float | None = Field(default=None, description="Advisor only: mean excess over 60 % passive core, 40 % bonds.")
+    mean_excess_mix_ci: list[float] | None = None
     hac_lag: int = 0
     e_skill: float = Field(description="Current e-value (valid at any stopping time); the state uses it via e-BH.")
     e_harm: float

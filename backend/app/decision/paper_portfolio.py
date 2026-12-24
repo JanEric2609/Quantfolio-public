@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.foundation.eur_prices import MIX_BOND_SYMBOL, MIX_BOND_WEIGHT
 from app.foundation.live_positions import combined_positions, synced_cash
 from app.foundation.models.entities import (
     MetricsSnapshot,
@@ -1038,7 +1039,7 @@ def credit_dividends(db: Session, portfolio_id: str, today: date | None = None) 
 
 #: The second yardstick (roadmap P3): 60 % MSCI World, 40 % global bonds (AGG in EUR), bought on the inception date
 #: and not rebalanced, so a sleeve is also read against what a plain balanced mix would have done.
-MIX_6040 = (("EUNL.DE", 0.6), ("AGG", 0.4))
+MIX_6040 = (("EUNL.DE", 1 - MIX_BOND_WEIGHT), (MIX_BOND_SYMBOL, MIX_BOND_WEIGHT))
 
 
 def passive_mix_6040(db: Session, portfolio: PaperPortfolio, total_return_pct: float) -> dict[str, Any]:
