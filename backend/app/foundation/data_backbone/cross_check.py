@@ -108,6 +108,13 @@ def missing_days(stored: dict[str, float], reference: dict[str, float]) -> list[
     return inside + (after if len(after) >= 2 else [])
 
 
+def _name_missing(result: Comparison) -> Comparison:
+    """An absent day outranks every other warning, so it is not hidden behind a dividend step."""
+    if "missing" in result.detail and result.verdict != "error":
+        result.verdict, result.pattern = "warn", "missing_session"
+    return result
+
+
 def compare(
     stored: dict[str, float], reference: dict[str, float], *, tol: float, repulled_on: str | None = None,
 ) -> Comparison:
@@ -128,7 +135,6 @@ def compare(
     result = Comparison("ok", n_days=len(days), max_return_diff=round(max_diff, 6))
     missing = missing_days(stored, reference)
     if missing:
-        result.verdict, result.pattern = "warn", "missing_session"
         result.detail = {"missing": missing[-10:]}
 
     # Stale: the stored close did not move while the reference did.
@@ -143,7 +149,7 @@ def compare(
     if best_run >= 2:
         result.verdict, result.pattern = "warn", "stale"
         result.detail = {**result.detail, "stale_sessions": best_run}
-        return result
+        return _name_missing(result)
 
     worst: tuple[str, float, str] | None = None  # (pattern, step, day)
     for i, step in enumerate(dx):
@@ -170,10 +176,8 @@ def compare(
         result.detail = {**result.detail, "day": day, "step_log": round(step, 6), "factor": round(math.exp(step), 4)}
         if pattern == "dividend_mismatch" and repulled_on is not None and day > repulled_on:
             result.verdict = "ok"
-            if missing:
-                result.verdict, result.pattern = "warn", "missing_session"
             result.detail["note"] = "ex-date after the last full re-pull; the weekly re-pull restates it"
-    return result
+    return _name_missing(result)
 
 
 # ── data access ─────────────────────────────────────────────────────────────

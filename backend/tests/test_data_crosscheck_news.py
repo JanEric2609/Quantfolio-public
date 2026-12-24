@@ -425,6 +425,9 @@ def test_a_missing_day_is_reported_but_not_the_latest_one_still_on_its_way():
     result = cc.compare(holey, reference, tol=0.01)
     assert (result.verdict, result.pattern) == ("warn", "missing_session")
     assert result.detail["missing"] == [days[-4], days[-3]]
+    # A dividend-sized step in the same window must not hide the absent days.
+    stepped = {d: (v * 1.02 if d >= days[-6] else v) for d, v in holey.items()}
+    assert cc.compare(stepped, reference, tol=0.01).pattern == "missing_session"
     late = {d: v for d, v in reference.items() if d != days[-1]}
     assert cc.compare(late, reference, tol=0.01).verdict == "ok"
     assert cc.missing_days({d: v for d, v in reference.items() if d not in days[-2:]}, reference) == days[-2:]

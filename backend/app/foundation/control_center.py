@@ -967,7 +967,7 @@ def _cross_check_items(db: Session, now: datetime, items: list[AttentionItem]) -
 
 
 def _own_line_items(db: Session, latest: dict, items: list[AttentionItem]) -> None:
-    """A second source disagrees on the benchmark or on something the owner holds: one such series is enough."""
+    """The nightly check fails on the benchmark or on something the owner holds: one such series is enough."""
     from app.foundation.data_backbone.cross_check import benchmarks, held_symbols
     from app.foundation.models.entities import User
 
@@ -982,8 +982,8 @@ def _own_line_items(db: Session, latest: dict, items: list[AttentionItem]) -> No
     if off:
         items.append(AttentionItem(
             "prices-cross-check-own", "warning",
-            tr("Prices you rely on disagree with the second source",
-               "Kurse, auf die es ankommt, weichen von der zweiten Quelle ab"),
+            tr("Prices you rely on failed the nightly check",
+               "Kurse, auf die es ankommt, haben die nächtliche Prüfung nicht bestanden"),
             ", ".join(f"{r.symbol} ({r.pattern})" for r in off[:10])
             + tr(". Benchmark or held series; missing_session means a trading day is absent here.",
                  ". Benchmark oder Bestand; missing_session heißt, dass hier ein Handelstag fehlt."),
