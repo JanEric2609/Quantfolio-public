@@ -17,9 +17,14 @@ from typing import Iterable
 
 from sqlalchemy.orm import Session
 
-from app.foundation.models.entities import Holding, PriceCache
+from app.foundation.data_backbone.bars import BarStore
 from app.foundation.data_backbone.listing_currency import resolve_quote_currency
 from app.foundation.fx_rates import convert as fx_convert
+from app.foundation.models.entities import Holding, PriceCache
+from app.foundation.providers.utils import canonical_symbol
+
+#: A stored bar older than this many calendar days is flagged stale (``market.history``'s default).
+STALE_BAR_DAYS = 7
 
 
 @dataclass(frozen=True)
@@ -46,6 +51,44 @@ class ValuedPortfolio:
     total_value: float
 
 
+@dataclass(frozen=True)
+class _Mark:
+    """The newest stored price of a ticker, from the quote cache or the daily bars."""
+
+    price: float
+    currency: str | None
+    day: date
+    stale: bool
+
+
+def _latest_mark(db: Session, ticker: str) -> _Mark | None:
+    """The newest stored price of *ticker*: the quote cache or the daily bars, whichever is later.
+
+    The 15-minute price job writes ``bar_prices`` only; ``price_cache`` is written when somebody opens a page that
+    asks for a live quote. Reading the cache alone left a holding entered by hand at its purchase price, or at the
+    last quote anyone happened to open, for good. On the same day the bar wins: it is the finished close.
+    """
+    cached = (
+        db.query(PriceCache)
+        .filter(PriceCache.ticker == ticker.upper())
+        .order_by(PriceCache.date.desc())
+        .first()
+    )
+    mark = (
+        _Mark(price=float(cached.close), currency=cached.currency, day=cached.date, stale=bool(cached.stale))
+        if cached is not None else None
+    )
+    bar = BarStore(db).get_latest_bar(canonical_symbol(ticker))
+    if bar is None or bar["close"] is None:
+        return mark
+    raw_ts = bar["ts"]
+    day = (datetime.fromisoformat(raw_ts) if isinstance(raw_ts, str) else raw_ts).date()  # SQLite returns text
+    price = float(bar["close"])
+    if not price > 0 or (mark is not None and mark.day > day):
+        return mark
+    return _Mark(price=price, currency=bar["currency"], day=day, stale=(date.today() - day).days > STALE_BAR_DAYS)
+
+
 def value_holding(
     db: Session,
     holding: Holding,
@@ -55,28 +98,23 @@ def value_holding(
 ) -> ValuedHolding:
     """Value one holding in ``reporting_ccy``.
 
-    Uses the latest cached market price (converted from its own quote currency),
-    falling back to cost basis (the holding's own currency) when no price is
-    available. Staleness is flagged from the ``PriceCache`` row, and always for
-    the cost-basis fallback (there is no live market mark).
+    Uses the newest stored market price, quote or daily bar (converted from its
+    own quote currency), falling back to cost basis (the holding's own currency)
+    when no price is available. Staleness is flagged from that price, and always
+    for the cost-basis fallback (there is no live market mark).
     """
     reporting_ccy = (reporting_ccy or "EUR").upper()
     quantity = float(holding.quantity)
 
     if holding.ticker:
-        cached = (
-            db.query(PriceCache)
-            .filter(PriceCache.ticker == holding.ticker.upper())
-            .order_by(PriceCache.date.desc())
-            .first()
-        )
-        if cached is not None:
-            price = float(cached.close)
-            # The resolved quote unit, not the cached label: history rows
-            # used to be cached as "EUR" whatever the listing (AAPL, SHEL.L).
-            # The cached label stays the hint until the listing is audited.
+        mark = _latest_mark(db, holding.ticker)
+        if mark is not None:
+            price = mark.price
+            # The resolved quote unit, not the stored label: history rows
+            # used to be stored as "EUR" whatever the listing (AAPL, SHEL.L).
+            # The label stays the hint until the listing is audited.
             # Case is kept: "GBp" is pence (fx_rates.convert divides by 100).
-            source_ccy = resolve_quote_currency(db, holding.ticker, hint=cached.currency)
+            source_ccy = resolve_quote_currency(db, holding.ticker, hint=mark.currency)
             raw = quantity * price
             converted = fx_convert(raw, source_ccy, reporting_ccy, db, as_of=as_of)
             return ValuedHolding(
@@ -85,8 +123,8 @@ def value_holding(
                 price=price,
                 source_currency=source_ccy,
                 reporting_ccy=reporting_ccy,
-                price_date=cached.date,
-                is_stale=bool(cached.stale),
+                price_date=mark.day,
+                is_stale=mark.stale,
                 price_source="market",
                 converted_value=converted,
             )

@@ -186,7 +186,11 @@ def passkey_register_options(
     try:
         from webauthn import generate_registration_options
         from webauthn.helpers import options_to_json_dict
-        from webauthn.helpers.structs import AuthenticatorSelectionCriteria, ResidentKeyRequirement
+        from webauthn.helpers.structs import (
+            AuthenticatorSelectionCriteria,
+            ResidentKeyRequirement,
+            UserVerificationRequirement,
+        )
 
         options = generate_registration_options(
             rp_id=webauthn["rp_id"],
@@ -197,8 +201,12 @@ def passkey_register_options(
             challenge=challenge_bytes,
             # The sign-in asks for no credential ids, so the device must store a
             # discoverable passkey; without this, Android may create one it can
-            # never find again.
-            authenticator_selection=AuthenticatorSelectionCriteria(resident_key=ResidentKeyRequirement.REQUIRED),
+            # never find again. The checks below insist on a verified user (PIN,
+            # finger, face), so the device has to be asked for one.
+            authenticator_selection=AuthenticatorSelectionCriteria(
+                resident_key=ResidentKeyRequirement.REQUIRED,
+                user_verification=UserVerificationRequirement.REQUIRED,
+            ),
         )
         result = options_to_json_dict(options)
     except Exception:
@@ -210,7 +218,7 @@ def passkey_register_options(
             "pubKeyCredParams": [{"type": "public-key", "alg": -7}, {"type": "public-key", "alg": -257}],
             "timeout": 60000,
             "attestation": "none",
-            "authenticatorSelection": {"residentKey": "required", "userVerification": "preferred"},
+            "authenticatorSelection": {"residentKey": "required", "userVerification": "required"},
         }
     result["name"] = payload.name
     return result
@@ -294,7 +302,7 @@ def passkey_authenticate_options(
     webauthn = _webauthn_config(db)
     user = None
     if payload.username:
-        user = db.query(User).filter(User.username == payload.username).one_or_none()
+        user = auth_service.find_user(db, payload.username)
 
     challenge_bytes = secrets.token_bytes(32)
     challenge = _b64url(challenge_bytes)
@@ -305,11 +313,13 @@ def passkey_authenticate_options(
     try:
         from webauthn import generate_authentication_options
         from webauthn.helpers import options_to_json_dict
+        from webauthn.helpers.structs import UserVerificationRequirement
 
         options = generate_authentication_options(
             rp_id=webauthn["rp_id"],
             challenge=challenge_bytes,
             allow_credentials=[],
+            user_verification=UserVerificationRequirement.REQUIRED,
         )
         return options_to_json_dict(options)
     except Exception:
@@ -318,7 +328,7 @@ def passkey_authenticate_options(
             "challenge": challenge,
             "timeout": 60000,
             "rpId": webauthn["rp_id"],
-            "userVerification": "preferred",
+            "userVerification": "required",
             "allowCredentials": [],
         }
 

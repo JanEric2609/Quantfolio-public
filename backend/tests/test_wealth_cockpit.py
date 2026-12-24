@@ -5,6 +5,7 @@ from conftest import _memory_db
 
 from app.interface.api.portfolio import snapshots
 from app.foundation.models.entities import (
+    ActivityLedgerEntry,
     Asset,
     DkbAccount,
     DkbPosition,
@@ -236,7 +237,6 @@ def test_dkb_snapshot_writers_attach_the_main_portfolio():
 
 
 def test_cashflow_window_ignores_imported_trades():
-    from app.foundation.models.entities import ActivityLedgerEntry
 
     db = _memory_db()
     user = User(username="owner", password_hash="hash")
@@ -255,3 +255,27 @@ def test_cashflow_window_ignores_imported_trades():
 
     assert summary["cashflow_30d"]["income"] == 0
     assert summary["cashflow_30d"]["outflow"] == 40
+
+
+def test_a_second_ledger_sync_adds_nothing_and_asks_once_for_what_is_known():
+    from sqlalchemy import event
+
+    db = _memory_db()
+    user = User(username="many", password_hash="hash")
+    db.add(user)
+    db.flush()
+    account = DkbAccount(user_id=user.id, iban="DE00000000000000000009", type="giro", balance=Decimal("10"), currency="EUR")
+    db.add(account)
+    db.flush()
+    for i in range(30):
+        db.add(DkbTransaction(account_id=account.id, date=date.today(), amount=Decimal("-1"), currency="EUR",
+                              reference=f"Bakery {i}", dedupe_hash=f"hash-{i}"))
+    db.commit()
+    assert sync_dkb_to_wealth_ledger(db, user.id)["ledger_created"] == 30
+
+    statements: list[str] = []
+    event.listen(db.get_bind(), "before_cursor_execute", lambda *a: statements.append(a[2]))
+    assert sync_dkb_to_wealth_ledger(db, user.id)["ledger_created"] == 0
+    assert db.query(ActivityLedgerEntry).filter_by(user_id=user.id, source="dkb").count() == 30
+    # One lookup for the known bookings, not one per booking.
+    assert sum("activity_ledger" in s for s in statements) <= 3

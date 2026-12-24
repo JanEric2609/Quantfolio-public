@@ -22,7 +22,6 @@ from app.foundation.models.entities import (
     Holding,
     Portfolio,
     PortfolioSnapshot,
-    PriceCache,
     Security,
 )
 from app.foundation.live_positions import (
@@ -30,6 +29,7 @@ from app.foundation.live_positions import (
     BROKER_SOURCES,
     SYNCED_HOLDING_SOURCES,
     asset_type_for,
+    is_synced_holding,
     live_positions,
     manual_holdings_filter,
 )
@@ -411,65 +411,36 @@ def _evidenced_type(asset: Asset | None, name: str | None) -> str | None:
 
 
 def allocation_by_asset_class(holdings: list[Holding]) -> dict[str, float]:
+    """Percent of the holdings' EUR value per asset class.
+
+    A synced holding is worth what its brokers report (every depot that holds the ISIN adds its value), everything
+    else what :func:`holding_market_value` says, converted to EUR. The stored closes are in each listing's own
+    currency: adding them up as they are counted dollars as euros and pence as pounds.
+    """
     if not holdings:
         return {}
 
-    db = None
-    try:
-        db = Session.object_session(holdings[0])
-    except Exception:
-        pass
-
-    latest_prices: dict[str, Decimal] = {}
-    dkb_values: dict[str, Decimal] = {}
+    db = Session.object_session(holdings[0])
+    synced_values: dict[str, Decimal] = {}
     if db is not None:
-        tickers = {h.ticker for h in holdings if h.ticker}
-        isins = {h.isin for h in holdings if h.isin}
-
-        if tickers:
-            rows = (
-                db.query(PriceCache.ticker, PriceCache.date, PriceCache.close)
-                .filter(
-                    PriceCache.ticker.in_(list(tickers)),
-                    PriceCache.stale.is_(False),
-                )
-                .order_by(PriceCache.ticker, PriceCache.date.desc())
-                .all()
-            )
-            seen: set[str] = set()
-            for ticker, _date, close in rows:
-                if ticker not in seen:
-                    latest_prices[ticker] = Decimal(close)
-                    seen.add(ticker)
-
         # Only the holdings' owner's synced positions value them: another user
         # holding the same ISIN must never move these percentages.
         owner = db.get(Portfolio, holdings[0].portfolio_id)
-        owner_id = owner.user_id if owner is not None else None
-        if isins and owner_id is not None:
-            # Every broker's depot that holds the ISIN adds its value; a
-            # position held back for reconciliation is the manual row's to value.
-            for pos in live_positions(db, owner_id):
-                if pos.isin in isins and pos.current_value is not None:
-                    dkb_values[pos.isin] = dkb_values.get(pos.isin, Decimal("0")) + Decimal(pos.current_value)
+        if owner is not None and any(is_synced_holding(h) for h in holdings):
+            for pos in live_positions(db, owner.user_id):
+                synced_values[pos.isin] = synced_values.get(pos.isin, Decimal("0")) + pos.value
 
     totals: dict[str, Decimal] = defaultdict(Decimal)
     grand_total = Decimal("0")
     for holding in holdings:
-        price = Decimal("0")
-
-        if holding.ticker and holding.ticker in latest_prices:
-            price = latest_prices[holding.ticker]
-        elif holding.isin and holding.isin in dkb_values:
-            if holding.quantity and Decimal(holding.quantity) > 0:
-                price = dkb_values[holding.isin] / Decimal(holding.quantity)
-        else:
-            price = Decimal(holding.avg_buy_price or 0)
-
-        if price <= 0:
+        value = synced_values.get(holding.isin or "", Decimal("0")) if is_synced_holding(holding) else Decimal("0")
+        if value <= 0:
+            value = (
+                Decimal(str(holding_market_value(db, holding))) if db is not None
+                else Decimal(holding.quantity) * Decimal(holding.avg_buy_price or 0)
+            )
+        if value <= 0:
             continue
-
-        value = Decimal(holding.quantity) * price
         totals[asset_class_of(holding.asset_type, holding.name, holding.isin)] += value
         grand_total += value
 
@@ -553,7 +524,13 @@ def sync_dkb_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
         if accounts
         else []
     )
-    seen_ledger_hashes: set[str] = set()
+    # One query for what is already in the ledger, not one per stored transaction: this runs on every wealth read
+    # the 30-second cache does not answer, and a bank account holds hundreds of bookings.
+    seen_ledger_hashes: set[str] = {
+        row[0] for row in db.query(ActivityLedgerEntry.dedupe_hash).filter(
+            ActivityLedgerEntry.user_id == user_id, ActivityLedgerEntry.source == "dkb",
+        )
+    } if transactions else set()
     for tx in transactions:
         if tx.amount is None or Decimal(tx.amount) == 0:
             continue
@@ -561,25 +538,6 @@ def sync_dkb_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
             continue
         account = connected_by_dkb_id.get(tx.account_id)
         if tx.dedupe_hash in seen_ledger_hashes:
-            continue
-        try:
-            exists = (
-                db.query(ActivityLedgerEntry)
-                .filter(
-                    ActivityLedgerEntry.user_id == user_id,
-                    ActivityLedgerEntry.source == "dkb",
-                    ActivityLedgerEntry.dedupe_hash == tx.dedupe_hash,
-                )
-                .one_or_none()
-            )
-        except MultipleResultsFound:
-            logger.error(
-                "DKB sync: multiple ActivityLedgerEntry rows for user_id=%s dedupe_hash=%s",
-                user_id, tx.dedupe_hash[:20],
-            )
-            raise
-        if exists:
-            seen_ledger_hashes.add(tx.dedupe_hash)
             continue
         seen_ledger_hashes.add(tx.dedupe_hash)
         db.add(

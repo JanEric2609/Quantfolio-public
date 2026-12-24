@@ -107,6 +107,7 @@ def link_status(user: User = Depends(member), db: Session = Depends(get_db)) -> 
 
 @router.put("", response_model=DkbLinkOut)
 def save_login(payload: DkbLoginIn, user: User = Depends(member), db: Session = Depends(get_db)) -> DkbLinkOut:
+    dkb_sync_service.cancel(user.id)
     member_credentials.save(db, user.id, payload.username, payload.pin)
     return _status(db, user)
 
@@ -114,8 +115,10 @@ def save_login(payload: DkbLoginIn, user: User = Depends(member), db: Session = 
 @router.delete("", response_model=Ok)
 def remove_login(user: User = Depends(member), db: Session = Depends(get_db)) -> Ok:
     """Delete the login and everything synced from DKB for this member."""
-    member_credentials.remove(db, user.id)
-    forget_synced_data(db, user.id)
+    with dkb_sync_service.member_data_lock:  # a sync just storing its figures finishes first
+        dkb_sync_service.cancel(user.id)
+        member_credentials.remove(db, user.id)
+        forget_synced_data(db, user.id)
     return Ok()
 
 

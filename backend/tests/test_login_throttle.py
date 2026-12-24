@@ -262,6 +262,14 @@ def test_sign_in_ignores_capitals_and_outer_spaces(typed):
     assert authenticate_password(db, typed, "Correct1!", "203.0.113.9").id == user.id
 
 
+def test_umlauts_and_an_owner_stored_with_a_space_are_found_too():
+    """SQLite's lower() leaves "Ä" alone, and older sign-ups kept a space around the name."""
+    db = _memory_db()
+    aennchen, owner = _make_user(db, "Ännchen", "Correct1!"), _make_user(db, " owner ", "Correct1!")
+    assert authenticate_password(db, "ännchen", "Correct1!", "203.0.113.9").id == aennchen.id
+    assert authenticate_password(db, "owner", "Correct1!", "203.0.113.9").id == owner.id
+
+
 def test_two_names_that_differ_only_in_capitals_need_the_exact_spelling():
     db = _memory_db()
     upper, lower = _make_user(db, "Mama", "Upper-pass-1"), _make_user(db, "mama", "Lower-pass-1")

@@ -380,6 +380,7 @@ def _write(db: Session, user_id: str, account_id: str, summary: AccountSummary, 
         raw["baseline_at"] = now.isoformat()
     # Cash held in pies is uninvested cash too: it counts with the cash account.
     free = summary.free_cash
+    spendable = summary.available_to_trade if summary.available_to_trade is not None else free
     balance = None if free is None else free + (summary.in_pies or Decimal("0"))
     cash_account = _upsert_account(db, user_id, f"{account_id}:cash", "cash", "Trading 212 cash", balance,
                                    summary.currency, now)
@@ -470,8 +471,8 @@ def _write(db: Session, user_id: str, account_id: str, summary: AccountSummary, 
         "instrument_currency": {**dict(raw.get("instrument_currency") or {}), **instrument_currency},
         "quantity_in_pies": {p.isin: str(p.quantity_in_pies) for p in positions if p.quantity_in_pies},
         "history_complete": history_complete,
-        # Free cash only: cash already in a pie is not there to buy with.
-        "cash": {"buying_power": str(free) if free is not None else None},
+        # What can still be spent: neither cash already in a pie nor cash an open order holds.
+        "cash": {"buying_power": str(spendable) if spendable is not None else None},
         "interest_30d_eur": str(interest.quantize(Decimal("0.01"))),
         "interest_rate_measured": str(rate.quantize(Decimal("0.0001"))) if rate is not None else None,
         "interest_rate_basis": rate_basis,

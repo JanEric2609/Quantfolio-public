@@ -1,0 +1,101 @@
+"""ISIN -> ticker lookup: explicit pins, then yfinance, Trading 212's list and justETF.
+
+A flat module so that readers outside ``foundation.portfolio`` (the book's return, which the graduation gate reads)
+need nothing from that package. Writing the result onto positions and holdings is
+``portfolio/isin_resolver.py``.
+"""
+from __future__ import annotations
+
+import json
+import logging
+
+from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
+
+# Built-in ISIN -> ticker pins, applied before any automatic lookup. The
+# ``isin_ticker_overrides`` setting is layered on top and wins on conflict.
+# IE00B4L5Y983 (iShares Core MSCI World) resolves via yfinance to IWDA.L,
+# which quotes in USD; the paper book and every EUR-return computation then
+# silently ignore FX. EUNL.DE is the same fund on XETRA in EUR, the venue a
+# DKB savings plan executes on, and the canonical listing per DEC-A
+# (docs/archive/audits/2026-08-universe-regime-audit.md).
+CANONICAL_ISIN_TICKERS: dict[str, str] = {
+    "IE00B4L5Y983": "EUNL.DE",
+}
+
+
+def isin_ticker_overrides(db: Session | None) -> dict[str, str]:
+    """Return the effective ISIN -> ticker pins (built-in + user setting)."""
+    merged = dict(CANONICAL_ISIN_TICKERS)
+    if db is None:
+        return merged
+    try:
+        from app.foundation.settings import get_public_settings
+
+        overrides = get_public_settings(db).get("isin_ticker_overrides") or {}
+        if isinstance(overrides, str):
+            overrides = json.loads(overrides)
+        if isinstance(overrides, dict):
+            merged.update({str(k).upper(): str(v).upper() for k, v in overrides.items() if v})
+    except Exception:
+        logger.debug("isin_ticker_overrides lookup failed", exc_info=True)
+    return merged
+
+
+def resolve_isin(isin: str, db: Session | None = None) -> str | None:
+    """Resolve an ISIN to a tradable ticker using a multi-step chain.
+
+    1. Explicit pins \u2014 :func:`isin_ticker_overrides` (built-in + setting).
+    2. Direct ticker shortcut \u2014 if *isin* looks like a ticker, return it.
+    3. yfinance ``yf.Ticker(isin).info`` \u2192 ``symbol``.
+    4. ``EtfUniverseProvider().lookup_by_isin(isin)`` \u2192 ``symbol``.
+
+    Returns uppercase ticker or ``None``.
+    """
+    if not isin:
+        return None
+
+    # 1. Explicit pins win over every automatic lookup.
+    pinned = isin_ticker_overrides(db).get(isin.upper())
+    if pinned:
+        return pinned
+
+    # 2. If it already looks like a ticker (no digits, short), trust it.
+    if isin.isalpha() and len(isin) <= 5:
+        return isin.upper()
+
+    # 3. yfinance ISIN lookup
+    try:
+        import yfinance as yf
+
+        info = yf.Ticker(isin).info
+        symbol = info.get("symbol")
+        if symbol:
+            return symbol.upper()
+    except Exception:
+        logger.debug("yfinance ISIN lookup failed for %s", isin, exc_info=True)
+
+    # 3b. Trading 212's own list: an ISIN with a US line (TSM_US_EQ) trades under that symbol. yfinance cannot
+    # find an ADR by ISIN (US8740391003 stayed unmapped on prod, 2026-12-04).
+    if db is not None:
+        try:
+            from app.foundation.broker_instruments import us_ticker_for_isin
+
+            us = us_ticker_for_isin(db, isin)
+            if us:
+                return us.upper()
+        except Exception:
+            logger.debug("Trading 212 US-line lookup failed for %s", isin, exc_info=True)
+
+    # 4. justETF universe lookup
+    try:
+        from app.foundation.etf_universe import EtfUniverseProvider
+
+        etf = EtfUniverseProvider().lookup_by_isin(isin)
+        if etf and etf.get("symbol"):
+            return etf["symbol"].upper()
+    except Exception:
+        logger.debug("ETF universe lookup failed for %s", isin, exc_info=True)
+
+    return None
