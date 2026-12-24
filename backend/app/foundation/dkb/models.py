@@ -61,6 +61,8 @@ class SyncSession:
     created_at: datetime = field(default_factory=now_utc)
     updated_at: datetime = field(default_factory=now_utc)
     logs: list[dict[str, Any]] = field(default_factory=list)
+    # Finished, but a depot could not be read: its positions are missing or old.
+    depot_unread: bool = False
 
 
 # ---------------------------------------------------------------------------

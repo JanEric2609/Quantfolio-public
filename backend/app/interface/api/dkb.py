@@ -67,6 +67,7 @@ def _sync_response(session) -> DkbSyncResponse:
         updated_at=session.updated_at,
         provider=session.provider,
         logs=session.logs,
+        depot_unread=session.depot_unread,
     )
 
 

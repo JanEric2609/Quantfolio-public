@@ -50,7 +50,7 @@ export function RunningPlans({ running, contribution }: { running: PlanSavingsPl
         {running.synced_at ? ` ${fill(tx("as of {when}"), { when: formatDateTime(running.synced_at) })}` : ""}.
       </p>
       {running.last_fetch_failed && (
-        <p className="flex gap-2 text-sm text-warning">
+        <p className="flex gap-2 text-sm text-warn">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{tx("The last sync could not read your savings plans, so this list may be out of date. A plan you deleted can still show here.")}</span>
         </p>

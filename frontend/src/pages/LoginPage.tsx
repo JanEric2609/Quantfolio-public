@@ -343,7 +343,7 @@ export function LoginPage() {
                             <FormItem>
                               <FormLabel>{tx("Username")}</FormLabel>
                               <FormControl>
-                                <Input placeholder={tx("Enter username")} autoComplete="username webauthn" {...field} />
+                                <Input placeholder={tx("Enter username")} autoComplete="username webauthn" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>

@@ -186,15 +186,13 @@ class DkbSyncService:
         return session
 
     def _cached_today(self, db: Session, user_id: str) -> bool:
-        row = (
-            db.query(DkbAccount)
-            .filter(DkbAccount.user_id == user_id, DkbAccount.last_synced.is_not(None))
-            .order_by(DkbAccount.last_synced.desc())
-            .first()
-        )
-        if row is None or row.last_synced is None:
-            return False
-        return row.last_synced.date() == datetime.now(UTC).date()
+        """Whether today's data is already here. A depot left behind by the last sync (its
+        holdings could not be read, see ``persist_snapshot``) means it is not: try again."""
+        today = datetime.now(UTC).date()
+        rows = db.query(DkbAccount.type, DkbAccount.last_synced).filter(DkbAccount.user_id == user_id).all()
+        fresh = [kind for kind, at in rows if at is not None and at.date() == today]
+        stale_depot = any(kind == "depot" and (at is None or at.date() != today) for kind, at in rows)
+        return bool(fresh) and not stale_depot
 
     def _run_sync(self, session_id: str, adapter: Any, user_id: str, db: Session | None = None) -> None:
         from app.foundation.core.db import SessionLocal
@@ -225,7 +223,15 @@ class DkbSyncService:
                             persist_db.close()
 
                 with SessionLocal() as persist_db:
+                    if getattr(adapter, "member_user_id", None) and not member_credentials.has(persist_db, user_id):
+                        # Removed while the bank was answering: what was deleted must not come back.
+                        self._update(session_id, "failed", "The DKB connection was removed during the update.")
+                        return
                     self.persist_snapshot(persist_db, user_id, snapshot)
+                if snapshot.get("holdings_failed_ibans"):
+                    with self._lock:
+                        if session_id in self._sessions:
+                            self._sessions[session_id].depot_unread = True
 
                 for err in errors:
                     self._update(
@@ -340,6 +346,7 @@ class DkbSyncService:
 
     def persist_snapshot(self, db: Session, user_id: str, snapshot: dict[str, Any]) -> None:
         account_by_iban: dict[str | None, DkbAccount] = {}
+        unread_depots = set(snapshot.get("holdings_failed_ibans") or [])
         for item in snapshot.get("accounts", []):
             iban_val = item.get("iban")
             if not iban_val:
@@ -363,7 +370,8 @@ class DkbSyncService:
                 db.flush()
             account.balance = item["balance"]
             account.currency = item.get("currency", "EUR")
-            account.last_synced = datetime.now(UTC)
+            if iban_val not in unread_depots:  # its positions are not from today
+                account.last_synced = datetime.now(UTC)
             account_by_iban[account.iban] = account
 
         seen_tx_hashes: set[tuple[str, str]] = set()
@@ -450,12 +458,11 @@ class DkbSyncService:
             # A depot whose holdings could not be read keeps its stored
             # positions; replacing them with nothing showed it empty until the
             # next clean sync (audit 2026-11-15, 2.14).
-            failed_ibans = set(snapshot.get("holdings_failed_ibans") or [])
             replaced_accounts = {
-                iban: account for iban, account in account_by_iban.items() if iban not in failed_ibans
+                iban: account for iban, account in account_by_iban.items() if iban not in unread_depots
             }
-            if failed_ibans:
-                logger.warning("DKB sync: holdings of %d depot(s) unreadable; their positions are kept", len(failed_ibans))
+            if unread_depots:
+                logger.warning("DKB sync: holdings of %d depot(s) unreadable; their positions are kept", len(unread_depots))
 
             existing_tickers: dict[tuple[str, str], str | None] = {}
             for account in replaced_accounts.values():
@@ -537,9 +544,14 @@ class DkbSyncService:
             db.commit()
         except Exception as exc:
             logger.warning("Failed to apply expense rules after DKB sync: %s", exc)
-        from app.foundation.portfolio_service import snapshot_book_positions, sync_dkb_to_wealth_ledger
+        from app.foundation.portfolio_service import (
+            invalidate_wealth_cache,
+            snapshot_book_positions,
+            sync_dkb_to_wealth_ledger,
+        )
 
         sync_dkb_to_wealth_ledger(db, user_id)
+        invalidate_wealth_cache(user_id)
         try:
             # Today's positions at every broker, for the book's time-weighted return.
             snapshot_book_positions(db, user_id)

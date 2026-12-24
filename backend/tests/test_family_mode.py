@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.foundation import auth, family
@@ -303,3 +304,19 @@ def test_language_counts_as_chosen_only_once_chosen(env):
     assert chosen["language_set"] is True and chosen["language"] == "de"
     invited = family.create_family_user(db, "mum", "mum-password-1", "de")
     assert family.get_preferences(db, invited)["language_set"] is True
+
+
+def test_a_name_that_differs_only_in_capitals_is_taken(env):
+    db, _ = env
+    family.create_family_user(db, "Mama", "mama-password-1")
+    with pytest.raises(HTTPException) as taken:
+        family.create_family_user(db, "mama", "mama-password-2")
+    assert taken.value.status_code == 409
+
+
+def test_a_crash_in_the_family_pages_reaches_the_owners_error_list(env):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    r = _client(db, mum).post("/api/errors/client", json={"message": "x is undefined", "location": "/family"})
+    assert r.status_code == 200 and r.json() == {"recorded": True}
+    assert not family.is_allowed("GET", "/api/errors")

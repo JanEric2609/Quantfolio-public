@@ -72,7 +72,7 @@ function TiltCard({ card }: { card: TrustTiltCard }) {
       {fan ? (
         <p className="text-xs text-text-secondary">{fill(tx("Over {years} years against your ETF, after costs and tax: in the middle half of simulated periods {n} to {n2}; in the worst 5 % {n3} or less. It came out ahead in about {n4} of 100 periods."), { years: fan.years, n: fmtPct(fan.percentiles.find((p) => p.p === 25)?.cumulative_excess ?? null, 1), n2: fmtPct(fan.percentiles.find((p) => p.p === 75)?.cumulative_excess ?? null, 1), n3: fmtPct(fan.percentiles.find((p) => p.p === 5)?.cumulative_excess ?? null, 1), n4: Math.round(fan.share_beat * 100) })}</p>
       ) : null}
-      <p className={`text-[11px] ${card.stale ? "text-warning" : "text-text-muted"}`}>
+      <p className={`text-[11px] ${card.stale ? "text-warn" : "text-text-muted"}`}>
         {card.months ? fill(tx("{months} months of data"), { months: card.months }) : tx("Data")} {card.start ? fill(tx("from {start} "), { start: fmtDay(card.start) }) : ""}to {fmtDay(card.end)}
         {card.stale ? tx(" — older than 12 months: re-run the factor study on a fresh data export.") : "."}
       </p>

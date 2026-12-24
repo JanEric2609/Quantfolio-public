@@ -7,6 +7,7 @@ import { DkbConnect } from "./DkbConnect";
 
 let link: { connected: boolean; last_synced: string | null };
 let syncState: string;
+let depotUnread: boolean;
 const calls: { path: string; method?: string; body?: string }[] = [];
 
 vi.mock("../../lib/api", () => ({
@@ -19,8 +20,8 @@ vi.mock("../../lib/api", () => ({
       return link;
     }
     if (path === "/api/me/dkb" && init?.method === "DELETE") return { ok: true };
-    if (path === "/api/me/dkb/sync") return { session_id: "s1", state: syncState };
-    if (path.startsWith("/api/me/dkb/sync/status")) return { session_id: "s1", state: "confirmed" };
+    if (path === "/api/me/dkb/sync") return { session_id: "s1", state: syncState, depot_unread: false };
+    if (path.startsWith("/api/me/dkb/sync/status")) return { session_id: "s1", state: "confirmed", depot_unread: depotUnread };
     return {};
   },
 }));
@@ -38,6 +39,7 @@ beforeEach(() => {
   calls.length = 0;
   link = { connected: false, last_synced: null };
   syncState = "confirmed";
+  depotUnread = false;
 });
 
 describe("DkbConnect", () => {
@@ -76,4 +78,15 @@ describe("DkbConnect", () => {
     await user.click(await screen.findByRole("button", { name: "Jetzt aktualisieren" }));
     expect(await screen.findByText(/Das hat nicht geklappt/)).toBeTruthy();
   });
+
+  it("does not say done when the bank left out the depot", async () => {
+    link = { connected: true, last_synced: null };
+    syncState = "waiting_for_push";
+    depotUnread = true;
+    const user = userEvent.setup();
+    view();
+    await user.click(await screen.findByRole("button", { name: "Jetzt aktualisieren" }));
+    expect(await screen.findByText(/Depot/, undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText("Fertig. Ihre Daten sind aktuell.")).toBeNull();
+  }, 10000);
 });

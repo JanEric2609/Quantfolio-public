@@ -138,7 +138,7 @@ export function ThisMonthPage() {
       </Card>
 
       {data.holdings_synced_at && Date.now() - new Date(data.holdings_synced_at).getTime() > 3 * 86_400_000 && (
-        <p className="flex items-center gap-2 text-sm text-warning" data-testid="month-stale">
+        <p className="flex items-center gap-2 text-sm text-warn" data-testid="month-stale">
           <AlertTriangle className="h-4 w-4" /> {fill(tx("Holdings last synced {when}. Sync before you act."), { when: formatDateTime(data.holdings_synced_at) })}
         </p>
       )}

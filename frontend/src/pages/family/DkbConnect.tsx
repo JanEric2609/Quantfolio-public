@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Input } from "../../components/ui/input";
 
 type Link = { connected: boolean; last_synced: string | null };
-type Sync = { session_id: string; state: string };
+type Sync = { session_id: string; state: string; depot_unread?: boolean };
 
 const END: Record<string, TextKey> = {
   confirmed: "dkbDone",
@@ -49,14 +49,16 @@ export function DkbConnect() {
     },
   });
 
-  const finish = (state: string) => {
+  const finish = (state: string, depotUnread = false) => {
+    // "Done" would be wrong with the depot missing: say so, and that a new try is possible today.
+    const end = depotUnread && state === "confirmed" ? "dkbNoDepot" : END[state] ?? "dkbFailed";
     setBusy(false);
-    setNote(END[state] ?? "dkbFailed");
+    setNote(end);
     void queryClient.invalidateQueries({ queryKey: ["family-dkb"] });
     if (state === "confirmed") void queryClient.invalidateQueries();
     if (!mounted.current) {
-      const message = t(END[state] ?? "dkbFailed");
-      if (state === "confirmed" || state === "cached") toast.success(message);
+      const message = t(end);
+      if (end === "dkbDone" || end === "dkbCached") toast.success(message);
       else toast.error(message);
     }
   };
@@ -66,7 +68,7 @@ export function DkbConnect() {
       if (!window.location.pathname.startsWith("/family") && !mounted.current) return;
       try {
         const s = await api<Sync>(`/api/me/dkb/sync/status?session_id=${encodeURIComponent(id)}`);
-        if (END[s.state]) finish(s.state);
+        if (END[s.state]) finish(s.state, s.depot_unread);
         else poll(id);
       } catch {
         finish("failed");
@@ -90,6 +92,8 @@ export function DkbConnect() {
     setBusy(false);
     setNote("dkbRemoved");
     queryClient.setQueryData(["family-dkb"], { connected: false, last_synced: null });
+    void queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
+    void queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
   };
 
   return (
@@ -118,7 +122,7 @@ export function DkbConnect() {
           >
             <label className="block text-sm font-medium">
               {t("dkbUser")}
-              <Input className="mt-1 min-h-11" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <Input className="mt-1 min-h-11" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
               {t("dkbPin")}

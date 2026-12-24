@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import date
 from decimal import Decimal
 
@@ -9,7 +10,7 @@ from app.foundation.core.db import get_db
 from app.foundation.core.security import create_token, hash_password
 from app.foundation.dkb import dkb_sync_service, member_credentials
 from app.foundation.dkb import service as dkb_service
-from app.foundation.models.entities import Expense, User, UserDkbCredential
+from app.foundation.models.entities import ActivityLedgerEntry, ConnectedAccount, Expense, User, UserDkbCredential
 from app.foundation.settings import set_secret
 from app.main import app
 from conftest import _memory_db
@@ -203,3 +204,94 @@ def test_a_signed_in_member_can_open_an_invite_for_someone_else():
     assert family.is_allowed("POST", "/api/auth/invite/check")
     assert family.is_allowed("POST", "/api/auth/invite/accept")
     assert not family.is_allowed("POST", "/api/family/invites")
+
+
+def _snapshot(**over):
+    base = {
+        "accounts": [
+            {"type": "giro", "iban": "DE1", "balance": Decimal("1000"), "currency": "EUR"},
+            {"type": "depot", "iban": "DEPOT", "balance": Decimal("0"), "currency": "EUR"},
+        ],
+        "transactions": [
+            {"iban": "DE1", "date": date(2026, 12, 20), "amount": Decimal("-2.50"), "currency": "EUR", "reference": "Baecker"},
+        ],
+        "positions": [{
+            "iban": "DEPOT", "isin": "IE00B4L5Y983", "name": "ISHSIII-CORE MSCI WLD", "quantity": Decimal("10"),
+            "avg_buy_price": Decimal("100"), "current_price": Decimal("110"), "current_value": Decimal("1100"),
+        }],
+    }
+    return {**base, **over}
+
+
+@pytest.fixture()
+def offline(monkeypatch):
+    """What follows a sync and would reach the network."""
+    monkeypatch.setattr("app.foundation.jobs.submit_job", lambda job: None)
+    monkeypatch.setattr("app.foundation.etf_classification.classify_and_enrich", lambda *a: {})
+
+
+def test_removing_the_link_removes_the_money_and_the_iban_too(env, offline):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+    mc.put("/api/me/dkb", json={"username": "m", "pin": "1111"})
+    mc.post("/api/portfolio/holdings", json={"name": "Own", "asset_type": "stock", "quantity": "1", "avg_buy_price": "50", "currency": "EUR"})
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot())
+    assert mc.get("/api/portfolio/wealth").json()["total_value"] == 2150
+
+    assert mc.delete("/api/me/dkb").status_code == 200
+    after = mc.get("/api/portfolio/wealth").json()
+    assert after["total_value"] == 50 and after["accounts"] == [] and len(after["positions"]) == 1
+    assert after["cashflow_30d"]["outflow"] == 0
+    assert db.query(ConnectedAccount).count() == db.query(ActivityLedgerEntry).count() == 0
+
+
+def test_new_figures_show_at_once_after_a_sync_or_an_edit(env, offline):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    mc = _client(db, mum)
+
+    def total():
+        return mc.get("/api/portfolio/wealth").json()["total_value"]
+
+    assert total() == 0
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot())
+    assert total() == 2100
+    row = {"name": "Own", "asset_type": "stock", "quantity": "1", "avg_buy_price": "50", "currency": "EUR"}
+    own = mc.post("/api/portfolio/holdings", json=row).json()["id"]
+    assert total() == 2150
+    mc.put(f"/api/portfolio/holdings/{own}", json={**row, "quantity": "2"})
+    assert total() == 2200
+    mc.delete(f"/api/portfolio/holdings/{own}")
+    assert total() == 2100
+
+
+def test_a_depot_that_could_not_be_read_can_be_tried_again_today(env, offline):
+    db, _ = env
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot(positions=[], holdings_failed_ibans=["DEPOT"]))
+    assert dkb_sync_service._cached_today(db, mum.id) is False
+    dkb_sync_service.persist_snapshot(db, mum.id, _snapshot())
+    assert dkb_sync_service._cached_today(db, mum.id) is True
+
+
+@pytest.mark.parametrize(("unread", "removed"), [(["DEPOT"], False), ([], False), ([], True)])
+def test_a_finished_sync_says_whether_the_depot_is_missing(monkeypatch, unread, removed):
+    db = _memory_db()
+    mum = family.create_family_user(db, "mum", "mum-password-1")
+    if not removed:
+        member_credentials.save(db, mum.id, "m", "1111")
+    monkeypatch.setattr("app.foundation.core.db.SessionLocal", lambda: nullcontext(db))
+    service = dkb_service.DkbSyncService()
+    stored: list[str] = []
+    monkeypatch.setattr(service, "persist_snapshot", lambda _db, user_id, _snap: stored.append(user_id))
+    adapter = _FakeAdapter("", "", "m", "1111")
+    adapter.member_user_id = mum.id
+    adapter.fetch_snapshot = lambda state_callback: _snapshot(holdings_failed_ibans=unread)
+    session = service._session("pending_tan", "", "fints", mum.id)
+    service._sessions[session.session_id] = session
+    service._run_sync(session.session_id, adapter, mum.id)
+    # A link removed while the bank was answering stays removed: nothing is stored.
+    assert (session.state, session.depot_unread, stored) == (
+        ("failed", False, []) if removed else ("confirmed", bool(unread), [mum.id])
+    )
