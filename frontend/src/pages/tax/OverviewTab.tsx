@@ -11,6 +11,15 @@ import { GainHarvestCard } from "./components/GainHarvestCard";
 import { MetricGroup } from "../../components/composed/MetricGroup";
 import { KpiTile } from "../../components/composed/KpiTile";
 
+// The mapping's keys are field names; `form` and `year_hint` are the caption, not amounts.
+const KAP_LINES: Record<string, string> = {
+  line_7_kapitalertraege: "Line 7: investment income",
+  line_8_gewinne_aktien: "Line 8: gains on shares",
+  line_19_vorabpauschale: "Line 19: Vorabpauschale",
+  line_37_kest_paid: "Line 37: capital gains tax withheld",
+  line_41_anrechenbare_auslaendische_steuer: "Line 41: creditable foreign tax",
+};
+
 export function OverviewTab() {
   const tx = useTx();
   const { year } = useOutletContext<{ year: number }>();
@@ -65,16 +74,16 @@ export function OverviewTab() {
 
       <YearTrendChart year={year} />
 
-      <MetricGroup title={tx("Anlage KAP mapping (estimate)")}>
-        {Object.entries(o.anlage_kap_mapping).map(([k, v]) => (
-          <KpiTile
-            key={k}
-            label={k}
-            value={typeof v === "number" ? formatCurrency(v, "EUR") : String(v)}
-            glossaryKey={k.toLowerCase().replace(/\s+/g, "_")}
-          />
-        ))}
-      </MetricGroup>
+      <div className="space-y-2">
+        <MetricGroup title={tx("Anlage KAP mapping (estimate)")}>
+          {Object.entries(o.anlage_kap_mapping)
+            .filter(([k]) => k !== "form" && k !== "year_hint")
+            .map(([k, v]) => (
+              <KpiTile key={k} label={KAP_LINES[k] ? tx(KAP_LINES[k]) : k} value={typeof v === "number" ? formatCurrency(v, "EUR") : String(v)} />
+            ))}
+        </MetricGroup>
+        {o.anlage_kap_mapping.year_hint ? <p className="text-xs text-text-muted">{String(o.anlage_kap_mapping.year_hint)}</p> : null}
+      </div>
 
       <div className="rounded-lg border border-border bg-surface p-4">
         <div className="mb-2 text-sm font-medium text-text-primary">{tx("Provenance")}</div>

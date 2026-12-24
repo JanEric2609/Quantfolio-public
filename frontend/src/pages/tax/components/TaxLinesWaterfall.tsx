@@ -35,7 +35,7 @@ export function TaxLinesWaterfall({ overview }: { overview: TaxOverview }) {
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-medium text-text-secondary">{tx("From booked income to the flat-rate tax (booked so far)")}</h3>
-      <WaterfallChart items={items} ariaLabel={tx("Tax waterfall chart")} height={320} yName="EUR" format={(v) => formatCurrency(v, "EUR")} />
+      <WaterfallChart items={items} ariaLabel={tx("Tax waterfall chart")} height={320} format={(v) => formatCurrency(v, "EUR")} />
       <p className="text-xs text-text-muted">
         {tx("Amounts after Teilfreistellung. The last bar is what the flat 25 % would take with one allowance; banks with an NV copy withhold nothing, and the Günstigerprüfung can lower it.")}
       </p>

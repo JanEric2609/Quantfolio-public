@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { useMe, useT } from "../../lib/i18n";
+import { useMe, useT, type TextKey } from "../../lib/i18n";
 import { formatCurrency, formatPercent } from "../../lib/format";
 import { translateText } from "../../lib/pageText";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
@@ -43,6 +43,15 @@ function Bars({ title, view, unknown }: { title: string; view: View | null; unkn
   );
 }
 
+/** The server's scenario labels are English, so known ids are named from the family dictionary. */
+const SCENARIOS: Record<string, TextKey> = {
+  gfc_2008: "riskEp_gfc_2008",
+  covid_2020: "riskEp_covid_2020",
+  rates_2022: "riskEp_rates_2022",
+  tariffs_2025: "riskEp_tariffs_2025",
+  mild: "riskEp_mild",
+};
+
 /** Family "Risk" section: where the money sits and what a bad market would do, in plain words. */
 export function FamilyRisk() {
   const { t } = useT();
@@ -71,9 +80,9 @@ export function FamilyRisk() {
           <CardHeader><CardTitle as="h2">{t("riskBad")}</CardTitle></CardHeader>
           <CardContent>
             <ul className="space-y-3">
-              {stress.data.scenarios.map((s) => (
+              {[...stress.data.scenarios].sort((a, b) => a.shock - b.shock).map((s) => (
                 <li key={s.id} className="flex items-baseline justify-between gap-3 text-base">
-                  <span>{t("riskMarket")} {formatPercent(s.shock)}</span>
+                  <span>{SCENARIOS[s.id] ? t(SCENARIOS[s.id]) : s.label}: {t("riskMarket")} {formatPercent(s.shock)}</span>
                   <span className="shrink-0 tabular-nums">{t("riskLoss")} {formatCurrency(-Math.abs(s.loss_eur))}</span>
                 </li>
               ))}

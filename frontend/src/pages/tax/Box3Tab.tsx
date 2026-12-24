@@ -122,7 +122,7 @@ export function Box3Tab() {
       <div className="flex items-start gap-2 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">
         <AlertTriangle size={14} className="mt-0.5 shrink-0" />
         <span>
-          {tx("Estimate only. Official Belastingdienst aanslag remains the source of truth.")}
+          {tx("Estimate only. Official Belastingdienst aanslag remains the source of truth.")}{" "}
           {tx("Not tax advice — always consult a certified Dutch tax adviser (belastingadviseur).")}
         </span>
         <Badge variant="secondary" className="ml-auto shrink-0 text-xs">{tx("estimate")}</Badge>
@@ -146,7 +146,7 @@ export function Box3Tab() {
         </div>
         {!manualOverride && (
           <p className="text-xs text-text-secondary">
-            {tx("By default, wealth is derived from your tracked portfolio holdings.")}
+            {tx("By default, wealth is derived from your tracked portfolio holdings.")}{" "}
             {tx("Use manual override to model a specific scenario.")}
           </p>
         )}

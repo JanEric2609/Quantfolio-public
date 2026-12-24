@@ -37,7 +37,9 @@ export function SankeyChart({ links, valueFormatter, ...rest }: SankeyChartProps
         type: "sankey",
         emphasis: { focus: "adjacency" },
         lineStyle: { color: "gradient", curveness: 0.5 },
-        label: { fontSize: 11 },
+        // Room on the right for the last column's labels, long booking texts are cut with an ellipsis.
+        right: "24%",
+        label: { fontSize: 11, width: 140, overflow: "truncate" },
         data: sankeyNodesFromLinks(links),
         links,
       },

@@ -110,7 +110,7 @@ export function FamilyShell() {
             </button>
           </div>
         </div>
-        <nav aria-label={tx("Main (mobile)")} className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+        <nav aria-label={tx("Main (mobile)")} className="flex flex-wrap gap-1 px-4 pb-2 md:hidden">
           {shown.map((n) => (
             <NavLink
               key={n.id}

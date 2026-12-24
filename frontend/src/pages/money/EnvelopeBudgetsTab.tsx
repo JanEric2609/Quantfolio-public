@@ -78,6 +78,7 @@ export function EnvelopeBudgetsTab() {
               </span>
             </div>
             <Progress
+              className={row.overspent ? "[&>div]:bg-danger" : undefined}
               value={Math.min(row.spent, row.budgeted || row.spent)}
               max={row.budgeted || Math.max(row.spent, 1)}
             />

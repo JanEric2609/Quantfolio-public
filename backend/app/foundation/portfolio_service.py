@@ -493,6 +493,20 @@ def portfolio_performance(holdings: list[Holding]) -> dict:
 
 
 def sync_dkb_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
+    """Mirror the synced depots into the wealth ledger, holdings and today's snapshot.
+
+    This runs on read endpoints, and a page load sends several at once. The request that loses an insert race
+    (accounts, ledger rows or holdings) rolls back and runs again, which then finds the winner's rows.
+    """
+    for _ in range(3):
+        try:
+            return _mirror_to_wealth_ledger(db, user_id)
+        except IntegrityError:
+            db.rollback()
+    return _mirror_to_wealth_ledger(db, user_id)
+
+
+def _mirror_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
     accounts = db.query(DkbAccount).filter(DkbAccount.user_id == user_id).all()
     connected_by_dkb_id: dict[str, ConnectedAccount] = {}
     for account in accounts:

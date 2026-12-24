@@ -110,13 +110,13 @@ export function HoldingsTable({ rightSlot }: { rightSlot?: React.ReactNode }) {
     { accessorKey: "ticker", header: tx("Ticker"), cell: ({ row }) => <span className="font-mono">{row.original.ticker}</span> },
     { accessorKey: "name", header: tx("Name"), cell: ({ row }) => <span className="block max-w-[10rem] truncate" title={`${row.original.name ?? ""} (${row.original.asset_type})`}>{row.original.name}</span> },
     { id: "heldAt", accessorFn: (row) => row.heldAt.join(" "), header: tx("Held at"), cell: ({ row }) => <span className="inline-flex gap-1">{row.original.heldAt.map((source) => <BrokerBadge key={source} source={source} />)}</span> },
-    { accessorKey: "isin", header: "ISIN", cell: ({ row }) => <span className="font-mono text-xs text-text-secondary">{row.original.isin ?? "-"}</span> },
     { accessorKey: "quantity", header: tx("Quantity"), cell: ({ row }) => <span className="font-mono tabular-nums">{formatNumber(Number(row.original.quantity), { digits: 4, minDigits: 0 })}</span> },
     { accessorKey: "avg_buy_price", header: tx("Avg buy"), cell: ({ row }) => row.original.avg_buy_price != null ? formatCurrency(Number(row.original.avg_buy_price), { currency: row.original.currency }) : <span className="text-text-muted">{tx("Unknown")}</span> },
     { accessorKey: "marketValue", header: tx("Market value"), cell: ({ row }) => <span className="inline-flex items-center gap-1 font-mono">{formatCurrency(row.original.marketValue, { currency: row.original.valueCurrency })}{row.original.quoteStale && <Badge variant="warning">stale</Badge>}</span> },
     { accessorKey: "dayPnlPct", header: tx("Day P&L %"), cell: ({ row }) => row.original.dayPnlPct == null ? "—" : <DeltaText delta={formatSignedDelta(row.original.dayPnlPct, "percent")} /> },
     { accessorKey: "costPerYear", header: tx("Fund cost / yr"), cell: ({ row }) => row.original.costPerYear == null ? "—" : <span className="font-mono tabular-nums" title={`TER ${row.original.ter_pct} %`}>{formatCurrency(row.original.costPerYear, { currency: row.original.valueCurrency })}</span> },
     { accessorKey: "weight", header: tx("Weight %"), cell: ({ row }) => formatPercent(row.original.weight) },
+    { accessorKey: "isin", header: "ISIN", cell: ({ row }) => <span className="font-mono text-xs text-text-secondary">{row.original.isin ?? "-"}</span> },
   ];
   // One card per holding below sm: the nine-column table would truncate every cell on a phone.
   const mobileCard = (row: HoldingRow) => (

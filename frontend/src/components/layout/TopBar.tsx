@@ -11,8 +11,8 @@ import { useRouteMeta } from "./useRouteMeta";
 
 /**
  * The page's h1 belongs to its `PageHeader`, never to this bar. The bar shows
- * the route title as plain text: on phones always (it is the only orientation
- * there), on desktop only for pages that have no `PageHeader` of their own.
+ * the route title as plain text on tablets, and on phones and desktop only for
+ * pages that have no `PageHeader` of their own (on a phone it truncated to one letter).
  */
 export function TopBar() {
   const { title, noPageHeader } = useRouteMeta();
@@ -35,7 +35,7 @@ export function TopBar() {
       <p
         className={cn(
           "min-w-0 truncate font-display text-sm font-semibold text-text-primary lg:text-[1rem]",
-          !noPageHeader && "lg:hidden",
+          !noPageHeader && "max-sm:hidden lg:hidden",
         )}
         data-testid="topbar-title"
       >
