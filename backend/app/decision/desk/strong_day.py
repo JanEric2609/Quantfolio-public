@@ -182,7 +182,7 @@ def plain_baseline(db: Session, now: datetime) -> dict[str, Any]:
         gross = (close / entry - 1) * (1 if p.direction == "long" else -1) * entry * qty
         fx_fee = abs(gross) * event_sizing.FX_FEE if inst.usd else Decimal(0)
         plain.append(gross - Decimal(p.spread_pct or 0) * entry * qty - fx_fee)
-        rule.append(Decimal(p.net_eur))
+        rule.append(Decimal(p.net_eur or 0))  # filtered to non-null above
     if plain:
         out.update(n=len(plain), rule_mean_eur=float(sum(rule) / len(rule)), plain_mean_eur=float(sum(plain) / len(plain)))
     return out
