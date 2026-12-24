@@ -1,4 +1,5 @@
 import type { SettingsCatalogEntry, SettingsUnit } from "../../../lib/api";
+import { decimal } from "../../../lib/formInput";
 
 /** What an input shows: text for most fields, a boolean for switches. */
 export type DraftValue = string | boolean;
@@ -47,7 +48,8 @@ export function fromDraft(entry: SettingsCatalogEntry, draft: DraftValue | undef
   if (text === "") return { ok: true, value: null };
 
   if (entry.input_type === "number") {
-    const numeric = Number(text.replace(",", "."));
+    // Only money is typed with a thousands dot ("1.500"); 1.125 % must stay 1.125.
+    const numeric = entry.unit === "eur" ? decimal(text) : Number(text.replace(",", "."));
     if (!Number.isFinite(numeric)) return { ok: false, error: "Enter a number" };
     const value = entry.unit === "fraction_pct" ? round(numeric / 100) : numeric;
     if (entry.min !== null && entry.min !== undefined && value < entry.min) {

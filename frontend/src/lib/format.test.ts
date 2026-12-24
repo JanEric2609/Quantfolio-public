@@ -150,3 +150,11 @@ describe("locale handling", () => {
     expect(() => formatCurrency(5, "NOPE1")).not.toThrow();
   });
 });
+
+describe("quotes in a hundredth of the currency", () => {
+  it("shows London pence as pounds, and leaves pounds alone", () => {
+    expect(formatCurrency(2512, "GBp")).toBe(formatCurrency(25.12, "GBP"));
+    expect(formatCurrency(2512, "GBP")).toBe(formatCurrency(2512, { currency: "GBP" }));
+    expect(formatCurrency(2512, "GBP")).toContain("2.512,00");
+  });
+});
