@@ -14,6 +14,7 @@ import { useUiStore } from "../../lib/store";
 type Me = { username: string; role: string; preferences: { language: string; ui_mode: string; sections: string[]; knowledge_level?: string; onboarded: boolean } };
 let me: Me;
 let positions: unknown[];
+let dkbConnected = false;
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 
 vi.mock("../../lib/pwa", () => ({ clearApiCache: async () => {} }));
@@ -21,6 +22,7 @@ vi.mock("../../lib/api", () => ({
   api: async (path: string, init?: { method?: string; body?: string }) => {
     calls.push({ path, method: init?.method, body: init?.body ? JSON.parse(init.body) : undefined });
     if (path === "/api/me") return me;
+    if (path === "/api/me/dkb") return { connected: dkbConnected, last_synced: null };
     if (path === "/api/me/preferences") {
       me = { ...me, preferences: { ...me.preferences, ...JSON.parse(init!.body!) } };
       return me.preferences;
@@ -184,6 +186,9 @@ describe("family interface", () => {
     page("/family/holdings");
     expect(await screen.findByText(/zählt sie doppelt/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Entfernen" }));
+    // Nothing is deleted on the first tap.
+    expect(calls.find((c) => c.method === "DELETE")).toBeUndefined();
+    await user.click(screen.getByRole("button", { name: "Ja, entfernen" }));
     await waitFor(() => expect(calls.find((c) => c.method === "DELETE")?.path).toBe("/api/portfolio/holdings/hand"));
   });
 });
@@ -200,5 +205,26 @@ describe("owner family accounts page", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/api/family/users" && c.method === "POST")).toBe(true),
     );
+  });
+});
+
+describe("first visit", () => {
+  it("shows no section links while the set-up is unfinished, and its language follows the header button", async () => {
+    me = { ...me, preferences: { ...me.preferences, onboarded: false } };
+    page("/family/welcome");
+    expect(await screen.findByText("Welche Sprache möchten Sie?")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Übersicht" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Sprache" }));
+    expect(await screen.findByText("Which language do you prefer?")).toBeInTheDocument();
+  });
+
+  it("asks a connected DKB member to fetch data rather than to connect again", async () => {
+    dkbConnected = true;
+    positions = [];
+    me = { ...me, preferences: { ...me.preferences, brokers: ["dkb"] } as Me["preferences"] };
+    page("/family");
+    expect(await screen.findByText("Die DKB ist verbunden. Holen Sie jetzt Ihre Daten.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jetzt aktualisieren" })).toBeInTheDocument();
+    dkbConnected = false;
   });
 });

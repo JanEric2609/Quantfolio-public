@@ -18,7 +18,8 @@ export function FamilyWizard() {
   const save = useSavePreferences();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [lang, setLang] = useState<Lang>(data?.preferences.language === "en" ? "en" : "de");
+  // The saved choice, not a copy of it: the header's DE/EN button must change this page too.
+  const lang: Lang = data?.preferences.language === "en" ? "en" : "de";
   const [level, setLevel] = useState<FamilyPreferences["knowledge_level"]>(data?.preferences.knowledge_level ?? "beginner");
   const [brokers, setBrokers] = useState<string[]>(data?.preferences.brokers ?? []);
   const [sections, setSections] = useState<string[]>(data?.preferences.sections ?? ["overview"]);
@@ -44,7 +45,7 @@ export function FamilyWizard() {
           {step === 0 && (
             <div className="flex gap-3">
               {(["de", "en"] as const).map((l) => (
-                <Button key={l} size="lg" variant={lang === l ? "default" : "outline"} onClick={() => setLang(l)}>
+                <Button key={l} size="lg" variant={lang === l ? "default" : "outline"} onClick={() => void save({ language: l })}>
                   {l === "de" ? tx("Deutsch") : tx("English")}
                 </Button>
               ))}

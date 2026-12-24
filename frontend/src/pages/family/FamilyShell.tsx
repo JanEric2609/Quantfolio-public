@@ -50,7 +50,9 @@ export function FamilyShell() {
   if (data.role !== "family") return <Navigate to="/" replace />;
   if (!data.preferences.onboarded && pathname !== "/family/welcome") return <Navigate to="/family/welcome" replace />;
 
-  const shown = NAV.filter((n) => data.preferences.sections.includes(n.id));
+  // Before set-up is finished every link would only lead back to it, so none is shown.
+  const onboarded = data.preferences.onboarded;
+  const shown = onboarded ? NAV.filter((n) => data.preferences.sections.includes(n.id)) : [];
   const logout = async () => {
     try {
       await api("/api/auth/logout", { method: "POST" });
@@ -66,7 +68,7 @@ export function FamilyShell() {
     <div className="min-h-dvh bg-bg text-text-primary">
       <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <span className="font-display text-lg font-semibold">{t("appName")}</span>
+          <span className="whitespace-nowrap font-display text-lg font-semibold">{t("appName")}</span>
           <nav aria-label={tx("Main")} className="hidden flex-1 gap-1 md:flex">
             {shown.map((n) => (
               <NavLink
@@ -99,18 +101,22 @@ export function FamilyShell() {
             >
               A+
             </button>
-            <NavLink to="/family/help" aria-label={t("helpTitle")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
-              <CircleHelp className="h-5 w-5" aria-hidden="true" />
-            </NavLink>
-            <NavLink to="/family/settings" aria-label={t("navSettings")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
-              <Settings className="h-5 w-5" />
-            </NavLink>
+            {onboarded && (
+              <>
+                <NavLink to="/family/help" aria-label={t("helpTitle")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
+                  <CircleHelp className="h-5 w-5" aria-hidden="true" />
+                </NavLink>
+                <NavLink to="/family/settings" aria-label={t("navSettings")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
+                  <Settings className="h-5 w-5" />
+                </NavLink>
+              </>
+            )}
             <button type="button" aria-label={t("logout")} onClick={() => void logout()} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-secondary hover:text-text-primary">
               <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
-        <nav aria-label={tx("Main (mobile)")} className="flex flex-wrap gap-1 px-4 pb-2 md:hidden">
+        <nav aria-label={tx("Main (mobile)")} className={cn("flex flex-wrap gap-1 px-4 md:hidden", shown.length > 0 && "pb-2")}>
           {shown.map((n) => (
             <NavLink
               key={n.id}
@@ -123,7 +129,8 @@ export function FamilyShell() {
           ))}
         </nav>
       </header>
-      {data.preferences.onboarded && <PasskeyOffer />}
+      {/* Only on the first page: it is large and would push every other page down. */}
+      {onboarded && pathname === "/family" && <div className="px-4"><PasskeyOffer /></div>}
       {/* The explanation buttons in card titles get a finger-sized tap area without moving the layout. */}
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-base [&_h2_button]:relative [&_h2_button]:after:absolute [&_h2_button]:after:-inset-3 [&_h2_button]:after:content-['']">
         <Outlet />

@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "sonner";
 import { LoginPage } from "./LoginPage";
 
 // Plain functions, not vi.fn(): the "not signed in" rejection must not be
@@ -110,5 +111,23 @@ describe("LoginPage passkey button", () => {
     await waitFor(() => expect(navigator.credentials.get).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: /Continue with passkey/ })).toBeEnabled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("LoginPage passkey errors", () => {
+  it("keeps quiet about a browser refusal nobody asked for, and words a clicked one plainly", async () => {
+    initialized = true;
+    const get = vi.fn(() => Promise.reject(new DOMException("Resident credentials are not supported", "NotSupportedError")));
+    Object.defineProperty(navigator, "credentials", { value: { get }, configurable: true });
+    vi.stubGlobal("PublicKeyCredential", Object.assign(function PublicKeyCredential() {}, { isConditionalMediationAvailable: async () => true }));
+    const error = vi.spyOn(toast, "error");
+    renderPage();
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(error).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /Continue with passkey/ }));
+    await waitFor(() => expect(error).toHaveBeenCalledWith("Fingerprint or face sign-in did not work here. Please sign in with your password."));
+    vi.unstubAllGlobals();
+    error.mockRestore();
   });
 });

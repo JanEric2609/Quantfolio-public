@@ -144,10 +144,14 @@ export function LoginPage() {
       navigate("/", { replace: true });
     },
     onError: (err: Error, silent: boolean) => {
-      // A silent request is aborted or dismissed all the time (page closes, button pressed): not an error.
-      if (silent && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
-      // The browser's own wording for a cancelled or unavailable passkey is English and technical.
-      toast.error(tx(err.name === "NotAllowedError" ? "Passkey sign-in was cancelled. Try again, or sign in with your password." : err.message || "Passkey sign in failed"));
+      // The browser's own refusals (aborted, dismissed, not supported) carry a DOMException name.
+      // A silent request hits them all the time and nobody asked for it: not an error.
+      const fromBrowser = ["AbortError", "NotAllowedError", "NotSupportedError", "SecurityError", "InvalidStateError", "UnknownError"].includes(err.name);
+      if (silent && fromBrowser) return;
+      // Their wording is English and technical, so say it in plain words instead.
+      if (err.name === "NotAllowedError") toast.error(tx("Passkey sign-in was cancelled. Try again, or sign in with your password."));
+      else if (fromBrowser) toast.error(tx("Fingerprint or face sign-in did not work here. Please sign in with your password."));
+      else toast.error(tx(err.message || "Passkey sign in failed"));
     },
   };
   const passkeyLogin = useMutation({
