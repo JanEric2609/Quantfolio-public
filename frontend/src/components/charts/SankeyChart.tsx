@@ -1,5 +1,6 @@
 import type { EChartsOption } from "echarts";
 import { EChart, type EChartProps } from "./EChart";
+import { useIsPhone } from "../../hooks/useMediaQuery";
 
 export interface SankeyLink {
   source: string;
@@ -23,6 +24,8 @@ export function sankeyNodesFromLinks(links: SankeyLink[]): { name: string }[] {
 }
 
 export function SankeyChart({ links, valueFormatter, ...rest }: SankeyChartProps) {
+  // The last column's labels sit right of their nodes, so the gutter must be at least as wide as a label.
+  const labelWidth = useIsPhone() ? 90 : 140;
   const option: EChartsOption = {
     tooltip: {
       trigger: "item" as const,
@@ -37,9 +40,9 @@ export function SankeyChart({ links, valueFormatter, ...rest }: SankeyChartProps
         type: "sankey",
         emphasis: { focus: "adjacency" },
         lineStyle: { color: "gradient", curveness: 0.5 },
-        // Room on the right for the last column's labels, long booking texts are cut with an ellipsis.
-        right: "24%",
-        label: { fontSize: 11, width: 140, overflow: "truncate" },
+        // Long booking texts are cut with an ellipsis.
+        right: labelWidth + 12,
+        label: { fontSize: 11, width: labelWidth, overflow: "truncate" },
         data: sankeyNodesFromLinks(links),
         links,
       },
