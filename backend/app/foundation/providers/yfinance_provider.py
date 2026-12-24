@@ -47,6 +47,21 @@ def _unify_pence(rows: list[dict[str, Any]], currency: str | None) -> list[dict[
     return out if max(fixed) / min(fixed) < 5 else rows
 
 
+def _history_currency(ticker: Any) -> str | None:
+    """The quote unit named by the chart response already fetched.
+
+    ``ticker.history_metadata`` sends a second, intraday (5d/1h) request whenever
+    the daily answer lacks the exchange's trading hours, which it always does:
+    every quote and history call asked Yahoo twice, and a thin line with no
+    hourly bars (1GOOGL.MI) logged "possibly delisted" every 15 minutes. The
+    public property is used only if yfinance stops keeping the response there.
+    """
+    meta = getattr(getattr(ticker, "_price_history", None), "_history_metadata", None)
+    if not (isinstance(meta, dict) and meta.get("currency")):
+        meta = getattr(ticker, "history_metadata", None)
+    return meta.get("currency") if isinstance(meta, dict) else None
+
+
 class YFinanceProvider(MarketDataProvider):
     name = "yfinance"
     capabilities = {
@@ -75,8 +90,7 @@ class YFinanceProvider(MarketDataProvider):
                 # second, often throttled request whose failure used to label
                 # a pence or dollar quote "EUR" (audit 2026-11-15, 2.18). No
                 # unit is better than a wrong one: the reader resolves it.
-                meta = getattr(ticker, "history_metadata", None) or {}
-                currency = meta.get("currency") if isinstance(meta, dict) else None
+                currency = _history_currency(ticker)
                 row = frame.iloc[-1]
                 idx = frame.index[-1]
                 close = row.get("Close")
@@ -128,9 +142,7 @@ class YFinanceProvider(MarketDataProvider):
                 # quote unit ("GBp" for SHEL.L, "USD" for IWDA.L), at no extra
                 # request. Without it every stored bar fell back to a guessed
                 # label (data_backbone.listing_currency).
-                meta = getattr(ticker, "history_metadata", None) or {}
-                currency = meta.get("currency") if isinstance(meta, dict) else None
-                return frame, currency
+                return frame, _history_currency(ticker)
 
             frame_or_err = _call_with_timeout(
                 _fetch,

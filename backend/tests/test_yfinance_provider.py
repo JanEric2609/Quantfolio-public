@@ -6,7 +6,7 @@ docs/archive/audits/2026-08-26/deepdive-01-discover-engine.md Bug 2). No DB or
 network access needed for these cases.
 """
 
-from app.foundation.providers.yfinance_provider import _dividend_yield_fraction
+from app.foundation.providers.yfinance_provider import _dividend_yield_fraction, _history_currency
 
 
 class TestDividendYieldFraction:
@@ -101,3 +101,15 @@ def test_get_history_carries_the_quote_currency_from_the_response_metadata(monke
 
     assert result["ok"] is True
     assert [row["currency"] for row in result["data"]] == ["GBp", "GBp"]
+
+
+def test_the_currency_is_read_without_a_second_request():
+    class _Ticker:
+        class _price_history:  # noqa: N801 - mirrors yfinance's private attribute
+            _history_metadata = {"currency": "GBp"}
+
+        @property
+        def history_metadata(self):
+            raise AssertionError("this property sends an intraday request")
+
+    assert _history_currency(_Ticker()) == "GBp"
