@@ -61,3 +61,11 @@ The one item adopted is the **momentum-crash guard in Mandate B** (Daniel & Mosk
 - The forward lab's `news_tone` signal now covers the whole MSCI World universe. Its evidence has to be read per source: Finnhub and SEC lines for US names, GDELT for the rest.
 - GDELT costs about 200 file downloads a night, a few megabytes each, streamed and then discarded.
 - Mandate B's rules gained one rule before its first run, so the A − B comparison stays pre-registered.
+
+## Amendment 2026-12-24: the EODHD quota is reserved
+
+EODHD is no longer a fallback in the automatic provider chain; only the cross-check and the gap fill ask it, by name.
+Automatic fallbacks had filled the app's rolling 24-hour limit before 04:20 UTC, so no EODHD check succeeded after
+12-17. The limit is now counted per UTC day, as EODHD counts it. The nightly check takes 14 calls (benchmark, then
+held series, then the rotation) and leaves 6 for the gap fill. A day the second source has and the store lacks is
+reported as `missing_session`.

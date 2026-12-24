@@ -1,6 +1,6 @@
 """EOD Historical Data provider for deep equity history."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -36,11 +36,16 @@ class EodProvider(MarketDataProvider):
         self.api_key = api_key
         self._enabled = enabled and api_key is not None
         # Free tier: 20 calls/day
-        self._daily_limiter = get_shared_limiter("eod/daily", RateLimitConfig(max_calls=20, window_seconds=86400, description="EODHD free tier: 20/day"))
-
     def _check_rate_limit(self) -> str | None:
         """Check rate limits. Returns error message if throttled, None if allowed."""
-        if not self._daily_limiter.acquire():
+        # EODHD's quota resets at midnight UTC, so the window is keyed by the day.
+        # A rolling 24 h window refused the nightly check, which starts at the
+        # same minute as the run before it.
+        limiter = get_shared_limiter(
+            f"eod/{datetime.now(UTC):%Y-%m-%d}",
+            RateLimitConfig(max_calls=20, window_seconds=86400, description="EODHD free tier: 20/day"),
+        )
+        if limiter.acquire() is None:
             return "EODHD daily rate limit exceeded (20/day)."
         return None
 

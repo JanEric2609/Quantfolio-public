@@ -96,6 +96,13 @@ class ProviderRegistry:
         "get_analyst_estimates", "get_earnings_calendar", "get_dividends",
     })
 
+    # Providers whose whole free quota belongs to named jobs (EODHD: 20 calls a
+    # day for the nightly price cross-check and the gap fill). They are never a
+    # fallback in the automatic chain: a 15-minute price refresh spent the quota
+    # before the 04:20 check could run (2026-12, no EODHD check succeeded after
+    # 12-17). Ask for one by name: get_price_history(..., provider="eod").
+    _EXPLICIT_ONLY_PROVIDERS = frozenset({"eod"})
+
     def first_success(
         self,
         capability: str,
@@ -113,7 +120,9 @@ class ProviderRegistry:
         """
         timeout = provider_timeout_s if provider_timeout_s is not None else _PER_PROVIDER_TIMEOUT_S
         attempted = []
-        for provider in (providers if providers is not None else self.providers):
+        if providers is None:
+            providers = [p for p in self.providers if p.name not in self._EXPLICIT_ONLY_PROVIDERS]
+        for provider in providers:
             if not provider.enabled:
                 attempted.append(provider.status().get("message", f"{provider.name} disabled"))
                 continue
@@ -214,11 +223,6 @@ class ProviderRegistry:
     # Providers that only know US listings: asking them for a European symbol
     # wastes a call (and a rate-limit slot) per symbol.
     _US_ONLY_HISTORY_PROVIDERS = frozenset({"tiingo", "databento", "alpaca", "finnhub", "alphavantage", "twelvedata"})
-    # EODHD's free plan is 20 calls a day, burned within a minute by the
-    # ingestion universe: never part of automatic ingestion, for any symbol.
-    # Use it only by asking for it: get_price_history(..., provider="eod").
-    _EXPLICIT_ONLY_HISTORY_PROVIDERS = frozenset({"eod"})
-
     @classmethod
     def is_adjusted_history_provider(cls, name: str) -> bool:
         """True when ``name`` returns split- and dividend-adjusted daily closes."""
@@ -244,7 +248,7 @@ class ProviderRegistry:
         if provider is not None:
             chosen = [by_name[provider]] if provider in by_name else []
             return self.first_success("get_history", symbol, start=start, end=end, days=days, providers=chosen)
-        skip: set[str] = set(self._EXPLICIT_ONLY_HISTORY_PROVIDERS)
+        skip: set[str] = set(self._EXPLICIT_ONLY_PROVIDERS)
         if not _is_us_symbol(symbol):
             skip |= self._US_ONLY_HISTORY_PROVIDERS
         order = list(self._PRICE_HISTORY_PROVIDER_ORDER)

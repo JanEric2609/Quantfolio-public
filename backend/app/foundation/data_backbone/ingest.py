@@ -913,7 +913,8 @@ class DataIngester:
                 VIX_INDEX_SYMBOL,
                 start=since.isoformat(),
                 end=(end_date + timedelta(days=1)).isoformat(),
-                providers=[p for p in self.registry.providers if not isinstance(p, FredProvider)],
+                providers=[p for p in self.registry.providers
+                           if not isinstance(p, FredProvider) and p.name not in self.registry._EXPLICIT_ONLY_PROVIDERS],
             )
             if not hist.get("ok"):
                 return {"added": 0, "error": hist.get("error")}

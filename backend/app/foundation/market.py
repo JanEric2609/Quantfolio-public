@@ -206,8 +206,7 @@ def history(
     Discover resolution)."""
     if not (ticker or "").strip():
         return []  # no symbol: never ask the provider chain for ""
-    # Bars and the cache sit under the bare symbol; the providers get the spelling the caller used (EOD wants
-    # "AAPL.US", so stripping it for them would break the fallback when yfinance is down).
+    # Bars and the cache sit under the bare symbol; the providers also get the spelling the caller used.
     provider_symbol = (ticker or "").strip().upper()
     ticker = canonical_symbol(ticker)
     rows = _history_rows(db, ticker, days=days, allow_live=allow_live, provider_symbol=provider_symbol)

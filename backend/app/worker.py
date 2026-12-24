@@ -650,7 +650,7 @@ def register_price_cross_check_job(scheduler: Any | None = None) -> str:
 
     After most of the universe prefetch (01:15) has stored the previous day's
     bars and before the forward lab (04:30) reads them: every US series
-    against Alpaca, 18 other series a night against EODHD; a confirmed split
+    against Alpaca, 14 other series a night against EODHD; a confirmed split
     or scale error triggers a re-pull (``data_backbone.cross_check``).
     """
 

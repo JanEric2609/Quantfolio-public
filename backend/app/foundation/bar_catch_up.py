@@ -50,8 +50,9 @@ _LOOKBACK_DAYS = 10
 #: 2026-12-18: Yahoo sent that Friday for ~680 ETFs with open, high, low and volume but an empty close, and had not
 #: filled it two days later. Those series are asked again every run (the close may arrive any hour), but an empty
 #: close is the provider's gap, not a slow provider, so it does not feed the miss streak. Meanwhile the backup
-#: provider may fill the close, at most this many series a run: EOD's free tier is 20 calls a day.
-MAX_FILLS_PER_RUN = 8
+#: provider may fill the close, at most this many series a run: EOD's free tier is 20 calls a day, of which the
+#: nightly cross-check takes 14 (``cross_check.EODHD_PER_NIGHT``).
+MAX_FILLS_PER_RUN = 6
 #: The backup provider's close must lie inside the session's own high-low range (Yahoo sent both), within this slack.
 FILL_RANGE_SLACK = 0.002
 #: ... and within this fraction of the previous stored close.
