@@ -185,6 +185,15 @@ def create_family_user(db: Session, username: str, password: str, language: str 
     return user
 
 
+def full_app_users(db: Session) -> list[User]:
+    """Everyone but the family members: who the research and decision jobs run for.
+
+    A member sees none of what those jobs make (Discover runs, paper books, plans, model reviews), and each one
+    costs hours of the local model, so a run per member would only delay the owner's.
+    """
+    return db.query(User).filter(User.role != FAMILY_ROLE).order_by(User.created_at).all()
+
+
 def family_users(db: Session) -> list[User]:
     return db.query(User).filter(User.role == FAMILY_ROLE).order_by(User.created_at).all()
 

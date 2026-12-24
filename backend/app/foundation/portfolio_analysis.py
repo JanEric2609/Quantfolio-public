@@ -403,14 +403,14 @@ def run_weekly_portfolio_analysis() -> int:
     Returns the number of reports generated.
     """
     from app.foundation.core.db import SessionLocal
-    from app.foundation.models.entities import User
+    from app.foundation.family import full_app_users
 
     count = 0
     # Get user IDs with a short-lived session, then process each user separately
     # to avoid one user's failure or long-running LLM call blocking others.
     user_ids: list[str] = []
     with SessionLocal() as db:
-        user_ids = [u.id for u in db.query(User).all()]
+        user_ids = [u.id for u in full_app_users(db)]
 
     for uid in user_ids:
         try:

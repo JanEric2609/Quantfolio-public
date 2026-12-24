@@ -106,8 +106,8 @@ def refresh_news() -> dict:
         _log = logging.getLogger(__name__)
         results: list[dict] = []
         with SessionLocal() as db:
-            from app.foundation.models.entities import User
-            users = db.query(User).all()
+            from app.foundation.family import full_app_users
+            users = full_app_users(db)
             for user in users:
                 try:
                     result = refresh_news_for_user(db, user.id, max_symbols=12, news_per_symbol=8)
@@ -156,9 +156,9 @@ def weekly_recommendation_refresh() -> int:
             s = get_public_settings(db)
             if not s.get("scheduled_recommendation_refresh", False):
                 return 0
-            from app.foundation.models.entities import User
             from app.decision.ai import generate_recommendations_for_user
-            users = db.query(User).all()
+            from app.foundation.family import full_app_users
+            users = full_app_users(db)
             total = 0
             for user in users:
                 result = generate_recommendations_for_user(
@@ -232,7 +232,7 @@ def cleanup_llm_audit_events() -> dict[str, int]:
 
 def weekly_advisor_pulse() -> None:
     def _weekly_advisor_pulse_inner() -> dict[str, Any]:
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
         from app.decision.portfolio_advisor.pulse import run_pulse_check
         from app.lab.regime.macro_snapshot import get_or_refresh_regime
         from app.decision.regime_advisor import get_regime_adjusted_weights
@@ -241,7 +241,7 @@ def weekly_advisor_pulse() -> None:
             regime_label = regime.get("label", "unknown")
             regime_weights = get_regime_adjusted_weights(db, regime_label)
             tally = JobTally()
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     holdings = _load_holdings_for_user(db, user.id)
                     lookthrough = portfolio_lookthrough(db, user.id)
@@ -256,7 +256,7 @@ def weekly_advisor_pulse() -> None:
 
 def monthly_advisor_deep() -> None:
     def _monthly_advisor_deep_inner() -> dict[str, Any]:
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
         from app.decision.portfolio_advisor.deep import run_deep_analysis, make_llm_func
         from app.lab.regime.macro_snapshot import get_or_refresh_regime
         from app.decision.regime_advisor import get_regime_adjusted_weights
@@ -266,7 +266,7 @@ def monthly_advisor_deep() -> None:
             regime_weights = get_regime_adjusted_weights(db, regime_label)
             llm = make_llm_func(db)
             tally = JobTally()
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     holdings = _load_holdings_for_user(db, user.id)
                     lookthrough = portfolio_lookthrough(db, user.id)
