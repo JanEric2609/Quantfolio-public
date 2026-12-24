@@ -1,6 +1,6 @@
 import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CircleHelp, Eye, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
@@ -30,6 +30,11 @@ export function FamilyShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
+  const goingBack = useNavigationType() === "POP";
+  // A new section starts at its top; the browser itself returns to the old place on "back".
+  useEffect(() => {
+    if (!goingBack) window.scrollTo(0, 0);
+  }, [pathname, goingBack]);
 
   const level = data?.preferences.knowledge_level;
   const setLevel = useUiStore((s) => s.setLevel);
@@ -67,8 +72,9 @@ export function FamilyShell() {
   return (
     <div className="min-h-dvh bg-bg text-text-primary">
       <header className="sticky top-0 z-10 border-b border-border bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <span className="whitespace-nowrap font-display text-lg font-semibold">{t("appName")}</span>
+        <div className="mx-auto flex max-w-5xl items-center gap-2 py-3 pl-4 pr-2 sm:gap-4 sm:pr-4">
+          {/* On a narrow phone the name breaks into two lines, so that the buttons never leave the screen. */}
+          <span className="min-w-0 font-display text-base font-semibold leading-tight sm:whitespace-nowrap sm:text-lg">{t("appName")}</span>
           <nav aria-label={tx("Main")} className="hidden flex-1 gap-1 md:flex">
             {shown.map((n) => (
               <NavLink
@@ -83,10 +89,10 @@ export function FamilyShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             <button
               type="button"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-base"
+              className="mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 text-base sm:mr-0 sm:px-3"
               aria-label={t("language")}
               onClick={() => void save({ language: lang === "de" ? "en" : "de" })}
             >
@@ -94,7 +100,7 @@ export function FamilyShell() {
             </button>
             <button
               type="button"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-base font-semibold"
+              className="mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-2 text-base sm:mr-0 sm:px-3 font-semibold"
               aria-label={t("textSize")}
               aria-pressed={textSize === "large"}
               onClick={() => setTextSize(textSize === "large" ? "normal" : "large")}

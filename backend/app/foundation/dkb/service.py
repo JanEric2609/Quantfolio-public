@@ -28,6 +28,7 @@ from app.foundation.models.entities import (
 from app.foundation.expense_rules import apply_rules
 from app.foundation.portfolio.name_resolver import resolve_position_name
 from app.foundation.settings import get_public_settings, get_secret
+from app.foundation.text_safety import db_text
 from app.foundation.dkb import member_credentials
 from app.foundation.dkb.adapter import DkbFinTSAdapter
 from app.foundation.dkb.models import (
@@ -41,7 +42,6 @@ from app.foundation.dkb.models import (
 )
 from app.foundation.dkb.utils import (
     _ascii_safe,
-    _db_text,
     _safe_fints_url,
     _sanitize_fints_error,
     dkb_transaction_hash,
@@ -480,7 +480,7 @@ class DkbSyncService:
                     date=tx["date"],
                     amount=amount,
                     currency=tx.get("currency", "EUR"),
-                    reference=_db_text(tx["reference"]),
+                    reference=db_text(tx["reference"]),
                     source="dkb",
                     dedupe_hash=dedupe_hash,
                 )
@@ -506,7 +506,7 @@ class DkbSyncService:
                             date=tx["date"],
                             amount=amount,
                             currency=tx.get("currency", "EUR"),
-                            description=_db_text(tx["reference"][:250]),
+                            description=db_text(tx["reference"], 250),
                             source="dkb_auto",
                             dkb_dedupe_hash=dedupe_hash,
                         )
@@ -564,7 +564,7 @@ class DkbSyncService:
                 else:
                     agg["avg_buy_weighted_sum"] += Decimal(str(avg_buy_raw)) * qty
                 agg["current_price"] = price if price else agg["current_price"]
-                agg["name"] = _db_text(str(position.get("name", "")) or position["isin"])
+                agg["name"] = db_text(str(position.get("name", "")) or position["isin"])
                 agg["isin"] = position["isin"]
                 agg["account_id"] = account.id
 
@@ -592,7 +592,7 @@ class DkbSyncService:
                         account_id=account_id,
                         isin=isin,
                         ticker=ticker,
-                        name=display_name,
+                        name=db_text(display_name, 200),
                         quantity=qty,
                         avg_buy_price=avg_buy,
                         current_price=agg["current_price"],

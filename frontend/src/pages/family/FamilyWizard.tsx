@@ -25,6 +25,11 @@ export function FamilyWizard() {
   const [sections, setSections] = useState<string[]>(data?.preferences.sections ?? ["overview"]);
   const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
 
+  // The button sits at the bottom of a long step: the next one must start at its title.
+  const go = (to: number) => {
+    setStep(to);
+    window.scrollTo(0, 0);
+  };
   const finish = async () => {
     await save({ language: lang, brokers, sections, knowledge_level: level, onboarded: true });
     navigate("/family", { replace: true });
@@ -61,9 +66,9 @@ export function FamilyWizard() {
           {step === 2 && <SectionPicker value={sections} onChange={setSections} />}
           {step === 3 && (brokers.includes("dkb") ? <DkbConnect /> : <HoldingForm onAdded={() => void finish()} />)}
           <div className="flex justify-between">
-            <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>{t("back")}</Button>
+            <Button variant="ghost" disabled={step === 0} onClick={() => go(step - 1)}>{t("back")}</Button>
             {step < 3 ? (
-              <Button onClick={() => { if (step === 0) void save({ language: lang, knowledge_level: level }); setStep(step + 1); }}>{t("next")}</Button>
+              <Button onClick={() => { if (step === 0) void save({ language: lang, knowledge_level: level }); go(step + 1); }}>{t("next")}</Button>
             ) : (
               <Button variant="outline" onClick={() => void finish()}>{t(brokers.includes("dkb") ? "finish" : "skip")}</Button>
             )}

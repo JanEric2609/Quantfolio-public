@@ -44,11 +44,6 @@ def _ascii_safe(text: str | None, placeholder: str = "--") -> str:
     return result.encode("ascii", errors="replace").decode("ascii")
 
 
-def _db_text(text: str) -> str:
-    """Bank text as it is stored: umlauts stay, only what a database text column cannot hold is replaced."""
-    return text.replace("\x00", "").encode("utf-8", errors="replace").decode("utf-8")
-
-
 # ---------------------------------------------------------------------------
 # Transaction hashing (deduplication)
 # ---------------------------------------------------------------------------

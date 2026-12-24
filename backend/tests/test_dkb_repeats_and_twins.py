@@ -9,13 +9,15 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.foundation.core.db import Base
+from app.foundation.dividend_calendar import _held
 from app.foundation.dkb.adapter import _number_repeats
 from app.foundation.dkb.service import dkb_sync_service
 from app.foundation.live_positions import kept_beside_manual
 from app.foundation.models.entities import (
+    ActivityLedgerEntry,
     BrokerPosition,
     ConnectedAccount,
-    DkbAccount,
+    DkbPosition,
     DkbTransaction,
     Expense,
     Holding,
@@ -65,6 +67,22 @@ def test_identical_bookings_are_both_kept_with_their_umlauts_and_a_repeat_sync_a
     assert db.query(DkbTransaction).count() == 2
 
 
+def test_long_bank_text_fits_the_servers_columns_which_count_bytes():
+    """The server's database is SQL_ASCII: varchar(250) holds 250 bytes, and one umlaut takes two. SQLite checks
+    neither, so the stored lengths are."""
+    db = _memory_db()
+    user_id = _user(db)
+    snapshot = _snapshot([{**_coffee(), "reference": "Überweisung für " + "ü" * 300}])
+    snapshot["positions"][0]["name"] = "ü" * 200
+    dkb_sync_service.persist_snapshot(db, user_id, snapshot)
+    db.commit()
+    for text, limit in ((db.query(Expense).one().description, 250),
+                        (db.query(ActivityLedgerEntry).one().description, 300),
+                        (db.query(DkbPosition).one().name, 200)):
+        assert limit - 1 <= len(text.encode("utf-8")) <= limit and text.endswith("ü")
+    assert db.query(DkbTransaction).one().reference.endswith("ü" * 300)  # unlimited column: the full text
+
+
 def test_the_same_statement_read_twice_is_not_doubled():
     db = _memory_db()
     user_id = _user(db)
@@ -78,7 +96,7 @@ def test_the_same_statement_read_twice_is_not_doubled():
 def test_a_typed_holding_dkb_reports_too_is_listed_but_counted_once():
     db = _memory_db()
     user_id = _user(db)
-    db.add(Holding(portfolio_id=main_portfolio(db, user_id).id, name="typed", isin=ISIN, quantity=4,
+    db.add(Holding(portfolio_id=main_portfolio(db, user_id).id, name="typed", isin=ISIN, ticker="EUNL.DE", quantity=4,
                    avg_buy_price=Decimal("90"), asset_type="etf"))
     db.commit()
     dkb_sync_service.persist_snapshot(db, user_id, _snapshot([]))
@@ -88,8 +106,16 @@ def test_a_typed_holding_dkb_reports_too_is_listed_but_counted_once():
     assert wealth["security_value"] == 400 and wealth["manual_value"] == 0
     assert [p["name"] for p in wealth["uncounted_positions"]] == ["typed"]
     assert [p["source"] for p in wealth["positions"]] == ["dkb"]
+    # DKB names no type; without the typed one the split on the overview read "Other 100 %".
+    assert wealth["positions"][0]["asset_type"] == "etf"
     snapshot_book_positions(db, user_id)
     assert db.query(PortfolioSnapshot).one().total_value == 500
+    # The dividends page forecasts the payouts of the same shares, not of twice as many.
+    # The bank row's symbol is looked up online and may be missing; then the typed one stands in.
+    for listing in (None, "EUNL.DE"):
+        db.query(DkbPosition).one().ticker = listing
+        db.commit()
+        assert [(h.ticker, h.quantity) for h in _held(db, user_id)] == [("EUNL.DE", 4)]
 
 
 def test_the_owner_still_counts_a_holding_typed_in_beside_dkb():
