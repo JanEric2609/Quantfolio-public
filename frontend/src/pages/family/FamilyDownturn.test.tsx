@@ -24,10 +24,12 @@ describe("worstFalls", () => {
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
-import { FamilyFallQuestion } from "./FamilyDownturn";
+import { FamilyDownturn, FamilyFallQuestion } from "./FamilyDownturn";
+
+const HISTORY = Array.from({ length: 300 }, (_, i) => ({ date: i === 0 ? "2019-04-01" : "2020-01-02", close: 100, stale: false }));
 
 vi.mock("../../lib/api", () => ({
-  api: async (path: string) => (path === "/api/portfolio/wealth" ? { total_value: 10000, positions: [] } : { username: "x", role: "family", preferences: { language: "en" } }),
+  api: async (path: string) => (path.startsWith("/api/market/history") ? HISTORY : path === "/api/portfolio/wealth" ? { total_value: 10000, positions: [] } : { username: "x", role: "family", preferences: { language: "en" } }),
 }));
 
 describe("FamilyFallQuestion", () => {
@@ -38,5 +40,13 @@ describe("FamilyFallQuestion", () => {
     expect(big.textContent).toMatch(/3[.,]500/);
     fireEvent.click(big);
     expect(big).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("FamilyDownturn", () => {
+  it("says from which year the record runs", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><FamilyDownturn /></QueryClientProvider>);
+    expect(await screen.findByText(/2019/)).toBeTruthy();
   });
 });
