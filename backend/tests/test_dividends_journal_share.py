@@ -211,3 +211,17 @@ def test_a_provider_answering_not_ok_is_unreadable_not_a_payer_of_nothing(monkey
     # the plain reader keeps reading a failure as nothing, for its other callers
     monkeypatch.setattr(dc.market, "build_provider_registry", lambda _db: Registry(False))
     assert dc.market.dividend_history(db, "SAP.DE", TODAY) == []
+
+
+def test_a_hand_entry_with_isin_only_takes_the_synced_listing(monkeypatch):
+    db = _memory_db()
+    user = _user_with_depot(db, [("DE0007164600", "SAP.DE", "10", "230")])
+    portfolio = Portfolio(user_id=user.id, name="Main", currency="EUR")
+    db.add(portfolio)
+    db.flush()
+    db.add(Holding(portfolio_id=portfolio.id, name="SAP", isin="DE0007164600", ticker=None, asset_type="stock",
+                   quantity=Decimal("5"), currency="EUR", source="manual"))
+    db.flush()
+    monkeypatch.setattr(dc, "combined_positions", lambda *_a: [])  # the twin is waiting for review
+    held = dc._held(db, user.id)
+    assert [(h.ticker, h.quantity) for h in held] == [("SAP.DE", Decimal("5"))]

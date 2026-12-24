@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import { comma, decimal } from "../../lib/formInput";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 
@@ -46,11 +47,12 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
     setTicker(o.ticker ?? "");
     setIsin(o.isin);
     setCurrency(o.currency || "EUR");
-    if (o.asset_type === "etf" || o.asset_type === "stock") setType(o.asset_type);
+    // A bond or a crypto product is not a fund: keeping the default "etf" would tax it as one.
+    setType(o.asset_type === "etf" || o.asset_type === "fund" ? "etf" : o.asset_type === "stock" ? "stock" : "other");
     setOptions([]);
   };
 
-  const valid = name.trim() !== "" && Number(quantity.replace(",", ".")) > 0 && Number(price.replace(",", ".")) >= 0 && price !== "";
+  const valid = name.trim() !== "" && decimal(quantity) > 0 && decimal(price) >= 0 && price !== "";
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -66,8 +68,8 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
           currency,
           ticker: ticker.trim() || null,
           asset_type: type,
-          quantity: quantity.replace(",", "."),
-          avg_buy_price: price.replace(",", "."),
+          quantity: comma(quantity),
+          avg_buy_price: comma(price),
         }),
       });
       setName("");

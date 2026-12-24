@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.foundation import market
 from app.foundation.eur_prices import eur_price
-from app.foundation.live_positions import combined_positions, manual_holdings_filter
+from app.foundation.live_positions import combined_positions, live_positions, manual_holdings_filter
 from app.foundation.models.entities import Holding, Portfolio, TaxLedgerEvent
 
 logger = logging.getLogger(__name__)
@@ -112,7 +112,10 @@ def _held(db: Session, user_id: str) -> list[_Held]:
         .filter(Portfolio.user_id == user_id, manual_holdings_filter())
         .all()
     )
-    lines += [(h.ticker, h.name, Decimal(h.quantity or 0)) for h in manual]
+    # A holding typed in with an ISIN only stands in for its synced twin (left out
+    # above until reviewed), so it takes that position's listing.
+    listings = {p.isin: p.ticker for p in live_positions(db, user_id, include_unreconciled=True) if p.isin and p.ticker}
+    lines += [(h.ticker or listings.get(h.isin or ""), h.name, Decimal(h.quantity or 0)) for h in manual]
     out: dict[str, _Held] = {}
     for ticker, name, quantity in lines:
         if not ticker or quantity <= 0:
