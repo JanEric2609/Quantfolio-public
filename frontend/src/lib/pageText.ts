@@ -13,6 +13,8 @@ import { useUiStore } from "./store";
  * A text with no entry shows in English, so a page can be translated one string at a time.
  */
 export const DE: Record<string, string> = {
+  "No saved reports yet. Generate one on a stock's page and it appears here.": "Noch keine gespeicherten Berichte. Erstellen Sie einen auf der Seite einer Aktie, dann erscheint er hier.",
+  "The chart starts once there are two days of values.": "Der Verlauf beginnt, sobald es Werte für zwei Tage gibt.",
   "{n} days; 60 are needed": "{n} Tage; 60 sind nötig",
   "{n} days, short sample": "{n} Tage, kurze Stichprobe",
   "{n} days, ± {se} (1 s.e.)": "{n} Tage, ± {se} (1 Standardfehler)",

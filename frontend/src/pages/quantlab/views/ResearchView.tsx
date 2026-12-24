@@ -67,6 +67,11 @@ export function ResearchView() {
       </div>
 
       <div className="space-y-4 pt-4">
+        {(data?.total_reports ?? 0) === 0 && (
+          <p className="rounded-md bg-surface p-4 text-sm text-text-secondary">
+            {tx("No saved reports yet. Generate one on a stock's page and it appears here.")}
+          </p>
+        )}
         {data?.ticker_counts &&
           Object.keys(data.ticker_counts).length > 0 && (
             <section className="rounded-xl bg-surface p-4">
