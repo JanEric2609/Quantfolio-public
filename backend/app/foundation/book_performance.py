@@ -12,9 +12,12 @@ daily:
 ``q_i(t)`` is the quantity of instrument ``i`` held at the end of day ``t``
 (``BookPositionSnapshot``, carried forward between snapshots), ``P_i`` its
 close in EUR (``eur_prices``, the broker's own price where no market close
-exists) and ``D_t`` dividends paid that day. The day's buys and sells are
-flows at the close, ``C_t = V_t - sum_i q_i(t-1) P_i(t) - D_t``, so they never
-count as return. This is the textbook ``U_(i+1) = U_i V_(i+1) / (V_i + C_i)``
+exists) and ``D_t`` the day's payouts that the prices do not hold yet. Stored
+closes are dividend-adjusted, so a payout is already in their return: only the
+tax withheld from it is taken off (``D_t = -tax``). A line that only its broker
+prices, as traded, gets the payout that reached the account. The day's buys and
+sells are flows at the close, ``C_t = V_t - sum_i q_i(t-1) P_i(t) - D_t``
+(without the tax), so they never count as return. This is the textbook ``U_(i+1) = U_i V_(i+1) / (V_i + C_i)``
 with flows booked at end of day.
 
 The money-weighted return (XIRR) of the same flows says what the investor
@@ -168,24 +171,35 @@ def _load_holdings(db: Session, user_id: str, start: date | None, end: date | No
     return {d: dict(v) for d, v in by_day.items()}, meta, broker_price
 
 
-def _dividends_by_day(db: Session, user_id: str, start: str, isins: set[str] | None = None) -> dict[str, float]:
+def _dividends_by_day(
+    db: Session, user_id: str, start: str, *, adjusted: set[str], as_traded: set[str]
+) -> tuple[dict[str, float], dict[str, float]]:
+    """``({day: payouts to add}, {day: tax to take off})`` for the priced lines of the book.
+
+    *adjusted* lines are priced by dividend-adjusted closes, which already hold every payout: adding it again counted
+    it twice. Of theirs only the tax withheld (in Germany and abroad) is missing. *as_traded* lines, priced by the
+    broker alone, get what reached the account.
+    """
     from app.foundation.models.entities import TaxLedgerEvent
 
-    out: dict[str, float] = defaultdict(float)
+    paid: dict[str, float] = defaultdict(float)
+    taxed: dict[str, float] = defaultdict(float)
     for ev in (
         db.query(TaxLedgerEvent)
         .filter(TaxLedgerEvent.user_id == user_id, TaxLedgerEvent.event_type == "dividend")
         .all()
     ):
         day = ev.event_date.isoformat()
-        # A dividend of a fund the snapshots never held is not part of this book's return.
-        if isins is not None and ev.isin and ev.isin.upper() not in isins:
+        if day < start:
             continue
-        if day >= start:
-            # What reached the account: gross less the tax withheld in Germany and abroad. The book's return
-            # was credited the gross, tax included (plan 2026-11-12, WP10 item 7).
-            out[day] += float(ev.gross_eur or 0) - float(ev.withheld_eur or 0) - float(ev.foreign_wht_eur or 0)
-    return dict(out)
+        isin = (ev.isin or "").upper()
+        tax = float(ev.withheld_eur or 0) + float(ev.foreign_wht_eur or 0)
+        # A dividend of a fund the snapshots never held, or never priced, is not part of this book's return.
+        if isin in as_traded:
+            paid[day] += float(ev.gross_eur or 0) - tax
+        elif tax and (not isin or isin in adjusted):
+            taxed[day] += tax
+    return dict(paid), dict(taxed)
 
 
 def compute_book_performance(
@@ -197,7 +211,7 @@ def compute_book_performance(
     *end* (default today) cuts the series, the holdings and the price checks at that day.
     """
     from app.foundation.eur_prices import benchmark_ticker, eur_closes
-    from app.foundation.portfolio.isin_resolver import _try_resolve_isin
+    from app.foundation.isin_lookup import resolve_isin
 
     holdings, meta, broker_price = _load_holdings(db, user_id, start, end)
     base: dict[str, Any] = {"available": False, "currency": "EUR", "series": [], "estimate": True}
@@ -212,11 +226,14 @@ def compute_book_performance(
     lookups: dict[str, Any] = {}
     calendar: set[str] = set()
     unpriced: list[str] = []
+    adjusted: set[str] = set()  # priced by stored closes, which are dividend-adjusted
     for isin, m in meta.items():
-        ticker = m["ticker"] or _try_resolve_isin(isin, db)
+        ticker = m["ticker"] or resolve_isin(isin, db)
         m["ticker"] = ticker
         closes = eur_closes(db, ticker, days=span_days, rate_cache=rate_cache) if ticker else {}
         series = {d: p for d, p in closes.items() if d >= first}
+        if series:
+            adjusted.add(isin)
         # The broker's own EUR price fills days without a market close.
         for d, p in broker_price.get(isin, {}).items():
             if d >= first:
@@ -247,12 +264,17 @@ def compute_book_performance(
             total += q * p
         return total, complete
 
-    dividends: dict[str, float] = defaultdict(float)
-    for ddate, amount in _dividends_by_day(db, user_id, first, {i.upper() for i in meta}).items():
-        # Paid on a day without a price (weekend, holiday): it counts on the next day in the grid.
-        i = bisect_right(days, ddate)
-        i = i - 1 if i > 0 and days[i - 1] == ddate else i
-        dividends[days[min(i, len(days) - 1)]] += amount
+    def on_grid(by_date: dict[str, float]) -> dict[str, float]:
+        """Paid on a day without a price (weekend, holiday): it counts on the next day in the grid."""
+        out: dict[str, float] = defaultdict(float)
+        for ddate, amount in by_date.items():
+            i = bisect_right(days, ddate)
+            i = i - 1 if i > 0 and days[i - 1] == ddate else i
+            out[days[min(i, len(days) - 1)]] += amount
+        return out
+
+    dividends, dividend_tax = (
+        on_grid(d) for d in _dividends_by_day(db, user_id, first, adjusted=adjusted, as_traded=set(lookups) - adjusted))
     bench_symbol = (benchmark or benchmark_ticker(db)).upper()
     bench_closes = eur_closes(db, bench_symbol, days=span_days, rate_cache=rate_cache)
     bench_at = _price_lookup(bench_closes)[1] if bench_closes else (lambda _day: None)
@@ -283,16 +305,17 @@ def compute_book_performance(
     pending_units: dict[str, float] = {}
     for day_i, day in enumerate(days[1:], start=1):
         gross, _ = value(q_prev, day)
-        div = dividends.get(day, 0.0)
-        div_acc += div
+        div, tax = dividends.get(day, 0.0), dividend_tax.get(day, 0.0)
+        div_acc += div - tax
         ref_gross, ref_complete = value(ref_q, day)
         q_now = held_on(day)
         v_now, now_complete = value(q_now, day)
         if ref_v > 0 and ref_complete:
             unit *= (ref_gross + div_acc) / ref_v
             div_acc = 0.0
-            if now_complete:
-                ref_q, ref_v = q_now, v_now
+            # A line bought today without a price yet: keep following yesterday's lines, from today's value (from the
+            # old value, today's return would count again tomorrow).
+            ref_q, ref_v = (q_now, v_now) if now_complete else (ref_q, ref_gross)
         else:
             gaps += 1
         flow = v_now - gross - div
@@ -308,8 +331,9 @@ def compute_book_performance(
                 flow += units * price
                 del pending_units[isin]
         contributions += flow
-        if abs(flow) > 0.005:
-            irr_flows.append((date.fromisoformat(day), -flow))
+        if abs(flow + tax) > 0.005:
+            # The tax on a payout the closes hold in full is money the investor paid.
+            irr_flows.append((date.fromisoformat(day), -(flow + tax)))
         # The dividend is already in ``flow`` (cash leaving the book), so it is not a second IRR flow.
         b = bench_at(day)
         series.append({

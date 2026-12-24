@@ -13,7 +13,8 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.decision.monthly_plan import build_monthly_plan
-from app.foundation.models.entities import MonthlyPlanAction, User
+from app.foundation.family import full_app_users
+from app.foundation.models.entities import MonthlyPlanAction
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +79,8 @@ def snapshot_missing_months(db: Session, *, now: datetime | None = None) -> int:
         .distinct()
     }
     created = 0
-    for (user_id,) in db.query(User.id).all():
-        if user_id not in stored and snapshot_monthly_plan(db, user_id, now=now):
+    for user in full_app_users(db):
+        if user.id not in stored and snapshot_monthly_plan(db, user.id, now=now):
             created += 1
     return created
 

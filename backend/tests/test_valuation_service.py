@@ -4,9 +4,11 @@
 computed. It consumes the P1 dated FX layer and is what
 ``portfolio_utils.holding_market_value`` delegates to.
 """
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
+
+from sqlalchemy import text
 
 from conftest import _memory_db
 
@@ -217,3 +219,52 @@ def test_value_holding_prefers_the_audited_listing_currency_over_the_cached_labe
 
     assert v.source_currency == "USD"
     assert abs(v.converted_value - 10 * 146.91 * 0.9) < 1e-9
+
+
+# ---------------------------------------------------------------------------
+# the price job writes daily bars, not the quote cache
+# ---------------------------------------------------------------------------
+
+def _make_bar(db, symbol: str, close: float, days_ago: int, currency: str = "EUR") -> date:
+    ts = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
+    db.execute(
+        text("INSERT INTO bar_prices (symbol, ts, open, high, low, close, volume, currency, provider) "
+             "VALUES (:s, :t, :c, :c, :c, :c, 1, :ccy, 'yfinance')"),
+        {"s": symbol, "t": ts, "c": close, "ccy": currency},
+    )
+    return ts.date()
+
+
+def test_a_holding_nobody_opened_is_valued_at_its_newest_bar_not_at_cost():
+    db = _memory_db()
+    p = _make_portfolio(db, _make_user(db).id)
+    h = _make_holding(db, p.id, ticker="EUNL.DE", quantity=10, avg_buy_price=50.0)
+    _make_bar(db, "EUNL.DE", 100.0, days_ago=4)
+    day = _make_bar(db, "EUNL.DE", 110.0, days_ago=1)
+
+    v = valuation.value_holding(db, h)
+
+    assert (v.price_source, v.price, v.price_date, v.is_stale) == ("market", 110.0, day, False)
+    assert v.converted_value == 1100.0
+
+
+def test_a_newer_bar_beats_an_old_quote_and_a_newer_quote_beats_the_bar():
+    db = _memory_db()
+    p = _make_portfolio(db, _make_user(db).id)
+    h = _make_holding(db, p.id, ticker="EUNL.DE", quantity=1, avg_buy_price=50.0)
+    today = datetime.now(UTC).date()
+    _make_price(db, "EUNL.DE", close=90.0, d=(today - timedelta(days=60)).isoformat())
+    _make_bar(db, "EUNL.DE", 110.0, days_ago=1)
+    assert valuation.value_holding(db, h).price == 110.0
+
+    _make_price(db, "EUNL.DE", close=112.0, d=today.isoformat())
+    assert valuation.value_holding(db, h).price == 112.0
+
+
+def test_an_old_bar_is_flagged_stale_and_a_us_suffix_finds_its_bars():
+    db = _memory_db()
+    p = _make_portfolio(db, _make_user(db).id)
+    h = _make_holding(db, p.id, ticker="PG.US", quantity=1, avg_buy_price=50.0, currency="USD")
+    _make_bar(db, "PG", 150.0, days_ago=30, currency="USD")
+    v = valuation.value_holding(db, h, reporting_ccy="USD")
+    assert (v.price, v.source_currency, v.is_stale) == (150.0, "USD", True)

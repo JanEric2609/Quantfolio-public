@@ -141,14 +141,14 @@ def register_discover_refresh_job(scheduler: Any | None = None) -> str:
         from datetime import UTC, datetime
 
         from app.foundation.core.db import SessionLocal
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
         from app.decision.discover.orchestrator import submit_discover_job
 
         db = SessionLocal()
         try:
             now = datetime.now(UTC)
             submitted = 0
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     if not discover_refresh_due(db, user.id, now=now, min_age_days=_min_age_days):
                         continue

@@ -322,3 +322,18 @@ def test_passive_core_is_refreshed_alongside_holdings(MockIngester):
     refreshed = {c.kwargs["symbol"] for c in inst.ingest_bar_prices.call_args_list}
     assert refreshed == {"SAP.DE", "EUNL.DE"}
     assert result["total"] == 2
+
+
+def test_a_hand_entered_holding_with_only_an_isin_gets_a_ticker():
+    """2026-12-24: only broker positions were resolved, so such a holding stayed at its purchase price for good."""
+    from app.foundation.portfolio.isin_resolver import resolve_isin_to_ticker
+
+    db = _memory_db()
+    user_id = _seed_user(db)
+    db.add(Portfolio(id="hand", user_id=user_id, name="Main", currency="EUR"))
+    db.add(Holding(id="h1", portfolio_id="hand", isin="IE00B4L5Y983", ticker=None, name="MSCI World", asset_type="etf",
+                   quantity=1, avg_buy_price=50, currency="EUR", source="manual"))
+    db.commit()
+    result = resolve_isin_to_ticker(db, user_id)
+    assert result["resolved"] == 1
+    assert db.get(Holding, "h1").ticker == "EUNL.DE"

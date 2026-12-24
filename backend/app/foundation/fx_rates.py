@@ -215,7 +215,8 @@ def convert(
     When *as_of* (a date/datetime) is given, the rate that applied on that date
     is resolved via the dated ``FxRateProvider`` (table lookup → live spot for
     today → carry-forward), so historical snapshots value at their own date's
-    rate. When *as_of* is None the live spot rate is used (unchanged behaviour).
+    rate. When *as_of* is None the live spot rate is used, and the last stored
+    rate when the live source has none.
 
     When no FX rate can be resolved, returning the amount unconverted silently
     mislabels e.g. a USD figure as EUR. That failure is surfaced: a WARNING is
@@ -235,6 +236,10 @@ def convert(
         rate = FxRateProvider.get_rate(db, from_currency, to_currency, as_of)
     else:
         rate = _spot_rate(from_currency, to_currency, db)
+        if rate is None and not strict and isinstance(db, Session):
+            # The live source is down: the last stored rate (the ECB's, refreshed daily) beats an unconverted amount,
+            # which reads dollars as euros. A strict caller still gets the error.
+            rate = FxRateProvider._carry_forward(db, from_currency, to_currency, _to_date(None))
     if rate is None:
         if strict:
             raise FxRateUnavailable(from_currency, to_currency)

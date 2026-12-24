@@ -22,12 +22,12 @@ def register_ladder_evidence_job(scheduler: Any | None = None) -> str:
     def ladder_evidence_inner() -> dict[str, Any]:
         from app.decision.graduation.ladder import run_ladder
         from app.foundation.core.db import SessionLocal
-        from app.foundation.models.entities import User
+        from app.foundation.family import full_app_users
 
         db = SessionLocal()
         tally = JobTally()
         try:
-            for user in db.query(User).all():
+            for user in full_app_users(db):
                 try:
                     state = run_ladder(db, user.id)
                     logger.info(

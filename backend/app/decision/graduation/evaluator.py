@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -302,16 +302,18 @@ def _search_breadth(db: Session, portfolio_ids: set[str]) -> tuple[int, int, int
     return review_cycles, competition_decisions, n_trials
 
 
-def _real_total_return(db: Session, user_id: str) -> float | None:
+def _real_total_return(db: Session, user_id: str, since: date | None = None) -> float | None:
+    """The real book's time-weighted return as a decimal (0.15 = 15 %) since *since*, the paper run's first day.
+
+    ``PortfolioSnapshot.total_return_pct`` is the growth of the total: every savings-plan payment counts as return,
+    and it runs from the first snapshot whatever the paper run's start. It only stands in while no position
+    snapshots exist to measure the return from. ``None`` when neither is there.
     """
-    Retrieve the user's most recent real portfolio total return as a decimal.
-    
-    Parameters:
-        user_id (str): The user identifier.
-    
-    Returns:
-        The total return as a decimal (e.g., 0.15 for 15%), or `None` if no snapshot exists or total return is unavailable.
-    """
+    from app.foundation.book_performance import compute_book_performance
+
+    book = compute_book_performance(db, user_id, start=since)
+    if book.get("available") and book.get("twr") is not None:
+        return float(book["twr"])
     snap = (
         db.query(PortfolioSnapshot)
         .filter(PortfolioSnapshot.user_id == user_id)
@@ -320,9 +322,7 @@ def _real_total_return(db: Session, user_id: str) -> float | None:
     )
     if snap is None or snap.total_return_pct is None:
         return None
-    # total_return_pct is stored as a fraction by portfolio_service.py:
-    # snapshot.total_return_pct = (current_total - base_value) / base_value
-    # e.g. 0.05 means +5%.  No /100 conversion is needed.
+    # A fraction already (0.05 = +5 %): no /100.
     return float(snap.total_return_pct)
 
 
@@ -513,7 +513,7 @@ def evaluate_graduation(
         if champion_snaps and champion_snaps[-1].total_return_pct is not None
         else None
     )
-    real_return = _real_total_return(db, user_id)
+    real_return = _real_total_return(db, user_id, champion_snaps[0].date if champion_snaps else None)
     metrics["paper_total_return"] = (
         round(paper_return, 4) if paper_return is not None else None
     )
