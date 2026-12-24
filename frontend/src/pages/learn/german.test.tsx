@@ -26,7 +26,7 @@ vi.mock("../../lib/api", () => ({
   },
   getMonthlyPlan: () => Promise.resolve({
     book_eur: 36000, has_holdings: true, contribution_eur: 1000,
-    sleeves: [{ key: "core", label: "Kern", current_pct: 80, target_pct: 100, unlocked: true }],
+    sleeves: [{ key: "core", label: "Kern", current_pct: 80, current_eur: 28800, target_pct: 100, unlocked: true }],
   }),
   getCrashGuard: () => Promise.resolve({ market: { drawdown: 0.12, level_label: "Korrektur" }, plan_note: "Halten" }),
   getLadderState: () => Promise.resolve({ candidates: [{ stage_name: "Paper", e_skill: 1.2, thresholds: { earned: 20 }, days_of_evidence: 30, next_step: "Weiter." }] }),

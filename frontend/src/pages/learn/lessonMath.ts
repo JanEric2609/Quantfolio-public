@@ -1,5 +1,13 @@
 /** The arithmetic the first lessons show, on the reader's own series. Mirrors backend/app/foundation/quant_metrics.py. */
 
+/**
+ * The rows that fall on a weekday. The book is also recorded on Saturdays and Sundays; counted as days with a zero
+ * return they would shrink every "times 252" and "times √252".
+ */
+export function tradingDays<T extends { date: string }>(rows: T[]): T[] {
+  return rows.filter((row) => ![0, 6].includes(new Date(`${row.date}T00:00:00Z`).getUTCDay()));
+}
+
 export function dailyReturns(levels: number[]): number[] {
   const out: number[] = [];
   for (let i = 1; i < levels.length; i++) {
@@ -108,14 +116,25 @@ export function walkForward(x: number[], train: number, test: number): { inSampl
   return { inSample: ins.length ? mean(ins) : 0, outSample: outs.length ? mean(outs) : 0, folds: Math.floor(outs.length / Math.max(test, 1)) };
 }
 
-/** Betting e-process on excess returns scaled by their own lagged volatility. Single bet size lambda. */
+/** Where the monthly plan sends new money: shortfalls first, the rest by target. Mirrors allocation.allocate_contribution. */
+export function splitContribution(lines: { current: number; targetPct: number }[], amount: number): number[] {
+  const total = lines.reduce((a, l) => a + l.current, 0) + amount;
+  const gaps = lines.map((l) => Math.max(0, (l.targetPct / 100) * total - l.current));
+  const need = gaps.reduce((a, b) => a + b, 0);
+  if (amount <= 0) return lines.map(() => 0);
+  if (need >= amount) return gaps.map((g) => (amount * g) / need);
+  const weights = lines.reduce((a, l) => a + l.targetPct, 0) || 1;
+  return gaps.map((g, i) => g + ((amount - need) * lines[i].targetPct) / weights);
+}
+
+/** Betting e-process on excess returns scaled by their own lagged volatility, clipped at 3 sigma like the ladder's. One bet size. */
 export function eProcess(x: number[], lambda: number, burn = 20): number[] {
   const out: number[] = [];
   let e = 1;
   let v = x.slice(0, burn).reduce((a, b) => a + b * b, 0) / Math.max(burn, 1);
   x.forEach((r, t) => {
     if (t >= burn && v > 0) {
-      const y = Math.max(-1, Math.min(1, r / Math.sqrt(v) / 4));
+      const y = Math.max(-3, Math.min(3, r / Math.sqrt(v))) / 3;
       e *= 1 + lambda * y;
     }
     out.push(e);
