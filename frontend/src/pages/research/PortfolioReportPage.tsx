@@ -1,4 +1,5 @@
 import { useTx, fill } from "../../lib/pageText";
+import { securityTypeLabel } from "../../lib/assetClass";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft, RefreshCw, Clock, TrendingUp, Wallet,
@@ -144,7 +145,7 @@ export function PortfolioReportPage() {
                     .sort(([, a], [, b]) => (b as number) - (a as number))
                     .map(([type, pct]) => (
                       <div key={type} className="flex items-center gap-3">
-                        <div className="w-24 text-sm capitalize">{type}</div>
+                        <div className="w-24 text-sm">{tx(securityTypeLabel(type))}</div>
                         <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden">
                           <div
                             className="h-full bg-primary/70 rounded-full transition-all"

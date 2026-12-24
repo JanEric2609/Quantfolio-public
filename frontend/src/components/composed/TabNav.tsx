@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -36,7 +37,8 @@ const tabClass = (active: boolean) =>
 /**
  * The one tab row used by every sectioned page. Tabs are links (router
  * children or `?tab=`), so every tab is deep-linkable and survives a reload.
- * On a phone the row scrolls sideways instead of pushing the page wider.
+ * On a phone the row scrolls sideways instead of pushing the page wider, and
+ * the edge fades while more tabs are hidden on that side.
  */
 export function TabNav({ tabs, ariaLabel, paramName = "tab", defaultParam, className }: TabNavProps) {
   const tx = useTx();
@@ -44,9 +46,35 @@ export function TabNav({ tabs, ariaLabel, paramName = "tab", defaultParam, class
   const [params] = useSearchParams();
   const current = params.get(paramName) ?? defaultParam ?? tabs.find((t) => t.param)?.param;
 
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setMore((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+  // Re-measure after every render: labels change with the language and the tab set.
+  useEffect(measure);
+  useEffect(() => {
+    if (!row.current) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, [measure]);
+  const fade =
+    more.left || more.right
+      ? `linear-gradient(to right, ${more.left ? "transparent, black 2rem" : "black"}, ${more.right ? "black calc(100% - 2rem), transparent" : "black"})`
+      : undefined;
+
   return (
     <nav aria-label={tx(ariaLabel)} className={cn("-mx-4 px-4 lg:mx-0 lg:px-0", className)}>
-      <div className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={row}
+        onScroll={measure}
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
+        className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const content = (

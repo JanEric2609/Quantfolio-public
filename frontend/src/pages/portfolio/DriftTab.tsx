@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTx, fill } from "../../lib/pageText";
+import { assetClassLabel } from "../../lib/assetClass";
 import {
   api,
   type DriftWithTargetsResponse,
@@ -378,7 +379,7 @@ export function DriftTab() {
             <div className="space-y-2">
               {Object.entries(byType).map(([type, value]) => (
                 <div key={type} className="flex justify-between items-center text-sm">
-                  <span className="text-text-secondary capitalize">{type}</span>
+                  <span className="text-text-secondary">{tx(assetClassLabel(type))}</span>
                   <span className="font-mono font-semibold">
                     {formatPercentPoints(Number(value), { digits: 1 })}
                   </span>
