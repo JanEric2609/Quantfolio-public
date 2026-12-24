@@ -95,8 +95,14 @@ export function DkbConnect() {
   const remove = async () => {
     setAsked(false);
     window.clearTimeout(timer.current);
-    await api("/api/me/dkb", { method: "DELETE" });
-    setBusy(false);
+    try {
+      await api("/api/me/dkb", { method: "DELETE" });
+    } catch {
+      setNote("failed");
+      return;
+    } finally {
+      setBusy(false);
+    }
     setNote("dkbRemoved");
     queryClient.setQueryData(["family-dkb"], { connected: false, last_synced: null });
     // Everything shown came partly from the bank: dividends and risk too.

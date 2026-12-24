@@ -1,4 +1,4 @@
-"""Text sanitization helpers for LLM-generated content.
+"""Text sanitization helpers for LLM-generated content (``ascii_safe``) and bank text (``db_text``).
 
 The goal is safe storage in UTF-8 databases and JSON payloads while
 preserving all meaningful Unicode (curly quotes, currency symbols, umlauts,
@@ -55,3 +55,14 @@ def ascii_safe(text: str | None) -> str:
     if text is None:
         return ""
     return _STRIP_RE.sub(_replace_match, text)
+
+
+def db_text(text: str, max_bytes: int | None = None) -> str:
+    """*text* as a database column stores it: umlauts stay, only what no text column can hold is replaced.
+
+    ``max_bytes`` is the column's ``String(n)``. It is cut in bytes, not characters: the server's database is
+    ``SQL_ASCII``, where ``varchar(250)`` refuses 250 characters with one umlaut among them, and that one booking
+    would fail the whole bank update.
+    """
+    raw = text.replace("\x00", "").encode("utf-8", errors="replace")
+    return raw[:max_bytes].decode("utf-8", errors="ignore")

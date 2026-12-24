@@ -25530,6 +25530,7 @@
         ]
       },
       "put": {
+        "description": "Save or replace the login. Another bank customer's login starts empty; a new PIN keeps the figures.",
         "operationId": "save_login_api_me_dkb_put",
         "requestBody": {
           "content": {

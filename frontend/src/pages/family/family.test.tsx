@@ -218,6 +218,24 @@ describe("owner family accounts page", () => {
 });
 
 describe("first visit", () => {
+  it("opens every set-up step and every section at the top, not where the last one was scrolled to", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    me.preferences.onboarded = false;
+    page("/family/welcome");
+    const next = await screen.findByRole("button", { name: "Weiter" });
+    scrollTo.mockClear();
+    await userEvent.click(next);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Weiter" }));
+    scrollTo.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Später" }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0)); // the overview
+    scrollTo.mockClear();
+    await userEvent.click(screen.getAllByRole("link", { name: "Erklärt" })[0]);
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+    scrollTo.mockRestore();
+  });
   it("shows no section links while the set-up is unfinished, and its language follows the header button", async () => {
     me = { ...me, preferences: { ...me.preferences, onboarded: false } };
     page("/family/welcome");

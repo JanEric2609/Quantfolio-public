@@ -36,6 +36,7 @@ from app.foundation.live_positions import (
 )
 from app.foundation.portfolio.name_resolver import _is_real_name
 from app.foundation.portfolio_utils import holding_market_value
+from app.foundation.text_safety import db_text
 
 logger = logging.getLogger(__name__)
 
@@ -567,7 +568,7 @@ def _mirror_to_wealth_ledger(db: Session, user_id: str) -> dict[str, int]:
                 date=tx.date,
                 amount=tx.amount,
                 currency=tx.currency,
-                description=tx.reference[:300],
+                description=db_text(tx.reference, 300),
                 review_state="trusted",
                 raw_json=json.dumps({"dkb_transaction_id": tx.id, "account_id": tx.account_id}, default=str),
             )
@@ -734,9 +735,11 @@ def wealth_summary(db: Session, user_id: str) -> dict:
     holdings = db.query(Holding).filter(Holding.portfolio_id == portfolio.id).all()
     manual_holdings = [h for h in holdings if h.source not in SYNCED_HOLDING_SOURCES]
     # The bridged holding carries the asset type (the broker's own, else the
-    # Asset table's); a synced position has none of its own.
+    # Asset table's); a synced position has none of its own. A position typed in
+    # by hand as well has no bridged holding: then the typed one says what it is.
     synced_asset_types = {
-        h.isin: h.asset_type for h in holdings if h.source in SYNCED_HOLDING_SOURCES and h.isin and h.asset_type
+        h.isin: h.asset_type
+        for h in sorted(holdings, key=lambda h: h.source in SYNCED_HOLDING_SOURCES) if h.isin and h.asset_type
     }
     manual_holdings, bank_twins = split_bank_twins(db, user_id, manual_holdings)
     manual_value = sum((Decimal(str(holding_market_value(db, h))) for h in manual_holdings), Decimal("0"))

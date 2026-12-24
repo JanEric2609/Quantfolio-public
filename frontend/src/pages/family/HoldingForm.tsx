@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { useT } from "../../lib/i18n";
+import { useT, type TextKey } from "../../lib/i18n";
 import { comma, decimal } from "../../lib/formInput";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -23,7 +23,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
   const [currency, setCurrency] = useState("EUR");
   const [options, setOptions] = useState<Suggestion[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<TextKey | null>(null);
 
   // Suggest funds and shares while the name is typed; a pick fills the other fields.
   useEffect(() => {
@@ -58,7 +58,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
     event.preventDefault();
     if (!valid) return;
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       await api("/api/portfolio/holdings", {
         method: "POST",
@@ -82,8 +82,8 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
       await queryClient.invalidateQueries({ queryKey: ["family-wealth"] });
       await queryClient.invalidateQueries({ queryKey: ["family-holdings"] });
       onAdded?.();
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(/already a holding/i.test((e as Error).message) ? "alreadyListed" : "failed");
     } finally {
       setBusy(false);
     }
@@ -132,7 +132,7 @@ export function HoldingForm({ onAdded }: { onAdded?: () => void }) {
         <Button type="submit" disabled={!valid || busy}>
           {t("add")}
         </Button>
-        {error && <span role="alert" className="text-sm text-danger">{t("failed")}</span>}
+        {error && <span role="alert" className="text-sm text-danger">{t(error)}</span>}
       </div>
     </form>
   );

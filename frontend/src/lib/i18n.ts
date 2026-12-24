@@ -80,6 +80,7 @@ const TEXT = {
   logout: { de: "Abmelden", en: "Sign out" },
   loading: { de: "Lädt …", en: "Loading …" },
   failed: { de: "Das hat nicht geklappt. Bitte später erneut versuchen.", en: "That did not work. Please try again later." },
+  alreadyListed: { de: "Diese Anlage steht schon in Ihrer Liste.", en: "This investment is already in your list." },
   save: { de: "Speichern", en: "Save" },
   add: { de: "Hinzufügen", en: "Add" },
   remove: { de: "Entfernen", en: "Remove" },

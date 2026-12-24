@@ -8,6 +8,7 @@ vi.mock("lucide-react", async () => await vi.importActual<typeof import("lucide-
 // fetch + jsdom shims
 global.fetch = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })) as unknown as typeof fetch;
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
+window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 window.matchMedia = window.matchMedia ?? ((q: string) => ({
   matches: false, media: q, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
   addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),

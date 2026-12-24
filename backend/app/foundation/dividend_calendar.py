@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.foundation import market
 from app.foundation.eur_prices import eur_price
-from app.foundation.live_positions import combined_positions, live_positions, manual_holdings_filter
+from app.foundation.live_positions import combined_positions, live_positions, manual_holdings_filter, split_bank_twins
 from app.foundation.models.entities import Holding, Portfolio, TaxLedgerEvent
 
 logger = logging.getLogger(__name__)
@@ -138,13 +138,15 @@ class _Held:
 
 def _held(db: Session, user_id: str) -> list[_Held]:
     """Synced positions plus holdings typed in by hand (not the mirrored copies), one line per ticker."""
-    lines = [(p.ticker, p.name, p.quantity) for p in combined_positions(db, user_id)]
     manual = (
         db.query(Holding)
         .join(Portfolio, Holding.portfolio_id == Portfolio.id)
         .filter(Portfolio.user_id == user_id, manual_holdings_filter())
         .all()
     )
+    manual, twins = split_bank_twins(db, user_id, manual)
+    typed = {h.isin: h.ticker for h in twins if h.isin and h.ticker}
+    lines = [(p.ticker or typed.get(p.isin), p.name, p.quantity) for p in combined_positions(db, user_id)]
     # A holding typed in with an ISIN only stands in for its synced twin (left out
     # above until reviewed), so it takes that position's listing.
     listings = {p.isin: p.ticker for p in live_positions(db, user_id, include_unreconciled=True) if p.isin and p.ticker}
