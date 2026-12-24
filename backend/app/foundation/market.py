@@ -14,7 +14,7 @@ from app.foundation.fundamentals_context import (  # noqa: F401 - has_fundamenta
     _FUNDAMENTALS_LABEL_KEYS,
     has_fundamentals_content,
 )
-from app.foundation.providers.registry import build_provider_registry
+from app.foundation.providers.registry import ProviderRegistry, build_provider_registry
 from app.foundation.providers.utils import canonical_symbol
 from app.foundation.settings import get_public_settings
 
@@ -42,6 +42,11 @@ def _history_stale_days(db: Session) -> int:
     except (TypeError, ValueError):
         return _HISTORY_STALE_DAYS_DEFAULT
     return max(_STALE_DAYS_MIN, min(_STALE_DAYS_MAX, value))
+
+
+def _bar_ts(value: Any) -> datetime:
+    """A ``bar_prices.ts`` as a datetime: PostgreSQL hands one over, SQLite the stored text."""
+    return value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
 
 
 def _to_utc(ts: Any) -> Any:
@@ -161,14 +166,19 @@ class DividendReadError(RuntimeError):
     """No provider could be read (as opposed to a provider that knows the instrument pays nothing)."""
 
 
-def dividend_history(db: Session, ticker: str, start: date, *, strict: bool = False) -> list[dict[str, Any]]:
+def dividend_history(
+    db: Session, ticker: str, start: date, *, strict: bool = False, registry: ProviderRegistry | None = None
+) -> list[dict[str, Any]]:
     """Cash distributions per share, in the listing's currency, with ex-date on or after ``start``.
 
     ``[{"ex_date": "YYYY-MM-DD", "amount": float}]``; empty when no provider
     knows (an accumulating fund has none). With ``strict`` a failed read raises :class:`DividendReadError`
     instead of reading as "pays nothing", for a caller that must tell the two apart (the dividend calendar).
+    With ``registry`` (built once by a caller that reads several tickers at once) ``db`` is not touched, so the
+    call is safe on another thread.
     """
-    result = build_provider_registry(db).get_dividends(ticker.upper(), start.isoformat())
+    registry = registry or build_provider_registry(db)
+    result = registry.get_dividends(ticker.upper(), start.isoformat())
     if result.get("ok"):
         return list(result.get("data") or [])
     if strict:
@@ -223,31 +233,33 @@ def _history_rows(
     cutoff = date.today() - timedelta(days=days)
 
     # Check bar_prices hypertable first (highest-fidelity source).
-    bar_store = BarStore(db)
-    bars_df = bar_store.get_bars(
+    bars = BarStore(db).get_bar_rows(
         symbol=ticker,
         start=datetime.combine(cutoff, datetime.min.time()),
     )
-    if bars_df is not None and not bars_df.empty:
-        # Vintage check (audit F16/F21): stale iff the NEWEST bar is older than
-        # history_stale_days. All rows in one call share the flag. This is a
-        # data-vintage concept — deliberately NOT the PriceCache fetch-recency
-        # TTL (_is_fresh/HISTORY_TTL) used below; do not "align" them.
-        newest_ts = _to_utc(max(bars_df["ts"]))
-        is_stale = datetime.now(UTC) - newest_ts > timedelta(days=_history_stale_days(db))
-        return [
-            {
-                "date": getattr(row, "ts").date() if hasattr(getattr(row, "ts"), "date") else getattr(row, "ts"),
-                "open": float(getattr(row, "open")) if getattr(row, "open") is not None else None,
-                "high": float(getattr(row, "high")) if getattr(row, "high") is not None else None,
-                "low": float(getattr(row, "low")) if getattr(row, "low") is not None else None,
-                "close": float(getattr(row, "close")),
-                "volume": float(getattr(row, "volume")) if getattr(row, "volume") is not None else None,
-                "source": getattr(row, "provider") or "bar_prices",
-                "stale": is_stale,
-            }
-            for row in bars_df.itertuples(index=False)
-        ]
+    if bars:
+        try:
+            # Vintage check (audit F16/F21): stale iff the NEWEST bar is older than
+            # history_stale_days. All rows in one call share the flag. This is a
+            # data-vintage concept — deliberately NOT the PriceCache fetch-recency
+            # TTL (_is_fresh/HISTORY_TTL) used below; do not "align" them.
+            newest_ts = _to_utc(_bar_ts(bars[-1][0]))  # rows come oldest first
+            is_stale = datetime.now(UTC) - newest_ts > timedelta(days=_history_stale_days(db))
+            return [
+                {
+                    "date": _bar_ts(ts).date(),
+                    "open": float(open_) if open_ is not None else None,
+                    "high": float(high) if high is not None else None,
+                    "low": float(low) if low is not None else None,
+                    "close": float(close),
+                    "volume": float(volume) if volume is not None else None,
+                    "source": provider or "bar_prices",
+                    "stale": is_stale,
+                }
+                for ts, open_, high, low, close, volume, _currency, provider in bars
+            ]
+        except (ValueError, TypeError) as exc:  # an unreadable stored row: fall back to the price cache
+            logger.error("history: unreadable bars for %s: %s", ticker, exc)
 
     # Fetch-recency TTL for cached quotes — measures when we last FETCHED, not
     # how old the price vintage is (the bar branch above owns vintage).

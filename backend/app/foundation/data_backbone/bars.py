@@ -19,24 +19,18 @@ class BarStore:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_bars(
+    def get_bar_rows(
         self,
         symbol: str,
         start: datetime | None = None,
         end: datetime | None = None,
         as_of: datetime | None = None,
-    ) -> pd.DataFrame | None:
-        """Fetch OHLCV data for a symbol.
+    ) -> list[Any]:
+        """The rows of :meth:`get_bars` without the DataFrame: ``(ts, open, high, low, close, volume, currency,
+        provider)``, oldest first; empty when there is none or the read fails.
 
-        Args:
-            symbol: Ticker symbol.
-            start: Start date (inclusive).
-            end: End date (inclusive).
-            as_of: Snapshot date (ignore data after this date).
-
-        Returns:
-            DataFrame with columns (ts, open, high, low, close, volume, currency, provider)
-            or None if no data found.
+        For readers that only walk the rows: building a DataFrame and walking it again cost more than the query
+        itself on a multi-year series.
         """
         try:
             sql = """
@@ -61,19 +55,41 @@ class BarStore:
 
             sql += " ORDER BY ts ASC"
 
-            result = safe_execute(self.db, text(sql), params)
-            rows = result.fetchall()
+            return list(safe_execute(self.db, text(sql), params).fetchall())
 
-            if not rows:
-                return None
+        except Exception as e:
+            logger.error(f"Error fetching bars for {symbol}: {e}")
+            return []
 
+    def get_bars(
+        self,
+        symbol: str,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        as_of: datetime | None = None,
+    ) -> pd.DataFrame | None:
+        """Fetch OHLCV data for a symbol.
+
+        Args:
+            symbol: Ticker symbol.
+            start: Start date (inclusive).
+            end: End date (inclusive).
+            as_of: Snapshot date (ignore data after this date).
+
+        Returns:
+            DataFrame with columns (ts, open, high, low, close, volume, currency, provider)
+            or None if no data found.
+        """
+        rows = self.get_bar_rows(symbol, start=start, end=end, as_of=as_of)
+        if not rows:
+            return None
+        try:
             df = pd.DataFrame(
                 rows,
                 columns=pd.Index(["ts", "open", "high", "low", "close", "volume", "currency", "provider"]),
             )
             df["ts"] = pd.to_datetime(df["ts"])
             return df
-
         except Exception as e:
             logger.error(f"Error fetching bars for {symbol}: {e}")
             return None
