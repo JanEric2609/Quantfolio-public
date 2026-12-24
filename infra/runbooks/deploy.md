@@ -263,13 +263,17 @@
    pct exec 113 bash
    ```
 
-2. **Install Node.js 20, Caddy, and updater dependencies** (react-router 7 requires Node ≥20; Debian's packaged `nodejs` is too old):
+2. **Install Node.js 24 LTS, Caddy, and updater dependencies** (Debian's packaged `nodejs` is too old to build the frontend):
    ```bash
    apt-get update && apt-get install -y git curl caddy
-   curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+   curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
    apt-get install -y nodejs
    ```
-   On an existing deployment still on Node 18, run `infra/scripts/upgrade-node20.sh` instead.
+   On an existing deployment with an older Node, run this from the Proxmox host instead, once, after the web checkout has been updated:
+   ```bash
+   pct exec 113 -- sh /opt/quantfolio/infra/scripts/upgrade-node24.sh
+   ```
+   The site stays up: Node only builds the static files that Caddy serves.
 
 3. **Create quantfolio user and clone the repository (if not already present):**
    ```bash

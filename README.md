@@ -96,7 +96,7 @@ Each layer may import only the layers below it; the order is enforced by import-
 
 ## Quick start (development)
 
-Requirements: Python 3.11+, Node 22, and optionally Redis. SQLite is fine for development; production uses PostgreSQL 16 with TimescaleDB and pgvector.
+Requirements: Python 3.11+, Node 24, and optionally Redis. SQLite is fine for development; production uses PostgreSQL 16 with TimescaleDB and pgvector.
 
 ```bash
 cp .env.example .env          # defaults work for local development
