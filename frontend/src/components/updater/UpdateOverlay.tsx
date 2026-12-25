@@ -123,7 +123,11 @@ export function UpdateOverlay() {
   }
 
   return (
-    <DialogPrimitive.Root open onOpenChange={(open) => !open && (outcome === "running" ? setHidden(true) : close())}>
+    <DialogPrimitive.Root
+      open
+      // Escape hides a running update and closes a failed one. A finished one is about to reload: keep it.
+      onOpenChange={(open) => !open && (outcome === "running" ? setHidden(true) : outcome === "failed" && close())}
+    >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           onInteractOutside={(e) => e.preventDefault()}
