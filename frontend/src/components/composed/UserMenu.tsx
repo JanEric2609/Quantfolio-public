@@ -3,6 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useUiStore } from "../../lib/store";
 import { api } from "../../lib/api";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { clearApiCache } from "../../lib/pwa";
 import { useTx } from "../../lib/pageText";
 
@@ -13,10 +14,13 @@ export function UserMenu() {
   const textSize = useUiStore((s) => s.textSize);
   const setTextSize = useUiStore((s) => s.setTextSize);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const handleLogout = async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch { /* ignore */ }
     await clearApiCache();
+    // The next person to sign in on this device must not see cached figures.
+    queryClient.clear();
     navigate("/login");
   };
 
