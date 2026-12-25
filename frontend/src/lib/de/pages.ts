@@ -1,5 +1,8 @@
 // German wording, keyed by the English source string (merged into DE in ../pageText).
 export const TEXT: Record<string, string> = {
+  "Your DKB securities, in EUR; money in the account is not included. The time-weighted return removes the effect of deposits and withdrawals, so it compares with": "Ihre Wertpapiere bei der DKB, in Euro; Geld auf dem Konto zählt nicht mit. Die zeitgewichtete Rendite blendet Ein- und Auszahlungen aus und ist so vergleichbar mit",
+  "Drawdown::fall": "Rückgang",
+  "part::month": "teilweise",
   "Groceries::category": "Lebensmittel",
   "Eating Out::category": "Essen gehen",
   "Housing/Rent::category": "Wohnen/Miete",
@@ -139,6 +142,7 @@ export const TEXT: Record<string, string> = {
   "Description": "Beschreibung",
   "Amount": "Betrag",
   "Price": "Kurs",
+  "Date": "Datum",
   "Ticker or ISIN filter": "Filter nach Kürzel oder ISIN",
   "Account or source filter": "Filter nach Konto oder Quelle",
   "Activity from date": "Aktivitäten ab Datum",

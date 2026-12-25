@@ -5,6 +5,8 @@ export const SECTION_LABELS: { id: string; label: TextKey; help: TextKey }[] = [
   { id: "holdings", label: "secHoldings", help: "secHoldingsHelp" },
   { id: "dividends", label: "secDividends", help: "secDividendsHelp" },
   { id: "spending", label: "secSpending", help: "secSpendingHelp" },
+  { id: "performance", label: "secPerformance", help: "secPerformanceHelp" },
+  { id: "activity", label: "secActivity", help: "secActivityHelp" },
   { id: "watchlist", label: "secWatchlist", help: "secWatchlistHelp" },
   { id: "risk", label: "secRisk", help: "secRiskHelp" },
   { id: "goal", label: "secGoal", help: "secGoalHelp" },

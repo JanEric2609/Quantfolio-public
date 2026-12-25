@@ -12,6 +12,7 @@ import { drawdownSeries, monthlyReturns, periodReturn, sliceSeries, type Period 
 import { token } from "../../lib/theme/tokens";
 import { Table } from "../../components/ui/table";
 import { useTx, fill } from "../../lib/pageText";
+import { useInFamily } from "../../lib/useInFamily";
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "all", label: "Since start" },
@@ -41,6 +42,7 @@ function Stat({ label, value, sub, className = "" }: { label: string; value: str
 export function PerformanceTab() {
   const tx = useTx();
   const book = useBookPerformance();
+  const inFamily = useInFamily();
   const [period, setPeriod] = useState<Period>("all");
 
   if (book.isLoading) {
@@ -158,7 +160,7 @@ export function PerformanceTab() {
           ariaLabel={tx("Drawdown of the book's unit value")}
           tone="danger"
           className="h-40"
-          series={[{ name: "Drawdown", data: dd }]}
+          series={[{ name: tx("Drawdown::fall"), data: dd }]}
           yFormat={(v) => `${Math.round(v * 100)} %`}
         />
       </section>
@@ -184,7 +186,7 @@ export function PerformanceTab() {
                     <tr key={m.month} className="border-b border-border/50 last:border-0">
                       <td className="py-1.5 pr-3 font-mono text-text-secondary">
                         {m.month}
-                        {m.partial ? <span className="ml-1 text-[10px] text-text-muted">part</span> : null}
+                        {m.partial ? <span className="ml-1 text-[10px] text-text-muted">{tx("part::month")}</span> : null}
                       </td>
                       <td className={`py-1.5 pr-3 text-right font-mono tabular-nums ${tone(m.book)}`}>{pct(m.book)}</td>
                       <td className="py-1.5 pr-3 text-right font-mono tabular-nums text-text-secondary">{pct(m.benchmark)}</td>
@@ -203,13 +205,15 @@ export function PerformanceTab() {
         </section>
       )}
 
-      <Link to="/quantlab/overview" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+      <Link to={inFamily ? "/family/quantlab/overview" : "/quantlab/overview"} className="inline-flex min-h-11 items-center gap-1 text-xs text-accent hover:underline">
         {tx("Log scale and allocation in Quant Lab")}
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
       </Link>
 
       <p className="text-[11px] text-text-muted">
-        {tx("Securities at every connected broker (DKB, Scalable, Trading 212), in EUR; cash is not included. The time-weighted return removes the effect of deposits and withdrawals, so it compares with")}{" "}{benchName}{tx("; the IRR is what your own money earned, timing included. Under a year nothing is annualised.")}
+        {inFamily
+          ? tx("Your DKB securities, in EUR; money in the account is not included. The time-weighted return removes the effect of deposits and withdrawals, so it compares with")
+          : tx("Securities at every connected broker (DKB, Scalable, Trading 212), in EUR; cash is not included. The time-weighted return removes the effect of deposits and withdrawals, so it compares with")}{" "}{benchName}{tx("; the IRR is what your own money earned, timing included. Under a year nothing is annualised.")}
         {(perf.unpriced?.length ?? 0) > 0 ? fill(tx(" No price for {n}; left out."), { n: perf.unpriced!.join(", ") }) : ""}
         {perf.days_without_full_prices ? fill(tx(" {days_without_full_prices} day(s) lacked a full set of prices."), { days_without_full_prices: perf.days_without_full_prices }) : ""}{" "}
         {tx("Estimate · not financial advice.")}

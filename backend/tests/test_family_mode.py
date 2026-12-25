@@ -450,3 +450,42 @@ def test_spending_pages_show_and_change_only_the_callers_rows(env):
         assert r.status_code == 404, (method, path, r.status_code, r.text)
     assert len(theirs.get("/api/budget/expenses").json()) == 1
     assert "spending" in family.SECTIONS and "spending" in family.DEFAULT_SECTIONS
+
+
+def test_performance_is_built_from_the_callers_own_snapshots(env):
+    from datetime import date, timedelta
+    from decimal import Decimal
+
+    from app.foundation.models.entities import BookPositionSnapshot
+
+    db, owner = env
+    member = family.create_family_user(db, "mama", "long-enough-pw")
+    for back in (3, 2, 1):
+        db.add(BookPositionSnapshot(
+            user_id=owner.id, snapshot_date=date.today() - timedelta(days=back), source="dkb",
+            account_id="owner-depot", isin="IE00B4L5Y983", ticker="EUNL.DE", quantity=Decimal("10"),
+            name="owner fund", current_price=Decimal("100"), current_value=Decimal("1000"),
+        ))
+    db.commit()
+    body = _client(db, member).get("/api/quant/portfolio/real/performance").json()
+    assert body["available"] is False and "owner-depot" not in str(body)
+    assert "performance" in family.SECTIONS and "performance" in family.DEFAULT_SECTIONS
+
+
+def test_activity_lists_only_the_callers_bookings(env):
+    from datetime import date
+    from decimal import Decimal
+
+    from app.foundation.models.entities import ActivityLedgerEntry
+
+    db, owner = env
+    member = family.create_family_user(db, "tante", "long-enough-pw")
+    for user, text in ((owner, "owner salary"), (member, "member rent")):
+        db.add(ActivityLedgerEntry(
+            user_id=user.id, source="dkb", activity_type="cashflow", date=date.today(),
+            amount=Decimal("-10"), currency="EUR", description=text, dedupe_hash=text,
+        ))
+    db.commit()
+    r = _client(db, member).get("/api/portfolio/activity")
+    assert r.status_code == 200
+    assert [row["description"] for row in r.json()] == ["member rent"]
