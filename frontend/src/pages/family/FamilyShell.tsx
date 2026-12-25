@@ -75,20 +75,6 @@ export function FamilyShell() {
         <div className="mx-auto flex max-w-5xl items-center gap-2 py-3 pl-4 pr-2 sm:gap-4 sm:pr-4">
           {/* On a narrow phone the name breaks into two lines, so that the buttons never leave the screen. */}
           <span className="min-w-0 font-display text-base font-semibold leading-tight sm:whitespace-nowrap sm:text-lg">{t("appName")}</span>
-          <nav aria-label={tx("Main")} className="hidden flex-1 gap-1 md:flex">
-            {shown.map((n) => (
-              <NavLink
-                key={n.id}
-                to={n.to}
-                end={n.to === "/family"}
-                className={({ isActive }) =>
-                  cn("rounded-md px-3 py-2 text-base", isActive ? "bg-surface-2 font-medium" : "text-text-secondary hover:text-text-primary")
-                }
-              >
-                {t(n.key)}
-              </NavLink>
-            ))}
-          </nav>
           <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             <button
               type="button"
@@ -122,13 +108,20 @@ export function FamilyShell() {
             </button>
           </div>
         </div>
-        <nav aria-label={tx("Main (mobile)")} className={cn("flex flex-wrap gap-1 px-4 md:hidden", shown.length > 0 && "pb-2")}>
+        {/* A row of its own at every width: beside the name and the buttons, seven sections
+            overlap them on an iPad. */}
+        <nav aria-label={tx("Main")} className={cn("mx-auto flex max-w-5xl flex-wrap gap-1 px-4", shown.length > 0 && "pb-2")}>
           {shown.map((n) => (
             <NavLink
               key={n.id}
               to={n.to}
               end={n.to === "/family"}
-              className={({ isActive }) => cn("inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-4 text-base", isActive ? "bg-surface-2 font-medium" : "text-text-secondary")}
+              className={({ isActive }) =>
+                cn(
+                  "inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-4 text-base sm:px-2 lg:px-3",
+                  isActive ? "bg-surface-2 font-medium" : "text-text-secondary hover:text-text-primary",
+                )
+              }
             >
               {t(n.key)}
             </NavLink>

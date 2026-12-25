@@ -100,7 +100,7 @@ export function FamilyOverview() {
               {shareByType(wealth.data.positions).map((row) => (
                 <div key={row.type}>
                   <div className="flex justify-between text-sm">
-                    <span>{row.type === "etf" ? <GlossaryTooltip k="etf">{t("typeEtf")}</GlossaryTooltip> : TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
+                    <span>{row.type === "etf" ? <GlossaryTooltip k="etf" iconOnly>{t("typeEtf")}</GlossaryTooltip> : TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
                     <span className="tabular-nums">{formatPercent(row.share, { digits: 0 })} · {formatCurrency(row.value)}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-surface-2">
