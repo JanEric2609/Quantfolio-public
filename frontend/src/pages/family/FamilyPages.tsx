@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
+import { FamilyStatus } from "./FamilyStatus";
+import { PageHeader } from "../../components/composed/PageHeader";
 import { FamilyCrash } from "./FamilyCrash";
 import { FamilyRetirement } from "./FamilyRetirement";
 import { FamilyPasskeys } from "./FamilyPasskeys";
@@ -27,8 +29,8 @@ function Loading() {
   return <p className="text-text-secondary">{t("loading")}</p>;
 }
 
-function Title({ children }: { children: React.ReactNode }) {
-  return <h1 className="font-display text-2xl font-semibold sm:text-3xl">{children}</h1>;
+function Title({ children }: { children: string }) {
+  return <PageHeader title={children} />;
 }
 
 const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", other: "typeOther",
@@ -72,35 +74,7 @@ export function FamilyOverview() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Card>
-              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("totalValue")}</CardTitle></CardHeader>
-              <CardContent>
-                <p className="text-3xl font-semibold tabular-nums">{formatCurrency(total)}</p>
-                {beginner && <p className="mt-1 text-sm text-text-secondary">{t("totalValueHelp")}</p>}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("invested")}</CardTitle></CardHeader>
-              <CardContent><p className="text-3xl font-semibold tabular-nums">{formatCurrency(invested)}</p></CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary"><GlossaryTooltip k="gain">{t("gain")}</GlossaryTooltip></CardTitle></CardHeader>
-              <CardContent>
-                <p className={`text-3xl font-semibold tabular-nums ${gain === null ? "" : gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
-                {!beginner && gain !== null && invested ? (
-                  <p className="mt-1 text-sm tabular-nums text-text-secondary">{formatPercent(gain / invested, { digits: 1, signed: true })} {t("sincePurchase")}</p>
-                ) : (
-                  <p className="mt-1 text-sm text-text-secondary">{t(gain === null ? "gainUnknown" : "gainHelp")}</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-          {cash > 0 && (
-            <p>
-              {t("cashInAccount")}: <span className="font-semibold tabular-nums">{formatCurrency(cash)}</span>
-            </p>
-          )}
+          <FamilyStatus total={total} cash={cash} invested={invested} gain={gain} />
           <FamilyRetirement />
           <FamilyCrash />
           {!beginner && (wealth.data.positions ?? []).length > 1 && (

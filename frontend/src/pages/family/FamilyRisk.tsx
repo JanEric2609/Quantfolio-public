@@ -1,3 +1,4 @@
+import { PageHeader } from "../../components/composed/PageHeader";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useMe, useT } from "../../lib/i18n";
@@ -55,7 +56,7 @@ export function FamilyRisk() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("secRisk")}</h1>
+      <PageHeader title={t("secRisk")} />
       <p className="text-text-secondary">{level === "expert" ? t("riskIntroExpert") : t("riskIntroBeginner")}</p>
       {xray.isError || stress.isError ? <p role="alert">{t("failed")}</p> : null}
       {xray.isLoading ? <p>{t("loading")}</p> : null}

@@ -1,3 +1,4 @@
+import { PageHeader } from "../../components/composed/PageHeader";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type PortfolioProjection, type QuantOptimisation, type QuantPortfolioRisk } from "../../lib/api";
@@ -268,7 +269,7 @@ export function FamilyAnalysis() {
   const { beginner } = useLevel();
   return (
     <>
-      <h1 className="font-display text-2xl font-semibold sm:text-3xl">{t("navAnalysis")}</h1>
+      <PageHeader title={t("navAnalysis")} />
       <p className="text-text-secondary">{t("anIntro")}</p>
       <Past />
       <Future />
