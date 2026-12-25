@@ -27,6 +27,7 @@ class UpdaterState(BaseModel):
     busy: bool
     status: dict[str, Any] | None = None
     pending: dict[str, Any] | None = None
+    progress: dict[str, Any] | None = None
 
 
 @router.get("", response_model=UpdaterState)

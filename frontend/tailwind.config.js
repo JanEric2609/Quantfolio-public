@@ -6,6 +6,9 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // The update screen's bar while the server reports no step (components/updater).
+      keyframes: { "update-slide": { "0%": { transform: "translateX(-100%)" }, "100%": { transform: "translateX(300%)" } } },
+      animation: { "update-slide": "update-slide 1.6s ease-in-out infinite" },
       colors: {
         bg:                "rgb(var(--c-bg) / <alpha-value>)",
         surface:           "rgb(var(--c-surface) / <alpha-value>)",

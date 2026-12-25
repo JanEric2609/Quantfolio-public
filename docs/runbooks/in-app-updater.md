@@ -23,4 +23,6 @@ Then open Settings > Status > Updates, press **Check**, and wait up to 30 second
 
 Note: pull the scripts again (step 1, then `systemctl daemon-reload`) after a later change to them; the app update does not update host files.
 
+Live steps on the update screen come from `quantfolio-update`, which refreshes itself after a successful run: the first update after a change to it still shows a bar without a percentage.
+
 Disable: `systemctl disable --now quantfolio-updater.timer`. Logs: `/var/lib/quantfolio-updater-agent/last.log`.

@@ -12,6 +12,51 @@ WITH_LLM=0
 CHECK_ONLY=0
 CURRENT_STAGE=""
 
+# Live progress for the app's update screen (ADR 0030): one small file in the app LXC, in the
+# root-owned updater folder. It only reports; no failure here may stop or fail an update.
+PROGRESS_DIR="${PROGRESS_DIR:-/var/lib/quantfolio/updater}"
+PROGRESS_STARTED="$(date -u +%FT%TZ)"
+STEP_FILE=""
+
+progress() { # state [step]; without a step the last one is kept
+  [[ -n "${STEP_FILE}" ]] || return 0
+  local step="${2:-}" llm=false tmp
+  if [[ -n "${step}" ]]; then
+    printf '%s' "${step}" >"${STEP_FILE}" 2>/dev/null || true
+  else
+    step="$(cat "${STEP_FILE}" 2>/dev/null)" || step=""
+  fi
+  [[ "${WITH_LLM}" -eq 1 ]] && llm=true
+  tmp="$(mktemp 2>/dev/null)" || return 0
+  printf '{"state":"%s","step":"%s","with_llm":%s,"started_at":"%s","updated_at":"%s"}\n' \
+    "$1" "${step}" "${llm}" "${PROGRESS_STARTED}" "$(date -u +%FT%TZ)" >"${tmp}" || true
+  pct push "${APP_CTID}" "${tmp}" "${PROGRESS_DIR}/progress.json" --perms 0644 >/dev/null 2>&1 </dev/null || true
+  rm -f "${tmp}"
+  return 0
+}
+
+# Passes a per-LXC script's output through and turns its "==>" lines into steps.
+track() { # stage
+  local line step
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    printf '%s\n' "${line}"
+    step=""
+    case "$1:${line}" in
+      "app:==> Backing up"*) step=backup ;;
+      "app:==> Fetching"*) step=code ;;
+      "app:==> Updating backend dependencies"*) step=deps ;;
+      "app:==> Running database migrations"*) step=migrate ;;
+      "app:==> Restarting services"*) step=restart ;;
+      "app:==> Deploy report"*) step=health ;;
+      "web:==> Installing frontend dependencies"*) step=web_deps ;;
+      "web:==> Building frontend"*) step=web_build ;;
+      "web:==> Validating Caddy"*) step=web_publish ;;
+    esac
+    if [[ -n "${step}" ]]; then progress running "${step}"; fi
+  done
+  return 0
+}
+
 log() {
   printf '\n==> %s\n' "$*" >&2
 }
@@ -19,6 +64,7 @@ log() {
 die() {
   printf 'ERROR: %s\n' "$*" >&2
   if [[ -n "${CURRENT_STAGE}" ]]; then
+    progress failed
     printf '\nUpdate failed at stage: %s. See infra/runbooks/rollback.md for per-LXC rollback.\n' "${CURRENT_STAGE}" >&2
   fi
   exit 1
@@ -82,6 +128,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 trap 'die "Unexpected error"' ERR
+trap 'die "Interrupted"' INT TERM
 
 if [[ "$(id -u)" -ne 0 ]]; then
   die "Run as root: quantfolio-update"
@@ -126,27 +173,36 @@ if [[ $CHECK_ONLY -eq 1 ]]; then
   exit 0
 fi
 
+if pct exec "$APP_CTID" -- test -d "$PROGRESS_DIR" >/dev/null 2>&1; then
+  STEP_FILE="$(mktemp 2>/dev/null)" || STEP_FILE=""
+fi
+
 CURRENT_STAGE="app"
+progress running code
 log "Stage: app - updating backend, migrations, and API"
-pct exec "$APP_CTID" -- /usr/local/sbin/quantfolio-update-app
+pct exec "$APP_CTID" -- /usr/local/sbin/quantfolio-update-app 2>&1 | track app
 
 CURRENT_STAGE="web"
 log "Stage: web - building and deploying frontend"
-pct exec "$WEB_CTID" -- /usr/local/sbin/quantfolio-update-web
+pct exec "$WEB_CTID" -- /usr/local/sbin/quantfolio-update-web 2>&1 | track web
 
 if [[ $WITH_LLM -eq 1 ]]; then
   CURRENT_STAGE="llm"
+  progress running llm
   log "Stage: llm - updating LLM service"
   pct exec "$LLM_CTID" -- /usr/local/sbin/quantfolio-update-llm
 fi
 
 CURRENT_STAGE="verify"
+progress running verify
 log "Stage: verify - final health check"
 if ! curl -fsS "${WEB_HEALTH_URL}" >/dev/null; then
   die "Web health check failed"
 fi
 
 CURRENT_STAGE=""
+progress ok
+if [[ -n "${STEP_FILE}" ]]; then rm -f "${STEP_FILE}"; fi
 printf '\nQuantFolio stack update completed successfully.\n'
 
 # Refresh this script from the app LXC repo so subsequent runs pick up any changes
