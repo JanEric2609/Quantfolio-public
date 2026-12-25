@@ -171,7 +171,7 @@ export function FamilyHoldings() {
                 <div className="ml-auto flex items-center gap-3">
                   <span className="text-right tabular-nums">
                     {formatCurrency(p.current_value)}
-                    {!beginner && !twins.has(p.id) && paid(p.id, p.isin) ? (
+                    {!beginner && !twins.has(p.id) && p.quantity > 0 && paid(p.id, p.isin) ? (
                       <span className={`block text-sm ${p.current_value >= paid(p.id, p.isin)! * p.quantity ? "text-success" : "text-danger"}`}>
                         {formatPercent(p.current_value / (paid(p.id, p.isin)! * p.quantity) - 1, { digits: 1, signed: true })}
                       </span>
