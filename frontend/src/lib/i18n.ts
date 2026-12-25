@@ -364,6 +364,7 @@ const TEXT = {
   rtSaving: { de: 'Bis dahin monatlich sparen (€)', en: 'Saved each month until then (€)' },
   rtSavings: { de: 'Erspartes für den Ruhestand (€)', en: 'Savings for retirement (€)' },
   rtSavingsHelp: { de: 'Leer lassen: alles, was die App jetzt kennt.', en: 'Leave empty to use everything the app knows of.' },
+  rtBadAmount: { de: 'Bitte nur Beträge ab 0 eintragen, zum Beispiel 1500.', en: 'Please enter amounts of 0 or more, for example 1500.' },
   rtShow: { de: 'Ausrechnen', en: 'Work it out' },
   rtEdit: { de: 'Angaben ändern', en: 'Change the figures' },
   rtInvalid: { de: 'Bitte Alter (18 bis 94), Ruhestandsalter und den monatlichen Betrag eintragen.', en: 'Please enter your age (18 to 94), retirement age and the monthly amount.' },

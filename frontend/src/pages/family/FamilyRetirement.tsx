@@ -64,6 +64,7 @@ function Form({ data, onSaved, onCancel }: { data: Retirement; onSaved: (next: R
     const r = parseAmount(retire);
     const n = parseAmount(need);
     if (a === null || r === null || n === null || a < 18 || a > 94 || r < 18 || r > 94) return setError("rtInvalid");
+    if ([saving, savings].some((v) => v.trim() && parseAmount(v) === null)) return setError("rtBadAmount");
     setError(null);
     setBusy(true);
     try {

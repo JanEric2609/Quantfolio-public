@@ -1,3 +1,4 @@
+import { PageHeader } from "../../components/composed/PageHeader";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -52,7 +53,7 @@ export function FamilyGoal() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("secGoal")}</h1>
+      <PageHeader title={t("secGoal")} />
       <p className="text-text-secondary">{level === "expert" ? t("goalIntroExpert") : t("goalIntroBeginner")}</p>
       {saved.isError || wealth.isError ? <p role="alert">{t("failed")}</p> : null}
       <Card>
