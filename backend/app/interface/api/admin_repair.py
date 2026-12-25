@@ -36,7 +36,8 @@ from sqlalchemy.orm import Session
 
 from app.foundation.core.db import get_db
 from app.foundation.asset_lookup import find_asset
-from app.foundation.models.entities import DkbPosition, Holding, SecurityListing, User
+from app.foundation.family import full_app_users
+from app.foundation.models.entities import DkbAccount, DkbPosition, Holding, Portfolio, SecurityListing, User
 from app.foundation.auth import require_admin
 from app.foundation.etf_classification import propagate_asset_types
 from app.foundation.portfolio.name_resolver import _is_real_name
@@ -117,8 +118,14 @@ def build_dkb_data_repair_report(
     leaving the database byte-identical. ``dry_run=False`` applies all
     mutations and commits exactly once at the end.
     """
+    # Not family members' depots: the report names every position it touches.
+    own = [u.id for u in full_app_users(db)]
     dkb_positions = (
-        db.query(DkbPosition).order_by(DkbPosition.account_id, DkbPosition.isin).all()
+        db.query(DkbPosition)
+        .join(DkbAccount, DkbPosition.account_id == DkbAccount.id)
+        .filter(DkbAccount.user_id.in_(own))
+        .order_by(DkbPosition.account_id, DkbPosition.isin)
+        .all()
     )
 
     entries: list[RepairedPosition] = []
@@ -180,7 +187,10 @@ def build_dkb_data_repair_report(
     isins: set[str] = {p.isin for p in dkb_positions if p.isin}
     isins.update(
         row[0]
-        for row in db.query(Holding.isin).filter(Holding.isin.isnot(None)).all()
+        for row in db.query(Holding.isin)
+        .join(Portfolio)
+        .filter(Holding.isin.isnot(None), Portfolio.user_id.in_(own))
+        .all()
     )
     asset_type_changes = propagate_asset_types(db, sorted(isins))
 

@@ -424,13 +424,15 @@ def session_id(request: Request) -> str | None:
 def family_guard(request: Request, db: Session = Depends(get_db)) -> None:
     """App-wide gate: a family account reaches only the endpoints listed in ``foundation/family.py``.
 
-    Fails closed. The owner's and every other role's requests pass untouched, so the
-    existing single-user setup behaves exactly as before.
+    Fails closed, and judges the very path the router matches: ``request.url.path`` ends at
+    a decoded ``%3F`` or ``%23``, so it can be shorter than the route that would run. The
+    owner's and every other role's requests pass untouched, so the existing single-user
+    setup behaves exactly as before.
     """
     if not request.cookies.get(COOKIE_NAME):
         return
     user = current_user_optional(request, db)
-    if user is not None and user.role == FAMILY_ROLE and not is_allowed(request.method, request.url.path):
+    if user is not None and user.role == FAMILY_ROLE and not is_allowed(request.method, request.scope["path"]):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not available for this account")
 
 

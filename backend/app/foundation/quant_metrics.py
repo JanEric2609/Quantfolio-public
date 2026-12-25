@@ -1171,7 +1171,7 @@ def _discover_legacy_count(db: Session) -> int:
 
 def n_trials_by_family(db: Session) -> dict[str, int]:
     """Trial count per family, ``discover_legacy`` included (Evidence page)."""
-    contexts = [c for (c,) in db.execute(select(TrialLedgerEntry.context).distinct()).all()]
+    contexts = [c for (c,) in db.execute(select(TrialLedgerEntry.context).where(not_a_member_trial()).distinct()).all()]
     out = {context: _family_count(db, context) for context in sorted(contexts)}
     legacy = _discover_legacy_count(db)
     if legacy:
@@ -1206,6 +1206,16 @@ def resolve_n_trials(
         else:
             total += _family_count(db, family)
     return max(int(total), floor)
+
+
+#: Ledger contexts of family members' backtests, one per account. Their tickers are theirs:
+#: they count for the member's own verdict and are left out of everything that spans contexts.
+MEMBER_TRIAL_PREFIX = "backtest_member:"
+
+
+def not_a_member_trial():
+    """Where-clause that keeps the members' own searches out of a ledger-wide read."""
+    return ~TrialLedgerEntry.context.startswith(MEMBER_TRIAL_PREFIX)
 
 
 def trial_family(context: str, trial_key: str, metadata: dict | None) -> str:
@@ -1253,8 +1263,7 @@ def n_search_families(db: Session, families: Sequence[str] | None = None) -> int
     query = select(
         TrialLedgerEntry.context, TrialLedgerEntry.trial_key, TrialLedgerEntry.metadata_json
     )
-    if families is not None:
-        query = query.where(TrialLedgerEntry.context.in_(list(families)))
+    query = query.where(not_a_member_trial() if families is None else TrialLedgerEntry.context.in_(list(families)))
     found = {trial_family(c, k, m) for c, k, m in db.execute(query).all()}
     if families is None or DISCOVER_LEGACY_FAMILY in families:
         found |= {

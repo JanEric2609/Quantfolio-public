@@ -49,7 +49,7 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET", "PUT"), r"^/api/me/retirement$"),
         # Passkeys: every handler is scoped to the caller's own credentials.
         (("POST",), r"^/api/auth/passkey/register/(options|verify)$"),
-        (("GET",), r"^/api/auth/passkey/(credentials|config)$"),
+        (("GET",), r"^/api/auth/passkey/credentials$"),
         (("DELETE",), r"^/api/auth/passkey/credentials/[^/]+$"),
         (("GET",), r"^/api/me$"),
         # Own data as a download: every table is filtered on the caller.
