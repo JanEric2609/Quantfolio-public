@@ -160,7 +160,9 @@ def _held(db: Session, user_id: str) -> list[_Held]:
     return list(out.values())
 
 
-def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -> dict[str, Any]:
+def dividend_calendar(
+    db: Session, user_id: str, *, today: date | None = None, all_items: bool = False,
+) -> dict[str, Any]:
     today = today or date.today()
     items: list[dict[str, Any]] = []
     unreadable: list[str] = []
@@ -195,4 +197,6 @@ def dividend_calendar(db: Session, user_id: str, *, today: date | None = None) -
         "monthly": [{"month": k, "announced_eur": round(v["announced_eur"], 2), "expected_eur": round(v["expected_eur"], 2)}
                     for k, v in sorted(months.items())],
         "unreadable": unreadable,
+        # Every payment behind next_12m_total_eur, for the family tax estimate.
+        **({"items_12m": items} if all_items else {}),
     }

@@ -489,3 +489,19 @@ def test_activity_lists_only_the_callers_bookings(env):
     r = _client(db, member).get("/api/portfolio/activity")
     assert r.status_code == 200
     assert [row["description"] for row in r.json()] == ["member rent"]
+
+
+def test_tax_estimate_uses_only_the_callers_data_and_choices(env):
+    from app.foundation.settings import upsert_public_settings
+
+    db, owner = env
+    member = family.create_family_user(db, "onkel", "long-enough-pw")
+    # The owner's allowance and church tax must not leak into a member's estimate.
+    upsert_public_settings(db, {"freistellungsauftrag_amount": 37, "church_tax": "9", "tax_spouse_allowance": True})
+    c = _client(db, member)
+    body = c.get("/api/me/tax-estimate").json()
+    assert body["allowance_eur"] == 1000 and body["tax_eur"] == 0 and body["funds"] == []
+    assert body["estimate"] is True and body["not_tax_advice"] is True
+    assert c.get("/api/me/tax-estimate?couple=true&church=9").json()["allowance_eur"] == 2000
+    assert c.get("/api/tax/overview?year=2026").status_code == 403
+    assert c.get("/api/tax/settings").status_code == 403

@@ -29,8 +29,8 @@ LEVELS = ("beginner", "informed", "expert")
 BROKERS = ("dkb", "other")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
-SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "activity", "watchlist", "risk", "goal", "analysis", "learn")
-DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "activity", "risk", "analysis", "learn")
+SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "activity", "tax", "watchlist", "risk", "goal", "analysis", "learn")
+DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "activity", "tax", "risk", "analysis", "learn")
 
 #: (method set, path regex) pairs a family account may call. Everything else is a 403.
 _P = r"^/api/portfolio"
@@ -54,6 +54,7 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET",), r"^/api/me$"),
         # Own data as a download: every table is filtered on the caller.
         (("GET",), r"^/api/me/export$"),
+        (("GET",), r"^/api/me/tax-estimate$"),
         # Own DKB link: every handler is scoped to the caller (own login row,
         # own sync sessions); the owner's login is never reachable from here.
         (("GET", "PUT", "DELETE"), r"^/api/me/dkb$"),

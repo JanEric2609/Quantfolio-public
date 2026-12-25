@@ -7106,6 +7106,80 @@
         "title": "MonthlyReviewOut",
         "type": "object"
       },
+      "MyTaxOut": {
+        "properties": {
+          "allowance_eur": {
+            "title": "Allowance Eur",
+            "type": "number"
+          },
+          "allowance_left_eur": {
+            "title": "Allowance Left Eur",
+            "type": "number"
+          },
+          "dividends_eur": {
+            "title": "Dividends Eur",
+            "type": "number"
+          },
+          "dividends_taxable_eur": {
+            "title": "Dividends Taxable Eur",
+            "type": "number"
+          },
+          "estimate": {
+            "default": true,
+            "title": "Estimate",
+            "type": "boolean"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/TaxFundLine"
+            },
+            "title": "Funds",
+            "type": "array"
+          },
+          "not_estimated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Estimated",
+            "type": "array"
+          },
+          "not_tax_advice": {
+            "default": true,
+            "title": "Not Tax Advice",
+            "type": "boolean"
+          },
+          "tax_eur": {
+            "title": "Tax Eur",
+            "type": "number"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "taxable_eur": {
+            "title": "Taxable Eur",
+            "type": "number"
+          },
+          "vorabpauschale_taxable_eur": {
+            "title": "Vorabpauschale Taxable Eur",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tax_year",
+          "dividends_eur",
+          "dividends_taxable_eur",
+          "vorabpauschale_taxable_eur",
+          "taxable_eur",
+          "allowance_eur",
+          "allowance_left_eur",
+          "tax_eur",
+          "funds",
+          "not_estimated"
+        ],
+        "title": "MyTaxOut",
+        "type": "object"
+      },
       "NoiseCheckOut": {
         "description": "ADR 0018 \u00a711: serial correlation that would void the daily e-processes.",
         "properties": {
@@ -14492,6 +14566,31 @@
           "items"
         ],
         "title": "TaxEventsListOut",
+        "type": "object"
+      },
+      "TaxFundLine": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "taxable_eur": {
+            "title": "Taxable Eur",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "taxable_eur"
+        ],
+        "title": "TaxFundLine",
         "type": "object"
       },
       "TaxLotIn": {
@@ -26056,6 +26155,65 @@
           }
         },
         "summary": "Put Retirement",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/tax-estimate": {
+      "get": {
+        "description": "This year's tax on the caller's own fund income. Reads no tax settings: those are the owner's.",
+        "operationId": "my_tax_estimate_api_me_tax_estimate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "couple",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Couple",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "church",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "enum": [
+                "0",
+                "8",
+                "9"
+              ],
+              "title": "Church",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTaxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Tax Estimate",
         "tags": [
           "family"
         ]
