@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.foundation import auth as auth_service, family, invites
+from app.foundation import auth as auth_service, family, invites, retirement
 from app.foundation.auth import current_user, require_admin
 from app.foundation.core.db import get_db
 from app.foundation.core.security import limiter
@@ -73,6 +73,79 @@ def put_preferences(
     payload: PreferencesIn, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> PreferencesOut:
     return PreferencesOut(**family.save_preferences(db, user, **payload.model_dump()))
+
+
+class RetirementIn(BaseModel):
+    age: int = Field(ge=18, le=94)
+    retire_age: int = Field(ge=18, le=94)
+    monthly_need: float = Field(ge=0, le=100_000, allow_inf_nan=False)
+    monthly_saving: float = Field(default=0, ge=0, le=100_000, allow_inf_nan=False)
+    #: What counts as retirement money; None means everything the book shows.
+    savings: float | None = Field(default=None, ge=0, le=1e9, allow_inf_nan=False)
+
+
+class RetirementInputs(BaseModel):
+    age: int
+    retire_age: int
+    monthly_need: float
+    monthly_saving: float = 0
+    savings: float | None = None
+
+
+class RetirementFanRow(BaseModel):
+    age: int
+    low: float
+    mid: float
+    high: float
+
+
+class RetirementVariant(BaseModel):
+    mix: str
+    lasting: float
+
+
+class RetirementAssumptions(BaseModel):
+    start: float
+    shares: float
+    bonds: float
+    cash: float
+    real_return: float
+    volatility: float
+
+
+class RetirementResult(BaseModel):
+    target_age: int
+    lasting: float
+    median_out_age: int | None
+    bad_out_age: int | None
+    safe_monthly: float
+    at_retirement: float
+    fan: list[RetirementFanRow]
+    variants: list[RetirementVariant]
+    assumptions: RetirementAssumptions
+    estimate: bool = True
+    not_tax_advice: bool = True
+
+
+class RetirementOut(BaseModel):
+    inputs: RetirementInputs | None
+    book_total: float
+    result: RetirementResult | None
+    estimate: bool = True
+    not_tax_advice: bool = True
+
+
+@router.get("/me/retirement", response_model=RetirementOut)
+def get_retirement(user: User = Depends(current_user), db: Session = Depends(get_db)) -> RetirementOut:
+    return RetirementOut(**retirement.answer(db, user.id))
+
+
+@router.put("/me/retirement", response_model=RetirementOut)
+def put_retirement(
+    payload: RetirementIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> RetirementOut:
+    retirement.save_inputs(db, user.id, payload.model_dump())
+    return RetirementOut(**retirement.answer(db, user.id))
 
 
 @router.get(

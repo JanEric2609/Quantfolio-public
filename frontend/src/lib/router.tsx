@@ -194,6 +194,7 @@ const familyRoutes: RouteObject = {
     { path: "watchlist", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyWatchlist"), handle: { title: "Watchlist" } },
     { path: "risk", ...lazyNamed(() => import("../pages/family/FamilyRisk"), "FamilyRisk"), handle: { title: "Risk" } },
     { path: "goal", ...lazyNamed(() => import("../pages/family/FamilyGoal"), "FamilyGoal"), handle: { title: "My mix" } },
+    { path: "analysis", ...lazyNamed(() => import("../pages/family/FamilyAnalysis"), "FamilyAnalysis"), handle: { title: "Analysis" } },
     { path: "learn", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilyLearn"), handle: { title: "Explained" } },
     { path: "settings", ...lazyNamed(() => import("../pages/family/FamilyPages"), "FamilySettings"), handle: { title: "Settings" } },
     { path: "help", ...lazyNamed(() => import("../pages/family/FamilyHelp"), "FamilyHelp"), handle: { title: "Help" } },

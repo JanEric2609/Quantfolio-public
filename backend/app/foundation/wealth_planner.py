@@ -183,16 +183,24 @@ def book_plan_inputs(
 
     The one place the projection (Quant Lab > Scenarios) and the Risk tab's outlook read their assumptions.
     """
+    from app.foundation.family import FAMILY_ROLE
+    from app.foundation.models.entities import User
     from app.foundation.settings import get_public_settings
     from app.foundation.whole_book import whole_book
 
     settings = get_public_settings(db)
+    # The goal and the monthly amount in the settings are the owner's own plan:
+    # a family account never inherits them.
+    user = db.get(User, user_id)
+    own_plan = user is None or user.role != FAMILY_ROLE
+    if contribution is None and not own_plan:
+        contribution = 0.0
     if start_value is None:
         start_value = float(sum((p.value for p in whole_book(db, user_id)), start=0))
     vol_source = "input"
     if volatility is None:
         volatility, vol_source = book_volatility(db, user_id)
-    if goal is None and settings.get("mc_goal_eur"):
+    if goal is None and own_plan and settings.get("mc_goal_eur"):
         goal = float(settings["mc_goal_eur"])
     return PlanInputs(
         start_value=start_value,
