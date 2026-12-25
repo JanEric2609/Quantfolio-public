@@ -19,16 +19,17 @@ interface Estimate {
   not_estimated: string[];
 }
 
-interface Choices { couple: boolean; church: "0" | "8" | "9" }
+// order: the Freistellungsauftrag at the bank in EUR, "" when none is set up.
+interface Choices { couple: boolean; church: "0" | "8" | "9"; order: string }
 
 const KEY = "family-tax-choices";
 
 function saved(): Choices {
   try {
     const c = JSON.parse(localStorage.getItem(KEY) ?? "") as Choices;
-    if (["0", "8", "9"].includes(c.church)) return { couple: c.couple === true, church: c.church };
+    if (["0", "8", "9"].includes(c.church)) return { couple: c.couple === true, church: c.church, order: typeof c.order === "string" ? c.order : "" };
   } catch { /* nothing stored yet */ }
-  return { couple: false, church: "0" };
+  return { couple: false, church: "0", order: "" };
 }
 
 /** What this year's fund income costs in tax, from the member's own holdings and choices. */
@@ -41,10 +42,12 @@ export function FamilyTax() {
     localStorage.setItem(KEY, JSON.stringify(c));
   };
   const q = useQuery({
-    queryKey: ["family-tax", choices],
+    queryKey: ["family-tax", choices.couple, choices.church],
     queryFn: () => api<Estimate>(`/api/me/tax-estimate?couple=${choices.couple}&church=${choices.church}`),
   });
   const data = q.data;
+  const order = Math.max(0, Number(choices.order.replace(",", ".")) || 0);
+  const covered = data ? Math.min(order, data.allowance_eur) : 0;
   const rows: [TextKey, number][] = data ? [
     ["txDividends", data.dividends_eur],
     ["txVorab", data.vorabpauschale_taxable_eur],
@@ -74,9 +77,32 @@ export function FamilyTax() {
               <option value="9">{t("txChurch9")}</option>
             </select>
           </label>
+          <label className="flex flex-col gap-1 text-sm text-text-secondary">
+            {t("txOrder")}
+            <input className={`${select} w-48`} inputMode="decimal" placeholder={t("txOrderNone")} value={choices.order} onChange={(e) => set({ order: e.target.value })} />
+          </label>
         </CardContent>
       </Card>
       {q.isError ? <p role="alert" className="text-danger">{t("txFailed")}</p> : null}
+      {data ? (
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">{t("txOrderTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {order === 0 ? (
+              <p className="text-warn">{t("txOrderMissing")}</p>
+            ) : (
+              <>
+                <p>{t("txOrderUsed")} <span className="font-mono tabular-nums">{formatCurrency(Math.min(data.taxable_eur, covered))} / {formatCurrency(covered)}</span></p>
+                <progress className="h-3 w-full" max={covered} value={Math.min(data.taxable_eur, covered)} aria-label={t("txOrderTitle")} />
+                {order > data.allowance_eur ? <p className="text-warn">{t("txOrderTooHigh")}</p> : null}
+                {data.taxable_eur > covered && covered < data.allowance_eur ? <p className="text-warn">{t("txOrderTooLow")}</p> : null}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
       {data ? (
         <Card>
           <CardHeader>
