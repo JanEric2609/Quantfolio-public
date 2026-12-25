@@ -296,6 +296,7 @@ const TEXT = {
   },
   pkRemove: { de: "Entfernen", en: "Remove" },
   navAnalysis: { de: 'Analyse', en: 'Analysis' },
+  navQuantLab: { de: 'Quant Lab', en: 'Quant Lab' },
   secAnalysis: { de: 'Analyse', en: 'Analysis' },
   secAnalysisHelp: { de: 'Wie sich Ihre Mischung geschlagen hätte, was daraus werden könnte und ob Ihre Anlagen gemeinsam schwanken.', en: 'How your mix would have done, what it could become, and whether your investments swing together.' },
   anIntro: { de: 'Zum Ansehen und Ausprobieren. Hier wird nichts gekauft oder verkauft, und es ist keine Anlageberatung.', en: 'Something to look at and try. Nothing is bought or sold here, and it is not investment advice.' },

@@ -326,7 +326,7 @@ def test_family_analysis_is_own_book_only_and_takes_nothing_from_the_owners_plan
     from app.foundation.settings import upsert_public_settings
 
     db, owner = env
-    upsert_public_settings(db, {"monthly_contribution_eur": 4321, "mc_goal_eur": 987654})
+    upsert_public_settings(db, {"monthly_contribution_eur": 4321, "mc_goal_eur": 987654, "allocator_universe_isins": "DE0005933931"})
     member = family.create_family_user(db, "mama", "long-enough-pw")
     client = _client(db, member)
     for path in ("risk", "projection", "optimization"):
@@ -336,5 +336,50 @@ def test_family_analysis_is_own_book_only_and_takes_nothing_from_the_owners_plan
     assert body["inputs"]["monthly_contribution_eur"] == 0
     assert body["inputs"]["goal_eur"] is None
     assert (body["inputs"]["years"], body["inputs"]["paths"]) == (40, 5000)
-    assert client.get("/api/quant/portfolio/allocator").status_code == 403
+    allocator = client.get("/api/quant/portfolio/allocator").json()
+    assert allocator.get("universe_is_default") is True
     assert client.get("/api/quant/portfolio/real/rebalance").status_code == 403
+
+
+def test_quant_lab_tools_are_open_but_the_owners_controls_are_not():
+    for method, path in (
+        ("GET", "/api/quant/portfolio/allocator"),
+        ("GET", "/api/quant/portfolio/projection/long-history"),
+        ("GET", "/api/quant/goals"),
+        ("GET", "/api/quant/backtest/strategies"),
+        ("POST", "/api/quant/backtest/run"),
+        ("GET", "/api/quant/regime/factor-weights"),
+        ("GET", "/api/data/regime/history"),
+        ("GET", "/api/market/ciss"),
+    ):
+        assert family.is_allowed(method, path), path
+    for method, path in (
+        ("PUT", "/api/settings"),
+        ("GET", "/api/settings"),
+        ("GET", "/api/quant/portfolio/real/rebalance"),
+        ("POST", "/api/quant/experiments"),
+        ("GET", "/api/quant/research/llm-analyze"),
+        ("POST", "/api/quant/research/sync"),
+        ("GET", "/api/alphacrafter/dossiers"),
+    ):
+        assert not family.is_allowed(method, path), path
+
+
+def test_member_backtests_are_counted_apart_and_read_in_german(env, monkeypatch):
+    from datetime import date, timedelta
+
+    from app.foundation import eur_prices
+    from app.foundation.models.entities import TrialLedgerEntry
+
+    db, owner = env
+    member = family.create_family_user(db, "papa", "long-enough-pw", "de")
+    days = [date(2016, 1, 4) + timedelta(days=i) for i in range(3600)]
+    closes = {d.isoformat(): 100.0 + (i % 40) + i * 0.02 for i, d in enumerate(d for d in days if d.weekday() < 5)}
+    monkeypatch.setattr(eur_prices, "eur_closes", lambda *a, **k: closes)
+    body = {"ticker": "IWDA.AS", "strategy": "trend", "years": 5}
+    r = _client(db, member).post("/api/quant/backtest/run", json=body)
+    assert r.status_code == 200 and r.json()["available"], r.text
+    assert any(word in r.json()["evidence"]["why"] for word in ("Belege", "nicht", "Regel", "Jahr"))
+    assert {t.context for t in db.query(TrialLedgerEntry).all()} == {f"backtest_member:{member.id}"}
+    assert _client(db, owner).post("/api/quant/backtest/run", json=body).status_code == 200
+    assert db.query(TrialLedgerEntry).filter(TrialLedgerEntry.context == "backtest").count() == 1

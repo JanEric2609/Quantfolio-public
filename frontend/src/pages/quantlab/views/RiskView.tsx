@@ -1,4 +1,5 @@
 import { useTx, fill } from "../../../lib/pageText";
+import { useInFamily } from "../../../lib/useInFamily";
 import { Link, useSearchParams } from "react-router-dom";
 import { RegressionScatter } from "../components/RegressionScatter";
 import { ReturnHistogram } from "../components/ReturnHistogram";
@@ -20,6 +21,7 @@ const pct = (value: number | null | undefined) => formatMetricPercent(value, 2, 
  */
 export function RiskView() {
   const tx = useTx();
+  const holdingsPath = useInFamily() ? "/family/holdings" : "/portfolio/holdings";
   const [params, setParams] = useSearchParams();
   const benchmark = params.get("benchmark") ?? "";
   const confidence = params.get("confidence") ?? "95";
@@ -80,7 +82,7 @@ export function RiskView() {
     return (
       <div className="space-y-2 rounded-md bg-surface p-4 text-sm text-text-secondary" data-testid="risk-empty">
         <p>{tx("No risk figures yet: they need your holdings and their price history.")}</p>
-        <Link to="/portfolio/holdings" className="tap-target inline-block text-accent underline underline-offset-2">{tx("Check your holdings")}</Link>
+        <Link to={holdingsPath} className="tap-target inline-block text-accent underline underline-offset-2">{tx("Check your holdings")}</Link>
       </div>
     );
   }

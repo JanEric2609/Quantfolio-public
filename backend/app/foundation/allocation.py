@@ -327,13 +327,15 @@ def _new_money_summary(
 ) -> str:
     funded = sorted((k for k, v in eur.items() if v >= 0.5), key=lambda k: -eur[k])
     if not funded:
-        return f"{label}: nothing to buy this month."
+        return tr(f"{label}: nothing to buy this month.", f"{label}: diesen Monat ist nichts zu kaufen.")
     gap_now = max(abs(now[k] - target[k]) for k in target) * 100
     gap_after = max(abs(after[k] - target[k]) for k in target) * 100
     where = ", ".join(f"{k} {eur[k]:.0f} €" for k in funded)
-    return (
+    return tr(
         f"{label}: this month's money goes to {where}. Largest gap to target "
-        f"{gap_now:.0f} pp now, {gap_after:.0f} pp after {months} months."
+        f"{gap_now:.0f} pp now, {gap_after:.0f} pp after {months} months.",
+        f"{label}: Das Geld dieses Monats geht an {where}. Größter Abstand zum Ziel "
+        f"jetzt {gap_now:.0f} Prozentpunkte, nach {months} Monaten {gap_after:.0f}.",
     )
 
 

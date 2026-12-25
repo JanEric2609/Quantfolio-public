@@ -67,8 +67,17 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET", "PUT"), _P + r"/target-allocation$"),
         # Analysis section: each handler computes from the caller's own positions
         # (user_id is passed down). Nothing that reads the owner's plan or books.
-        (("GET",), r"^/api/quant/portfolio/(risk|projection|optimization)$"),
+        (("GET",), r"^/api/quant/portfolio/(risk|projection|optimization|allocator)$"),
+        (("GET",), r"^/api/quant/portfolio/projection/long-history$"),
         (("GET",), r"^/api/quant/correlation-matrix$"),
+        (("GET",), r"^/api/quant/goals$"),
+        # Quant Lab tools. A member's backtest runs are counted apart from the owner's trials.
+        (("GET",), r"^/api/quant/backtest/strategies$"),
+        (("POST",), r"^/api/quant/backtest/run$"),
+        # Market state: general market data, nothing of anyone's book.
+        (("GET",), r"^/api/quant/regime/factor-weights$"),
+        (("GET",), r"^/api/data/regime/history$"),
+        (("GET",), r"^/api/market/ciss$"),
         # Public instrument names, ISINs and symbols only; nothing of the owner's book.
         (("GET",), _P + r"/instrument-search$"),
         (("GET", "POST"), _P + r"/watchlist$"),

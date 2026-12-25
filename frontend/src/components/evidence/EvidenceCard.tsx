@@ -24,7 +24,7 @@ export function EvidenceCard(lines: EvidenceLines) {
     <dl className="space-y-1 text-xs" data-testid="evidence-card">
       {LINES.map(([key, label]) => (
         <div key={key} className="flex flex-wrap justify-between gap-x-3">
-          <dt className="text-text-muted">{label}</dt>
+          <dt className="text-text-muted">{tx(label)}</dt>
           <dd className={lines[key] ? "text-right" : "text-right text-text-muted"}>{lines[key] ?? tx("not measured")}</dd>
         </div>
       ))}

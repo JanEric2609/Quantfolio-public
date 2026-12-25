@@ -111,7 +111,7 @@ export function BacktestView() {
         </div>
         {selected && <p className="mt-2 text-[11px] text-text-muted">{selected.about}</p>}
         <details className="mt-2">
-          <summary className="py-1 cursor-pointer text-text-secondary">{tx("Costs and tax (")}{commission} bp + {spread} bp{tax ? tx(", tax on") : tx(", tax off")})</summary>
+          <summary className="py-1 [@media(pointer:coarse)]:py-3 cursor-pointer text-text-secondary">{tx("Costs and tax (")}{commission} bp + {spread} bp{tax ? tx(", tax on") : tx(", tax off")})</summary>
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="text-text-muted">{tx("Commission (bp)")}</span>
@@ -165,7 +165,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
   const lines = useMemo(() => {
     const out = [
       { name: label, data: series.map((p) => [p.date, p.strategy] as [string, number]) },
-      { name: `Hold ${r.ticker}`, data: series.map((p) => [p.date, p.buy_hold] as [string, number]) },
+      { name: fill(tx("Hold {ticker}"), { ticker: r.ticker }), data: series.map((p) => [p.date, p.buy_hold] as [string, number]) },
     ];
     if (r.benchmark) out.push({ name: r.benchmark, data: series.filter((p) => p.benchmark != null).map((p) => [p.date, p.benchmark!] as [string, number]) });
     return out;
@@ -175,12 +175,12 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
     { label: tx("Rule, a year"), value: pct(s.strategy.cagr), hint: fill(tx("holding: {cagr}"), { cagr: pct(s.buy_hold.cagr) }) },
     { label: tx("Worst fall"), value: pct(s.strategy.max_drawdown), hint: fill(tx("holding: {max_drawdown}"), { max_drawdown: pct(s.buy_hold.max_drawdown) }) },
     { label: tx("Invested"), value: pct(s.strategy.exposure, 0), hint: fill(tx("{n} trades"), { n: s.strategy.trades ?? 0 }) },
-    { label: tx("Costs + tax"), value: eur((s.strategy.costs_eur ?? 0) + (s.strategy.taxes_eur ?? 0)), hint: "on €10.000" },
+    { label: tx("Costs + tax"), value: eur((s.strategy.costs_eur ?? 0) + (s.strategy.taxes_eur ?? 0)), hint: tx("on €10.000") },
   ];
   const rows: [string, BacktestLineStats | null][] = [
     [label, s.strategy],
-    [`Hold ${r.ticker}`, s.buy_hold],
-    [r.benchmark ?? "Benchmark", s.benchmark],
+    [fill(tx("Hold {ticker}"), { ticker: r.ticker }), s.buy_hold],
+    [r.benchmark ?? tx("Benchmark"), s.benchmark],
   ];
 
   return (
@@ -234,13 +234,13 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
           ) : (
             <>
               <EvidenceCard
-                window={ev.window_from ? `${ev.window_from} to ${ev.window_to}, ${ev.observations} ${ev.judged_on} returns` : null}
-                cutoff="No language model: a price rule"
+                window={ev.window_from ? fill(tx(ev.judged_on === "daily" ? "{from} to {to}, {n} daily returns" : "{from} to {to}, {n} monthly returns"), { from: ev.window_from, to: ev.window_to ?? "", n: ev.observations ?? 0 }) : null}
+                cutoff={tx("No language model: a price rule")}
                 breakEven={ev.breakeven_cost_bps == null ? null
-                  : `${num(ev.breakeven_cost_bps, 0)} bp a trade (charged ${num(ev.cost_bps, 0)})`}
-                trials={`${ev.n_trials} (${ev.n_trials_effective} distinct searches)`}
+                  : fill(tx("{n} bp a trade (charged {charged})"), { n: num(ev.breakeven_cost_bps, 0), charged: num(ev.cost_bps, 0) })}
+                trials={fill(tx("{n} ({distinct} distinct searches)"), { n: ev.n_trials, distinct: ev.n_trials_effective })}
                 statistic={ev.sharpe_haircut == null ? null
-                  : `Sharpe of the excess ${num(ev.sharpe_excess)}, ${num(ev.sharpe_haircut)} after the haircut`}
+                  : fill(tx("Sharpe of the excess {excess}, {haircut} after the haircut"), { excess: num(ev.sharpe_excess), haircut: num(ev.sharpe_haircut) })}
                 sameMarket={fill(tx("Holding the same asset: {alpha} a year against it"), { alpha: pct(r.vs_buy_hold?.alpha) })}
               />
               <p>
@@ -297,7 +297,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
 
       {(r.trades?.length ?? 0) > 0 && (
         <details className="rounded-md p-3 text-xs bg-surface">
-          <summary className="py-1 cursor-pointer text-sm font-semibold text-text-primary">Trades ({r.trades!.length})</summary>
+          <summary className="py-1 [@media(pointer:coarse)]:py-3 cursor-pointer text-sm font-semibold text-text-primary">Trades ({r.trades!.length})</summary>
           <Table className="mt-2 w-full">
             <thead className="text-text-muted">
               <tr><th className="text-left font-normal">{tx("Date")}</th><th className="text-left font-normal">{tx("Side")}</th><th className="text-right font-normal">{tx("Price (EUR)")}</th></tr>
@@ -316,7 +316,7 @@ function BacktestResultPanel({ r }: { r: BacktestRun }) {
       )}
 
       <details className="rounded-md p-3 text-xs text-text-secondary bg-surface">
-        <summary className="py-1 cursor-pointer text-sm font-semibold text-text-primary">{tx("Assumptions")}</summary>
+        <summary className="py-1 [@media(pointer:coarse)]:py-3 cursor-pointer text-sm font-semibold text-text-primary">{tx("Assumptions")}</summary>
         <div className="mt-2 space-y-1">
           {Object.values(r.assumptions ?? {}).map((a) => <p key={a}>{a}</p>)}
           <p className="text-text-muted">{tx("A backtest, not a forecast or advice.")}</p>
