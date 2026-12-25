@@ -1,5 +1,6 @@
 import { useTx, fill } from "../../../lib/pageText";
 import { useState } from "react";
+import { useInFamily } from "../../../lib/useInFamily";
 import { Info, XCircle } from "lucide-react";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
 import { Skeleton } from "../../../components/ui/skeleton";
@@ -32,6 +33,8 @@ const WHY: Record<string, string> = {
  */
 export function AllocatorView() {
   const tx = useTx();
+  // The candidate list and the monthly amount are the owner's settings; a member picks an amount only.
+  const inFamily = useInFamily();
   const [cap, setCap] = useState<number | undefined>(undefined);
   const [amountText, setAmountText] = useState("");
   const [newIsin, setNewIsin] = useState("");
@@ -81,9 +84,9 @@ export function AllocatorView() {
   const newIsinBad = newIsin.trim() !== "" && !ISIN_RE.test(newIsin.trim().toUpperCase());
 
   const metrics: MetricItem[] = [
-    { label: tx("To invest"), value: eur(data?.contribution_eur), hint: amount == null ? tx("monthly setting") : tx("your amount") },
+    { label: tx("To invest"), value: eur(data?.contribution_eur), hint: amount != null ? tx("your amount") : inFamily ? tx("enter an amount below") : tx("monthly setting") },
     { label: tx("Candidates"), value: String(universe.length), hint: fill(tx("{n} with prices"), { n: assets.length }) },
-    { label: tx("History"), value: hist ? `${hist.days} days` : "-", hint: hist?.start ? `${hist.start} to ${hist.end}` : undefined },
+    { label: tx("History"), value: hist ? fill(tx("{n} days"), { n: hist.days }) : "-", hint: hist?.start ? fill(tx("{from} to {to}"), { from: hist.start, to: hist.end ?? "" }) : undefined },
     ...(active ? [{ label: tx("Mix volatility"), value: pct(active.volatility), hint: tx("yearly, selected method") }] : []),
   ];
   const maxAfter = Math.max(0.01, ...assets.map((a) => Math.max(data?.weights_current?.[a] ?? 0, active?.target_weights[a] ?? 0)));
@@ -110,19 +113,20 @@ export function AllocatorView() {
               value={cap ?? ""}
               onChange={(e) => setCap(e.target.value ? Number(e.target.value) : undefined)}
             >
-              <option value="">none</option>
+              <option value="">{tx("none")}</option>
               <option value="0.8">80 %</option>
               <option value="0.6">60 %</option>
               <option value="0.4">40 %</option>
             </select>
           </label>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-text-muted">{tx("Candidate ETFs")}{data?.universe_is_default ? ` ${tx("(default: your core ETFs; adding one saves your own list)")}` : ""}</span>
+            <span className="text-text-muted">{tx("Candidate ETFs")}{inFamily ? ` ${tx("(world and emerging markets)")}` : data?.universe_is_default ? ` ${tx("(default: your core ETFs; adding one saves your own list)")}` : ""}</span>
             <ul className="flex flex-wrap items-center gap-2" aria-label={tx("Candidate ETFs")}>
               {universe.map((u) => (
                 <li key={u.isin} className="flex items-center gap-2 rounded-full border border-line px-2.5 py-1" data-testid={`cand-${u.isin}`} title={u.name ?? u.isin}>
                   <span className="font-mono">{u.ticker ?? u.isin}</span>
                   {!u.ticker && <span className="text-warn">{tx("no ticker")}</span>}
+                  {!inFamily && (
                   <button
                     type="button"
                     aria-label={fill(tx("Remove {isin}"), { isin: u.isin })}
@@ -132,8 +136,10 @@ export function AllocatorView() {
                   >
                     ×
                   </button>
+                  )}
                 </li>
               ))}
+              {!inFamily && (
               <li className="flex items-center gap-1">
                 <input
                   className="w-36 rounded border border-line bg-surface px-2 py-1 font-mono uppercase"
@@ -152,6 +158,7 @@ export function AllocatorView() {
                   {tx("Add ETF")}
                 </button>
               </li>
+              )}
             </ul>
             {newIsinBad && <span className="text-warn">{tx("An ISIN has 12 characters, e.g. IE00B4L5Y983.")}</span>}
           </div>
@@ -182,7 +189,7 @@ export function AllocatorView() {
                 aria-label={tx("Target mix method")}
               >
                 {plans.map(([key, p]) => (
-                  <ToggleGroupItem key={key} value={key} variant="outline" size="sm" data-testid={`method-${key}`}>
+                  <ToggleGroupItem key={key} value={key} variant="outline" size="sm" className="[@media(pointer:coarse)]:min-h-11" data-testid={`method-${key}`}>
                     {p.label} <span className="ml-1.5 font-mono text-text-muted">{pct(p.volatility)}</span>
                   </ToggleGroupItem>
                 ))}
@@ -192,7 +199,7 @@ export function AllocatorView() {
             {active && (
               <article className="p-3" data-testid={`plan-${activeKey}`}>
                 <p className="text-sm text-text-primary" data-testid={`summary-${activeKey}`}>{active.summary}</p>
-                <p className="mt-0.5 text-[11px] text-text-muted">{WHY[activeKey]}</p>
+                <p className="mt-0.5 text-[11px] text-text-muted">{tx(WHY[activeKey] ?? "")}</p>
                 <div className="overflow-x-auto">
                   <Table className="mt-3 w-full text-xs">
                     <thead className="text-text-muted">
@@ -201,7 +208,7 @@ export function AllocatorView() {
                         <th className="w-1/3 text-left font-normal">{tx("Now vs target")}</th>
                         <th className="text-right font-normal">{tx("Target")}</th>
                         <th className="text-right font-normal">{tx("This month")}</th>
-                        <th className="text-right font-normal">In {active.months} months</th>
+                        <th className="text-right font-normal">{fill(tx("In {n} months"), { n: active.months })}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -236,7 +243,7 @@ export function AllocatorView() {
         {Object.keys(data?.errors ?? {}).length > 0 && (
           <p className="text-xs text-warn">{fill(tx("Not solved: {n}"), { n: Object.entries(data!.errors!).map(([k, v]) => `${k} (${v})`).join("; ") })}</p>
         )}
-        <Disclosure title={tx("How this works")} summary={tx("A what-if on covariance only; your real plan is on This month.")}>
+        <Disclosure title={tx("How this works")} summary={inFamily ? tx("A what-if on how the funds move together; not advice.") : tx("A what-if on covariance only; your real plan is on This month.")}>
           <p className="text-xs text-text-muted">
             {tx("Only the candidates above are counted, not the rest of your book. Each method gives a target mix from EUR daily returns (covariance shrunk toward a scaled identity, Ledoit-Wolf")}
             {data?.covariance ? `, ${tx("intensity")} ${formatNumber(data.covariance.shrinkage, { digits: 2 })}` : ""}

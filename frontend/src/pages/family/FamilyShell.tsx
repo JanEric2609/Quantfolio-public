@@ -2,7 +2,7 @@ import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CircleHelp, Eye, LineChart, Menu, ShieldAlert, Target, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, CircleHelp, Eye, FlaskConical, LineChart, Menu, ShieldAlert, Target, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../../components/ui/sheet";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
@@ -20,6 +20,8 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
   { id: "goal", to: "/family/goal", key: "navGoal", icon: Target },
   { id: "analysis", to: "/family/analysis", key: "navAnalysis", icon: LineChart },
+  // Quant Lab goes with the Analysis section.
+  { id: "analysis", to: "/family/quantlab", key: "navQuantLab", icon: FlaskConical },
   { id: "learn", to: "/family/learn", key: "navLearn", icon: BookOpen },
 ];
 
@@ -150,7 +152,7 @@ export function FamilyShell() {
         <nav aria-label={tx("Quick navigation")} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
           <ul className="grid auto-cols-fr grid-flow-col">
             {tabs.map((n) => (
-              <li key={n.id}>
+              <li key={n.to}>
                 <NavLink to={n.to} end={n.to === "/family"} className={({ isActive }) => cn(tabClass, isActive ? "text-accent" : "text-text-secondary")}>
                   <n.icon className="h-5 w-5" aria-hidden="true" />
                   <span className="max-w-full truncate text-[11px] font-medium leading-tight">{t(n.key)}</span>

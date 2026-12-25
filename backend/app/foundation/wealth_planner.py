@@ -36,6 +36,8 @@ from typing import Any
 
 import numpy as np
 
+from app.foundation.lang import tr
+
 # AQR Alternative Thinking 2026 Issue 1, Exhibit A1: Global Dev. equities,
 # local real compound return, estimates as of 2025-12-31.
 DEFAULT_CMA_REAL_RETURN = 0.042
@@ -170,8 +172,8 @@ def book_volatility(db: Any, user_id: str) -> tuple[float, str]:
         if len(rets) >= 252 and total > 0:
             cov, _shrink = shrunk_covariance(rets)
             w = np.array([values.get(c, 0.0) / total for c in rets.columns])
-            return float(portfolio_stats(w, cov)["volatility"]), f"your book, {len(rets)} days of EUR returns (Ledoit-Wolf)"
-    return DEFAULT_VOLATILITY, "long-run MSCI World in EUR (less than a year of history)"
+            return float(portfolio_stats(w, cov)["volatility"]), tr(f"your book, {len(rets)} days of EUR returns (Ledoit-Wolf)", f"Ihr Depot, {len(rets)} Tagesrenditen in Euro (Ledoit-Wolf)")
+    return DEFAULT_VOLATILITY, tr("long-run MSCI World in EUR (less than a year of history)", "MSCI World in Euro, langfristig (weniger als ein Jahr Verlauf)")
 
 
 def book_plan_inputs(

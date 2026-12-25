@@ -338,7 +338,8 @@ def portfolio_allocator(
     from app.foundation.quant import price_matrix_to_returns
     from app.foundation.settings import get_public_settings
 
-    s = get_public_settings(db)
+    # The monthly amount and the candidate list in the settings are the owner's own plan.
+    s = {} if user.role == FAMILY_ROLE else get_public_settings(db)
     amount = float(contribution_eur if contribution_eur is not None else (s.get("monthly_contribution_eur") or 0))
 
     def _split(value: Any) -> list[str]:
@@ -494,6 +495,10 @@ def portfolio_projection_long_history(
             "not_tax_advice": True,
         }
     settings = get_public_settings(db)
+    if user.role == FAMILY_ROLE:
+        # The goal and monthly amount there are the owner's plan.
+        settings = {**settings, "mc_goal_eur": None, "monthly_contribution_eur": 0}
+        years = min(years, 40)
     book = whole_book(db, user.id)
     start = (
         float(sum((p.value for p in book), start=0))

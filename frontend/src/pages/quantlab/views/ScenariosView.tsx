@@ -10,6 +10,7 @@ import { useGoals } from "../hooks/useGoals";
 import type { Goal, LongHistoryProjection } from "../../../lib/api";
 import { formatNumber } from "../../../lib/format";
 import { useTx, fill } from "../../../lib/pageText";
+import { useInFamily } from "../../../lib/useInFamily";
 
 const eur = (v?: number | null) => (v == null ? "-" : formatCurrency(v, "EUR", { digits: 0 }));
 const pct = (v?: number | null, digits = 1) => formatPercent(v, { digits });
@@ -72,6 +73,7 @@ function LongHistoryCard({ data, years }: { data: LongHistoryProjection; years: 
  */
 export function ScenariosView() {
   const tx = useTx();
+  const inFamily = useInFamily();
   const [years, setYears] = useState(30);
   const [goal, setGoal] = useState("");
   const [contribution, setContribution] = useState("");
@@ -147,7 +149,7 @@ export function ScenariosView() {
           <label className="flex flex-col gap-1">
             <span className="text-text-muted">{tx("Goal (€, today's money)")}</span>
             <input className="w-32 rounded border border-line bg-surface px-2 py-1" inputMode="decimal" value={goal}
-              placeholder={d?.inputs.goal_eur ? String(d.inputs.goal_eur) : "none"} onChange={(e) => setGoal(e.target.value)} />
+              placeholder={d?.inputs.goal_eur ? String(d.inputs.goal_eur) : tx("none")} onChange={(e) => setGoal(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-text-muted">{tx("Monthly contribution (€)")}</span>
@@ -159,7 +161,7 @@ export function ScenariosView() {
             <input className="w-20 rounded border border-line bg-surface px-2 py-1" inputMode="decimal" value={realReturn}
               placeholder={d ? formatNumber((100 * d.inputs.real_return), { digits: 1 }) : ""} onChange={(e) => setRealReturn(e.target.value)} />
           </label>
-          <span className="text-text-muted">{tx("Empty fields use your book and your settings.")}</span>
+          <span className="text-text-muted">{inFamily ? tx("Empty fields use your book.") : tx("Empty fields use your book and your settings.")}</span>
         </section>
 
         {goals.length > 0 && (
@@ -197,8 +199,8 @@ export function ScenariosView() {
               labels={fan.map((f) => f.year)}
               bands={fan.map((f) => ({ p05: f.p5, p25: f.p25, median: f.p50, p75: f.p75, p95: f.p95 }))}
               lines={[
-                { name: "Total paid in (portfolio today + contributions)", data: fan.map((f) => f.contributed), dashed: true },
-                ...(g ? [{ name: "Goal", data: fan.map(() => g.goal_eur), color: "#f59e0b", dashed: true }] : []),
+                { name: tx("Total paid in (portfolio today + contributions)"), data: fan.map((f) => f.contributed), dashed: true },
+                ...(g ? [{ name: tx("Goal"), data: fan.map(() => g.goal_eur), color: "#f59e0b", dashed: true }] : []),
               ]}
               xName={tx("Years from now")}
               yFormat={(v) => eur(v)}
@@ -212,7 +214,7 @@ export function ScenariosView() {
             <p>
               {tx("Return")}{" "}{pct(d.inputs.real_return)}{" "}{tx("a year after inflation, compounded (")}{d.assumptions.real_return_overridden
                 ? tx("your input") : fill(tx("{source}, as of {date}"), { source: d.assumptions.real_return_source, date: d.assumptions.real_return_as_of })}).{" "}
-              <Link to="/settings/profile#row-mc_cma_real_return" className="tap-target text-accent underline underline-offset-2">{tx("Change")}</Link>
+              {!inFamily && <Link to="/settings/profile#row-mc_cma_real_return" className="tap-target text-accent underline underline-offset-2">{tx("Change")}</Link>}
             </p>
             <p>{fill(tx("Each path draws its own long-run return: ± {drift_standard_error} (one standard error, as if estimated from {calibration_years} years of data), because nobody knows the future average."), { drift_standard_error: pct(d.inputs.drift_standard_error), calibration_years: d.inputs.calibration_years })}</p>
             <p>{fill(tx("Volatility {volatility} a year: {volatility_source}. Monthly shocks are {fat_tails}."), { volatility: pct(d.inputs.volatility), volatility_source: d.assumptions.volatility_source, fat_tails: d.assumptions.fat_tails })}</p>

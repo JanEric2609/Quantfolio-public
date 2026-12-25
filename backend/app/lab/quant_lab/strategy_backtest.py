@@ -315,6 +315,7 @@ def run_strategy_backtest(
     fund_class: str = "other",
     apply_tax: bool = True,
     record: bool = True,
+    trial_context: str = TRIAL_CONTEXT,
 ) -> dict[str, Any]:
     """Backtest one timing rule on one instrument; see the module docstring."""
     from app.foundation.eur_prices import benchmark_ticker, eur_closes
@@ -335,12 +336,16 @@ def run_strategy_backtest(
     days = int(years * 365.25) + int(lookback * 1.5) + 30
     closes = eur_closes(db, symbol, days=days, rate_cache=rate_cache)
     if len(closes) < lookback + 2 * TRADING_DAYS // 2:
-        return {**base, "reason": f"Only {len(closes)} days of EUR prices for {symbol}; "
-                                  f"the rule needs {lookback} days to warm up and a year to judge."}
+        return {**base, "reason": tr(
+            f"Only {len(closes)} days of EUR prices for {symbol}; the rule needs {lookback} days to warm up and a year to judge.",
+            f"Nur {len(closes)} Tage Kurse in Euro für {symbol}; die Regel braucht {lookback} Tage Anlauf und ein Jahr zum Beurteilen.",
+        )}
     close = _clean_close(closes)
     if len(close) < lookback + 2 * TRADING_DAYS // 2:
-        return {**base, "reason": f"Only {len(close)} usable EUR prices for {symbol}; "
-                                  f"the rule needs {lookback} days to warm up and a year to judge."}
+        return {**base, "reason": tr(
+            f"Only {len(close)} usable EUR prices for {symbol}; the rule needs {lookback} days to warm up and a year to judge.",
+            f"Nur {len(close)} nutzbare Kurse in Euro für {symbol}; die Regel braucht {lookback} Tage Anlauf und ein Jahr zum Beurteilen.",
+        )}
     start = cast(pd.Timestamp, close.index[min(lookback + 1, len(close) - 1)])
     window = close.loc[start:]
 
@@ -386,13 +391,13 @@ def run_strategy_backtest(
             key_parts["ind"] = INDICATOR_VERSION
         # trial_ledger.trial_key is VARCHAR(128): the readable key is longer, so store its digest.
         key = hashlib.sha256(json.dumps(key_parts, sort_keys=True).encode()).hexdigest()
-        qm.record_trial(db, TRIAL_CONTEXT, key, {"family": f"{symbol}:{strategy_key}", "source": "quant_lab_backtest"})
+        qm.record_trial(db, trial_context, key, {"family": f"{symbol}:{strategy_key}", "source": "quant_lab_backtest"})
         db.commit()
     # ADR 0025: this backtest is selected among the quant-lab backtests only.
-    n_trials = qm.resolve_n_trials(db, (TRIAL_CONTEXT,))
+    n_trials = qm.resolve_n_trials(db, (trial_context,))
     # Lower bound for display: parameter variants of one symbol x strategy
     # are one search.
-    n_eff = qm.n_search_families(db, (TRIAL_CONTEXT,))
+    n_eff = qm.n_search_families(db, (trial_context,))
 
     timing = strategy_key != "buy_hold"
     pbo = None
