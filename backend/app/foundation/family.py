@@ -29,8 +29,8 @@ LEVELS = ("beginner", "informed", "expert")
 BROKERS = ("dkb", "other")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
-SECTIONS = ("overview", "holdings", "dividends", "spending", "watchlist", "risk", "goal", "analysis", "learn")
-DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "spending", "risk", "analysis", "learn")
+SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "watchlist", "risk", "goal", "analysis", "learn")
+DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "spending", "performance", "risk", "analysis", "learn")
 
 #: (method set, path regex) pairs a family account may call. Everything else is a 403.
 _P = r"^/api/portfolio"

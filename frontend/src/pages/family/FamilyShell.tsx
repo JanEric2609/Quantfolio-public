@@ -2,7 +2,7 @@ import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CircleHelp, Eye, FlaskConical, LineChart, Menu, Receipt, ShieldAlert, Target, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, CircleHelp, Eye, FlaskConical, LineChart, Menu, Receipt, ShieldAlert, Target, TrendingUp, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../../components/ui/sheet";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
@@ -17,6 +17,7 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "holdings", to: "/family/holdings", key: "navHoldings", icon: Wallet },
   { id: "dividends", to: "/family/dividends", key: "navDividends", icon: Coins },
   { id: "spending", to: "/family/money", key: "navSpending", icon: Receipt },
+  { id: "performance", to: "/family/performance", key: "navPerformance", icon: TrendingUp },
   { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
   { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
   { id: "goal", to: "/family/goal", key: "navGoal", icon: Target },
