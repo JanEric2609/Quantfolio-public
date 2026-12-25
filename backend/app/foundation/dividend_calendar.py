@@ -161,18 +161,30 @@ def _held(db: Session, user_id: str) -> list[_Held]:
 
 
 def dividend_calendar(
-    db: Session, user_id: str, *, today: date | None = None, all_items: bool = False,
+    db: Session, user_id: str, *, today: date | None = None, by_calendar_year: bool = False,
 ) -> dict[str, Any]:
     today = today or date.today()
     items: list[dict[str, Any]] = []
     unreadable: list[str] = []
     held = _held(db, user_id)
-    histories = _histories(db, [p.ticker for p in held], today - timedelta(days=400))
+    # Back to 1 January of last year: the family tax estimate needs that whole year.
+    histories = _histories(db, [p.ticker for p in held], min(today - timedelta(days=400), date(today.year - 1, 1, 1)))
+    by_year: dict[str, dict[str, float]] = {}
     for p in held:
         history = histories[p.ticker]
         if history is None:
             unreadable.append(p.ticker)
             continue
+        if by_calendar_year:
+            paid = by_year.setdefault(p.ticker, {"this": 0.0, "last": 0.0})
+            past = [(_day(r.get("ex_date")), float(r.get("amount") or 0)) for r in history]
+            coming = [(ex, amount) for ex, amount, _ in upcoming_for(history, today, CHART_DAYS)]
+            for ex, per_share in [*((e, a) for e, a in past if e and e < today), *coming]:
+                if ex is None or per_share <= 0 or ex.year not in (today.year - 1, today.year):
+                    continue
+                per_share_eur = eur_price(db, p.ticker, per_share, on=min(ex, today).isoformat())
+                if per_share_eur is not None:
+                    paid["this" if ex.year == today.year else "last"] += per_share_eur * float(p.quantity)
         for ex, per_share, status in upcoming_for(history, today, CHART_DAYS):
             per_share_eur = eur_price(db, p.ticker, per_share, on=today.isoformat())
             items.append({
@@ -197,6 +209,6 @@ def dividend_calendar(
         "monthly": [{"month": k, "announced_eur": round(v["announced_eur"], 2), "expected_eur": round(v["expected_eur"], 2)}
                     for k, v in sorted(months.items())],
         "unreadable": unreadable,
-        # Every payment behind next_12m_total_eur, for the family tax estimate.
-        **({"items_12m": items} if all_items else {}),
+        # What each holding pays out this calendar year and paid last year, at today's quantity.
+        **({"by_year": by_year} if by_calendar_year else {}),
     }

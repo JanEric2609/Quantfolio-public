@@ -9,7 +9,7 @@ import { useT, type TextKey } from "../../lib/i18n";
 
 interface Estimate {
   tax_year: number;
-  dividends_eur: number;
+  dividends_taxable_eur: number;
   vorabpauschale_taxable_eur: number;
   taxable_eur: number;
   allowance_eur: number;
@@ -49,7 +49,7 @@ export function FamilyTax() {
   const order = Math.max(0, Number(choices.order.replace(",", ".")) || 0);
   const covered = data ? Math.min(order, data.allowance_eur) : 0;
   const rows: [TextKey, number][] = data ? [
-    ["txDividends", data.dividends_eur],
+    ["txDividends", data.dividends_taxable_eur],
     ["txVorab", data.vorabpauschale_taxable_eur],
     ["txTaxable", data.taxable_eur],
     ["txAllowance", data.allowance_eur],

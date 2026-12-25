@@ -5,7 +5,7 @@ import { FamilyTax } from "./FamilyTax";
 
 vi.mock("../../lib/api", () => ({
   api: vi.fn(async (url: string) => url.startsWith("/api/me/tax-estimate") ? {
-    tax_year: 2026, dividends_eur: 0, vorabpauschale_taxable_eur: 800, taxable_eur: 800, allowance_eur: 1000,
+    tax_year: 2026, dividends_taxable_eur: 0, vorabpauschale_taxable_eur: 800, taxable_eur: 800, allowance_eur: 1000,
     allowance_left_eur: 200, tax_eur: 0, funds: [], not_estimated: [],
   } : {}),
 }));

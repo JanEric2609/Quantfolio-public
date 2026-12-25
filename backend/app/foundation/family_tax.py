@@ -37,21 +37,24 @@ def _isin_by_ticker(db: Session, user_id: str) -> dict[str, str]:
 
 def estimate(db: Session, user_id: str, *, couple: bool = False, church_pct: int = 0,
              today: date | None = None) -> dict[str, Any]:
-    """What this calendar year's fund income would cost in tax.
+    """What this calendar year's fund income costs in tax.
 
-    Dividends are the next twelve months' announced and expected payments; the
-    Vorabpauschale is this year's so far, which the bank books next January.
+    Dividends are those of this year, paid and still expected. The
+    Vorabpauschale is last year's: the bank takes it in January, so it counts
+    against this year's allowance (Sec. 18(3) InvStG), as in the tax cockpit.
     """
     today = today or date.today()
-    calendar = dividend_calendar(db, user_id, today=today, all_items=True)
+    calendar = dividend_calendar(db, user_id, today=today, by_calendar_year=True)
     isins = _isin_by_ticker(db, user_id)
     etf_index = tax_cockpit._safe_etf_index()
 
     paid: dict[str, Decimal] = {}
-    for item in calendar["items_12m"]:
-        key = isins.get(item["ticker"].upper()) or item["ticker"].upper()
-        paid[key] = paid.get(key, Decimal("0")) + Decimal(str(item["amount_eur"] or 0))
-    dividends_gross = sum(paid.values(), Decimal("0"))
+    paid_last_year: dict[str, Decimal] = {}
+    for ticker, amounts in calendar["by_year"].items():
+        key = isins.get(ticker.upper()) or ticker.upper()
+        paid[key] = paid.get(key, Decimal("0")) + Decimal(str(amounts["this"]))
+        paid_last_year[key] = paid_last_year.get(key, Decimal("0")) + Decimal(str(amounts["last"]))
+    dividends_gross = sum(paid.values(), Decimal("0")).quantize(CENT)
     dividends_taxable = Decimal("0")
     for key, gross in paid.items():
         # Fund payouts are partly tax-free (Sec. 20 InvStG); an unknown paper is taxed in full.
@@ -60,12 +63,14 @@ def estimate(db: Session, user_id: str, *, couple: bool = False, church_pct: int
             gross, tax_cockpit.teilfreistellung_pct_for_fund_class(fund_class))
 
     skipped: list[dict[str, Any]] = []
-    items, _ = tax_cockpit._estimate_holdings_vorabpauschale(db, user_id, today.year, skipped=skipped)
+    items, _ = tax_cockpit._estimate_holdings_vorabpauschale(db, user_id, today.year - 1, skipped=skipped)
     funds: list[dict[str, Any]] = []
     vorab_taxable = Decimal("0")
     for item in items:
-        # What a fund already pays out reduces its Vorabpauschale (Sec. 18(1) InvStG).
-        vorab = max(Decimal("0"), Decimal(str(item["vorabpauschale_eur"])) - paid.get(item["isin"], Decimal("0")))
+        # What the fund paid out that year reduces its Vorabpauschale (Sec. 18(1) InvStG).
+        # A member has no booked distributions, so the cockpit helper has not taken it off yet.
+        vorab = max(Decimal("0"), Decimal(str(item["vorabpauschale_eur"]))
+                    - paid_last_year.get(item["isin"], Decimal("0")))
         taxable = tax_cockpit.apply_teilfreistellung(vorab, Decimal(str(item["teilfreistellung_pct"])))
         if taxable > 0:
             vorab_taxable += taxable
