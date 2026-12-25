@@ -2,7 +2,7 @@ import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CircleHelp, Eye, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, CircleHelp, Eye, LineChart, ShieldAlert, Target, Home, LogOut, Settings, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
 import { useMe, useSavePreferences, useT, type TextKey } from "../../lib/i18n";
@@ -18,6 +18,7 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
   { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
   { id: "goal", to: "/family/goal", key: "navGoal", icon: Target },
+  { id: "analysis", to: "/family/analysis", key: "navAnalysis", icon: LineChart },
   { id: "learn", to: "/family/learn", key: "navLearn", icon: BookOpen },
 ];
 

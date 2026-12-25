@@ -212,7 +212,7 @@ def test_family_risk_views_read_only_the_callers_own_book(env):
     assert stress.json().get("estimate") is True and stress.json().get("not_tax_advice") is True
     # The owner holds nothing of their own here, so their X-ray stays empty.
     assert _client(db, owner).get("/api/portfolio/xray").json()["available"] is False
-    assert "risk" in family.SECTIONS and "risk" not in family.DEFAULT_SECTIONS
+    assert "risk" in family.SECTIONS and "risk" in family.DEFAULT_SECTIONS
 
 
 def test_instrument_search_finds_by_name_symbol_and_isin_for_members(env):
@@ -320,3 +320,21 @@ def test_a_crash_in_the_family_pages_reaches_the_owners_error_list(env):
     r = _client(db, mum).post("/api/errors/client", json={"message": "x is undefined", "location": "/family"})
     assert r.status_code == 200 and r.json() == {"recorded": True}
     assert not family.is_allowed("GET", "/api/errors")
+
+
+def test_family_analysis_is_own_book_only_and_takes_nothing_from_the_owners_plan(env):
+    from app.foundation.settings import upsert_public_settings
+
+    db, owner = env
+    upsert_public_settings(db, {"monthly_contribution_eur": 4321, "mc_goal_eur": 987654})
+    member = family.create_family_user(db, "mama", "long-enough-pw")
+    client = _client(db, member)
+    for path in ("risk", "projection", "optimization"):
+        assert client.get(f"/api/quant/portfolio/{path}").status_code == 200, path
+    assert client.get("/api/quant/correlation-matrix").status_code == 200
+    body = client.get("/api/quant/portfolio/projection?years=60&paths=50000").json()
+    assert body["inputs"]["monthly_contribution_eur"] == 0
+    assert body["inputs"]["goal_eur"] is None
+    assert (body["inputs"]["years"], body["inputs"]["paths"]) == (40, 5000)
+    assert client.get("/api/quant/portfolio/allocator").status_code == 403
+    assert client.get("/api/quant/portfolio/real/rebalance").status_code == 403

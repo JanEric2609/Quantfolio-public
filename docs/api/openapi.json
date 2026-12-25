@@ -10471,6 +10471,305 @@
         "title": "ResidencyPeriodOut",
         "type": "object"
       },
+      "RetirementAssumptions": {
+        "properties": {
+          "bonds": {
+            "title": "Bonds",
+            "type": "number"
+          },
+          "cash": {
+            "title": "Cash",
+            "type": "number"
+          },
+          "real_return": {
+            "title": "Real Return",
+            "type": "number"
+          },
+          "shares": {
+            "title": "Shares",
+            "type": "number"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          },
+          "volatility": {
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "shares",
+          "bonds",
+          "cash",
+          "real_return",
+          "volatility"
+        ],
+        "title": "RetirementAssumptions",
+        "type": "object"
+      },
+      "RetirementFanRow": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "mid": {
+            "title": "Mid",
+            "type": "number"
+          }
+        },
+        "required": [
+          "age",
+          "low",
+          "mid",
+          "high"
+        ],
+        "title": "RetirementFanRow",
+        "type": "object"
+      },
+      "RetirementIn": {
+        "properties": {
+          "age": {
+            "maximum": 94.0,
+            "minimum": 18.0,
+            "title": "Age",
+            "type": "integer"
+          },
+          "monthly_need": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Monthly Need",
+            "type": "number"
+          },
+          "monthly_saving": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Monthly Saving",
+            "type": "number"
+          },
+          "retire_age": {
+            "maximum": 94.0,
+            "minimum": 18.0,
+            "title": "Retire Age",
+            "type": "integer"
+          },
+          "savings": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings"
+          }
+        },
+        "required": [
+          "age",
+          "retire_age",
+          "monthly_need"
+        ],
+        "title": "RetirementIn",
+        "type": "object"
+      },
+      "RetirementInputs": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "monthly_need": {
+            "title": "Monthly Need",
+            "type": "number"
+          },
+          "monthly_saving": {
+            "default": 0,
+            "title": "Monthly Saving",
+            "type": "number"
+          },
+          "retire_age": {
+            "title": "Retire Age",
+            "type": "integer"
+          },
+          "savings": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings"
+          }
+        },
+        "required": [
+          "age",
+          "retire_age",
+          "monthly_need"
+        ],
+        "title": "RetirementInputs",
+        "type": "object"
+      },
+      "RetirementOut": {
+        "properties": {
+          "book_total": {
+            "title": "Book Total",
+            "type": "number"
+          },
+          "estimate": {
+            "default": true,
+            "title": "Estimate",
+            "type": "boolean"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetirementInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not_tax_advice": {
+            "default": true,
+            "title": "Not Tax Advice",
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetirementResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inputs",
+          "book_total",
+          "result"
+        ],
+        "title": "RetirementOut",
+        "type": "object"
+      },
+      "RetirementResult": {
+        "properties": {
+          "assumptions": {
+            "$ref": "#/components/schemas/RetirementAssumptions"
+          },
+          "at_retirement": {
+            "title": "At Retirement",
+            "type": "number"
+          },
+          "bad_out_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad Out Age"
+          },
+          "estimate": {
+            "default": true,
+            "title": "Estimate",
+            "type": "boolean"
+          },
+          "fan": {
+            "items": {
+              "$ref": "#/components/schemas/RetirementFanRow"
+            },
+            "title": "Fan",
+            "type": "array"
+          },
+          "lasting": {
+            "title": "Lasting",
+            "type": "number"
+          },
+          "median_out_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Out Age"
+          },
+          "not_tax_advice": {
+            "default": true,
+            "title": "Not Tax Advice",
+            "type": "boolean"
+          },
+          "safe_monthly": {
+            "title": "Safe Monthly",
+            "type": "number"
+          },
+          "target_age": {
+            "title": "Target Age",
+            "type": "integer"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/RetirementVariant"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "target_age",
+          "lasting",
+          "median_out_age",
+          "bad_out_age",
+          "safe_monthly",
+          "at_retirement",
+          "fan",
+          "variants",
+          "assumptions"
+        ],
+        "title": "RetirementResult",
+        "type": "object"
+      },
+      "RetirementVariant": {
+        "properties": {
+          "lasting": {
+            "title": "Lasting",
+            "type": "number"
+          },
+          "mix": {
+            "title": "Mix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mix",
+          "lasting"
+        ],
+        "title": "RetirementVariant",
+        "type": "object"
+      },
       "ReturnBasisOut": {
         "description": "What the VaR / drawdown / Sharpe numbers were computed from.",
         "properties": {
@@ -25688,6 +25987,66 @@
           }
         },
         "summary": "Put Preferences",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/retirement": {
+      "get": {
+        "operationId": "get_retirement_api_me_retirement_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetirementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Retirement",
+        "tags": [
+          "family"
+        ]
+      },
+      "put": {
+        "operationId": "put_retirement_api_me_retirement_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetirementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Retirement",
         "tags": [
           "family"
         ]

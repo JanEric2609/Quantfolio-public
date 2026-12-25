@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
+import { FamilyCrash } from "./FamilyCrash";
+import { FamilyRetirement } from "./FamilyRetirement";
 import { FamilyPasskeys } from "./FamilyPasskeys";
 import { SessionList } from "../settings/components/SessionList";
 import { BrokerPicker } from "./BrokerPicker";
@@ -16,7 +18,7 @@ import { DkbConnect } from "./DkbConnect";
 import { SectionPicker } from "./SectionPicker";
 import { FundFees } from "../../components/portfolio/FundFees";
 import { DataExport } from "../../components/portfolio/DataExport";
-import { costBasis, isSynced, shareByType, useDividends, useFamilyHoldings, useWatchlist, useWealth } from "./familyData";
+import { costBasis, isSynced, shareByType, useDividends, useFamilyHoldings, useLevel, useWatchlist, useWealth } from "./familyData";
 import { GlossaryTooltip } from "../../components/composed/GlossaryTooltip";
 import { useTx } from "../../lib/pageText";
 
@@ -37,6 +39,7 @@ export function FamilyOverview() {
   const { t } = useT();
   const { data: me } = useMe();
   const usesDkb = (me?.preferences.brokers ?? []).includes("dkb");
+  const { beginner, expert } = useLevel();
   const wealth = useWealth();
   const holdings = useFamilyHoldings();
   const dkb = useQuery({ queryKey: ["family-dkb"], queryFn: () => api<{ connected: boolean }>("/api/me/dkb"), enabled: usesDkb });
@@ -74,7 +77,7 @@ export function FamilyOverview() {
               <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("totalValue")}</CardTitle></CardHeader>
               <CardContent>
                 <p className="text-3xl font-semibold tabular-nums">{formatCurrency(total)}</p>
-                <p className="mt-1 text-sm text-text-secondary">{t("totalValueHelp")}</p>
+                {beginner && <p className="mt-1 text-sm text-text-secondary">{t("totalValueHelp")}</p>}
               </CardContent>
             </Card>
             <Card>
@@ -85,7 +88,11 @@ export function FamilyOverview() {
               <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary"><GlossaryTooltip k="gain">{t("gain")}</GlossaryTooltip></CardTitle></CardHeader>
               <CardContent>
                 <p className={`text-3xl font-semibold tabular-nums ${gain === null ? "" : gain >= 0 ? "text-success" : "text-danger"}`}>{formatCurrency(gain, { signed: true })}</p>
-                <p className="mt-1 text-sm text-text-secondary">{t(gain === null ? "gainUnknown" : "gainHelp")}</p>
+                {!beginner && gain !== null && invested ? (
+                  <p className="mt-1 text-sm tabular-nums text-text-secondary">{formatPercent(gain / invested, { digits: 1, signed: true })} {t("sincePurchase")}</p>
+                ) : (
+                  <p className="mt-1 text-sm text-text-secondary">{t(gain === null ? "gainUnknown" : "gainHelp")}</p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -93,6 +100,23 @@ export function FamilyOverview() {
             <p>
               {t("cashInAccount")}: <span className="font-semibold tabular-nums">{formatCurrency(cash)}</span>
             </p>
+          )}
+          <FamilyRetirement />
+          <FamilyCrash />
+          {!beginner && (wealth.data.positions ?? []).length > 1 && (
+            <Card>
+              <CardHeader><CardTitle as="h2">{t("largest")}</CardTitle></CardHeader>
+              <CardContent className="divide-y divide-border">
+                {[...wealth.data.positions].sort((a, b) => b.current_value - a.current_value).slice(0, expert ? undefined : 5).map((p) => (
+                  <div key={p.id} className="flex items-baseline justify-between gap-3 py-2">
+                    <span className="min-w-0 break-words">{p.name ?? p.symbol}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatPercent(p.current_value / Math.max(1, wealth.data.security_value ?? total), { digits: 0 })} · {formatCurrency(p.current_value)}
+                    </span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
           )}
           <Card>
             <CardHeader><CardTitle as="h2">{t("split")}</CardTitle></CardHeader>
@@ -112,7 +136,9 @@ export function FamilyOverview() {
           </Card>
         </>
       )}
-      <p className="text-sm text-text-secondary">{t("priceNote")}</p>
+      {/* Someone with nothing entered yet can still work out retirement from a savings figure. */}
+      {empty && <FamilyRetirement />}
+      {beginner && <p className="text-sm text-text-secondary">{t("priceNote")}</p>}
     </>
   );
 }
@@ -120,6 +146,14 @@ export function FamilyOverview() {
 export function FamilyHoldings() {
   const { t, lang } = useT();
   const wealth = useWealth();
+  const { beginner, expert } = useLevel();
+  const holdings = useFamilyHoldings();
+  const securities = (wealth.data?.positions ?? []).reduce((sum, p) => sum + p.current_value, 0);
+  /** Price paid for this line, when the bank or the person gave one. */
+  const paid = (id: string, isin?: string | null) => {
+    const h = (holdings.data ?? []).find((x) => x.id === id || (!!isin && x.isin === isin));
+    return h?.avg_buy_price != null ? Number(h.avg_buy_price) : null;
+  };
   const queryClient = useQueryClient();
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
@@ -151,11 +185,24 @@ export function FamilyHoldings() {
                   <p className="text-sm text-text-secondary">
                     {t("colQty")}: {formatNumber(p.quantity, { minDigits: 0, digits: 6 })}
                     {isSynced(p) && p.broker ? ` · ${p.broker}` : ""}
+                    {!beginner && !twins.has(p.id) && securities > 0 ? ` · ${t("shareOfAll")} ${formatPercent(p.current_value / securities, { digits: 0 })}` : ""}
                   </p>
+                  {expert && (
+                    <p className="text-sm text-text-secondary">
+                      {[p.isin, paid(p.id, p.isin) !== null ? `${t("paidPrice")} ${formatCurrency(paid(p.id, p.isin))}` : null].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                   {twins.has(p.id) && <p className="text-sm text-warn">{t("alsoFromBank")}</p>}
                 </div>
                 <div className="ml-auto flex items-center gap-3">
-                  <span className="tabular-nums">{formatCurrency(p.current_value)}</span>
+                  <span className="text-right tabular-nums">
+                    {formatCurrency(p.current_value)}
+                    {!beginner && !twins.has(p.id) && paid(p.id, p.isin) ? (
+                      <span className={`block text-sm ${p.current_value >= paid(p.id, p.isin)! * p.quantity ? "text-success" : "text-danger"}`}>
+                        {formatPercent(p.current_value / (paid(p.id, p.isin)! * p.quantity) - 1, { digits: 1, signed: true })}
+                      </span>
+                    ) : null}
+                  </span>
                   {/* What the bank reports can only change at the bank. */}
                   {!isSynced(p) && asked !== p.id && <Button variant="ghost" className="min-h-11" onClick={() => setAsked(p.id)}>{t("remove")}</Button>}
                 </div>
@@ -184,6 +231,8 @@ export function FamilyHoldings() {
 export function FamilyDividends() {
   const { t } = useT();
   const { data, isLoading, isError } = useDividends();
+  const { beginner } = useLevel();
+  const wealth = useWealth();
   if (isLoading) return <Loading />;
   if (isError || !data) return <p role="alert">{t("failed")}</p>;
   const received = data.received_12m_eur ?? data.received_last_12m_eur ?? null;
@@ -210,7 +259,12 @@ export function FamilyDividends() {
         </Card>
         <Card>
           <CardHeader><CardTitle as="h2" className="text-base font-medium text-text-secondary">{t("nextYear")}</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-semibold tabular-nums">{formatCurrency(data.next_12m_total_eur)}</p></CardContent>
+          <CardContent>
+            <p className="text-2xl font-semibold tabular-nums">{formatCurrency(data.next_12m_total_eur)}</p>
+            {!beginner && data.next_12m_total_eur && wealth.data?.security_value ? (
+              <p className="text-sm text-text-secondary">{t("divYield")} {formatPercent(data.next_12m_total_eur / wealth.data.security_value, { digits: 1 })}</p>
+            ) : null}
+          </CardContent>
         </Card>
       </div>
       {data.upcoming.length > 0 && (
@@ -279,12 +333,18 @@ const GLOSSARY: [TextKey, TextKey][] = [
 
 export function FamilyLearn() {
   const { t } = useT();
+  const { beginner, expert } = useLevel();
+  const entries = [
+    ...GLOSSARY,
+    ...(beginner ? [] : ([["gTerT", "gTerD"], ["gDivsT", "gDivsD"]] as [TextKey, TextKey][])),
+    ...(expert ? ([["gVolT", "gVolD"], ["gSharpeT", "gSharpeD"]] as [TextKey, TextKey][]) : []),
+  ];
   return (
     <>
       <Title>{t("navLearn")}</Title>
       <p className="text-text-secondary">{t("learnIntro")}</p>
       <div className="space-y-4">
-        {GLOSSARY.map(([title, body]) => (
+        {entries.map(([title, body]) => (
           <Card key={title}>
             <CardHeader><CardTitle as="h2">{t(title)}</CardTitle></CardHeader>
             <CardContent className="text-base leading-relaxed">{t(body)}</CardContent>

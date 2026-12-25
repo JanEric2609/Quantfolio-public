@@ -14,6 +14,7 @@ from app.foundation.core.db import get_db
 from app.foundation.models.entities import User
 from app.foundation import quant_metrics
 from app.foundation.auth import current_user
+from app.foundation.family import FAMILY_ROLE
 from app.foundation.portfolio_price_service import PortfolioPriceService
 from app.foundation.quant import (
     historical_var,
@@ -451,6 +452,9 @@ def portfolio_projection(
     )
 
     settings = get_public_settings(db)
+    if user.role == FAMILY_ROLE:
+        # A shared small server: a member's chart needs no more than this.
+        years, paths = min(years, 40), min(paths, 5_000)
     inputs, vol_source = book_plan_inputs(
         db, user.id, years=years, goal=goal_eur, contribution=contribution_eur, real_return=real_return,
         volatility=volatility, start_value=start_value_eur, paths=paths,

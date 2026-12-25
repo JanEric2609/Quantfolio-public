@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
+import { useMe } from "../../lib/i18n";
 
 export type WealthPosition = { id: string; isin?: string | null; name: string | null; symbol: string | null; quantity: number; current_value: number; asset_type: string | null; asset_class?: string | null; ter_pct?: number | null; broker?: string };
 export type Wealth = { total_value: number; cash_value?: number; security_value?: number; positions: WealthPosition[];
@@ -9,6 +10,12 @@ export type FamilyHolding = { id: string; isin?: string | null; name: string; ti
 export type Payout = { ticker: string; name: string | null; ex_date: string; status: string; amount_eur: number | null };
 export type Dividends = { upcoming: Payout[]; next: Payout | null; next_12m_total_eur?: number | null; received_12m_eur?: number | null; received_last_12m_eur?: number | null };
 export type WatchItem = { id: string; name: string; ticker: string | null };
+
+/** How much the person knows: decides how much each page shows. */
+export function useLevel() {
+  const level = useMe().data?.preferences.knowledge_level ?? "beginner";
+  return { level, beginner: level === "beginner", expert: level === "expert" };
+}
 
 /** Reported by a bank or broker (not typed in by hand); only those carry a broker name. */
 export const isSynced = (p: WealthPosition) => !!p.broker;

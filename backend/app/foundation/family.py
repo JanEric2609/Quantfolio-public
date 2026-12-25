@@ -29,8 +29,8 @@ LEVELS = ("beginner", "informed", "expert")
 BROKERS = ("dkb", "other")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
-SECTIONS = ("overview", "holdings", "dividends", "watchlist", "risk", "goal", "learn")
-DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "learn")
+SECTIONS = ("overview", "holdings", "dividends", "watchlist", "risk", "goal", "analysis", "learn")
+DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "risk", "analysis", "learn")
 
 #: (method set, path regex) pairs a family account may call. Everything else is a 403.
 _P = r"^/api/portfolio"
@@ -44,6 +44,8 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("POST",), r"^/api/auth/invite/(check|accept)$"),
         (("POST",), r"^/api/auth/sessions/end-all$"),
         (("PUT",), r"^/api/me/preferences$"),
+        # Retirement check: own inputs and own book only.
+        (("GET", "PUT"), r"^/api/me/retirement$"),
         # Passkeys: every handler is scoped to the caller's own credentials.
         (("POST",), r"^/api/auth/passkey/register/(options|verify)$"),
         (("GET",), r"^/api/auth/passkey/(credentials|config)$"),
@@ -63,6 +65,10 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET",), _P + r"/(xray|stress|stress/replay|stress/tail|stress/factors)$"),
         # Own target mix: both handlers filter on the caller's user_id.
         (("GET", "PUT"), _P + r"/target-allocation$"),
+        # Analysis section: each handler computes from the caller's own positions
+        # (user_id is passed down). Nothing that reads the owner's plan or books.
+        (("GET",), r"^/api/quant/portfolio/(risk|projection|optimization)$"),
+        (("GET",), r"^/api/quant/correlation-matrix$"),
         # Public instrument names, ISINs and symbols only; nothing of the owner's book.
         (("GET",), _P + r"/instrument-search$"),
         (("GET", "POST"), _P + r"/watchlist$"),

@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { useMe, useT, type TextKey } from "../../lib/i18n";
+import { useMe, useT } from "../../lib/i18n";
 import { formatCurrency, formatPercent } from "../../lib/format";
 import { translateText } from "../../lib/pageText";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
-import { shortRows } from "./riskRows";
+import { SCENARIOS, shortRows } from "./riskRows";
 import { FamilyDownturn, FamilyFallQuestion } from "./FamilyDownturn";
 
 import type { Row } from "./riskRows";
@@ -43,15 +43,6 @@ function Bars({ title, view, unknown, keep }: { title: string; view: View | null
     </Card>
   );
 }
-
-/** The server's scenario labels are English, so known ids are named from the family dictionary. */
-const SCENARIOS: Record<string, TextKey> = {
-  gfc_2008: "riskEp_gfc_2008",
-  covid_2020: "riskEp_covid_2020",
-  rates_2022: "riskEp_rates_2022",
-  tariffs_2025: "riskEp_tariffs_2025",
-  mild: "riskEp_mild",
-};
 
 /** Family "Risk" section: where the money sits and what a bad market would do, in plain words. */
 export function FamilyRisk() {
