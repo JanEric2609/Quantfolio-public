@@ -142,7 +142,7 @@ export function FamilyShell() {
         {/* Only on the first page: it is large and would push every other page down. */}
         {onboarded && pathname === "/family" && <div className="px-4 lg:px-6"><PasskeyOffer /></div>}
         {/* The explanation buttons in card titles get a finger-sized tap area without moving the layout. */}
-        <main className="w-full max-w-6xl flex-1 space-y-6 overflow-x-clip p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] text-base lg:p-6 [&_h2_button]:relative [&_h2_button]:after:absolute [&_h2_button]:after:-inset-3 [&_h2_button]:after:content-['']">
+        <main className="w-full max-w-6xl flex-1 space-y-6 overflow-x-clip p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] text-base lg:p-6 [&_h2_button]:relative [&_h2_button]:after:absolute [&_h2_button]:after:-inset-3 [&_h2_button]:after:content-[''] [&_dt_button]:relative [&_dt_button]:after:absolute [&_dt_button]:after:-inset-3 [&_dt_button]:after:content-['']">
           <Outlet />
         </main>
       </div>

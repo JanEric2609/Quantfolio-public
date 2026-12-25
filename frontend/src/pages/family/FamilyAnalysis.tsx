@@ -217,7 +217,7 @@ function Together() {
 }
 
 function Mixes() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { expert } = useLevel();
   const name = useNames();
   const q = useQuery({ queryKey: ["family-mixes"], queryFn: () => api<QuantOptimisation>("/api/quant/portfolio/optimization"), staleTime: HOUR });
@@ -231,28 +231,28 @@ function Mixes() {
       {q.data && columns.length === 0 ? <p className="text-text-secondary">{t("anOneOnly")}</p> : null}
       {columns.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full hyphens-auto text-sm" lang={lang}>
             <thead>
               <tr>
                 <td />
-                {columns.map((c) => <th key={c.id} scope="col" className="p-2 text-right font-medium">{c.label}</th>)}
+                {columns.map((c) => <th key={c.id} scope="col" className="break-words px-1 py-2 text-right align-bottom font-medium">{c.label}</th>)}
               </tr>
             </thead>
             <tbody>
               {q.data!.assets!.map((a) => (
                 <tr key={a} className="border-t border-border">
-                  <th scope="row" className="min-w-40 p-2 text-left font-normal">{name(a)}</th>
-                  {columns.map((c) => <td key={c.id} className="p-2 text-right tabular-nums">{formatPercent(c.weights[a] ?? 0, { digits: 0 })}</td>)}
+                  <th scope="row" className="min-w-28 px-1 py-2 text-left font-normal">{name(a)}</th>
+                  {columns.map((c) => <td key={c.id} className="px-1 py-2 text-right tabular-nums">{formatPercent(c.weights[a] ?? 0, { digits: 0 })}</td>)}
                 </tr>
               ))}
               <tr className="border-t border-border font-medium">
-                <th scope="row" className="p-2 text-left">{t("anMixSwing")}</th>
-                {columns.map((c) => <td key={c.id} className="p-2 text-right tabular-nums">{formatPercent(c.volatility, { digits: 1 })}</td>)}
+                <th scope="row" className="px-1 py-2 text-left">{t("anMixSwing")}</th>
+                {columns.map((c) => <td key={c.id} className="px-1 py-2 text-right tabular-nums">{formatPercent(c.volatility, { digits: 1 })}</td>)}
               </tr>
               {expert && (["diversification_ratio", "effective_n"] as const).map((key) => (
                 <tr key={key} className="border-t border-border">
-                  <th scope="row" className="p-2 text-left font-normal">{t(key === "effective_n" ? "anEffN" : "anDivRatio")}</th>
-                  {columns.map((c) => <td key={c.id} className="p-2 text-right tabular-nums">{c[key] == null ? "–" : formatNumber(c[key], { digits: 2 })}</td>)}
+                  <th scope="row" className="px-1 py-2 text-left font-normal">{t(key === "effective_n" ? "anEffN" : "anDivRatio")}</th>
+                  {columns.map((c) => <td key={c.id} className="px-1 py-2 text-right tabular-nums">{c[key] == null ? "–" : formatNumber(c[key], { digits: 2 })}</td>)}
                 </tr>
               ))}
             </tbody>
