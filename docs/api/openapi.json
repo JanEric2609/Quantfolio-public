@@ -5620,6 +5620,59 @@
         "title": "IdeaIn",
         "type": "object"
       },
+      "IdeaLine": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name"
+        ],
+        "title": "IdeaLine",
+        "type": "object"
+      },
+      "IdeasOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IdeaLine"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "items"
+        ],
+        "title": "IdeasOut",
+        "type": "object"
+      },
       "ImportResponse": {
         "properties": {
           "created_ids": {
@@ -7104,6 +7157,134 @@
           "sinking_funds"
         ],
         "title": "MonthlyReviewOut",
+        "type": "object"
+      },
+      "MyTaxOut": {
+        "properties": {
+          "allowance_eur": {
+            "title": "Allowance Eur",
+            "type": "number"
+          },
+          "allowance_left_eur": {
+            "title": "Allowance Left Eur",
+            "type": "number"
+          },
+          "dividends_eur": {
+            "title": "Dividends Eur",
+            "type": "number"
+          },
+          "dividends_taxable_eur": {
+            "title": "Dividends Taxable Eur",
+            "type": "number"
+          },
+          "estimate": {
+            "default": true,
+            "title": "Estimate",
+            "type": "boolean"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/TaxFundLine"
+            },
+            "title": "Funds",
+            "type": "array"
+          },
+          "not_estimated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Estimated",
+            "type": "array"
+          },
+          "not_tax_advice": {
+            "default": true,
+            "title": "Not Tax Advice",
+            "type": "boolean"
+          },
+          "tax_eur": {
+            "title": "Tax Eur",
+            "type": "number"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "taxable_eur": {
+            "title": "Taxable Eur",
+            "type": "number"
+          },
+          "vorabpauschale_taxable_eur": {
+            "title": "Vorabpauschale Taxable Eur",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tax_year",
+          "dividends_eur",
+          "dividends_taxable_eur",
+          "vorabpauschale_taxable_eur",
+          "taxable_eur",
+          "allowance_eur",
+          "allowance_left_eur",
+          "tax_eur",
+          "funds",
+          "not_estimated"
+        ],
+        "title": "MyTaxOut",
+        "type": "object"
+      },
+      "NewsLine": {
+        "properties": {
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "source",
+          "ticker",
+          "published_at"
+        ],
+        "title": "NewsLine",
         "type": "object"
       },
       "NoiseCheckOut": {
@@ -14492,6 +14673,31 @@
           "items"
         ],
         "title": "TaxEventsListOut",
+        "type": "object"
+      },
+      "TaxFundLine": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "taxable_eur": {
+            "title": "Taxable Eur",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "taxable_eur"
+        ],
+        "title": "TaxFundLine",
         "type": "object"
       },
       "TaxLotIn": {
@@ -25960,6 +26166,53 @@
         ]
       }
     },
+    "/api/me/ideas": {
+      "get": {
+        "description": "The names on the owner's latest shortlist, nothing else about it.",
+        "operationId": "my_ideas_api_me_ideas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeasOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Ideas",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/news": {
+      "get": {
+        "operationId": "my_news_api_me_news_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NewsLine"
+                  },
+                  "title": "Response My News Api Me News Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My News",
+        "tags": [
+          "family"
+        ]
+      }
+    },
     "/api/me/preferences": {
       "put": {
         "operationId": "put_preferences_api_me_preferences_put",
@@ -26056,6 +26309,65 @@
           }
         },
         "summary": "Put Retirement",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/api/me/tax-estimate": {
+      "get": {
+        "description": "This year's tax on the caller's own fund income. Reads no tax settings: those are the owner's.",
+        "operationId": "my_tax_estimate_api_me_tax_estimate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "couple",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Couple",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "church",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "enum": [
+                "0",
+                "8",
+                "9"
+              ],
+              "title": "Church",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTaxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Tax Estimate",
         "tags": [
           "family"
         ]
