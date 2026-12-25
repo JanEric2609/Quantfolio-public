@@ -7,10 +7,25 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.decision.desk import closed_returns
 from app.foundation.auth import current_user
+from app.foundation.broker_fees import HALF_SPREAD_BPS
 from app.foundation.core.db import get_db
-from app.foundation.models.entities import LadderCandidate, LadderEvidenceDaily, User
-from app.lab.algo_lab import calendar_rows, pooled_e_bh, shrinkage_diagnostic, years_to_detect
+from app.foundation.models.entities import (
+    ForwardLabDaily,
+    ForwardLabSnapshot,
+    LadderCandidate,
+    LadderEvidenceDaily,
+    User,
+)
+from app.lab.algo_lab import (
+    FUNDED_REGISTRY,
+    calendar_rows,
+    funded_ledger,
+    pooled_e_bh,
+    shrinkage_diagnostic,
+    years_to_detect,
+)
 from app.lab.forward_lab import stored_summary as forward_lab_summary
 from app.foundation.lang import current_lang
 from app.lab.algo_lab import cards as algo_cards
@@ -122,11 +137,54 @@ def _ladder_e_values(db: Session, user_id: str) -> dict[str, float]:
     return out
 
 
+def _signal_returns(db: Session, born: date) -> dict[str, list[tuple[str, float]]]:
+    """Each forward-lab signal's day return, less half the stock spread on the weights it had to trade."""
+    half_spread = HALF_SPREAD_BPS["stock"] / 10_000
+    cost: dict[tuple[str, date], float] = {}
+    previous: dict[str, dict[str, float]] = {}
+    for snap in db.query(ForwardLabSnapshot).order_by(ForwardLabSnapshot.as_of):
+        weights = (snap.weights_json or {}).get("efficient") or {}
+        before = previous.get(snap.signal, {})
+        traded = sum(abs(weights.get(s, 0.0) - before.get(s, 0.0)) for s in weights.keys() | before.keys())
+        cost[(snap.signal, snap.as_of)] = traded * half_spread
+        previous[snap.signal] = weights
+    out: dict[str, list[tuple[str, float]]] = {}
+    for row in db.query(ForwardLabDaily).filter(ForwardLabDaily.as_of >= born).order_by(ForwardLabDaily.as_of):
+        if row.value_efficient is not None:
+            net = float(row.value_efficient) - cost.get((row.signal, row.as_of), 0.0)
+            out.setdefault(row.signal, []).append((row.as_of.isoformat(), net))
+    return out
+
+
+def _funded_observations(db: Session, user_id: str) -> dict[str, list[tuple[str, float]]]:
+    """What each registered candidate has seen since it was born; see ``lab/algo_lab/funded.py``."""
+    entries = {c.key: c for c in FUNDED_REGISTRY}
+    born = min(c.born for c in FUNDED_REGISTRY)
+    out = _signal_returns(db, born)
+    ladder = (
+        db.query(LadderCandidate.slot, LadderEvidenceDaily.day, LadderEvidenceDaily.x)
+        .join(LadderEvidenceDaily, LadderEvidenceDaily.candidate_id == LadderCandidate.id)
+        # A later epoch is a restart, which the ledger treats as a new candidate that must be funded first.
+        .filter(LadderCandidate.user_id == user_id, LadderCandidate.epoch == 1,
+                LadderEvidenceDaily.day >= born, LadderEvidenceDaily.x.is_not(None))
+        .order_by(LadderEvidenceDaily.day)
+    )
+    for slot, day, x in ladder:
+        out.setdefault(slot, []).append((day.isoformat(), float(x)))
+    for cell, trades in closed_returns(db).items():
+        entry = entries.get(cell)
+        if entry is None:
+            continue
+        out[cell] = [(pos_id, value) for pos_id, day, value, spec in trades
+                     if day >= entry.born and spec == entry.rule_hash]
+    return out
+
+
 @router.get("/pooled-evidence")
 def pooled_evidence(db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
     """One e-BH over the forward-lab signals and the ladder candidates, plus the shrinkage view (A6).
 
-    Read-only; the page is `/algo`. Nothing here gates money.
+    Read-only; the page is `/algo`. Nothing here gates money. ``funded`` is the funded promotion ledger (L-E2).
     """
     forward = forward_lab_summary(db)
     signals = [s for s in forward.get("signals", []) if s.get("days")]
@@ -154,5 +212,6 @@ def pooled_evidence(db: Session = Depends(get_db), user: User = Depends(current_
     return {
         **pooled,
         "shrinkage": shrink,
+        "funded": funded_ledger(_funded_observations(db, user.id)),
         "note": "Each e-value is the one the test holds today; e-processes stay valid whenever you look. Diagnostic only.",
     }

@@ -115,6 +115,33 @@ export function AlgoPage() {
             </Disclosure>
           )}
 
+          {pooled?.funded && (
+            <Disclosure
+              title={tx("Funded ledger")}
+              summary={fill(tx("{passed} of {k} tests have passed. Recording only."), {
+                passed: pooled.funded.rows.filter((r) => r.passed).length,
+                k: pooled.funded.rows.length,
+              })}
+            >
+              <p className="mb-2 text-xs text-text-secondary">
+                {fill(tx("Each test got a fixed share of one lifetime budget and counts only what it sees from {day}. The bar is high on purpose, so months of data will mostly read unresolved. It switches nothing on or off."), {
+                  day: new Date(pooled.funded.born).toLocaleDateString("de-DE"),
+                })}
+              </p>
+              <ul className="space-y-1" data-testid="funded-ledger">
+                {pooled.funded.rows.map((r) => (
+                  <li key={r.key} className="flex flex-wrap justify-between gap-2 text-xs">
+                    <span className="text-text-primary">{r.key === "llm" ? tx("Ladder: the advisor") : r.key === "rules" ? tx("Ladder: Mandate B") : data.sunset?.find((s) => s.key === r.key)?.name ?? r.key}</span>
+                    <span className="font-mono text-text-secondary">
+                      {fill(tx("{e} of {needed} needed, {n} results"), { e: r.evidence.toFixed(1), needed: r.needed.toFixed(0), n: r.observations })}
+                      {r.passed ? tx(" · passes") : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
+
           {data.sunset && data.sunset.length > 0 && (
             <Disclosure title={tx("When each test ends")} summary={fill(tx("First review {n}"), { n: new Date(data.sunset[0].review_by).toLocaleDateString("de-DE") })}>
               <p className="mb-2 text-xs text-text-secondary">{tx("Nothing is retired automatically: at its review date you decide.")}</p>

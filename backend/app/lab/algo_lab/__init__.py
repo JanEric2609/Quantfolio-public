@@ -10,6 +10,7 @@ from app.lab.algo_lab.eprocess import (
     PromotionLedger,
     clipped_score,
 )
+from app.lab.algo_lab.funded import REGISTRY as FUNDED_REGISTRY, funded_ledger
 from app.lab.algo_lab.sunset import calendar_rows
 from app.lab.algo_lab.pooled_ebh import pooled_e_bh, shrinkage_diagnostic
 from app.lab.algo_lab.gate_math import (
@@ -25,6 +26,8 @@ from app.lab.algo_lab.gate_math import (
 
 __all__ = [
     "BET_GRID",
+    "FUNDED_REGISTRY",
+    "funded_ledger",
     "LedgerError",
     "PromotionLedger",
     "breakeven_cost_bps",

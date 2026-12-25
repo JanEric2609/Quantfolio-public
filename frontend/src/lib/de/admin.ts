@@ -115,6 +115,13 @@ export const TEXT: Record<string, string> = {
   "Years of daily data to detect each Sharpe ratio (80 % power).": "Jahre Tagesdaten, um jede Sharpe Ratio nachzuweisen (80 % Teststärke).",
   "({years_single_arm} one arm)": "({years_single_arm} mit einem Arm)",
   "All tests together (e-BH)": "Alle Tests zusammen (e-BH)",
+  "Funded ledger": "Test-Budget-Buch",
+  "Ladder: the advisor": "Stufenplan: Berater",
+  "Ladder: Mandate B": "Stufenplan: Mandat B",
+  "{passed} of {k} tests have passed. Recording only.": "{passed} von {k} Tests haben bestanden. Nur Aufzeichnung.",
+  "Each test got a fixed share of one lifetime budget and counts only what it sees from {day}. The bar is high on purpose, so months of data will mostly read unresolved. It switches nothing on or off.":
+    "Jeder Test hat einen festen Anteil an einem Budget für die gesamte Laufzeit und zählt nur, was er ab dem {day} sieht. Die Hürde ist absichtlich hoch, deshalb bleibt nach Monaten meist alles offen. Hier wird nichts ein- oder ausgeschaltet.",
+  "{e} of {needed} needed, {n} results": "{e} von nötigen {needed}, {n} Ergebnisse",
   "{rejected} of {k} pass at {n} % false discoveries": "{rejected} von {k} bestehen bei {n} % Fehlentdeckungen",
   "Every skill test the app runs, judged as one family. The e-value each holds today counts; looking early does not hurt.": "Jeder Könnenstest der App, als eine Familie beurteilt. Es zählt der heutige E-Wert; früh hinzusehen schadet nicht.",
   " · passes": " · besteht",
