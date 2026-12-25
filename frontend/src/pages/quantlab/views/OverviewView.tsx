@@ -2,6 +2,7 @@ import { useTx, fill } from "../../../lib/pageText";
 import { formatCurrency, formatDate, formatNumber } from "../../../lib/format";
 import { fxNote } from "./fxNote";
 import { useState } from "react";
+import { useInFamily } from "../../../lib/useInFamily";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBackfillJob } from "../hooks/useBackfillJob";
 import { AreaChart } from "../../../components/charts/AreaChart";
@@ -28,6 +29,8 @@ const pct = (value: number | null | undefined) => formatMetricPercent(value, 2, 
 export function OverviewView() {
   const tx = useTx();
   const summary = useQuantSummary();
+  // A member has no price backfill and no Control Center.
+  const inFamily = useInFamily();
   const book = useBookPerformance();
   const [logScale, setLogScale] = useState(false);
   const qc = useQueryClient();
@@ -76,7 +79,7 @@ export function OverviewView() {
     if (diagnostics?.missing_history?.length) {
       emptyLines.push(`Missing history for: ${diagnostics.missing_history.join(", ")}.`);
     }
-    if (diagnostics?.dkb_positions_without_symbol_mapping) {
+    if (!inFamily && diagnostics?.dkb_positions_without_symbol_mapping) {
       emptyLines.push(
         `${diagnostics.dkb_positions_without_symbol_mapping} synced positions have no symbol mapping — add an ISIN→ticker override in Control Center.`
       );
@@ -103,9 +106,9 @@ export function OverviewView() {
         title={tx("No portfolio data available")}
         description={emptyDescription}
         actionLabel={
-          backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")
+          inFamily ? undefined : backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")
         }
-        onAction={() => backfill.start()}
+        onAction={inFamily ? undefined : () => backfill.start()}
       />
     );
   }
@@ -193,7 +196,9 @@ export function OverviewView() {
             <div>
               <h2 className="text-sm font-semibold text-text-primary">{tx("Your book, time-weighted (start = 100)")}</h2>
               <p className="text-[11px] text-text-muted">
-                {tx("DKB, Scalable and Trading 212 together, in EUR. Purchases and sales are money in or out, never return; the benchmark is rebased to the same start.")}
+                {inFamily
+                  ? tx("In EUR. Purchases and sales are money in or out, never return; the benchmark is rebased to the same start.")
+                  : tx("DKB, Scalable and Trading 212 together, in EUR. Purchases and sales are money in or out, never return; the benchmark is rebased to the same start.")}
               </p>
             </div>
             <div className="flex rounded border border-line p-0.5">
@@ -222,7 +227,7 @@ export function OverviewView() {
               ariaLabel={tx("Time-weighted unit value of the book against the benchmark and the simple three-asset mix")}
               className="h-72"
               series={[
-                { name: "Your book", data: unit },
+                { name: tx("Your book"), data: unit },
                 ...(bench.length ? [{ name: `${perf?.benchmark ?? "Benchmark"} (EUR)`, data: bench, color: "#94a3b8" }] : []),
                 ...(mix.length ? [{ name: "Simple mix: SPY, AGG, GLD (EUR)", data: mix, color: "#d97706" }] : []),
                 ...(ucits.length ? [{ name: tx("World, bonds, gold"), data: ucits, color: "#059669" }] : []),

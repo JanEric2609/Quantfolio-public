@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useInFamily } from "../../../lib/useInFamily";
 import { FlaskConical, Rocket, History, ExternalLink, AlertCircle, TrendingUp } from "lucide-react";
 import { getRecentRuns, type RecentRun } from "../../../lib/api";
 import { formatDateTime, formatNumber } from "../../../lib/format";
@@ -37,6 +38,7 @@ function statusVariant(status: string): "success" | "danger" | "warning" | "seco
 export function RunsView() {
   const tx = useTx();
   const navigate = useNavigate();
+  const inFamily = useInFamily();
   const [selected, setSelected] = useState<RecentRun | null>(null);
 
   const runsQuery = useQuery({
@@ -169,7 +171,7 @@ export function RunsView() {
               <Button
                 className="mt-6 w-full gap-2"
                 variant="outline"
-                onClick={() => navigate(TYPE_META[selected.type].route)}
+                onClick={() => navigate(`${inFamily ? "/family" : ""}${TYPE_META[selected.type].route}`)}
               >
                 <ExternalLink className="h-4 w-4" />
                 {tx("Open in")}{" "}{tx(TYPE_META[selected.type].label)}

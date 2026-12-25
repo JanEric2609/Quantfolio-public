@@ -74,6 +74,19 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         # Quant Lab tools. A member's backtest runs are counted apart from the owner's trials.
         (("GET",), r"^/api/quant/backtest/strategies$"),
         (("POST",), r"^/api/quant/backtest/run$"),
+        # The book views and the analysis: every handler filters on the caller's user_id.
+        (("GET",), r"^/api/quant/portfolio/summary$"),
+        (("GET",), r"^/api/quant/portfolio/real/(holdings|performance|summary|risk)$"),
+        (("GET",), r"^/api/quant/correlation/rolling$"),
+        (("GET",), r"^/api/quant/factors/(attribution|dashboard|rotation|smart-beta)$"),
+        (("POST",), r"^/api/attribution/(brinson|factor)$"),
+        (("GET",), r"^/api/attribution/runs(/[^/]+)?$"),
+        (("GET",), r"^/api/quant/runs/recent$"),
+        (("GET", "POST"), r"^/api/quant/(experiments|graveyard)$"),
+        (("POST",), r"^/api/quant/experiments/[^/]+/run$"),
+        (("GET",), r"^/api/quant/experiments/[^/]+/runs$"),
+        # News, analyst views and macro figures: public market data.
+        (("GET",), r"^/api/quant/market/(macro|sentiment/[^/]+|analyst/[^/]+)$"),
         # Market state: general market data, nothing of anyone's book.
         (("GET",), r"^/api/quant/regime/factor-weights$"),
         (("GET",), r"^/api/data/regime/history$"),

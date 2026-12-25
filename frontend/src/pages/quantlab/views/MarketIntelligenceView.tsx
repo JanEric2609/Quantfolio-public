@@ -5,6 +5,7 @@ import { useMarketSentiment } from "../hooks/useMarketSentiment";
 import { useMarketMacro } from "../hooks/useMarketMacro";
 import { useMarketAnalyst } from "../hooks/useMarketAnalyst";
 import { useTx, fill } from "../../../lib/pageText";
+import { useInFamily } from "../../../lib/useInFamily";
 
 interface SentimentArticleItem {
   sentiment?: string;
@@ -35,6 +36,7 @@ interface AnalystConsensus {
 
 export function MarketIntelligenceView() {
   const tx = useTx();
+  const inFamily = useInFamily();
   const [ticker, setTicker] = useState("AAPL");
   // Looked up on Enter or on leaving the field: a lookup per letter would spend the providers' free calls.
   const [typed, setTyped] = useState("AAPL");
@@ -82,7 +84,7 @@ export function MarketIntelligenceView() {
         <div className="flex items-center gap-2 mb-3">
           <Newspaper className="h-4 w-4 text-accent" />
           <h3 className="text-sm font-semibold text-text-primary">{tx("News Sentiment")}</h3>
-          {sentimentData?.provider && (
+          {!inFamily && sentimentData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               {fill(tx("via {n}"), { n: sentimentData.provider })}
             </span>
@@ -187,7 +189,7 @@ export function MarketIntelligenceView() {
         <div className="flex items-center gap-2 mb-3">
           <Activity className="h-4 w-4 text-accent" />
           <h3 className="text-sm font-semibold text-text-primary">{tx("Macro Indicators")}</h3>
-          {macroData?.provider && (
+          {!inFamily && macroData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               {fill(tx("via {n}"), { n: macroData.provider })}
             </span>
@@ -219,7 +221,7 @@ export function MarketIntelligenceView() {
                 </div>
               ))}
             </div>
-            {macroData.warnings?.length > 0 && (
+            {!inFamily && macroData.warnings?.length > 0 && (
               <div className="flex items-start gap-1.5 mt-2">
                 <AlertTriangle className="h-3 w-3 text-warn mt-0.5 shrink-0" />
                 <p className="text-[10px] text-warn">
@@ -236,7 +238,7 @@ export function MarketIntelligenceView() {
         <div className="flex items-center gap-2 mb-3">
           <BarChart3 className="h-4 w-4 text-accent" />
           <h3 className="text-sm font-semibold text-text-primary">{tx("Analyst Estimates")}</h3>
-          {analystData?.provider && (
+          {!inFamily && analystData?.provider && (
             <span className="ml-auto text-[10px] text-muted-foreground">
               {fill(tx("via {n}"), { n: analystData.provider })}
             </span>

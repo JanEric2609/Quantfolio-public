@@ -1,5 +1,6 @@
 import { formatNumber, formatPercent } from "../../../lib/format";
 import { useState } from "react";
+import { useInFamily } from "../../../lib/useInFamily";
 import { useFactorExposures } from "../hooks/useFactorExposures";
 import { useFactorRotation } from "../hooks/useFactorRotation";
 import { useSmartBetaComparison } from "../hooks/useSmartBetaComparison";
@@ -88,6 +89,7 @@ function SignalBadge({ signal }: { signal: string }) {
 
 export function FactorDashboardView() {
   const tx = useTx();
+  const inFamily = useInFamily();
   const [rotationWindow, setRotationWindow] = useState(60);
   const { data: factors, isLoading: factorsLoading } = useFactorExposures();
   const { data: rotation, isLoading: rotationLoading } = useFactorRotation(rotationWindow);
@@ -258,9 +260,14 @@ export function FactorDashboardView() {
           </div>
         )}
       </section>
-      <AdmittedFactors />
-      <PooledModelCard />
-      <RecentDossiers />
+      {/* The owner's research: not part of a family account. */}
+      {!inFamily && (
+        <>
+          <AdmittedFactors />
+          <PooledModelCard />
+          <RecentDossiers />
+        </>
+      )}
     </div>
   );
 }

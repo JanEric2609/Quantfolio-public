@@ -1263,4 +1263,6 @@ export const TEXT: Record<string, string> = {
   "{n} bp a trade (charged {charged})": "{n} Basispunkte je Kauf oder Verkauf (angesetzt {charged})",
   "{n} ({distinct} distinct searches)": "{n} ({distinct} verschiedene Suchen)",
   "Sharpe of the excess {excess}, {haircut} after the haircut": "Sharpe Ratio des Mehrertrags {excess}, nach Abschlag {haircut}",
+  "This list shows what DKB reports. Connect DKB first; holdings you typed in are under My investments.": "Diese Liste zeigt, was die DKB meldet. Verbinden Sie zuerst die DKB; selbst eingetragene Anlagen finden Sie unter Meine Anlagen.",
+  "In EUR. Purchases and sales are money in or out, never return; the benchmark is rebased to the same start.": "In Euro. Käufe und Verkäufe sind Ein- und Auszahlungen, nie Rendite; der Vergleichsindex beginnt beim selben Wert.",
 };
