@@ -157,7 +157,7 @@ def _trade(p: DeskPosition) -> Trade | None:
 
 
 def closed_returns(db: Session) -> dict[str, list[tuple[str, date, float, str]]]:
-    """Per cell, every closed paper trade as ``(id, entry day, net / notional, prereg hash)``, oldest exit first.
+    """Per cell, every closed paper trade as ``(id, entry day, (net - drift) / notional, prereg hash)``, oldest exit first.
 
     The funded ledger (roadmap L-E2) reads this; it changes no scorecard.
     """
@@ -168,7 +168,7 @@ def closed_returns(db: Session) -> dict[str, list[tuple[str, date, float, str]]]
         t = _trade(p)
         if p.signal == "external" or t is None or p.entry_at is None or t.notional <= 0:
             continue
-        out.setdefault(p.cell, []).append((p.id, p.entry_at.date(), t.net / t.notional, p.prereg_hash or ""))
+        out.setdefault(p.cell, []).append((p.id, p.entry_at.date(), (t.net - t.drift) / t.notional, p.prereg_hash or ""))
     return out
 
 

@@ -116,6 +116,7 @@ export const TEXT: Record<string, string> = {
   "({years_single_arm} one arm)": "({years_single_arm} mit einem Arm)",
   "All tests together (e-BH)": "Alle Tests zusammen (e-BH)",
   "Funded ledger": "Test-Budget-Buch",
+  " · {n} % cut off": " · {n} % gekappt",
   "Ladder: the advisor": "Stufenplan: Berater",
   "Ladder: Mandate B": "Stufenplan: Mandat B",
   "{passed} of {k} tests have passed. Recording only.": "{passed} von {k} Tests haben bestanden. Nur Aufzeichnung.",

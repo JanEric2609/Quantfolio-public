@@ -137,7 +137,7 @@ def _ladder_e_values(db: Session, user_id: str) -> dict[str, float]:
     return out
 
 
-def _signal_returns(db: Session, born: date) -> dict[str, list[tuple[str, float]]]:
+def _signal_returns(db: Session, born: date) -> dict[str, list[tuple[str, date, float]]]:
     """Each forward-lab signal's day return, less half the stock spread on the weights it had to trade."""
     half_spread = HALF_SPREAD_BPS["stock"] / 10_000
     cost: dict[tuple[str, date], float] = {}
@@ -148,16 +148,16 @@ def _signal_returns(db: Session, born: date) -> dict[str, list[tuple[str, float]
         traded = sum(abs(weights.get(s, 0.0) - before.get(s, 0.0)) for s in weights.keys() | before.keys())
         cost[(snap.signal, snap.as_of)] = traded * half_spread
         previous[snap.signal] = weights
-    out: dict[str, list[tuple[str, float]]] = {}
+    out: dict[str, list[tuple[str, date, float]]] = {}
     for row in db.query(ForwardLabDaily).filter(ForwardLabDaily.as_of >= born).order_by(ForwardLabDaily.as_of):
         if row.value_efficient is not None:
             net = float(row.value_efficient) - cost.get((row.signal, row.as_of), 0.0)
-            out.setdefault(row.signal, []).append((row.as_of.isoformat(), net))
+            out.setdefault(row.signal, []).append((row.as_of.isoformat(), row.as_of, net))
     return out
 
 
-def _funded_observations(db: Session, user_id: str) -> dict[str, list[tuple[str, float]]]:
-    """What each registered candidate has seen since it was born; see ``lab/algo_lab/funded.py``."""
+def _funded_observations(db: Session, user_id: str) -> dict[str, list[tuple[str, date, float]]]:
+    """What each registered candidate has seen; ``funded_ledger`` drops what predates its birth."""
     entries = {c.key: c for c in FUNDED_REGISTRY}
     born = min(c.born for c in FUNDED_REGISTRY)
     out = _signal_returns(db, born)
@@ -170,13 +170,12 @@ def _funded_observations(db: Session, user_id: str) -> dict[str, list[tuple[str,
         .order_by(LadderEvidenceDaily.day)
     )
     for slot, day, x in ladder:
-        out.setdefault(slot, []).append((day.isoformat(), float(x)))
+        out.setdefault(slot, []).append((day.isoformat(), day, float(x)))
     for cell, trades in closed_returns(db).items():
         entry = entries.get(cell)
         if entry is None:
             continue
-        out[cell] = [(pos_id, value) for pos_id, day, value, spec in trades
-                     if day >= entry.born and spec == entry.rule_hash]
+        out[cell] = [(pos_id, day, value) for pos_id, day, value, spec in trades if spec == entry.rule_hash]
     return out
 
 

@@ -8,7 +8,10 @@ recomputed on every read from the stored daily series, through :class:`Promotion
 
 Cost convention per family: ``signal`` = long-short day return minus half the stock spread on the weights traded;
 ``ladder`` = the paper sleeve's day excess over the benchmark as the ladder records it (paper fills, no tax);
-``desk`` = net result of each closed paper trade divided by its notional.
+``desk`` = net result of each closed paper trade less the market's own drift over the holding time, over notional.
+
+The scales are set wide on purpose (ADR 0029 3b wants them at or above the 99.5th percentile of the absolute
+score); the stored history is too short to measure that, so the page shows each row's clipped share.
 
 A candidate passes at ``1 / (alpha * mass)`` = 800. That is a high bar on purpose: twelve weeks of daily paper
 data cannot certify a small edge by any valid method (roadmap finding 1), so "unresolved" is the expected reading.
@@ -66,14 +69,15 @@ REGISTRY: tuple[Funded, ...] = (
 )
 
 
-def funded_ledger(observations: Mapping[str, Sequence[tuple[str, float]]]) -> dict[str, Any]:
-    """``{key: [(event_key, net_return), ...]}`` in time order, born-date filtered by the caller."""
+def funded_ledger(observations: Mapping[str, Sequence[tuple[str, date, float]]]) -> dict[str, Any]:
+    """``{key: [(event_key, day, net_return), ...]}`` in time order; days before a candidate was born are dropped."""
     ledger = PromotionLedger(alpha=ALPHA)
     rows: list[dict[str, Any]] = []
     for c in REGISTRY:
         ledger.register(c.key, c.mass, c.scale)
-        for event_key, value in observations.get(c.key, ()):
-            ledger.observe(c.key, event_key, value)
+        for event_key, day, value in observations.get(c.key, ()):
+            if day >= c.born:
+                ledger.observe(c.key, event_key, value)
     state = ledger.to_dict()["candidates"]
     for c in REGISTRY:
         s = state[c.key]  # type: ignore[index]

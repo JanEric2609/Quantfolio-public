@@ -135,6 +135,7 @@ export function AlgoPage() {
                     <span className="font-mono text-text-secondary">
                       {fill(tx("{e} of {needed} needed, {n} results"), { e: r.evidence.toFixed(1), needed: r.needed.toFixed(0), n: r.observations })}
                       {r.passed ? tx(" · passes") : ""}
+                      {r.clipped_fraction > 0 ? fill(tx(" · {n} % cut off"), { n: (r.clipped_fraction * 100).toFixed(1) }) : ""}
                     </span>
                   </li>
                 ))}

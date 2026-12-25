@@ -43,7 +43,7 @@ def test_every_desk_cell_is_funded_under_the_current_registration():
 def test_evidence_grows_with_gains_and_passes_only_at_the_bar():
     empty = funded_ledger({})
     assert empty["spent"] <= 1 and all(r["evidence"] == 1.0 and r["observations"] == 0 for r in empty["rows"])
-    wins = [(str(i), 0.03) for i in range(60)]
+    wins = [(str(i), fl.BORN, 0.03) for i in range(60)]
     row = funded_ledger({"low_beta": wins})["rows"]
     low_beta = next(r for r in row if r["key"] == "low_beta")
     assert low_beta["passed"] and low_beta["evidence"] >= low_beta["needed"] and round(low_beta["needed"]) == 800
@@ -60,6 +60,12 @@ def test_signal_observations_skip_days_before_birth_and_pay_the_spread():
 
     got = _funded_observations(db, "nobody")["low_beta"]
 
-    assert [k for k, _ in got] == [days[1].isoformat(), days[2].isoformat()]
+    assert [k for k, _, _ in got] == [days[1].isoformat(), days[2].isoformat()]
     # Day one repeats the weights (nothing traded); day two sells B and buys C (2.0 traded at 10 bp).
-    assert got[0][1] == 0.01 and abs(got[1][1] - (0.01 - 0.002)) < 1e-12
+    assert got[0][2] == 0.01 and abs(got[1][2] - (0.01 - 0.002)) < 1e-12
+
+
+def test_the_ledger_drops_what_predates_a_candidates_birth():
+    early = [("old", fl.BORN - timedelta(days=1), 0.03), ("new", fl.BORN, 0.03)]
+    row = next(r for r in funded_ledger({"low_beta": early})["rows"] if r["key"] == "low_beta")
+    assert row["observations"] == 1
