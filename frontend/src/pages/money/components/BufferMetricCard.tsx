@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { formatCurrency } from "../../../lib/format";
 import { Metric } from "../../../components/Metric";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 interface BufferMetric {
   buffer_amount: number;
@@ -18,7 +18,7 @@ export function BufferMetricCard() {
   });
 
   const days = buffer.data?.buffer_days;
-  const value = days == null ? formatCurrency(buffer.data?.buffer_amount) : `${Math.round(days)} days`;
+  const value = days == null ? formatCurrency(buffer.data?.buffer_amount) : fill(tx("{n} days"), { n: Math.round(days) });
   const tone = days == null ? "neutral" : days < 7 ? "bad" : days < 30 ? "warn" : "good";
 
   return (

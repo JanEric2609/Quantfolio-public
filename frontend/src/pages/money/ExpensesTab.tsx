@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../lib/categoryName";
 import { useTx } from "../../lib/pageText";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -22,6 +23,7 @@ interface Category {
 
 export function ExpensesTab() {
   const tx = useTx();
+  const catName = useCategoryName();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState<ExpenseRow | null>(null);
@@ -73,7 +75,7 @@ export function ExpensesTab() {
       && (!from || row.date >= from)
       && (!to || row.date <= to);
   }), [expenses.data, params]);
-  const categoryNames = Object.fromEntries((categories.data ?? []).map((row) => [row.id, row.name]));
+  const categoryNames = Object.fromEntries((categories.data ?? []).map((row) => [row.id, catName(row.name)]));
 
   return (
     <div className="space-y-4">
@@ -83,11 +85,11 @@ export function ExpensesTab() {
         onRowClick={setSelected}
         loading={expenses.isLoading}
         rightSlot={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <CategoryManager categories={categories.data ?? []} />
-            <CategorizationRules categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))} />
+            <CategorizationRules categories={(categories.data ?? []).map((c) => ({ id: c.id, name: catName(c.name) }))} />
             <AddExpenseDialog
-              categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))}
+              categories={(categories.data ?? []).map((c) => ({ id: c.id, name: catName(c.name) }))}
               onSave={(data) => createExpense.mutate(data)}
               pending={createExpense.isPending}
             />
@@ -95,12 +97,12 @@ export function ExpensesTab() {
         }
         toolbar={<div className="flex flex-wrap gap-2">
           <Input aria-label={tx("Search expenses")} placeholder={tx("Search description")} value={params.get("search") ?? ""} onChange={(e) => setFilter("search", e.target.value)} className="w-52" />
-          <Select value={params.get("category") ?? "all"} onValueChange={(value) => setFilter("category", value === "all" ? "" : value)}><SelectTrigger className="w-44"><SelectValue placeholder={tx("Category")} /></SelectTrigger><SelectContent><SelectItem value="all">{tx("All categories")}</SelectItem>{(categories.data ?? []).map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent></Select>
+          <Select value={params.get("category") ?? "all"} onValueChange={(value) => setFilter("category", value === "all" ? "" : value)}><SelectTrigger className="w-44"><SelectValue placeholder={tx("Category")} /></SelectTrigger><SelectContent><SelectItem value="all">{tx("All categories")}</SelectItem>{(categories.data ?? []).map((row) => <SelectItem key={row.id} value={row.id}>{catName(row.name)}</SelectItem>)}</SelectContent></Select>
           <Input aria-label={tx("From date")} type="date" value={params.get("from") ?? ""} onChange={(e) => setFilter("from", e.target.value)} className="w-40" />
           <Input aria-label={tx("To date")} type="date" value={params.get("to") ?? ""} onChange={(e) => setFilter("to", e.target.value)} className="w-40" />
         </div>}
       />
-      <ExpenseDetailSheet expense={selected} categories={(categories.data ?? []).map((c) => ({ id: c.id, name: c.name }))} pending={updateExpense.isPending} onClose={() => setSelected(null)} onSave={(data) => updateExpense.mutate(data)} onDelete={() => deleteExpense.mutate()} />
+      <ExpenseDetailSheet expense={selected} categories={(categories.data ?? []).map((c) => ({ id: c.id, name: catName(c.name) }))} pending={updateExpense.isPending} onClose={() => setSelected(null)} onSave={(data) => updateExpense.mutate(data)} onDelete={() => deleteExpense.mutate()} />
     </div>
   );
 }

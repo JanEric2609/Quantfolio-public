@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Badge } from "../../../components/ui/badge";
 import { formatCurrency, formatDate } from "../../../lib/format";
-import { useTx } from "../../../lib/pageText";
+import { useTx, fill } from "../../../lib/pageText";
 
 interface RenewalItem {
   id: string;
@@ -31,8 +31,8 @@ export function UpcomingRenewals({ items }: { items: RenewalItem[] }) {
               </div>
               <div className="flex items-center gap-2">
                 <span className="tabular-nums">{formatCurrency(Number(item.amount), { currency: item.currency })}</span>
-                {days <= 3 && <Badge variant="danger" className="text-xs">{days <= 0 ? tx("Overdue") : `${days}d`}</Badge>}
-                {days > 3 && days <= 14 && <Badge variant="warning" className="text-xs">{days}d</Badge>}
+                {days <= 3 && <Badge variant="danger" className="text-xs">{days <= 0 ? tx("Overdue") : fill(tx("{n} days"), { n: days })}</Badge>}
+                {days > 3 && days <= 14 && <Badge variant="warning" className="text-xs">{fill(tx("{n} days"), { n: days })}</Badge>}
               </div>
             </div>
           );

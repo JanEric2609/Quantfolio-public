@@ -1,3 +1,4 @@
+import { useCodeName } from "../../../lib/categoryName";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "../../../lib/zodResolver";
@@ -25,12 +26,13 @@ export function ExpenseDetailSheet({ expense, categories, pending, onClose, onSa
   onDelete: () => void;
 }) {
   const tx = useTx();
+  const codeName = useCodeName();
   const form = useForm<ExpenseFormData>({ resolver: zodResolver(expenseEditSchema) });
   useEffect(() => { if (expense) form.reset(formValues(expense)); }, [expense, form]);
   return <Sheet open={Boolean(expense)} onOpenChange={(open) => !open && onClose()}>
     <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
       {expense && <>
-        <SheetHeader><SheetTitle>{tx("Edit expense")}</SheetTitle><SheetDescription>{expense.source}{expense.account_name ? ` / ${expense.account_name}` : ""}</SheetDescription></SheetHeader>
+        <SheetHeader><SheetTitle>{tx("Edit expense")}</SheetTitle><SheetDescription>{codeName(expense.source)}{expense.account_name ? ` / ${expense.account_name}` : ""}</SheetDescription></SheetHeader>
         <Form {...form}><form className="mt-5 grid gap-3" onSubmit={form.handleSubmit(onSave)}>
           <FormField control={form.control} name="date" render={({ field }) => <FormItem><FormLabel>{tx("Date")}</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>} />
           <FormField control={form.control} name="amount" render={({ field }) => <FormItem><FormLabel>{tx("Amount")}</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>} />

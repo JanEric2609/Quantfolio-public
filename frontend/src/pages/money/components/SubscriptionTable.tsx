@@ -1,3 +1,4 @@
+import { useCodeName } from "../../../lib/categoryName";
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/composed/DataTable";
@@ -36,6 +37,7 @@ export function SubscriptionTable({ data, categories = {}, onMarkPaid, onToggleA
   loading?: boolean;
 }) {
   const tx = useTx();
+  const codeName = useCodeName();
   const columns: ColumnDef<SubscriptionRow>[] = useMemo(() => [
     { accessorKey: "name", header: tx("Name") },
     { accessorKey: "amount", header: tx("Amount"), cell: (c) => {
@@ -43,8 +45,8 @@ export function SubscriptionTable({ data, categories = {}, onMarkPaid, onToggleA
       return formatCurrency(Number(row.amount), { currency: row.currency });
     }},
     { id: "monthly", header: tx("Monthly"), cell: (c) => formatCurrency(monthlyAmount(c.row.original), { currency: c.row.original.currency }) },
-    { accessorKey: "billing_cycle", header: tx("Cycle"), cell: (c) => <Badge variant="secondary">{c.getValue() as string}</Badge> },
-    { accessorKey: "category_id", header: tx("Category"), cell: (c) => categories[c.getValue() as string] ?? "Uncategorized" },
+    { accessorKey: "billing_cycle", header: tx("Cycle"), cell: (c) => <Badge variant="secondary">{codeName(c.getValue() as string)}</Badge> },
+    { accessorKey: "category_id", header: tx("Category"), cell: (c) => categories[c.getValue() as string] ?? tx("Uncategorized") },
     { accessorKey: "next_due_date", header: tx("Next Due"), cell: (c) => formatDate(c.getValue() as string) },
     {
       id: "active",

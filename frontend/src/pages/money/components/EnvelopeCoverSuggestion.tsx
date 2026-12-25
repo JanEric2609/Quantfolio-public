@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ export function EnvelopeCoverSuggestion({
   candidates: CoverCandidate[];
 }) {
   const tx = useTx();
+  const catName = useCategoryName();
   const [dismissed, setDismissed] = useState(false);
   const [fromCategoryId, setFromCategoryId] = useState(candidates[0]?.category_id ?? "");
   const queryClient = useQueryClient();
@@ -59,13 +61,13 @@ export function EnvelopeCoverSuggestion({
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-danger/30 bg-danger/5 p-2 text-sm">
       <span>{fill(tx("Move {deficit} from"), { deficit: formatCurrency(deficit) })}</span>
       <Select value={fromCategoryId} onValueChange={setFromCategoryId}>
-        <SelectTrigger className="h-7 w-36" aria-label={tx("Cover from category")}>
+        <SelectTrigger className="h-7 w-36 [@media(pointer:coarse)]:h-11" aria-label={tx("Cover from category")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {candidates.map((c) => (
             <SelectItem key={c.category_id} value={c.category_id}>
-              {c.category_name}
+              {catName(c.category_name)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -74,11 +76,11 @@ export function EnvelopeCoverSuggestion({
       <Button
         size="sm"
         variant="outline"
-        className="h-7"
+        className="[@media(pointer:coarse)]:min-h-11 h-7"
         disabled={cover.isPending || !fromCategoryId}
         onClick={() => cover.mutate()}
       >
-        {tx("Move")}
+        {tx("Move::money")}
       </Button>
       <Button
         size="sm"

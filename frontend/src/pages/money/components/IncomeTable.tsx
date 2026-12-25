@@ -1,3 +1,4 @@
+import { useCodeName } from "../../../lib/categoryName";
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/composed/DataTable";
@@ -31,6 +32,7 @@ export function IncomeTable({ data, onToggleActive, onDelete, rightSlot, loading
   loading?: boolean;
 }) {
   const tx = useTx();
+  const codeName = useCodeName();
   const columns: ColumnDef<IncomeSourceRow>[] = useMemo(() => [
     { accessorKey: "name", header: tx("Name") },
     { accessorKey: "amount", header: tx("Amount"), cell: (c) => {
@@ -38,7 +40,7 @@ export function IncomeTable({ data, onToggleActive, onDelete, rightSlot, loading
       return formatCurrency(Number(row.amount), { currency: row.currency });
     }},
     { id: "monthly", header: tx("Monthly"), cell: (c) => formatCurrency(monthlyAmount(c.row.original), { currency: c.row.original.currency }) },
-    { accessorKey: "cadence", header: tx("Cadence"), cell: (c) => <Badge variant="secondary">{c.getValue() as string}</Badge> },
+    { accessorKey: "cadence", header: tx("Cadence"), cell: (c) => <Badge variant="secondary">{codeName(c.getValue() as string)}</Badge> },
     { accessorKey: "next_date", header: tx("Next"), cell: (c) => formatDate(c.getValue() as string) },
     {
       id: "active",

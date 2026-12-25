@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../lib/categoryName";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ interface EnvelopesResponse {
 
 export function EnvelopeBudgetsTab() {
   const tx = useTx();
+  const catName = useCategoryName();
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
@@ -76,10 +78,10 @@ export function EnvelopeBudgetsTab() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full" style={{ backgroundColor: row.color }} />
-                <span className="font-medium">{row.category_name}</span>
+                <span className="font-medium">{catName(row.category_name)}</span>
               </div>
               <span className={row.overspent ? "text-danger text-sm font-medium" : "text-sm text-text-secondary"}>
-                {formatCurrency(row.remaining)} left
+                {fill(tx("{amount} left"), { amount: formatCurrency(row.remaining) })}
               </span>
             </div>
             <Progress
@@ -88,9 +90,9 @@ export function EnvelopeBudgetsTab() {
               max={row.budgeted || Math.max(row.spent, 1)}
             />
             <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
-              <span>{formatCurrency(row.spent)} spent</span>
+              <span>{fill(tx("{amount} spent"), { amount: formatCurrency(row.spent) })}</span>
               <BudgetInput
-                categoryName={row.category_name}
+                categoryName={catName(row.category_name)}
                 initialValue={row.budgeted}
                 onSave={(amount) => setBudget.mutate({ categoryId: row.category_id, amount })}
               />
@@ -113,7 +115,7 @@ export function EnvelopeBudgetsTab() {
             {row.overspent && (
               <EnvelopeCoverSuggestion
                 toCategoryId={row.category_id}
-                toCategoryName={row.category_name}
+                toCategoryName={catName(row.category_name)}
                 deficit={Math.abs(row.remaining)}
                 year={year}
                 month={month}
@@ -138,10 +140,10 @@ export function EnvelopeBudgetsTab() {
                 <li key={`${row.category_id}-${year}-${month}`} className="flex min-h-11 items-center justify-between gap-2 border-b border-border/60 py-1">
                   <span className="flex min-w-0 items-center gap-2 text-sm">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
-                    <span className="truncate">{row.category_name}</span>
+                    <span className="truncate">{catName(row.category_name)}</span>
                   </span>
                   <BudgetInput
-                    categoryName={row.category_name}
+                    categoryName={catName(row.category_name)}
                     initialValue={row.budgeted}
                     onSave={(amount) => setBudget.mutate({ categoryId: row.category_id, amount })}
                   />

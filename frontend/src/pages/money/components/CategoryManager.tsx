@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Settings2, Trash2 } from "lucide-react";
@@ -35,6 +36,7 @@ export function CategoryManager({ categories }: {
   categories: Category[];
 }) {
   const tx = useTx();
+  const catName = useCategoryName();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState(empty);
@@ -81,7 +83,7 @@ export function CategoryManager({ categories }: {
             <div key={cat.id} className="flex items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full" style={{ backgroundColor: cat.color }} />
-                <span>{cat.name}</span>
+                <span>{catName(cat.name)}</span>
                 {cat.target_amount != null && (
                   <Badge variant="outline">
                     {formatCurrency(Number(cat.target_amount), "EUR", { digits: 0 })} goal
@@ -89,7 +91,7 @@ export function CategoryManager({ categories }: {
                 )}
               </div>
               <div className="flex items-center gap-1"><Badge variant="secondary">{cat.type}</Badge><Button size="sm" variant="ghost" onClick={() => edit(cat)}>{tx("Edit")}</Button>
-                <AlertDialog><AlertDialogTrigger asChild><Button size="sm" variant="ghost" aria-label={fill(tx("Delete {name}"), { name: cat.name })}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tx("Delete category?")}</AlertDialogTitle><AlertDialogDescription>{tx("Expenses using it become uncategorized.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(cat.id)}>{tx("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+                <AlertDialog><AlertDialogTrigger asChild><Button size="sm" variant="ghost" aria-label={fill(tx("Delete {name}"), { name: catName(cat.name) })}><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tx("Delete category?")}</AlertDialogTitle><AlertDialogDescription>{tx("Expenses using it become uncategorized.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{tx("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(cat.id)}>{tx("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
               </div>
             </div>
           ))}

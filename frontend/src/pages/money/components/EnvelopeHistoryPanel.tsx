@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../lib/api";
 import { Card, CardContent } from "../../../components/ui/card";
@@ -15,6 +16,7 @@ interface EnvelopeHistoryRow {
 
 export function EnvelopeHistoryPanel() {
   const tx = useTx();
+  const catName = useCategoryName();
   const history = useQuery({
     queryKey: ["envelope-history"],
     queryFn: () => api<EnvelopeHistoryRow[]>("/api/budget/envelopes/history?months=6"),
@@ -35,7 +37,7 @@ export function EnvelopeHistoryPanel() {
             <li key={row.category_id} className="flex items-center justify-between gap-2 text-sm">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.color }} />
-                <span>{row.category_name}</span>
+                <span>{catName(row.category_name)}</span>
               </div>
               <span className={row.consistently_over ? "text-danger" : "text-success"}>
                 {row.consistently_over

@@ -25,7 +25,7 @@ from app.foundation.models.entities import (
     User,
     now_utc,
 )
-from app.foundation.expense_rules import apply_rules
+from app.foundation.expense_rules import apply_rules, seed_default_rules
 from app.foundation.portfolio.name_resolver import resolve_position_name
 from app.foundation.settings import get_public_settings, get_secret
 from app.foundation.text_safety import db_text
@@ -603,6 +603,7 @@ class DkbSyncService:
 
         db.commit()
         try:
+            seed_default_rules(db, user_id)
             apply_rules(db, user_id)
             db.commit()
         except Exception as exc:

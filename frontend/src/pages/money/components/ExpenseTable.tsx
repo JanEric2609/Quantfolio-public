@@ -1,3 +1,4 @@
+import { useCodeName } from "../../../lib/categoryName";
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/composed/DataTable";
@@ -26,6 +27,7 @@ export function ExpenseTable({ data, categories = {}, onRowClick, rightSlot, too
   toolbar?: React.ReactNode;
 }) {
   const tx = useTx();
+  const codeName = useCodeName();
   const columns: ColumnDef<ExpenseRow>[] = useMemo(() => [
     { accessorKey: "date", header: tx("Date"), cell: (c) => formatDate(c.getValue() as string) },
     { accessorKey: "category_id", header: tx("Category"), cell: (c) => <Badge variant="secondary">{categories[c.getValue() as string] ?? tx("Uncategorized")}</Badge> },
@@ -34,7 +36,7 @@ export function ExpenseTable({ data, categories = {}, onRowClick, rightSlot, too
       return formatCurrency(Number(row.amount), { currency: row.currency });
     }},
     { accessorKey: "description", header: tx("Description") },
-    { accessorKey: "source", header: tx("Source") },
+    { accessorKey: "source", header: tx("Source"), cell: (c) => codeName(c.getValue() as string) },
     { accessorKey: "account_name", header: tx("Account"), cell: (c) => c.getValue() as string ?? "—" },
   ], [categories, tx]);
 

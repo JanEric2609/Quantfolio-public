@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -49,6 +50,7 @@ export function MonthlyReviewDialog({
   targetMonth: number;
 }) {
   const tx = useTx();
+  const catName = useCategoryName();
   const queryClient = useQueryClient();
 
   const review = useQuery({
@@ -198,7 +200,7 @@ export function MonthlyReviewDialog({
           <TabsContent value="sinking" className="space-y-2 max-h-96 overflow-y-auto">
             {(review.data?.sinking_funds ?? []).map((fund) => (
               <div key={fund.category_id} className="flex items-center justify-between rounded-md border border-border p-3 text-sm">
-                <span>{fund.category_name}</span>
+                <span>{catName(fund.category_name)}</span>
                 <span className="text-text-secondary">
                   {formatCurrency(fund.progress)} / {formatCurrency(fund.target_amount)} by {fund.target_date}
                 </span>
@@ -216,6 +218,7 @@ export function MonthlyReviewDialog({
 
 function TargetRow({ row, onSave }: { row: EnvelopeStatus; onSave: (amount: number) => void }) {
   const tx = useTx();
+  const catName = useCategoryName();
   const [value, setValue] = useState(String(Math.round(row.budgeted * 100) / 100));
   return (
     <form
@@ -228,12 +231,12 @@ function TargetRow({ row, onSave }: { row: EnvelopeStatus; onSave: (amount: numb
     >
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.color }} />
-        <span>{row.category_name}</span>
+        <span>{catName(row.category_name)}</span>
         <span className="text-xs text-text-muted">{fill(tx("({spent} spent of {budgeted})"), { spent: formatCurrency(row.spent), budgeted: formatCurrency(row.budgeted) })}</span>
       </div>
       <div className="flex items-center gap-1">
         <Input
-          aria-label={fill(tx("Next month's target for {category_name}"), { category_name: row.category_name })}
+          aria-label={fill(tx("Next month's target for {category_name}"), { category_name: catName(row.category_name) })}
           className="h-7 w-20 text-right"
           inputMode="decimal"
           value={value}
