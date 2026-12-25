@@ -5,6 +5,7 @@ import { useRealRebalance } from "../hooks/useRealRebalance";
 import { DonutChart } from "../../../components/charts/DonutChart";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { useInFamily } from "../../../lib/useInFamily";
 import { RebalanceCard } from "../components/RebalanceCard";
 import type { QuantRiskMetrics } from "../../../lib/api";
 import { formatCurrency, formatNumber, formatPercent } from "../../../lib/format";
@@ -30,7 +31,9 @@ export function RealHoldingsView() {
   const [params, setParams] = useSearchParams();
   // The plan's own sleeves by default; a covariance target only when picked.
   const target = params.get("target") ?? "sleeves";
-  const rebalanceQ = useRealRebalance(target);
+  // The rebalance plan and the price backfill are the owner's controls.
+  const inFamily = useInFamily();
+  const rebalanceQ = useRealRebalance(target, undefined, !inFamily);
   const qc = useQueryClient();
 
   const backfill = useBackfillJob(() =>
@@ -48,9 +51,9 @@ export function RealHoldingsView() {
       <EmptyState
         icon={Database}
         title={tx("No synced positions found")}
-        description={tx("Sync DKB, Scalable Capital or Trading 212 first, then backfill price data to activate analytics.")}
-        actionLabel={backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")}
-        onAction={() => backfill.start()}
+        description={inFamily ? tx("This list shows what DKB reports. Connect DKB first; holdings you typed in are under My investments.") : tx("Sync DKB, Scalable Capital or Trading 212 first, then backfill price data to activate analytics.")}
+        actionLabel={inFamily ? undefined : backfill.isRunning ? tx("Backfilling...") : tx("Backfill prices now")}
+        onAction={inFamily ? undefined : () => backfill.start()}
       />
     );
 
@@ -276,6 +279,7 @@ export function RealHoldingsView() {
         )}
 
         {/* Band rebalance toward the plan's sleeves (or a chosen covariance target) */}
+        {!inFamily && (
         <RebalanceCard
           data={rebalanceQ.data}
           loading={rebalanceQ.isLoading}
@@ -287,6 +291,7 @@ export function RealHoldingsView() {
             })
           }
         />
+        )}
       </div>
     </div>
   );

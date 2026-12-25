@@ -357,7 +357,7 @@ def test_quant_lab_tools_are_open_but_the_owners_controls_are_not():
         ("PUT", "/api/settings"),
         ("GET", "/api/settings"),
         ("GET", "/api/quant/portfolio/real/rebalance"),
-        ("POST", "/api/quant/experiments"),
+        ("POST", "/api/data/backfill/holdings/async"),
         ("GET", "/api/quant/research/llm-analyze"),
         ("POST", "/api/quant/research/sync"),
         ("GET", "/api/alphacrafter/dossiers"),
@@ -383,3 +383,24 @@ def test_member_backtests_are_counted_apart_and_read_in_german(env, monkeypatch)
     assert {t.context for t in db.query(TrialLedgerEntry).all()} == {f"backtest_member:{member.id}"}
     assert _client(db, owner).post("/api/quant/backtest/run", json=body).status_code == 200
     assert db.query(TrialLedgerEntry).filter(TrialLedgerEntry.context == "backtest").count() == 1
+
+
+def test_quant_lab_book_views_show_only_the_callers_data(env):
+    db, owner = env
+    member = family.create_family_user(db, "mama", "long-enough-pw")
+    mine, theirs = _client(db, member), _client(db, owner)
+    body = {"name": "owner idea", "universe": ["EUNL.DE"], "strategy_type": "momentum"}
+    made = theirs.post("/api/quant/experiments", json=body)
+    assert made.status_code == 200, made.text
+    assert mine.get("/api/quant/experiments").json() == []
+    assert mine.post(f"/api/quant/experiments/{made.json()['id']}/run").status_code == 404
+    assert mine.get(f"/api/quant/experiments/{made.json()['id']}/runs").status_code == 404
+    for path in (
+        "portfolio/summary", "portfolio/real/holdings", "portfolio/real/performance", "portfolio/real/summary",
+        "portfolio/real/risk", "factors/attribution", "factors/dashboard", "factors/rotation", "runs/recent", "graveyard",
+    ):
+        assert mine.get(f"/api/quant/{path}").status_code == 200, path
+    assert mine.get("/api/attribution/runs").status_code == 200
+    for path in ("factors/pooled-ml", "research/summary", "research/llm-propose", "goals/rebalance"):
+        assert mine.get(f"/api/quant/{path}").status_code == 403, path
+    assert mine.post("/api/data/backfill/holdings/async").status_code == 403

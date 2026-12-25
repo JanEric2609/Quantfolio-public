@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type RealRebalanceResponse } from "../../../lib/api";
 
 /** Band rebalance toward a covariance-only target (``erc`` by default). */
-export function useRealRebalance(target = "erc", lookbackDays = 365) {
+export function useRealRebalance(target = "erc", lookbackDays = 365, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["quant", "portfolio", "real", "rebalance", target, lookbackDays],
     queryFn: () =>
       api<RealRebalanceResponse>(
