@@ -30,6 +30,7 @@ from app.foundation.quant_metrics import (
     dsr_hurdle_curve,
     effective_n_trials,
     n_trials_by_family,
+    not_a_member_trial,
     resolve_n_trials,
 )
 from app.lab.alphacrafter import search_stopped
@@ -58,9 +59,10 @@ def n_trials_summary(
     number of independent tests) and ``hurdle_curve`` the annualised Sharpe
     a strategy with five years of daily returns must beat at each N.
     """
-    raw_count = db.query(func.count(TrialLedgerEntry.id)).scalar() or 0
+    raw_count = db.query(func.count(TrialLedgerEntry.id)).filter(not_a_member_trial()).scalar() or 0
     context_rows = (
         db.query(TrialLedgerEntry.context, func.count(TrialLedgerEntry.id))
+        .filter(not_a_member_trial())
         .group_by(TrialLedgerEntry.context)
         .all()
     )
@@ -115,7 +117,7 @@ def trial_ledger_entries(
     user: User = Depends(current_user),
 ) -> list[dict[str, Any]]:
     """Most recent trial-ledger rows, optionally filtered to one ``context``."""
-    query = db.query(TrialLedgerEntry)
+    query = db.query(TrialLedgerEntry).filter(not_a_member_trial())
     if context:
         query = query.filter(TrialLedgerEntry.context == context)
     rows = query.order_by(TrialLedgerEntry.created_at.desc()).limit(max(1, min(limit, 500))).all()

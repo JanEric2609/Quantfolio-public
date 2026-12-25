@@ -14,6 +14,7 @@ from app.foundation.core.db import get_db
 from app.foundation.family import FAMILY_ROLE, get_preferences
 from app.foundation.lang import current_lang, use_lang
 from app.foundation.models.entities import BacktestResult, User
+from app.foundation.quant_metrics import MEMBER_TRIAL_PREFIX
 from app.lab.quant_lab import run_strategy_backtest, strategy_catalog
 
 router = APIRouter(tags=["quant-backtest"])
@@ -56,7 +57,7 @@ def backtest_run(
     """Run the rule, record it as a trial and return the three lines with DSR, PBO and a verdict."""
     # A member's runs are a search of their own: they never raise the bar for the owner's evidence.
     member = user.role == FAMILY_ROLE
-    own: dict[str, Any] = {"trial_context": f"backtest_member:{user.id}"} if member else {}
+    own: dict[str, Any] = {"trial_context": f"{MEMBER_TRIAL_PREFIX}{user.id}"} if member else {}
     try:
         # A write is composed in English; a member reads it in their own language.
         with use_lang(get_preferences(db, user)["language"] if member else current_lang()):

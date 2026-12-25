@@ -25,6 +25,7 @@ from typing import Any, Literal
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from app.foundation.family import FAMILY_ROLE
 from app.foundation.lang import day, num, tr, use_lang
 from app.foundation.models.entities import (
     ApiKey,
@@ -539,7 +540,15 @@ def _dkb_items(db: Session, now: datetime, items: list[AttentionItem]) -> None:
             _page("banking", "dkb"), tr("Connect", "Verbinden"),
         ))
         return
-    last = db.query(DkbSyncLog).order_by(DkbSyncLog.created_at.desc()).first()
+    # The owner's own updates only: a family member's failed update is theirs, and their
+    # successful one must not hide that the owner's bank has not synced.
+    last = (
+        db.query(DkbSyncLog)
+        .join(User, DkbSyncLog.user_id == User.id)
+        .filter(User.role != FAMILY_ROLE)
+        .order_by(DkbSyncLog.created_at.desc())
+        .first()
+    )
     if last is None:
         return
     created = last.created_at if last.created_at.tzinfo else last.created_at.replace(tzinfo=UTC)
@@ -891,18 +900,27 @@ def _price_items(db: Session, now: datetime, items: list[AttentionItem]) -> None
     """Stale closes for the benchmark and every held instrument."""
     from app.foundation.live_positions import combined_positions, manual_holdings_filter
     from app.foundation.market import history
-    from app.foundation.models.entities import Holding, User
+    from app.foundation.models.entities import Holding, Portfolio
 
-    tickers = {PRICE_BENCHMARK}
-    for (user_id,) in db.query(User.id).all():
-        try:
-            tickers.update(p.ticker for p in combined_positions(db, user_id, include_unreconciled=True) if p.ticker)
-        except Exception:
-            logger.warning("Holdings unavailable for the price check", exc_info=True)
-    # Holdings entered by hand are not broker positions; their prices go stale the same way.
-    tickers.update(t for (t,) in db.query(Holding.ticker).filter(manual_holdings_filter()).distinct() if t)
+    def held(member: bool) -> set[str]:
+        role = User.role == FAMILY_ROLE if member else User.role != FAMILY_ROLE
+        found: set[str] = set()
+        for (user_id,) in db.query(User.id).filter(role).all():
+            try:
+                found.update(p.ticker for p in combined_positions(db, user_id, include_unreconciled=True) if p.ticker)
+            except Exception:
+                logger.warning("Holdings unavailable for the price check", exc_info=True)
+        # Holdings entered by hand are not broker positions; their prices go stale the same way.
+        typed = db.query(Holding.ticker).join(Portfolio).join(User, Portfolio.user_id == User.id)
+        found.update(t for (t,) in typed.filter(role, manual_holdings_filter()).distinct() if t)
+        return found
+
+    own = held(member=False) | {PRICE_BENCHMARK}
+    # Family members' series are watched too, but what they hold is not the owner's to read: counted, never named.
+    tickers = own | held(member=True)
     production = _is_postgres(db)
     stale: list[str] = []
+    unnamed = 0
     for ticker in sorted(tickers):
         try:
             rows = history(db, ticker, days=30, allow_live=False)
@@ -912,15 +930,26 @@ def _price_items(db: Session, now: datetime, items: list[AttentionItem]) -> None
         if last is None:
             # A dev or test database simply has no prices; production must.
             if production:
-                stale.append(tr(f"{ticker} (none in 30 days)", f"{ticker} (keiner in 30 Tagen)"))
+                line = tr(f"{ticker} (none in 30 days)", f"{ticker} (keiner in 30 Tagen)")
+            else:
+                continue
         elif _business_days_between(last, now.date()) > PRICE_STALE_BUSINESS_DAYS:
-            stale.append(tr(f"{ticker} (last {last.isoformat()})", f"{ticker} (zuletzt {day(last)})"))
+            line = tr(f"{ticker} (last {last.isoformat()})", f"{ticker} (zuletzt {day(last)})")
+        else:
+            continue
+        if ticker in own:
+            stale.append(line)
+        else:
+            unnamed += 1
+    if unnamed:
+        stale.append(tr(f"{unnamed} held only by family accounts", f"{unnamed} nur in Familienkonten"))
     if stale:
+        count = len(stale) + max(unnamed - 1, 0)
         benchmark_stale = any(s.startswith(PRICE_BENCHMARK + " ") for s in stale)
         items.append(AttentionItem(
             "prices-stale", "error" if benchmark_stale else "warning",
-            tr(f"{len(stale)} price series {'are' if len(stale) > 1 else 'is'} out of date",
-               f"{len(stale)} Kursreihe{'n' if len(stale) > 1 else ''} veraltet"),
+            tr(f"{count} price series {'are' if count > 1 else 'is'} out of date",
+               f"{count} Kursreihe{'n' if count > 1 else ''} veraltet"),
             ", ".join(stale[:12]) + (" …" if len(stale) > 12 else "")
             + tr(". Values, the plan and the benchmark comparison use these closes.",
                  ". Werte, Plan und Vergleichsindex nutzen diese Schlusskurse."),
