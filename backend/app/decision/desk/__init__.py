@@ -15,7 +15,7 @@ from .ledger import append_event, verify_chain
 from .limits import LIMITS
 from .newswire import start_stream_thread as start_news_stream
 from .prereg import PREREG_HASH, register as register_desk
-from .scoring import scorecard
+from .scoring import closed_returns, scorecard
 from .service import is_halted, halt_info, set_halt, health, owner_close, propose
 from .telegram import register_desk_telegram
 
@@ -24,5 +24,5 @@ __all__ = [
     "list_positions", "intraday_view", "journal_action",
     "submit_idea", "take_proposal", "LIMITS", "PREREG_HASH", "append_event", "halt_info", "health", "is_halted", "owner_close", "propose",
     "register_desk", "register_desk_monitor_job", "signals_overview", "register_desk_reconcile_job", "set_weekly_brief_hook", "register_desk_telegram",
-    "register_news_wire_job", "scorecard", "set_halt", "start_news_stream", "verify_chain",
+    "register_news_wire_job", "closed_returns", "scorecard", "set_halt", "start_news_stream", "verify_chain",
 ]

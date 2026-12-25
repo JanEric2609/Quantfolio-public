@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import statistics
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import numpy as np
@@ -154,6 +154,22 @@ def _trade(p: DeskPosition) -> Trade | None:
         move=None if p.underlying_move is None else float(p.underlying_move), cost=cost,
         would_take_live=bool(p.would_take_live), liquid=bool(p.liquid),
     )
+
+
+def closed_returns(db: Session) -> dict[str, list[tuple[str, date, float, str]]]:
+    """Per cell, every closed paper trade as ``(id, entry day, (net - drift) / notional, prereg hash)``, oldest exit first.
+
+    The funded ledger (roadmap L-E2) reads this; it changes no scorecard.
+    """
+    out: dict[str, list[tuple[str, date, float, str]]] = {}
+    rows = (db.query(DeskPosition).filter(DeskPosition.mode == "paper", DeskPosition.status == "closed")
+            .order_by(DeskPosition.exit_at, DeskPosition.id).all())
+    for p in rows:
+        t = _trade(p)
+        if p.signal == "external" or t is None or p.entry_at is None or t.notional <= 0:
+            continue
+        out.setdefault(p.cell, []).append((p.id, p.entry_at.date(), (t.net - t.drift) / t.notional, p.prereg_hash or ""))
+    return out
 
 
 def scorecard(db: Session) -> dict[str, Any]:

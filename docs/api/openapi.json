@@ -19348,7 +19348,7 @@
     },
     "/api/algo/pooled-evidence": {
       "get": {
-        "description": "One e-BH over the forward-lab signals and the ladder candidates, plus the shrinkage view (A6).\n\nRead-only; the page is `/algo`. Nothing here gates money.",
+        "description": "One e-BH over the forward-lab signals and the ladder candidates, plus the shrinkage view (A6).\n\nRead-only; the page is `/algo`. Nothing here gates money. ``funded`` is the funded promotion ledger (L-E2).",
         "operationId": "pooled_evidence_api_algo_pooled_evidence_get",
         "responses": {
           "200": {

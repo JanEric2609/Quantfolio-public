@@ -4824,6 +4824,10 @@ export interface PooledEvidence {
   alpha: number; k: number; rejected: number; note: string;
   rows: { key: string; family: string; name: string; e_value: number; rank: number; needed: number; rejected: boolean }[];
   shrinkage: { k: number; grand_mean: number; factor: number; rows: { name: string; raw_daily: number; shrunk_daily: number }[] } | null;
+  funded?: {
+    alpha: number; born: string; spent: number;
+    rows: { key: string; family: string; born: string; observations: number; evidence: number; needed: number; passed: boolean; clipped_fraction: number }[];
+  };
 }
 export const getPooledEvidence = () => api<PooledEvidence>("/api/algo/pooled-evidence");
 export const getSignals = () => api<SignalsDto>("/api/desk/signals");
