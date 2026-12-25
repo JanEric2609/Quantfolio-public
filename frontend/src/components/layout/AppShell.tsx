@@ -6,6 +6,7 @@ import { Sidebar, SidebarBody } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { BottomNav } from "./BottomNav";
 import { OfflineBanner } from "./OfflineBanner";
+import { UpdateOverlay } from "../updater/UpdateOverlay";
 import { useRouteMeta } from "./useRouteMeta";
 import { CommandPalette } from "../composed/CommandPalette";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
@@ -53,7 +54,7 @@ export function AppShell() {
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   useGlobalHotkeys(() => setSearchOpen(true));
 
-  const { isLoading, isError } = useQuery({
+  const { isLoading, isError, data: me } = useQuery({
     queryKey: ["me"],
     queryFn: () => api<AuthMeResponse>("/api/auth/me"),
     retry: false,
@@ -84,7 +85,9 @@ export function AppShell() {
     );
   }
 
-  if (isError) {
+  // A failed re-check keeps the page: the API restarts during an update. An expired
+  // session still goes to the login page through api()'s 401 handling.
+  if (isError && !me) {
     return <Navigate to="/login" replace />;
   }
 
@@ -130,6 +133,7 @@ export function AppShell() {
         </SheetContent>
       </Sheet>
       <CommandPalette />
+      {role.data?.role === "admin" ? <UpdateOverlay /> : null}
     </div>
   );
 }

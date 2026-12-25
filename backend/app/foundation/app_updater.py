@@ -25,6 +25,7 @@ MODES: dict[str, str] = {
 }
 STALE_RUNNING = timedelta(minutes=60)
 STALE_REQUEST = timedelta(minutes=10)
+STALE_PROGRESS = timedelta(minutes=30)
 _ID = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -48,16 +49,32 @@ def _read(path: Path) -> dict[str, Any] | None:
 
 def _parse(ts: Any) -> datetime | None:
     try:
-        return datetime.fromisoformat(str(ts))
+        parsed = datetime.fromisoformat(str(ts))
     except ValueError:
         return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _progress(base: Path, status: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The step ``quantfolio-update`` is in (``update-stack.sh`` pushes it). Old runs are dropped."""
+    data = _read(base / "progress.json")
+    if not data or data.get("state") not in ("running", "ok", "failed"):
+        return None
+    updated = _parse(data.get("updated_at"))
+    if not updated or _now() - updated > STALE_PROGRESS:
+        return None
+    if status and status.get("state") == "running":
+        started = _parse(status.get("started_at"))
+        if started and updated < started:
+            return None
+    return data
 
 
 def current_state() -> dict[str, Any]:
     """What the screen shows: configured?, pending request, last status."""
     base = updater_dir()
     if not (base / "inbox").is_dir():
-        return {"configured": False, "state": "not_installed", "busy": False, "status": None, "pending": None}
+        return {"configured": False, "state": "not_installed", "busy": False, "status": None, "pending": None, "progress": None}
     pending = _read(base / "inbox" / "request.json")
     status = _read(base / "status.json")
     state = "idle"
@@ -72,7 +89,14 @@ def current_state() -> dict[str, Any]:
             state, busy = "running", True
     elif status and not busy:
         state = str(status.get("state", "idle"))
-    return {"configured": True, "state": state, "busy": busy, "status": status, "pending": pending}
+    progress = _progress(base, status)
+    if progress and progress["state"] == "running" and not busy:
+        # A run started on the host console; a status written after the last step means it is over.
+        ended = _parse(status.get("finished_at")) if status else None
+        updated = _parse(progress.get("updated_at"))
+        if not ended or (updated and updated > ended):
+            state, busy = "running", True
+    return {"configured": True, "state": state, "busy": busy, "status": status, "pending": pending, "progress": progress}
 
 
 class UpdaterBusy(Exception):

@@ -1,24 +1,10 @@
 import { useTx } from "../../../lib/pageText";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../../lib/api";
 import { Button } from "../../../components/ui/button";
-
-type Mode = "check" | "update" | "update_llm";
-interface UpdaterStatus {
-  state: string;
-  message?: string;
-  mode?: string;
-  finished_at?: string | null;
-  log_tail?: string;
-}
-interface UpdaterState {
-  configured: boolean;
-  state: string;
-  busy: boolean;
-  status: UpdaterStatus | null;
-}
+import { UPDATER_KEY, useUpdater, type Mode, type UpdaterState } from "../../../lib/updateRun";
 
 const WORDS: Record<string, string> = {
   not_installed: "Host updater not installed",
@@ -34,21 +20,16 @@ export function UpdaterPanel() {
   const tx = useTx();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<Mode | null>(null);
-  const q = useQuery({
-    queryKey: ["updater"],
-    queryFn: () => api<UpdaterState>("/api/admin/updater"),
-    refetchInterval: (query) => (query.state.data?.busy ? 4000 : 60000),
-    retry: false,
-  });
+  const q = useUpdater();
   const run = useMutation({
     mutationFn: (mode: Mode) => api<UpdaterState>("/api/admin/updater/run", { method: "POST", body: JSON.stringify({ mode }) }),
     onSuccess: (data) => {
-      queryClient.setQueryData(["updater"], data);
+      queryClient.setQueryData(UPDATER_KEY, data);
       toast.success(tx("Request sent to the host"));
     },
     onError: (e: Error) => toast.error(e.message),
   });
-  if (q.isError || !q.data) return null;
+  if (!q.data) return null;
   const s = q.data;
   const start = (mode: Mode) => {
     if (mode === "check") return run.mutate(mode);

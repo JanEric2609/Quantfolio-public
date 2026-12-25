@@ -100,3 +100,27 @@ def test_state_reads_status_and_stale_running(monkeypatch, tmp_path):
 
     with pytest.raises(ValueError):
         app_updater.request_run("bogus", "u")
+
+
+def test_progress_is_reported_and_stale_or_old_runs_are_dropped(monkeypatch, tmp_path):
+    monkeypatch.setenv("QUANTFOLIO_UPDATER_DIR", str(tmp_path))
+    (tmp_path / "inbox").mkdir()
+    now = datetime.now(UTC)
+
+    def write(name, **data):
+        (tmp_path / name).write_text(json.dumps(data))
+
+    # A console run (no request, no running status) still shows as busy with its step.
+    write("progress.json", state="running", step="web_build", updated_at=now.isoformat())
+    state = app_updater.current_state()
+    assert state["busy"] is True and state["progress"]["step"] == "web_build"
+    # A status finished after the last step wins.
+    write("status.json", state="failed", finished_at=(now + timedelta(seconds=5)).isoformat())
+    assert app_updater.current_state()["busy"] is False
+    # Progress left over from an earlier run is not the current one.
+    write("status.json", state="running", started_at=(now + timedelta(seconds=5)).isoformat())
+    assert app_updater.current_state()["progress"] is None
+    (tmp_path / "status.json").unlink()
+    write("progress.json", state="running", step="code", updated_at=(now - timedelta(hours=1)).isoformat())
+    assert app_updater.current_state()["progress"] is None
+    assert app_updater.current_state()["busy"] is False
