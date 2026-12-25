@@ -8,6 +8,8 @@ export const SECTION_LABELS: { id: string; label: TextKey; help: TextKey }[] = [
   { id: "performance", label: "secPerformance", help: "secPerformanceHelp" },
   { id: "activity", label: "secActivity", help: "secActivityHelp" },
   { id: "tax", label: "secTax", help: "secTaxHelp" },
+  { id: "news", label: "secNews", help: "secNewsHelp" },
+  { id: "ideas", label: "secIdeas", help: "secIdeasHelp" },
   { id: "watchlist", label: "secWatchlist", help: "secWatchlistHelp" },
   { id: "risk", label: "secRisk", help: "secRiskHelp" },
   { id: "goal", label: "secGoal", help: "secGoalHelp" },

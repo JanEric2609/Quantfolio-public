@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.foundation import auth as auth_service, family, family_tax, invites, retirement
+from app.foundation import auth as auth_service, family, family_reading, family_tax, invites, retirement
 from app.foundation.auth import current_user, require_admin
 from app.foundation.core.db import get_db
 from app.foundation.core.security import limiter
@@ -178,6 +178,35 @@ def my_tax_estimate(
 ) -> dict[str, Any]:
     """This year's tax on the caller's own fund income. Reads no tax settings: those are the owner's."""
     return family_tax.estimate(db, user.id, couple=couple, church_pct=int(church))
+
+
+class NewsLine(BaseModel):
+    title: str
+    url: str | None
+    source: str
+    ticker: str | None
+    published_at: str | None
+
+
+class IdeaLine(BaseModel):
+    symbol: str
+    name: str | None
+
+
+class IdeasOut(BaseModel):
+    as_of: str | None
+    items: list[IdeaLine]
+
+
+@router.get("/me/news", response_model=list[NewsLine])
+def my_news(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    return family_reading.news(db, user.id)
+
+
+@router.get("/me/ideas", response_model=IdeasOut)
+def my_ideas(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The names on the owner's latest shortlist, nothing else about it."""
+    return family_reading.ideas(db)
 
 
 @router.get(

@@ -2,7 +2,7 @@ import { useAccountLanguage } from "../../lib/useAccountLanguage";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CircleHelp, Eye, FlaskConical, LineChart, Menu, Receipt, ShieldAlert, ArrowLeftRight, Landmark, Target, TrendingUp, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
+import { BookOpen, CircleHelp, Eye, FlaskConical, LineChart, Menu, Receipt, ShieldAlert, ArrowLeftRight, Landmark, Lightbulb, Newspaper, Target, TrendingUp, Home, Coins, LogOut, Settings, Wallet } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../../components/ui/sheet";
 import { api } from "../../lib/api";
 import { clearApiCache } from "../../lib/pwa";
@@ -20,6 +20,8 @@ const NAV: { id: string; to: string; key: TextKey; icon: typeof Home }[] = [
   { id: "performance", to: "/family/performance", key: "navPerformance", icon: TrendingUp },
   { id: "activity", to: "/family/activity", key: "navActivity", icon: ArrowLeftRight },
   { id: "tax", to: "/family/tax", key: "navTax", icon: Landmark },
+  { id: "news", to: "/family/news", key: "navNews", icon: Newspaper },
+  { id: "ideas", to: "/family/ideas", key: "navIdeas", icon: Lightbulb },
   { id: "watchlist", to: "/family/watchlist", key: "navWatchlist", icon: Eye },
   { id: "risk", to: "/family/risk", key: "navRisk", icon: ShieldAlert },
   { id: "goal", to: "/family/goal", key: "navGoal", icon: Target },

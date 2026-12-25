@@ -505,3 +505,33 @@ def test_tax_estimate_uses_only_the_callers_data_and_choices(env):
     assert c.get("/api/me/tax-estimate?couple=true&church=9").json()["allowance_eur"] == 2000
     assert c.get("/api/tax/overview?year=2026").status_code == 403
     assert c.get("/api/tax/settings").status_code == 403
+
+
+def test_news_and_ideas_give_away_nothing_of_the_owner(env):
+    from datetime import UTC, datetime
+
+    from app.foundation.models.entities import DiscoverCandidate, DiscoverRun, Holding, NewsItem, Portfolio
+
+    db, owner = env
+    member = family.create_family_user(db, "oma", "long-enough-pw")
+    mine = Portfolio(user_id=member.id, name="P")
+    db.add(mine)
+    db.flush()
+    db.add(Holding(portfolio_id=mine.id, ticker="MINE", name="Mine", quantity=1, asset_type="stock"))
+    now = datetime.now(UTC)
+    for i, (ticker, url) in enumerate([("MINE", "https://a.example/1"), ("OWNERS", "https://a.example/2"), (None, "http://a.example/3")]):
+        db.add(NewsItem(title=f"news {ticker}", url=url, source="rss", ticker=ticker, published_at=now))
+    db.add(NewsItem(title="from the owner's feed", url="https://a.example/4", source="rss", feed_ticker="OWNERS", published_at=now))
+    run = DiscoverRun(user_id=owner.id, status="completed", params_json='{"focus": "owner secret"}', completed_at=now)
+    db.add(run)
+    db.flush()
+    db.add(DiscoverCandidate(run_id=run.id, symbol="PICK", name="Pick AG", source="s", status="shortlisted", scores_json='{"x": 1}'))
+    db.add(DiscoverCandidate(run_id=run.id, symbol="NOPE", source="s", status="rejected"))
+    db.commit()
+    c = _client(db, member)
+    news = c.get("/api/me/news").json()
+    assert {n["ticker"] for n in news} == {"MINE", None}
+    assert [n["url"] for n in news if n["ticker"] is None] == [None]
+    assert c.get("/api/me/ideas").json()["items"] == [{"symbol": "PICK", "name": "Pick AG"}]
+    assert c.get("/api/news").status_code == 403
+    assert c.get("/api/discover/runs").status_code == 403
