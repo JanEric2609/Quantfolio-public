@@ -142,6 +142,7 @@ export const TEXT: Record<string, string> = {
   "Description": "Beschreibung",
   "Amount": "Betrag",
   "Price": "Kurs",
+  "Date": "Datum",
   "Ticker or ISIN filter": "Filter nach Kürzel oder ISIN",
   "Account or source filter": "Filter nach Konto oder Quelle",
   "Activity from date": "Aktivitäten ab Datum",
