@@ -86,12 +86,27 @@ body {
 /* iOS Safari zooms the whole page when a focused field renders under 16 px and
    never zooms back. Fields use `text-sm` (14 px) from `sm` up; on a phone they are
    forced to 16 px. Unlayered on purpose, so it also beats `text-sm`/`text-xs` on the
-   native selects and inputs that do not go through ui/input. */
-@media (max-width: 639.98px) {
+   native selects and inputs that do not go through ui/input. An iPad is wider than
+   that but zooms the same way, so a touch screen gets it too. */
+@media (max-width: 639.98px), (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/* A finger needs 44 px. The compact sizes from `sm` up are meant for a mouse, so a
+   touch screen of any width (an iPad) gets the tall ones back. Unlayered to beat them. */
+@media (pointer: coarse) {
+  .ui-button,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select {
+    min-height: 44px;
+  }
+  /* Icon buttons are 36 px wide from `sm` up. */
+  .ui-button {
+    min-width: 44px;
   }
 }
 

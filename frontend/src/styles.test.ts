@@ -19,6 +19,14 @@ describe("global styles", () => {
   });
 });
 
+describe("touch screens wider than a phone (iPad)", () => {
+  it("get 16 px fields and 44 px controls", () => {
+    const css = read("./styles.css");
+    expect(css).toMatch(/max-width:\s*639\.98px\),\s*\(pointer:\s*coarse\)[\s\S]*?font-size:\s*16px/);
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[\s\S]*?\.ui-button[\s\S]*?min-height:\s*44px/);
+  });
+});
+
 describe("tailwind theme", () => {
   it("has no `base` colour alias: it turns `text-base` into a colour instead of a font size", () => {
     const config = read("../tailwind.config.js").replace(/\/\/.*$/gm, "");
