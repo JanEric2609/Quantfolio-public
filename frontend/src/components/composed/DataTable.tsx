@@ -124,9 +124,9 @@ export function DataTable<T>({
         {enableFilter && (
           <Input placeholder={tx("Filter rows…")} value={filter} onChange={(e) => setFilter(e.target.value)} className="w-full sm:max-w-xs" />
         )}
-        <div className="flex items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {rightSlot}
-          {csvFilename && <Button variant="outline" size="sm" onClick={handleExport}>{tx("Export CSV")}</Button>}
+          {csvFilename && <Button variant="outline" size="sm" className="shrink-0" onClick={handleExport}>{tx("Export CSV")}</Button>}
         </div>
       </div>
       {cardMode && sortableColumns.length > 0 && (

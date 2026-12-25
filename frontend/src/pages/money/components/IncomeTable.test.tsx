@@ -19,7 +19,8 @@ describe("IncomeTable", () => {
   it("renders income source rows", () => {
     render(<IncomeTable data={rows} />);
     expect(screen.getByText("BAföG")).toBeInTheDocument();
-    expect(screen.getByText("monthly")).toBeInTheDocument();
+    // The column "Monthly" and the row's own rhythm.
+    expect(screen.getAllByText("Monthly")).toHaveLength(2);
   });
 
   it("shows an empty state with no rows", () => {

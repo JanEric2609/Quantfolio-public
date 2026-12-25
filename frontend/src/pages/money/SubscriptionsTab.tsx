@@ -1,3 +1,4 @@
+import { useCategoryName, useCodeName } from "../../lib/categoryName";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
@@ -22,6 +23,8 @@ interface SubscriptionSuggestion {
 
 export function SubscriptionsTab() {
   const tx = useTx();
+  const codeName = useCodeName();
+  const catName = useCategoryName();
   const queryClient = useQueryClient();
   const [suggestion, setSuggestion] = useState<Partial<SubscriptionFormData>>();
   const [addOpen, setAddOpen] = useState(false);
@@ -42,8 +45,8 @@ export function SubscriptionsTab() {
   return <div className="space-y-6">
     {suggestions.data?.length ? <Card><CardContent className="pt-6"><h3 className="mb-3 text-sm font-medium text-text-secondary">{tx("Suggestions")}</h3><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{suggestions.data.map((item, i) =>
       <button key={`${item.source}-${item.name}-${i}`} type="button" className="rounded-md border border-border bg-surface-2 p-3 text-left text-sm transition-colors hover:bg-surface-3" onClick={() => { setSuggestion({ ...item, currency: item.currency as SubscriptionFormData["currency"], billing_cycle: item.billing_cycle as SubscriptionFormData["billing_cycle"] }); setAddOpen(true); }}>
-        <span className="block font-medium">{item.name}</span><span className="mt-1 block text-xs text-text-muted">{formatCurrency(item.amount, { currency: item.currency })} / {item.billing_cycle} / {item.source}</span><Badge variant="secondary" className="mt-1 text-xs">{item.occurrences}x</Badge>
+        <span className="block font-medium">{item.name}</span><span className="mt-1 block text-xs text-text-muted">{formatCurrency(item.amount, { currency: item.currency })} / {codeName(item.billing_cycle)} / {codeName(item.source)}</span><Badge variant="secondary" className="mt-1 text-xs">{item.occurrences}x</Badge>
       </button>)}</div></CardContent></Card> : null}
-    <SubscriptionTable data={subscriptions.data ?? []} categories={Object.fromEntries((categories.data ?? []).map((c) => [c.id, c.name]))} onMarkPaid={(id) => pay.mutate(id)} onToggleActive={(row) => toggle.mutate(row)} onDelete={(id) => remove.mutate(id)} loading={subscriptions.isLoading} rightSlot={<AddSubscriptionDialog categories={categories.data ?? []} onSave={(data) => create.mutate(data)} pending={create.isPending} open={addOpen} onOpenChange={setAddOpen} initialValues={suggestion} />} />
+    <SubscriptionTable data={subscriptions.data ?? []} categories={Object.fromEntries((categories.data ?? []).map((c) => [c.id, catName(c.name)]))} onMarkPaid={(id) => pay.mutate(id)} onToggleActive={(row) => toggle.mutate(row)} onDelete={(id) => remove.mutate(id)} loading={subscriptions.isLoading} rightSlot={<AddSubscriptionDialog categories={(categories.data ?? []).map((c) => ({ ...c, name: catName(c.name) }))} onSave={(data) => create.mutate(data)} pending={create.isPending} open={addOpen} onOpenChange={setAddOpen} initialValues={suggestion} />} />
   </div>;
 }

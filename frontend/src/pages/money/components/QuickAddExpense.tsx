@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ interface Category extends CategoryChipItem {
 
 export function QuickAddExpense() {
   const tx = useTx();
+  const catName = useCategoryName();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [raw, setRaw] = useState("");
@@ -83,7 +85,7 @@ export function QuickAddExpense() {
       return;
     }
     const category = expenseCategories.find((c) => c.id === categoryId);
-    createExpense.mutate({ amount, description: category?.name ?? tx("Expense"), category_id: categoryId });
+    createExpense.mutate({ amount, description: category ? catName(category.name) : tx("Expense"), category_id: categoryId });
   };
 
   const handleFavorite = (favorite: FavoriteExpense) => {

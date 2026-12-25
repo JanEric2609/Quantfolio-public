@@ -66,6 +66,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/budget", tags=["budget"])
 
 
+def _require_own_category(db: Session, user: User, category_id: str | None) -> None:
+    """A category id from the request must be the caller's own: another account's id names nothing here."""
+    if not category_id:
+        return
+    category = db.get(Category, category_id)
+    if category is None or category.user_id != user.id:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+
 @router.get("/expenses", response_model=list[ExpenseOut])
 def list_expenses(db: Session = Depends(get_db), user: User = Depends(current_user)) -> list[dict[str, Any]]:
     rows = db.query(Expense).filter(Expense.user_id == user.id).order_by(Expense.date.desc()).all()
@@ -93,6 +102,7 @@ def list_expenses(db: Session = Depends(get_db), user: User = Depends(current_us
 def create_expense(payload: ExpenseIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
     values = payload.model_dump()
     values["category_id"] = values["category_id"] or None
+    _require_own_category(db, user, values["category_id"])
     expense = Expense(user_id=user.id, **values)
     db.add(expense)
     db.commit()
@@ -117,6 +127,7 @@ def update_expense(
         raise HTTPException(status_code=404, detail="Expense not found")
     values = payload.model_dump()
     values["category_id"] = values["category_id"] or None
+    _require_own_category(db, user, values["category_id"])
     for key, value in values.items():
         setattr(expense, key, value)
     db.commit()
@@ -158,6 +169,7 @@ def subscriptions(db: Session = Depends(get_db), user: User = Depends(current_us
 def create_subscription(payload: SubscriptionIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> Subscription:
     values = payload.model_dump()
     values["category_id"] = values["category_id"] or None
+    _require_own_category(db, user, values["category_id"])
     row = Subscription(user_id=user.id, **values)
     db.add(row)
     db.commit()
@@ -177,6 +189,7 @@ def update_subscription(
         raise HTTPException(status_code=404, detail="Subscription not found")
     values = payload.model_dump()
     values["category_id"] = values["category_id"] or None
+    _require_own_category(db, user, values["category_id"])
     for key, value in values.items():
         setattr(row, key, value)
     db.commit()
@@ -420,6 +433,7 @@ def list_rules(db: Session = Depends(get_db), user: User = Depends(current_user)
 @router.post("/rules", response_model=ExpenseRuleOut)
 @safe_endpoint
 def create_rule(payload: ExpenseRuleIn, db: Session = Depends(get_db), user: User = Depends(current_user)) -> dict[str, Any]:
+    _require_own_category(db, user, payload.category_id)
     rule = ExpenseRule(
         user_id=user.id,
         pattern=payload.pattern,

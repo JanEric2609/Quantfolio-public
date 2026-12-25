@@ -29,11 +29,12 @@ LEVELS = ("beginner", "informed", "expert")
 BROKERS = ("dkb", "other")
 
 #: Sections a family user can switch on or off, in display order. ``overview`` is always on.
-SECTIONS = ("overview", "holdings", "dividends", "watchlist", "risk", "goal", "analysis", "learn")
-DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "risk", "analysis", "learn")
+SECTIONS = ("overview", "holdings", "dividends", "spending", "watchlist", "risk", "goal", "analysis", "learn")
+DEFAULT_SECTIONS = ("overview", "holdings", "dividends", "spending", "risk", "analysis", "learn")
 
 #: (method set, path regex) pairs a family account may call. Everything else is a 403.
 _P = r"^/api/portfolio"
+_B = r"^/api/budget"
 FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(pattern))
     for methods, pattern in (
@@ -65,6 +66,15 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (("GET",), _P + r"/(xray|stress|stress/replay|stress/tail|stress/factors)$"),
         # Own target mix: both handlers filter on the caller's user_id.
         (("GET", "PUT"), _P + r"/target-allocation$"),
+        # Spending (the budget pages): every handler reads and writes the caller's own rows.
+        (("GET", "POST"), _B + r"/(expenses|subscriptions|income-sources|invoices|categories|rules)$"),
+        (("PUT", "DELETE"), _B + r"/(expenses|subscriptions|income-sources|invoices|categories)/[^/]+$"),
+        (("DELETE",), _B + r"/rules/[^/]+$"),
+        (("GET",), _B + r"/(summary|subscriptions/suggestions|envelopes|envelopes/history|buffer|reports/sankey|review)$"),
+        (("PUT",), _B + r"/envelopes/[^/]+$"),
+        (("POST",), _B + r"/(envelopes/cover|categorize/run)$"),
+        (("POST",), _B + r"/subscriptions/[^/]+/mark-paid$"),
+        (("POST",), _B + r"/invoices/[^/]+/(mark-paid|mark-unpaid)$"),
         # Analysis section: each handler computes from the caller's own positions
         # (user_id is passed down). Nothing that reads the owner's plan or books.
         (("GET",), r"^/api/quant/portfolio/(risk|projection|optimization|allocator)$"),

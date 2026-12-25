@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { categoryIcon } from "./categoryIcons";
 import { useTx } from "../../../lib/pageText";
 
@@ -14,6 +15,7 @@ export function CategoryChips({ categories, disabled, onSelect }: {
   onSelect: (categoryId: string) => void;
 }) {
   const tx = useTx();
+  const catName = useCategoryName();
   return (
     <div className="grid grid-cols-3 gap-2" role="group" aria-label={tx("Categories")}>
       {categories.map((category) => {
@@ -27,7 +29,7 @@ export function CategoryChips({ categories, disabled, onSelect }: {
             className="flex flex-col items-center gap-1 rounded-lg border border-border bg-surface-2 p-3 text-xs transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon className="h-5 w-5" style={{ color: category.color }} />
-            <span className="text-center leading-tight text-text-secondary">{category.name}</span>
+            <span className="text-center leading-tight text-text-secondary">{catName(category.name)}</span>
           </button>
         );
       })}

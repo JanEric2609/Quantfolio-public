@@ -1,3 +1,4 @@
+import { useCategoryName } from "../../../lib/categoryName";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -16,12 +17,16 @@ interface SankeyResponse {
 
 export function AnnualSankeyChart() {
   const tx = useTx();
+  const catName = useCategoryName();
   const [year, setYear] = useState(() => new Date().getFullYear());
 
   const sankey = useQuery({
     queryKey: ["budget-sankey", year],
     queryFn: () => api<SankeyResponse>(`/api/budget/reports/sankey?year=${year}`),
   });
+
+  // "Shop · Groceries" and "Other · Groceries": each part is translated on its own.
+  const nodeName = (name: string) => name.split(" · ").map(catName).join(" · ");
 
   return (
     <div className="space-y-3">
@@ -55,7 +60,7 @@ export function AnnualSankeyChart() {
       )}
       {(sankey.isLoading || (sankey.data?.links?.length ?? 0) > 0) && (
         <SankeyChart
-          links={sankey.data?.links ?? []}
+          links={(sankey.data?.links ?? []).map((l) => ({ ...l, source: nodeName(l.source), target: nodeName(l.target) }))}
           valueFormatter={(v) => formatCurrency(v)}
           loading={sankey.isLoading}
           error={sankey.error ? "Failed to load annual cash flow" : null}

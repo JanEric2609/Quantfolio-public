@@ -404,3 +404,49 @@ def test_quant_lab_book_views_show_only_the_callers_data(env):
     for path in ("factors/pooled-ml", "research/summary", "research/llm-propose", "goals/rebalance"):
         assert mine.get(f"/api/quant/{path}").status_code == 403, path
     assert mine.post("/api/data/backfill/holdings/async").status_code == 403
+
+
+def test_spending_pages_show_and_change_only_the_callers_rows(env):
+    db, owner = env
+    member = family.create_family_user(db, "mama", "long-enough-pw")
+    mine, theirs = _client(db, member), _client(db, owner)
+    cat = theirs.post("/api/budget/categories", json={"name": "Owner only", "color": "#000000", "icon": "home", "type": "expense"}).json()
+    expense = {"date": "2026-12-01", "amount": "-12.50", "description": "owner coffee", "category_id": cat["id"]}
+    spent = theirs.post("/api/budget/expenses", json=expense).json()
+    sub = theirs.post("/api/budget/subscriptions", json={"name": "owner gym", "amount": "20", "billing_cycle": "monthly", "next_due_date": "2026-12-28"}).json()
+    bill = theirs.post("/api/budget/invoices", json={"issuer": "owner bill", "amount": "80", "due_date": "2026-12-30"}).json()
+    pay = theirs.post("/api/budget/income-sources", json={"name": "owner salary", "amount": "3000", "frequency": "monthly", "next_date": "2026-12-28"}).json()
+    rule = theirs.post("/api/budget/rules", json={"pattern": "OWNERSHOP", "category_id": cat["id"]}).json()
+
+    for path in ("expenses", "subscriptions", "invoices", "income-sources", "subscriptions/suggestions"):
+        r = mine.get(f"/api/budget/{path}")
+        assert r.status_code == 200 and r.json() == [], (path, r.text)
+    assert "Owner only" not in mine.get("/api/budget/categories").text
+    assert "OWNERSHOP" not in mine.get("/api/budget/rules").text
+    for path in ("summary?year=2026&month=12", "envelopes?year=2026&month=12", "envelopes/history", "buffer",
+                 "reports/sankey?year=2026", "review?year=2026&month=12"):
+        r = mine.get(f"/api/budget/{path}")
+        assert r.status_code == 200, (path, r.text)
+        assert "owner" not in r.text.lower(), path
+    assert mine.get("/api/budget/summary?year=2026&month=12").json()["spent"] == 0
+
+    for method, path, body in (
+        ("put", f"expenses/{spent['id']}", {**expense, "category_id": None}),
+        ("delete", f"expenses/{spent['id']}", None),
+        ("delete", f"subscriptions/{sub['id']}", None),
+        ("post", f"subscriptions/{sub['id']}/mark-paid", {}),
+        ("delete", f"invoices/{bill['id']}", None),
+        ("post", f"invoices/{bill['id']}/mark-paid", {}),
+        ("delete", f"income-sources/{pay['id']}", None),
+        ("delete", f"rules/{rule['id']}", None),
+        ("delete", f"categories/{cat['id']}", None),
+        ("put", f"envelopes/{cat['id']}", {"year": 2026, "month": 12, "budgeted_amount": "5"}),
+        # Naming the owner's category in a row of one's own is refused too.
+        ("post", "expenses", expense),
+        ("post", "rules", {"pattern": "X", "category_id": cat["id"]}),
+    ):
+        kwargs = {} if body is None else {"json": body}
+        r = getattr(mine, method)(f"/api/budget/{path}", **kwargs)
+        assert r.status_code == 404, (method, path, r.status_code, r.text)
+    assert len(theirs.get("/api/budget/expenses").json()) == 1
+    assert "spending" in family.SECTIONS and "spending" in family.DEFAULT_SECTIONS
