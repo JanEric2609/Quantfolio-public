@@ -4,41 +4,17 @@ import { AppShell } from "../components/layout/AppShell";
 import { LoginPage } from "../pages/LoginPage";
 import { SetupWizard } from "../pages/SetupWizard";
 import { RouteErrorBoundary } from "../components/composed/ErrorBoundary";
+import { withStaleBuildReload } from "./staleBuild";
 
 // CSR-only app — no server-rendered HTML to hydrate.  React Router v7 warns
 // when lazy routes lack a HydrateFallback; this helper silences the warning
 // by providing a null fallback for every lazy route.
 const _NullFallback = () => null;
 
-// After a deploy, Vite's per-build content hashes mean an already-open tab
-// (or a stale service-worker precache) can reference a chunk file that no
-// longer exists on disk, so every lazy import in that tab fails with
-// "Failed to fetch dynamically imported module". The fix is a fresh
-// navigation: it re-fetches index.html, which points at the current build's
-// hashes. Guard with sessionStorage so a genuinely broken chunk doesn't
-// reload-loop forever.
-async function withChunkErrorReload<T>(loader: () => Promise<T>): Promise<T> {
-  try {
-    return await loader();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const isChunkLoadError = /dynamically imported module|Importing a module script failed/i.test(message);
-    const key = "chunk-error-reload-at";
-    const last = Number(sessionStorage.getItem(key) ?? 0);
-    if (isChunkLoadError && Date.now() - last > 10_000) {
-      sessionStorage.setItem(key, String(Date.now()));
-      window.location.reload();
-      // Reload is in flight; never resolve so the router doesn't render an error state first.
-      return new Promise<T>(() => {});
-    }
-    throw error;
-  }
-}
-
 function lazyRoute(loader: () => Promise<{ default: ComponentType }>) {
   return {
     lazy: async () => ({
-      Component: (await withChunkErrorReload(loader)).default,
+      Component: (await withStaleBuildReload(loader)).default,
       HydrateFallback: _NullFallback,
     }),
   };
@@ -46,7 +22,7 @@ function lazyRoute(loader: () => Promise<{ default: ComponentType }>) {
 function lazyNamed(loader: () => Promise<Record<string, ComponentType>>, name: string) {
   return {
     lazy: async () => ({
-      Component: (await withChunkErrorReload(loader))[name],
+      Component: (await withStaleBuildReload(loader))[name],
       HydrateFallback: _NullFallback,
     }),
   };
