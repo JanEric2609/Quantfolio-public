@@ -104,6 +104,10 @@ body {
   select {
     min-height: 44px;
   }
+  /* Icon buttons are 36 px wide from `sm` up. */
+  .ui-button {
+    min-width: 44px;
+  }
 }
 
 :focus-visible {
