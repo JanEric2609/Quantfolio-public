@@ -93,10 +93,10 @@ def compute_regime_snapshot(db=None) -> dict[str, Any]:
 
     snap = RegimeStore(db).get_latest_snapshot(source=MODEL_SOURCE)
     if snap is None:
-        return _unknown(tr("The jump model has not classified the market yet.", "Das Jump-Modell hat den Markt noch nicht eingestuft."))
+        return _unknown(tr("The jump model has not classified the market yet.", "Das Sprungmodell hat den Markt noch nicht eingestuft."))
     ts = _as_datetime(snap.get("ts"))
     if ts is None or datetime.now(UTC) - ts > timedelta(days=STALE_AFTER_DAYS):
-        out = _unknown(tr(f"The last jump-model classification is from {ts.date() if ts else 'an unknown day'}.", f"Die letzte Einstufung des Jump-Modells stammt vom {day(ts.date()) if ts else 'unbekannten Tag'}."))
+        out = _unknown(tr(f"The last jump-model classification is from {ts.date() if ts else 'an unknown day'}.", f"Die letzte Einstufung des Sprungmodells stammt vom {day(ts.date()) if ts else 'unbekannten Tag'}."))
         out["stale"] = True
         return out
     payload = snap.get("payload") or {}

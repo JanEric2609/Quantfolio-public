@@ -95,7 +95,7 @@ function Form({ data, onSaved, onCancel }: { data: Retirement; onSaved: (next: R
   );
 }
 
-function Answer({ result }: { result: NonNullable<Retirement["result"]> }) {
+function Answer({ result, full }: { result: NonNullable<Retirement["result"]>; full: boolean }) {
   const { t } = useT();
   const { beginner, expert } = useLevel();
   const euro = (v: number) => formatCurrency(v, { digits: 0 });
@@ -112,8 +112,10 @@ function Answer({ result }: { result: NonNullable<Retirement["result"]> }) {
       <div>
         <p className={`text-2xl font-semibold ${tone}`}>{t(verdict)}</p>
         {/* Rounded down: 99.9 % is not "100 of 100". */}
-        <p className="text-base">{Math.floor(result.lasting * 100)} {t("rtLasts")} {result.target_age}.</p>
+        <p className="text-base">{t("rtLasts").replace("{n}", String(Math.floor(result.lasting * 100))).replace("{age}", String(result.target_age))}</p>
       </div>
+      {full && (
+        <>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border p-3">
           <p className="text-sm text-text-secondary">{t("rtSafe")}</p>
@@ -124,14 +126,14 @@ function Answer({ result }: { result: NonNullable<Retirement["result"]> }) {
           <p className="text-2xl font-semibold tabular-nums">{euro(result.at_retirement)}</p>
         </div>
       </div>
-      <p>{result.bad_out_age === null ? t("rtBadNever") : `${t("rtBadAge")} ${result.bad_out_age}.`}</p>
+      <p>{result.bad_out_age === null ? t("rtBadNever") : t("rtBadAge").replace("{age}", String(result.bad_out_age))}</p>
       <div className="space-y-2">
         <h3 className="font-medium">{t("rtCompare")}</h3>
         <ul className="divide-y divide-border">
           {[{ mix: "now", lasting: result.lasting }, ...result.variants].map((v) => (
             <li key={v.mix} className="flex justify-between gap-3 py-2">
               <span>{t(MIX[v.mix] ?? "rtMixNow")}</span>
-              <span className="shrink-0 tabular-nums">{Math.floor(v.lasting * 100)} / 100</span>
+              <span className="shrink-0 tabular-nums">{Math.floor(v.lasting * 100)} {t("rtOf100")}</span>
             </li>
           ))}
         </ul>
@@ -150,6 +152,8 @@ function Answer({ result }: { result: NonNullable<Retirement["result"]> }) {
         {t("rtNote")} {t("rtAssume")}: {share(a.shares)} {t("rtShares")}, {share(a.bonds)} {t("rtBonds")}, {share(a.cash)} {t("rtCash")}
         {expert ? `; ${formatPercent(a.real_return, { digits: 1 })} ${t("rtReturn")}, ${formatPercent(a.volatility, { digits: 1 })} ${t("rtSwing")}` : ""}.
       </p>
+        </>
+      )}
     </div>
   );
 }
@@ -160,14 +164,16 @@ export function FamilyRetirement() {
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["family-retirement"], queryFn: () => api<Retirement>("/api/me/retirement"), staleTime: 3600_000 });
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   if (!q.data) return q.isError ? <p role="alert">{t("failed")}</p> : null;
   const { result, inputs } = q.data;
-  const form = editing || !inputs || !result;
+  // Kept small until asked for: it is one question among several, not the main thing on the overview.
+  const form = editing;
   return (
     <Card>
       <CardHeader>
         <CardTitle as="h2">{t("rtTitle")}</CardTitle>
-        {form && <p className="text-sm text-text-secondary">{t("rtIntro")}</p>}
+        {(form || !result) && <p className="text-sm text-text-secondary">{t("rtIntro")}</p>}
       </CardHeader>
       <CardContent className="space-y-4">
         {form ? (
@@ -176,13 +182,19 @@ export function FamilyRetirement() {
             onSaved={(next) => {
               queryClient.setQueryData(["family-retirement"], next);
               setEditing(false);
+              setOpen(true);
             }}
-            onCancel={inputs ? () => setEditing(false) : undefined}
+            onCancel={() => setEditing(false)}
           />
+        ) : !inputs || !result ? (
+          <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}>{t("rtOpen")}</Button>
         ) : (
           <>
-            <Answer result={result} />
-            <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}>{t("rtEdit")}</Button>
+            <Answer result={result} full={open} />
+            <div className="flex flex-wrap gap-3">
+              <Button variant="outline" className="min-h-11" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? "rtLess" : "rtMore")}</Button>
+              {open && <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}>{t("rtEdit")}</Button>}
+            </div>
           </>
         )}
       </CardContent>

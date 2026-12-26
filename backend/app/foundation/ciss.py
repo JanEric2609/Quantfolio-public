@@ -22,6 +22,8 @@ from typing import Any
 
 import httpx
 
+from app.foundation.lang import tr
+
 logger = logging.getLogger(__name__)
 
 CISS_URL = "https://data-api.ecb.europa.eu/service/data/CISS/D.U2.Z0Z.4F.EC.SS_CIN.IDX"
@@ -86,7 +88,7 @@ def _level(percentile: float) -> str:
 def reading(series: list[tuple[date, float]]) -> dict[str, Any]:
     """Latest value, its rank in the window, its 20-day change, and a word for it."""
     if len(series) < MIN_OBSERVATIONS:
-        return {"available": False, "reason": "The ECB stress series could not be read right now."}
+        return {"available": False, "reason": tr("The ECB stress series could not be read right now.", "Die Stressdaten der EZB konnten gerade nicht geladen werden.")}
     day, value = series[-1]
     values = [v for _, v in series]
     percentile = sum(1 for v in values if v <= value) / len(values)

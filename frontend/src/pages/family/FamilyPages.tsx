@@ -10,6 +10,7 @@ import { Input } from "../../components/ui/input";
 import { HoldingForm } from "./HoldingForm";
 import { LevelPicker } from "./LevelPicker";
 import { FamilyStatus } from "./FamilyStatus";
+import { FamilyParts } from "./FamilyParts";
 import { PageHeader } from "../../components/composed/PageHeader";
 import { FamilyCrash } from "./FamilyCrash";
 import { FamilyRetirement } from "./FamilyRetirement";
@@ -32,10 +33,6 @@ function Loading() {
 function Title({ children }: { children: string }) {
   return <PageHeader title={children} />;
 }
-
-const TYPE_KEY: Record<string, TextKey> = { etf: "typeEtf", stock: "typeStock", other: "typeOther",
-  bonds: "typeBonds", money_market: "typeMoneyMarket", commodities: "typeCommodities", crypto: "typeCrypto",
-  real_estate: "typeRealEstate", derivatives: "typeDerivatives" };
 
 export function FamilyOverview() {
   const { t } = useT();
@@ -75,9 +72,8 @@ export function FamilyOverview() {
       ) : (
         <>
           <FamilyStatus total={total} cash={cash} invested={invested} gain={gain} />
-          <FamilyRetirement />
-          <FamilyCrash />
-          {!beginner && (wealth.data.positions ?? []).length > 1 && (
+          <FamilyParts parts={shareByType(wealth.data.positions ?? [])} cash={cash} />
+          {(wealth.data.positions ?? []).length > 1 && (
             <Card>
               <CardHeader><CardTitle as="h2">{t("largest")}</CardTitle></CardHeader>
               <CardContent className="divide-y divide-border">
@@ -85,29 +81,15 @@ export function FamilyOverview() {
                   <div key={p.id} className="flex items-baseline justify-between gap-3 py-2">
                     <span className="min-w-0 break-words">{p.name ?? p.symbol}</span>
                     <span className="shrink-0 tabular-nums">
-                      {formatPercent(p.current_value / Math.max(1, wealth.data.security_value ?? total), { digits: 0 })} · {formatCurrency(p.current_value)}
+                      {beginner ? "" : `${formatPercent(p.current_value / Math.max(1, wealth.data.security_value ?? total), { digits: 0 })} · `}{formatCurrency(p.current_value)}
                     </span>
                   </div>
                 ))}
               </CardContent>
             </Card>
           )}
-          <Card>
-            <CardHeader><CardTitle as="h2">{t("split")}</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              {shareByType(wealth.data.positions).map((row) => (
-                <div key={row.type}>
-                  <div className="flex justify-between text-sm">
-                    <span>{row.type === "etf" ? <GlossaryTooltip k="etf" iconOnly>{t("typeEtf")}</GlossaryTooltip> : TYPE_KEY[row.type] ? t(TYPE_KEY[row.type]) : row.type}</span>
-                    <span className="tabular-nums">{formatPercent(row.share, { digits: 0 })} · {formatCurrency(row.value)}</span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-surface-2">
-                    <div className="h-2 rounded-full bg-accent" style={{ width: `${Math.round(row.share * 100)}%` }} />
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <FamilyCrash />
+          <FamilyRetirement />
         </>
       )}
       {/* Someone with nothing entered yet can still work out retirement from a savings figure. */}

@@ -466,7 +466,7 @@ def portfolio_projection(
         "real_return_as_of": settings.get("mc_cma_as_of") or DEFAULT_CMA_AS_OF,
         "real_return_overridden": real_return is not None,
         "volatility_source": vol_source,
-        "fat_tails": f"Student-t, {inputs.nu:g} degrees of freedom",
+        "fat_tails": tr(f"Student-t, {inputs.nu:g} degrees of freedom", f"Student-t mit {inputs.nu:g} Freiheitsgraden"),
     }
     return result
 

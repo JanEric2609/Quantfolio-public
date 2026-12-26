@@ -4,6 +4,7 @@ import ReactEChartsCore from "echarts-for-react/esm/core";
 import type { EChartsOption } from "echarts";
 import { echarts } from "../../lib/echarts";
 import "../../lib/theme/echarts-bloomberg";
+import { useUiStore } from "../../lib/store";
 import { Skeleton } from "../ui/skeleton";
 
 export interface EChartProps {
@@ -30,6 +31,7 @@ export function responsiveChartHeight(height: number | string): string {
 
 export function EChart({ option, loading, error, height = 320, ariaLabel, className }: EChartProps) {
   const h = responsiveChartHeight(height);
+  const locale = useUiStore((s) => s.lang) === "de" ? "DE" : "EN";
   const isDark = typeof document !== "undefined" ? (document.documentElement.getAttribute("data-theme") ?? "dark") === "dark" : true;
   const theme = isDark ? "bloomberg" : "bloomberg-light";
 
@@ -39,6 +41,8 @@ export function EChart({ option, loading, error, height = 320, ariaLabel, classN
     <div role="img" aria-label={ariaLabel} className={className} style={{ height: h }}>
       <ReactEChartsCore
         echarts={echarts}
+        key={locale}
+        opts={{ locale }}
         option={option}
         theme={theme}
         style={{ height: "100%", width: "100%" }}
