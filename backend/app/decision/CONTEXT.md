@@ -8,7 +8,7 @@ Consumes `foundation` and `lab`; never the reverse.
 Contents: `advisor` (autonomous paper-trade decision loop),
 `discover` (candidate discovery pipeline + dossier generation),
 `graduation` (paper → real promotion gate), `llm_portfolio` (Multi-Agent
-Council review loop), `portfolio_advisor`, `verification` ("Can I trust it?"
+Council review loop), `verification` ("Can I trust it?"
 verdicts on the loop's own frozen predictions, plus Portfolio → Risk), `engine/` (paper-trade
 execution; its only importer repo-wide is `llm_portfolio`),
 `recommendation_engine`, plus the flat modules `paper_portfolio.py`,
@@ -35,9 +35,9 @@ root `app/decision/__init__.py` is intentionally empty.
 - **"Global layering"** — `decision` sits above `lab` and `foundation`, and
   below `interface`. It may import both lower layers freely.
 - **"Services never import the interface layer"** — zero seeded debt.
-- **"Decision-loop packages are independent"** (independence, 7 members):
+- **"Decision-loop packages are independent"** (independence, 6 members):
   `advisor`, `discover`, `graduation`, `llm_portfolio`, `paper_portfolio`,
-  `portfolio_advisor`, and `app.foundation.portfolio`. Membership shrank
+  and `app.foundation.portfolio`. Membership shrank
   from 12 in Phase 5 — `alphacrafter` is lab-tier and `dkb`/`imports`/
   `tax_calc`/`finagent` are foundation-tier, so their edges are now ordinary
   cross-layer imports governed by "Global layering" instead. The Wave-3/4

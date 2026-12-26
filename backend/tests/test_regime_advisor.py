@@ -13,7 +13,6 @@ from app.decision.regime_advisor import (
     _infer_action_from_rec,
     _loss_for_label,
     get_or_init_weights,
-    get_regime_adjusted_weights,
     outcomes_already_applied,
     update_weights_for_outcome,
 )
@@ -173,7 +172,7 @@ class TestUpdateWeightsForOutcome:
         update_weights_for_outcome(db, outcome, rec)
 
         # After update all weights sum to 1 (normalized)
-        updated = get_regime_adjusted_weights(db, "bull")
+        updated = get_or_init_weights(db, "bull")
         assert sum(updated.values()) == pytest.approx(1.0, abs=1e-6)
 
         # buy_equity weight was reduced before normalization, so its normalized
@@ -187,7 +186,7 @@ class TestUpdateWeightsForOutcome:
 
         update_weights_for_outcome(db, outcome, rec)
 
-        updated = get_regime_adjusted_weights(db, "bull")
+        updated = get_or_init_weights(db, "bull")
         # Correct outcome → loss=0 → weight unchanged before normalization
         # With one action unchanged and others also unchanged, weight distribution stays uniform
         assert sum(updated.values()) == pytest.approx(1.0, abs=1e-6)
@@ -230,7 +229,7 @@ class TestUpdateWeightsForOutcome:
         update_weights_for_outcome(db, out1, rec1)
         update_weights_for_outcome(db, out2, rec2)
 
-        final = get_regime_adjusted_weights(db, "bull")
+        final = get_or_init_weights(db, "bull")
         assert sum(final.values()) == pytest.approx(1.0, abs=1e-6)
 
     def test_pending_outcome_returns_none(self):

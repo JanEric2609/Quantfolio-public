@@ -21,6 +21,10 @@ suggests a fund per sleeve and gives a reason. The owner confirms it.
 
 ## Decision 1 — one source for targets
 
+*2026-12-26: the `portfolio_advisor` package (the analyzer below and the two
+scheduled jobs that called it) was removed; nothing read their output. The rule
+in this decision still holds.*
+
 `decision/portfolio_advisor/analyzer.py` no longer defines its own
 `TARGET_ALLOCATION` (the hard-coded 60/25/10/5 stock/bond/etf/cash split).
 `compute_gap_analysis` takes the target as an explicit argument and computes
