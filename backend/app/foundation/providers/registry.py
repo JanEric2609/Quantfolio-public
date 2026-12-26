@@ -233,6 +233,7 @@ class ProviderRegistry:
     def get_price_history(
         self, symbol: str, start: str | None = None, end: str | None = None, days: int | None = None,
         provider: str | None = None,
+        reserved: bool = False,
     ) -> dict[str, Any]:
         """Price history for bar_prices ingestion, from adjusted providers only.
 
@@ -247,7 +248,11 @@ class ProviderRegistry:
         by_name = {p.name: p for p in self.providers}
         if provider is not None:
             chosen = [by_name[provider]] if provider in by_name else []
-            return self.first_success("get_history", symbol, start=start, end=end, days=days, providers=chosen)
+            # ``reserved`` is EODHD's: the call may come out of the price check's share of the daily quota.
+            extra = {"reserved": True} if reserved and provider == "eod" else {}
+            return self.first_success(
+                "get_history", symbol, start=start, end=end, days=days, providers=chosen, **extra,
+            )
         skip: set[str] = set(self._EXPLICIT_ONLY_PROVIDERS)
         if not _is_us_symbol(symbol):
             skip |= self._US_ONLY_HISTORY_PROVIDERS

@@ -46,6 +46,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.foundation.models.entities import PriceCrossCheck
+from app.foundation.providers.eod_provider import CROSS_CHECK_CALLS
 from app.foundation.providers.utils import is_us_listing
 
 logger = logging.getLogger(__name__)
@@ -64,7 +65,7 @@ MIN_STEP = 0.0015
 MAX_DIVIDEND_STEP = 0.08
 SPLIT_RATIOS = (1.5, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50)
 SPLIT_TOL = 0.04
-EODHD_PER_NIGHT = 14
+EODHD_PER_NIGHT = CROSS_CHECK_CALLS
 #: This many identical closes in a row is a series that stopped moving
 #: (LWLD.PA sat at 5.526 from 2026-08-19 to 2026-11-30 and still looked fresh).
 FLAT_SESSIONS = 5
@@ -239,7 +240,8 @@ def flat_series(db: Session, today: date, sessions: int = FLAT_SESSIONS) -> list
 
 
 def _history_closes(registry: Any, symbol: str, provider: str, start: date) -> dict[str, float]:
-    res = registry.get_price_history(symbol, start=start.isoformat(), provider=provider)
+    extra = {"reserved": True} if provider == "eod" else {}
+    res = registry.get_price_history(symbol, start=start.isoformat(), provider=provider, **extra)
     if not res.get("ok"):
         return {}
     out: dict[str, float] = {}
@@ -386,6 +388,7 @@ def run_cross_check(db: Session, *, today: date | None = None, registry: Any = N
     # Everything else: EODHD's free calls, rotating.
     due = due_tonight(other, benchmarks(db), held_symbols(db), today)
     stats["other_due"] = len(due)
+    unanswered = 0
     for sym in due:
         ref = _without_non_sessions(sym, _history_closes(registry, sym, "eod", start))
         cmp = (
@@ -397,6 +400,9 @@ def run_cross_check(db: Session, *, today: date | None = None, registry: Any = N
             action = _act(ingester, sym, _split_on_record(ingester, sym, cmp.detail.get("day")), stats)
         _record(db, sym, today, "eod", cmp, action)
         stats[cmp.verdict] += 1
+        unanswered += not ref
+    if unanswered:
+        logger.warning("cross_check: EODHD gave no prices for %d of %d series", unanswered, len(due))
     stats["flat"] = []
     for sym, close, last_day in flat_series(db, today):
         cmp = Comparison("warn", n_days=FLAT_SESSIONS, pattern="stale_flat",
