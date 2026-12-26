@@ -69,3 +69,6 @@ Automatic fallbacks had filled the app's rolling 24-hour limit before 04:20 UTC,
 12-17. The limit is now counted per UTC day, as EODHD counts it. The nightly check takes 14 calls (benchmark, then
 held series, then the rotation) and leaves 6 for the gap fill. A day the second source has and the store lacks is
 reported as `missing_session`.
+
+Since 2026-12-26 the 14 calls are reserved in `EodProvider`: the gap fill and the 15-minute refresh of a series pinned
+to `eod` share the other 6, and a window already answered (with prices or not) is not paid for twice in a UTC day.

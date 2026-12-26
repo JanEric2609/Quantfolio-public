@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from unittest.mock import patch
 
+import pytest
+
 from app.foundation.providers import eod_provider
 from app.foundation.providers.base import MarketDataProvider, provider_result
 from app.foundation.providers.registry import ProviderRegistry
@@ -25,6 +27,11 @@ class _Stub(MarketDataProvider):
     def get_history(self, symbol, start=None, end=None, days=None):
         self.calls += 1
         return provider_result(self.name, ok=self.ok, data=[] if self.ok else None)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    eod_provider._answered.clear()
 
 
 def test_eodhd_is_never_an_automatic_fallback():
@@ -76,3 +83,13 @@ def test_other_callers_cannot_spend_the_price_checks_calls():
         ]
         assert all(checks)
         assert not registry.get_price_history("Z.PA", provider="eod", reserved=True)["ok"]
+
+
+def test_a_window_with_no_data_is_asked_again_only_by_the_price_check():
+    registry = ProviderRegistry([eod_provider.EodProvider("k")])
+    with patch.object(eod_provider.EodProvider, "_get", return_value=[]) as get:
+        for _ in range(5):
+            assert not registry.get_price_history("NONE.PA", start="2031-05-01", provider="eod")["ok"]
+        assert get.call_count == 1
+        assert not registry.get_price_history("NONE.PA", start="2031-05-01", provider="eod", reserved=True)["ok"]
+        assert get.call_count == 2

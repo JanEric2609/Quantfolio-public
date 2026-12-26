@@ -1,5 +1,6 @@
 """EOD Historical Data provider for deep equity history."""
 
+import threading
 from datetime import UTC, datetime
 from typing import Any
 
@@ -21,7 +22,17 @@ DAILY_CALLS = 20
 CROSS_CHECK_CALLS = 14
 #: Answers already paid for today, by (UTC day, symbol, start, end). The refresh asks the same window every
 #: 15 minutes, once per holder, and an end-of-day series does not change that often.
-_answered: dict[tuple[str, str, str | None, str | None], list[dict[str, Any]]] = {}
+#: A failed or empty answer is kept too (it cost a call); only the price check asks such a window again.
+_answered: dict[tuple[str, str, str | None, str | None], dict[str, Any]] = {}
+_answered_lock = threading.Lock()
+
+
+def _remember(key: tuple[str, str, str | None, str | None], result: dict[str, Any]) -> dict[str, Any]:
+    with _answered_lock:
+        for old in [k for k in _answered if k[0] != key[0]]:
+            del _answered[old]
+        _answered[key] = result
+    return result
 
 
 def _to_eodhd_symbol(symbol: str) -> str:
@@ -115,8 +126,10 @@ class EodProvider(MarketDataProvider):
             return self.unavailable("history", "EOD Historical Data API key not configured")
         today = f"{datetime.now(UTC):%Y-%m-%d}"
         key = (today, symbol, start, end)
-        if key in _answered:
-            return provider_result(self.name, ok=True, data=list(_answered[key]), as_of=datetime.now(), confidence=0.98)
+        with _answered_lock:
+            known = _answered.get(key)
+        if known is not None and (known["ok"] or not reserved):
+            return dict(known)
         rate_error = self._check_rate_limit(reserved=reserved)
         if rate_error:
             return self.unavailable("history", rate_error, reason="rate_limited")
@@ -131,18 +144,14 @@ class EodProvider(MarketDataProvider):
             data = self._get("eod", symbol, params)
 
             if not isinstance(data, list):
-                return provider_result(
+                return _remember(key, provider_result(
                     self.name,
                     ok=False,
                     error="Unexpected response format from EOD Historical Data",
-                )
+                ))
 
             if len(data) == 0:
-                return provider_result(
-                    self.name,
-                    ok=False,
-                    error=f"No data found for {symbol}",
-                )
+                return _remember(key, provider_result(self.name, ok=False, error=f"No data found for {symbol}"))
 
             # Transform to standard format. EODHD's `close` is the raw close;
             # `adjusted_close` folds in splits and dividends. Stored bars must
@@ -151,25 +160,22 @@ class EodProvider(MarketDataProvider):
             # the raw `close` is what made `eod` bars sit off the scale of the
             # yfinance bars of the same symbol.
             records = [_adjusted_record(row) for row in data if isinstance(row, dict)]
-            for old in [k for k in _answered if k[0] != today]:
-                del _answered[old]
-            _answered[key] = records
 
-            return provider_result(
+            return _remember(key, provider_result(
                 self.name,
                 ok=True,
                 data=records,
                 as_of=datetime.now(),
                 confidence=0.98,
-            )
+            ))
 
         except Exception as e:
-            return provider_result(
+            return _remember(key, provider_result(
                 self.name,
                 ok=False,
                 error=str(e),
                 warnings=[f"EOD Historical Data fetch failed: {str(e)}"],
-            )
+            ))
 
     def get_fundamentals(self, symbol: str) -> dict[str, Any]:
         """Fetch fundamentals (company info + financials) from EOD Historical Data."""
