@@ -47,3 +47,9 @@ def test_a_member_saves_their_own_inputs_and_gets_an_answer():
         assert client.put("/api/me/retirement", json={**body, "age": 5}).status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_the_safe_amount_is_not_capped_close_to_the_target_age():
+    got = retirement.simulate(age=93, retire_age=93, start=480_000, monthly_saving=0, monthly_need=100,
+                              shares=0.0, bonds=0.0)
+    assert got["safe_monthly"] >= 19_000  # 480,000 in cash over 24 months

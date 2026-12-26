@@ -5,6 +5,7 @@ import { PageHeader } from "../../components/composed/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { api } from "../../lib/api";
 import { formatCurrency } from "../../lib/format";
+import { decimal } from "../../lib/formInput";
 import { useT, type TextKey } from "../../lib/i18n";
 
 interface Estimate {
@@ -46,7 +47,7 @@ export function FamilyTax() {
     queryFn: () => api<Estimate>(`/api/me/tax-estimate?couple=${choices.couple}&church=${choices.church}`),
   });
   const data = q.data;
-  const order = Math.max(0, Number(choices.order.replace(",", ".")) || 0);
+  const order = Math.max(0, decimal(choices.order) || 0);
   const covered = data ? Math.min(order, data.allowance_eur) : 0;
   const rows: [TextKey, number][] = data ? [
     ["txDividends", data.dividends_taxable_eur],

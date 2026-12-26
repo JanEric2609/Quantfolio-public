@@ -114,6 +114,24 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 )
 
 
+#: Calculations that keep a server thread busy, so one family account cannot slow everyone down.
+#: The buttons get a tight limit; the reads are loose, since one page opens several at once.
+_HEAVY_RUNS = re.compile(r"^/api/(me/retirement|quant/backtest/run|quant/experiments/[^/]+/run|attribution/(brinson|factor))$")
+_HEAVY_READS = re.compile(
+    r"^/api/(me/retirement|portfolio/stress(/[^/]+)?|quant/portfolio/(optimization|allocator|projection(/long-history)?|risk|real/risk)"
+    r"|quant/factors/[^/]+|quant/correlation-matrix|quant/correlation/rolling)$"
+)
+
+
+def heavy_limit(method: str, path: str) -> str | None:
+    """The rate limit of one family account for this request, or None."""
+    if method.upper() in ("POST", "PUT") and _HEAVY_RUNS.match(path):
+        return "10/minute"
+    if method.upper() == "GET" and _HEAVY_READS.match(path):
+        return "60/minute"
+    return None
+
+
 def is_allowed(method: str, path: str) -> bool:
     return any(method.upper() in methods and rx.fullmatch(path) for methods, rx in FAMILY_ALLOWED)
 

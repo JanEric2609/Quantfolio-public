@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.foundation.budget import account_name_for_expense
 from app.foundation.core.db import Base
 from app.foundation.dividend_calendar import _held
 from app.foundation.dkb.adapter import _number_repeats
@@ -142,3 +143,27 @@ def test_keep_both_needs_every_broker_depot_to_say_so():
                               name="x", quantity=1, currency="EUR", current_value=100))
         db.commit()
         assert kept_beside_manual(db, user_id) == ({ISIN} if source == "scalable" else set())
+
+
+def test_the_same_booking_on_two_accounts_is_two_expenses():
+    db = _memory_db()
+    user_id = _user(db)
+    second = {**_coffee(), "iban": "DE2"}
+    # A later sync reads both again, and in the other order.
+    for rows in ([_coffee(), second], [second, _coffee()]):
+        snapshot = _snapshot([])
+        snapshot["transactions"] = [row for one in rows for row in _number_repeats([one])]
+        dkb_sync_service.persist_snapshot(db, user_id, snapshot)
+        db.commit()
+    assert db.query(Expense).count() == 2
+    assert db.query(DkbTransaction).count() == 2
+    assert {account_name_for_expense(db, e) for e in db.query(Expense)} == {"Giro *DE1", "Depot *DE2"}
+
+
+def test_a_booking_that_shows_up_on_the_second_account_a_day_later_is_added():
+    db = _memory_db()
+    user_id = _user(db)
+    for row in (_coffee(), {**_coffee(), "iban": "DE2"}):
+        dkb_sync_service.persist_snapshot(db, user_id, _snapshot([row]))
+        db.commit()
+    assert db.query(Expense).count() == 2

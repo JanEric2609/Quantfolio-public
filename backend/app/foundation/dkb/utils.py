@@ -60,6 +60,11 @@ def dkb_transaction_hash(tx_date: date, amount: Decimal, reference: str, nth: in
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def other_account_hash(dedupe_hash: str, iban: str) -> str:
+    """Hash of a booking that another of the user's accounts already holds under ``dedupe_hash``."""
+    return hashlib.sha256(f"{dedupe_hash}|{iban}".encode()).hexdigest()
+
+
 # ---------------------------------------------------------------------------
 # Generic FinTS parsing helpers
 # ---------------------------------------------------------------------------

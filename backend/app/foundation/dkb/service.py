@@ -45,6 +45,7 @@ from app.foundation.dkb.utils import (
     _safe_fints_url,
     _sanitize_fints_error,
     dkb_transaction_hash,
+    other_account_hash,
 )
 
 logger = logging.getLogger(__name__)
@@ -439,6 +440,7 @@ class DkbSyncService:
 
         seen_tx_hashes: set[tuple[str, str]] = set()
         seen_expense_hashes: set[str] = set()
+        first_account: dict[str, str] = {}
         for tx in snapshot.get("transactions", []):
             account = account_by_iban.get(tx.get("iban"))
             if account is None:
@@ -457,23 +459,26 @@ class DkbSyncService:
             if batch_key in seen_tx_hashes:
                 continue
             seen_tx_hashes.add(batch_key)
-            try:
-                exists = (
-                    db.query(DkbTransaction)
-                    .filter(
-                        DkbTransaction.account_id == account.id,
-                        DkbTransaction.dedupe_hash == dedupe_hash,
-                    )
-                    .one_or_none()
+            own_hash = other_account_hash(dedupe_hash, account.iban or account.id)
+            exists = (
+                db.query(DkbTransaction.id)
+                .filter(
+                    DkbTransaction.account_id == account.id,
+                    DkbTransaction.dedupe_hash.in_([dedupe_hash, own_hash]),
                 )
-            except MultipleResultsFound:
-                logger.error(
-                    "DKB sync: multiple DkbTransaction rows for account_id=%s dedupe_hash=%s",
-                    account.id, dedupe_hash[:20],
-                )
-                raise
+                .first()
+            )
             if exists:
                 continue
+            # The same booking on a second account is a second booking: it needs its own hash, or
+            # both would share one expense. The first account to show it keeps the plain hash.
+            if first_account.setdefault(dedupe_hash, account.id) != account.id or (
+                db.query(DkbTransaction.id)
+                .join(DkbAccount, DkbTransaction.account_id == DkbAccount.id)
+                .filter(DkbAccount.user_id == user_id, DkbTransaction.dedupe_hash == dedupe_hash)
+                .first()
+            ):
+                dedupe_hash = own_hash
             db.add(
                 DkbTransaction(
                     account_id=account.id,

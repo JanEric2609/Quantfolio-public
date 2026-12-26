@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from fastapi import Depends, HTTPException, Request, Response, status
+from limits import parse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -14,8 +15,8 @@ from sqlalchemy.orm import Session
 from app.foundation.core.config import get_settings
 from app.foundation.core.db import get_db
 from app.foundation import auth_sessions
-from app.foundation.core.security import create_token, decode_token, hash_password, name_key, verify_password
-from app.foundation.family import FAMILY_ROLE, is_allowed
+from app.foundation.core.security import create_token, decode_token, hash_password, limiter, name_key, verify_password
+from app.foundation.family import FAMILY_ROLE, heavy_limit, is_allowed
 from app.foundation.models.entities import PasskeyCredential, PasswordResetToken, Portfolio, User
 from app.foundation.schemas import AuthSession
 from app.foundation.setup_token import discard_setup_token, verify_setup_token
@@ -432,8 +433,13 @@ def family_guard(request: Request, db: Session = Depends(get_db)) -> None:
     if not request.cookies.get(COOKIE_NAME):
         return
     user = current_user_optional(request, db)
-    if user is not None and user.role == FAMILY_ROLE and not is_allowed(request.method, request.scope["path"]):
+    if user is None or user.role != FAMILY_ROLE:
+        return
+    if not is_allowed(request.method, request.scope["path"]):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not available for this account")
+    heavy = heavy_limit(request.method, request.scope["path"])
+    if heavy and limiter.enabled and not limiter.limiter.hit(parse(heavy), "family-heavy", heavy, str(user.id)):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many requests. Please slow down.")
 
 
 def passkey_count(db: Session) -> int:
