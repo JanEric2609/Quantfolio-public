@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type PortfolioProjection, type QuantOptimisation, type QuantPortfolioRisk } from "../../lib/api";
 import { formatCurrency, formatNumber, formatPercent } from "../../lib/format";
+import { decimal } from "../../lib/formInput";
 import { useT, type TextKey } from "../../lib/i18n";
 import { LineChart } from "../../components/charts/LineChart";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
@@ -101,7 +102,7 @@ function Future() {
   const { t } = useT();
   const [years, setYears] = useState(15);
   const [monthly, setMonthly] = useState("");
-  const amount = Math.max(0, Math.min(100_000, Number(monthly.replace(",", ".")) || 0));
+  const amount = Math.max(0, Math.min(100_000, decimal(monthly) || 0));
   const q = useQuery({
     queryKey: ["family-projection", years, amount],
     queryFn: () => api<PortfolioProjection>(`/api/quant/portfolio/projection?years=${years}&contribution_eur=${amount}&paths=5000`),

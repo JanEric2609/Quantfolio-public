@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FamilyTax } from "./FamilyTax";
+import { useUiStore } from "../../lib/store";
 
 vi.mock("../../lib/api", () => ({
   api: vi.fn(async (url: string) => url.startsWith("/api/me/tax-estimate") ? {
@@ -25,5 +26,13 @@ describe("family exemption order", () => {
     fireEvent.change(input, { target: { value: "1500" } });
     expect(screen.getByText("txOrderTooHigh")).toBeInTheDocument();
     expect(screen.queryByText("txOrderTooLow")).not.toBeInTheDocument();
+  });
+
+  it("reads a German thousands dot", async () => {
+    useUiStore.setState({ lang: "de" });
+    page();
+    await screen.findByText("txOrderMissing");
+    fireEvent.change(screen.getByLabelText("txOrder"), { target: { value: "1.500" } });
+    expect(screen.getByText("txOrderTooHigh")).toBeInTheDocument();
   });
 });

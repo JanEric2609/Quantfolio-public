@@ -19,7 +19,7 @@ from sqlalchemy import text
 
 from app.foundation import auth, control_center, family, quant_metrics
 from app.foundation.core.db import get_db
-from app.foundation.core.security import create_token, hash_password
+from app.foundation.core.security import create_token, hash_password, limiter
 from app.foundation.models import entities as m
 from app.foundation.portfolio_service import _wealth_cache
 from app.foundation.settings import upsert_public_settings
@@ -456,3 +456,23 @@ def test_the_guard_judges_the_path_the_router_matches(env, monkeypatch):
     with pytest.raises(HTTPException) as refused:
         auth.family_guard(request, db)
     assert refused.value.status_code == 403
+
+
+def test_one_family_account_cannot_hog_the_server_with_calculations(env):
+    db, users = env
+    limiter.reset()
+    run = ("/api/quant/backtest/run", {"ticker": "EUNL.DE", "years": 2})
+    mine = _client(users["me"])
+    codes = [mine.post(run[0], json=run[1]).status_code for _ in range(11)]
+    assert codes == [200] * 10 + [429]
+    # Someone else's account and the owner are not slowed by it.
+    assert _client(users["other"]).post(run[0], json=run[1]).status_code == 200
+    assert _client(users["owner"]).post(run[0], json=run[1]).status_code == 200
+    assert mine.get("/api/me").status_code == 200
+    limiter.reset()
+
+
+def test_every_slow_member_call_is_limited():
+    assert family.heavy_limit("POST", "/api/budget/categorize/run") == "10/minute"
+    assert family.heavy_limit("GET", "/api/market/history/EUNL.DE") == "120/minute"
+    assert family.heavy_limit("GET", "/api/me") is None

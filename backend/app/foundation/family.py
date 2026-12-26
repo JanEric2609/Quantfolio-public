@@ -114,6 +114,30 @@ FAMILY_ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 )
 
 
+#: Calculations that keep a server thread busy, so one family account cannot slow everyone down.
+#: The buttons get a tight limit; the reads are loose, since one page opens several at once.
+_HEAVY_RUNS = re.compile(r"^/api/(me/retirement|budget/categorize/run|quant/backtest/run|quant/experiments/[^/]+/run|attribution/(brinson|factor))$")
+_HEAVY_READS = re.compile(
+    r"^/api/(me/retirement|portfolio/stress(/[^/]+)?|quant/portfolio/(optimization|allocator|projection(/long-history)?|risk|real/risk)"
+    r"|quant/factors/[^/]+|quant/correlation-matrix|quant/correlation/rolling)$"
+)
+
+
+#: A cache miss goes to a price provider. The home page asks once per holding, so this one is wider.
+_HEAVY_HISTORY = re.compile(r"^/api/market/history/[^/]+$")
+
+
+def heavy_limit(method: str, path: str) -> str | None:
+    """The rate limit of one family account for this request, or None."""
+    if method.upper() in ("POST", "PUT") and _HEAVY_RUNS.match(path):
+        return "10/minute"
+    if method.upper() == "GET" and _HEAVY_READS.match(path):
+        return "60/minute"
+    if method.upper() == "GET" and _HEAVY_HISTORY.match(path):
+        return "120/minute"
+    return None
+
+
 def is_allowed(method: str, path: str) -> bool:
     return any(method.upper() in methods and rx.fullmatch(path) for methods, rx in FAMILY_ALLOWED)
 

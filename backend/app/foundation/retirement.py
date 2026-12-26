@@ -104,6 +104,11 @@ def _lasting(out: np.ndarray, months: int) -> float:
 def _safe_amount(growth: np.ndarray, start: float, saving: float, saving_months: int, target_months: int) -> float:
     """The most that can be drawn a month with the money reaching the target age in most paths."""
     low, high = 0.0, max(1_000.0, start / 60 + saving * 10)
+    # Close to the target age the whole pot can go in a few months: widen until the amount is out of reach.
+    for _ in range(20):  # bounded: an absurd return setting would otherwise never run out
+        if _lasting(_run(growth[:, :target_months], start, saving, high, saving_months)[1], target_months) < SAFE_SHARE:
+            break
+        low, high = high, high * 2
     for _ in range(30):
         mid = (low + high) / 2
         _, out = _run(growth[:, :target_months], start, saving, mid, saving_months)
