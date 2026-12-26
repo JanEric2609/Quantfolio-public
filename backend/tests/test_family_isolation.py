@@ -470,3 +470,9 @@ def test_one_family_account_cannot_hog_the_server_with_calculations(env):
     assert _client(users["owner"]).post(run[0], json=run[1]).status_code == 200
     assert mine.get("/api/me").status_code == 200
     limiter.reset()
+
+
+def test_every_slow_member_call_is_limited():
+    assert family.heavy_limit("POST", "/api/budget/categorize/run") == "10/minute"
+    assert family.heavy_limit("GET", "/api/market/history/EUNL.DE") == "120/minute"
+    assert family.heavy_limit("GET", "/api/me") is None
