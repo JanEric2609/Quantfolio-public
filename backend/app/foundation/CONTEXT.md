@@ -75,6 +75,3 @@ deliberately deferred and remain open tickets:
   has not happened (`data_engineering` does not import `providers`); that is
   a functional consolidation, not a relocation. Both moved into `foundation`
   as separate packages.
-- `gap_analysis.py` has zero `app.*` imports of its own and its sole
-  consumer is decision-tier `portfolio_advisor`; it is placed here under the
-  "leaf, zero deps → foundation" rule.

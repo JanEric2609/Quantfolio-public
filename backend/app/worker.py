@@ -37,7 +37,6 @@ from app.decision.verification.jobs import (
     register_trust_daily_ledger_job,
     register_trust_weekly_ledger_job,
 )
-from app.foundation.etf_lookthrough import portfolio_lookthrough
 from app.foundation.jobs import (
     HEARTBEAT_INTERVAL_MINUTES,
     JobTally,
@@ -230,55 +229,6 @@ def cleanup_llm_audit_events() -> dict[str, int]:
     return result[0]
 
 
-def weekly_advisor_pulse() -> None:
-    def _weekly_advisor_pulse_inner() -> dict[str, Any]:
-        from app.foundation.family import full_app_users
-        from app.decision.portfolio_advisor.pulse import run_pulse_check
-        from app.lab.regime.macro_snapshot import get_or_refresh_regime
-        from app.decision.regime_advisor import get_regime_adjusted_weights
-        with SessionLocal() as db:
-            regime = get_or_refresh_regime(db)
-            regime_label = regime.get("label", "unknown")
-            regime_weights = get_regime_adjusted_weights(db, regime_label)
-            tally = JobTally()
-            for user in full_app_users(db):
-                try:
-                    holdings = _load_holdings_for_user(db, user.id)
-                    lookthrough = portfolio_lookthrough(db, user.id)
-                    run_pulse_check(holdings, regime, regime_weights, lookthrough)
-                    tally.success()
-                except Exception as exc:
-                    logging.getLogger(__name__).warning("Pulse check failed for user %s", user.id, exc_info=True)
-                    tally.failure(f"user {user.id}", exc)
-            return tally.outcome()
-    _track_job("weekly_advisor_pulse", _weekly_advisor_pulse_inner)
-
-
-def monthly_advisor_deep() -> None:
-    def _monthly_advisor_deep_inner() -> dict[str, Any]:
-        from app.foundation.family import full_app_users
-        from app.decision.portfolio_advisor.deep import run_deep_analysis, make_llm_func
-        from app.lab.regime.macro_snapshot import get_or_refresh_regime
-        from app.decision.regime_advisor import get_regime_adjusted_weights
-        with SessionLocal() as db:
-            regime = get_or_refresh_regime(db)
-            regime_label = regime.get("label", "unknown")
-            regime_weights = get_regime_adjusted_weights(db, regime_label)
-            llm = make_llm_func(db)
-            tally = JobTally()
-            for user in full_app_users(db):
-                try:
-                    holdings = _load_holdings_for_user(db, user.id)
-                    lookthrough = portfolio_lookthrough(db, user.id)
-                    run_deep_analysis(holdings, regime, llm_func=llm, regime_weights=regime_weights, lookthrough=lookthrough)
-                    tally.success()
-                except Exception as exc:
-                    logging.getLogger(__name__).warning("Deep analysis failed for user %s", user.id, exc_info=True)
-                    tally.failure(f"user {user.id}", exc)
-            return tally.outcome()
-    _track_job("monthly_advisor_deep", _monthly_advisor_deep_inner)
-
-
 def weekly_mwu_update() -> None:
     def _weekly_mwu_update_inner() -> None:
         from app.foundation.recommendation_outcomes import run_outcome_evaluation
@@ -309,43 +259,6 @@ def weekly_portfolio_analysis() -> int:
         result[0] = _weekly_portfolio_analysis_inner()
     _track_job("weekly_portfolio_analysis", _weekly_portfolio_analysis_tracked)
     return result[0]
-
-
-def _load_holdings_for_user(db, user_id: str) -> list[dict]:
-    """Manual holdings plus every synced broker position, each counted once.
-
-    Synced holdings (``dkb_sync``/``broker_sync``) mirror the live positions,
-    so they are skipped here in favour of the positions themselves.
-    """
-    from sqlalchemy.orm import selectinload
-    from app.foundation.live_positions import is_synced_holding, live_positions
-    from app.foundation.models.entities import Portfolio
-    holdings = []
-    for p in (
-        db.query(Portfolio)
-        .options(selectinload(Portfolio.holdings))
-        .filter(Portfolio.user_id == user_id)
-        .all()
-    ):
-        for h in p.holdings:
-            if is_synced_holding(h):
-                continue
-            holdings.append({
-                "name": h.name,
-                "current_value": float(h.quantity) * float(h.avg_buy_price) if h.avg_buy_price else 0,
-                "asset_type": h.asset_type,
-                "ticker": h.ticker,
-                "quantity": float(h.quantity),
-            })
-    for p in live_positions(db, user_id):
-        holdings.append({
-            "name": p.name,
-            "current_value": float(p.value),
-            "asset_type": "etf",
-            "ticker": p.ticker,
-            "quantity": float(p.quantity or 0),
-        })
-    return holdings
 
 
 _PAID_KEYED_PROVIDERS = frozenset(
@@ -1334,8 +1247,6 @@ def build_scheduler() -> Any:
     register_cron_job("weekly_recommendation_refresh", weekly_recommendation_refresh, scheduler=scheduler, day_of_week="sun", hour=8, minute=30, track=False)
     register_cron_job("weekly_active_experiment_run", weekly_active_experiment_run, scheduler=scheduler, day_of_week="sun", hour=8, minute=45, track=False)
     register_cron_job("llm_audit_cleanup", cleanup_llm_audit_events, scheduler=scheduler, hour=2, minute=20, track=False)
-    register_cron_job("weekly_advisor_pulse", weekly_advisor_pulse, scheduler=scheduler, day_of_week="sun", hour=9, minute=30, track=False)
-    register_cron_job("monthly_advisor_deep", monthly_advisor_deep, scheduler=scheduler, day="1", hour=8, minute=0, track=False)
     register_cron_job("weekly_mwu_update", weekly_mwu_update, scheduler=scheduler, day_of_week="mon", hour=7, minute=30, track=False)
     register_cron_job("weekly_portfolio_analysis", weekly_portfolio_analysis, scheduler=scheduler, day_of_week="sun", hour=10, minute=0, track=False)
     register_risk_free_rate_refresh_job(scheduler)

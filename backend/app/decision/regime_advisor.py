@@ -475,15 +475,3 @@ def get_factor_ics(db: Session) -> list[dict]:
         }
         for r in rows
     ]
-
-
-# --- Wiring into advisor ---
-
-
-def get_regime_adjusted_weights(db: Session, regime_label: str) -> dict[str, float]:
-    """Get the current MWU weights to use as context in advisor prompts.
-
-    Returns dict of action → weight for the given regime.
-    """
-    weights = get_or_init_weights(db, regime_label)
-    return weights
