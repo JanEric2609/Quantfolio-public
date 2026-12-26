@@ -47,7 +47,32 @@ def test_the_limit_starts_again_at_utc_midnight():
 
     provider = eod_provider.EodProvider("k")
     with patch.object(eod_provider, "datetime", _Clock):
-        assert all(provider._check_rate_limit() is None for _ in range(20))
+        assert all(provider._check_rate_limit(reserved=True) is None for _ in range(20))
         assert provider._check_rate_limit() is not None
         _Clock.day = 2
         assert provider._check_rate_limit() is None
+
+
+def test_other_callers_cannot_spend_the_price_checks_calls():
+    class _Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2031, 4, 1, 0, 4, tzinfo=UTC)
+
+    row = {"date": "2031-03-31", "open": 1, "high": 1, "low": 1, "close": 1, "adjusted_close": 1, "volume": 1}
+    registry = ProviderRegistry([eod_provider.EodProvider("k")])
+    with patch.object(eod_provider, "datetime", _Clock), \
+            patch.object(eod_provider.EodProvider, "_get", return_value=[row]) as get:
+        # The same window again, as the 15-minute refresh asks it: one call.
+        for _ in range(30):
+            assert registry.get_price_history("SAP.DE", start="2031-03-30", provider="eod")["ok"]
+        assert get.call_count == 1
+        # Other windows share what the check does not reserve.
+        answers = [registry.get_price_history(f"S{i}.PA", provider="eod")["ok"] for i in range(10)]
+        assert sum(answers) == eod_provider.DAILY_CALLS - eod_provider.CROSS_CHECK_CALLS - 1
+        checks = [
+            registry.get_price_history(f"C{i}.PA", provider="eod", reserved=True)["ok"]
+            for i in range(eod_provider.CROSS_CHECK_CALLS)
+        ]
+        assert all(checks)
+        assert not registry.get_price_history("Z.PA", provider="eod", reserved=True)["ok"]

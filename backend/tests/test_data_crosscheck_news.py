@@ -129,7 +129,7 @@ class _Registry:
         self.history = history
         self.asked: list[tuple[str, str]] = []
 
-    def get_price_history(self, symbol, start=None, end=None, days=None, provider=None):
+    def get_price_history(self, symbol, start=None, end=None, days=None, provider=None, reserved=False):
         self.asked.append((symbol, provider))
         rows = self.history.get((symbol, provider))
         if rows is None:

@@ -15,6 +15,14 @@ from app.foundation.providers.rate_limiter import RateLimitConfig, get_shared_li
 # against this provider. (docs: https://eodhd.com/list-of-stock-markets)
 _SUFFIX_REMAP = {"DE": "XETRA"}
 
+DAILY_CALLS = 20
+#: Of those, kept for the nightly price cross-check. Every other caller (the 15-minute price refresh of a series
+#: pinned to ``eod``, the gap fill) shares the rest: they spent all 20 before 04:20 UTC (2026-12-26).
+CROSS_CHECK_CALLS = 14
+#: Answers already paid for today, by (UTC day, symbol, start, end). The refresh asks the same window every
+#: 15 minutes, once per holder, and an end-of-day series does not change that often.
+_answered: dict[tuple[str, str, str | None, str | None], list[dict[str, Any]]] = {}
+
 
 def _to_eodhd_symbol(symbol: str) -> str:
     if "." not in symbol:
@@ -36,14 +44,23 @@ class EodProvider(MarketDataProvider):
         self.api_key = api_key
         self._enabled = enabled and api_key is not None
         # Free tier: 20 calls/day
-    def _check_rate_limit(self) -> str | None:
+    def _check_rate_limit(self, *, reserved: bool = False) -> str | None:
         """Check rate limits. Returns error message if throttled, None if allowed."""
         # EODHD's quota resets at midnight UTC, so the window is keyed by the day.
         # A rolling 24 h window refused the nightly check, which starts at the
         # same minute as the run before it.
+        day = f"{datetime.now(UTC):%Y-%m-%d}"
+        if not reserved:
+            open_calls = DAILY_CALLS - CROSS_CHECK_CALLS
+            shared = get_shared_limiter(
+                f"eod-open/{day}",
+                RateLimitConfig(max_calls=open_calls, window_seconds=86400, description="EODHD calls not reserved"),
+            )
+            if shared.acquire() is None:
+                return f"EODHD daily limit: the {open_calls} calls not reserved for the price check are used."
         limiter = get_shared_limiter(
-            f"eod/{datetime.now(UTC):%Y-%m-%d}",
-            RateLimitConfig(max_calls=20, window_seconds=86400, description="EODHD free tier: 20/day"),
+            f"eod/{day}",
+            RateLimitConfig(max_calls=DAILY_CALLS, window_seconds=86400, description="EODHD free tier: 20/day"),
         )
         if limiter.acquire() is None:
             return "EODHD daily rate limit exceeded (20/day)."
@@ -83,6 +100,7 @@ class EodProvider(MarketDataProvider):
         start: str | None = None,
         end: str | None = None,
         days: int | None = None,
+        reserved: bool = False,
     ) -> dict[str, Any]:
         """Fetch historical OHLCV from EOD Historical Data.
 
@@ -91,10 +109,15 @@ class EodProvider(MarketDataProvider):
             start: ISO format start date.
             end: ISO format end date.
             days: Number of days to fetch from today.
+            reserved: The nightly price cross-check, which may use its reserved calls.
         """
         if not self._enabled:
             return self.unavailable("history", "EOD Historical Data API key not configured")
-        rate_error = self._check_rate_limit()
+        today = f"{datetime.now(UTC):%Y-%m-%d}"
+        key = (today, symbol, start, end)
+        if key in _answered:
+            return provider_result(self.name, ok=True, data=list(_answered[key]), as_of=datetime.now(), confidence=0.98)
+        rate_error = self._check_rate_limit(reserved=reserved)
         if rate_error:
             return self.unavailable("history", rate_error, reason="rate_limited")
 
@@ -128,6 +151,9 @@ class EodProvider(MarketDataProvider):
             # the raw `close` is what made `eod` bars sit off the scale of the
             # yfinance bars of the same symbol.
             records = [_adjusted_record(row) for row in data if isinstance(row, dict)]
+            for old in [k for k in _answered if k[0] != today]:
+                del _answered[old]
+            _answered[key] = records
 
             return provider_result(
                 self.name,
