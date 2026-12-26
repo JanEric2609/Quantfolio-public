@@ -1,6 +1,6 @@
 import { echarts } from "../echarts";
 
-const PALETTE = ["#38a8ff", "#26c97d", "#a78bfa", "#ff5c62", "#22d3ee", "#facc15", "#f472b6", "#fb923c"];
+export const PALETTE = ["#38a8ff", "#26c97d", "#a78bfa", "#ff5c62", "#22d3ee", "#facc15", "#f472b6", "#fb923c"];
 
 // ECharts themes style axes by type (valueAxis, timeAxis, ...): xAxis/yAxis keys are ignored
 // and left the default bright grid on every chart.

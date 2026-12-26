@@ -1,4 +1,5 @@
 import * as echarts from "echarts/core";
+import langDE from "echarts/i18n/langDE-obj.js";
 import {
   BarChart,
   CandlestickChart,
@@ -32,6 +33,8 @@ echarts.use([
   VisualMapComponent,
   CanvasRenderer,
 ]);
+
+echarts.registerLocale("DE", langDE);
 
 export { echarts };
 

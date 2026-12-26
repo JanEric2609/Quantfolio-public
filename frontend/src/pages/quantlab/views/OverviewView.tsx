@@ -74,10 +74,10 @@ export function OverviewView() {
     const priced = diagnostics?.priced_assets?.length ?? 0;
     const considered = priced + (diagnostics?.missing_history?.length ?? 0);
     if (considered > 0) {
-      emptyLines.push(`${priced} of ${considered} holdings have price history.`);
+      emptyLines.push(fill(tx("{n} of {total} holdings have price history."), { n: priced, total: considered }));
     }
     if (diagnostics?.missing_history?.length) {
-      emptyLines.push(`Missing history for: ${diagnostics.missing_history.join(", ")}.`);
+      emptyLines.push(fill(tx("Missing history for: {names}."), { names: diagnostics.missing_history.join(", ") }));
     }
     if (!inFamily && diagnostics?.dkb_positions_without_symbol_mapping) {
       emptyLines.push(

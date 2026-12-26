@@ -19,6 +19,9 @@ let dkbConnected = false;
 const calls: { path: string; method?: string; body?: unknown }[] = [];
 
 vi.mock("../../lib/pwa", () => ({ clearApiCache: async () => {} }));
+// jsdom has no canvas.
+vi.mock("../../components/charts/DonutChart", () => ({ DonutChart: () => null }));
+vi.mock("../../components/charts/LineChart", () => ({ LineChart: () => null }));
 vi.mock("../../lib/api", () => ({
   api: async (path: string, init?: { method?: string; body?: string }) => {
     calls.push({ path, method: init?.method, body: init?.body ? JSON.parse(init.body) : undefined });
